@@ -63,6 +63,7 @@
     "@antv/g2": "4.2.10",
     "@better-scroll/core": "2.5.1",
     "@soybeanjs/vue-materials": "0.2.0",
+    "@vicons/antd": "^0.13.0",
     "@vicons/ionicons5": "^0.13.0",
     "@vueuse/core": "10.5.0",
     "axios": "1.5.1",

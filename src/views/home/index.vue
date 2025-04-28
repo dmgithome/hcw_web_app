@@ -7,8 +7,11 @@
     <n-layout-content class="flex-1 p-4 bg-[#f0f2f5]">
       <n-grid :cols="4" :x-gap="16" :y-gap="16">
         <n-grid-item v-for="item in functions" :key="item.name">
-          <n-card hoverable class="cursor-pointer transition-all duration-300 hover:shadow-lg"
-            @click="handleFunctionClick(item)">
+          <n-card
+            hoverable
+            class="cursor-pointer transition-all duration-300 hover:shadow-lg"
+            @click="handleFunctionClick(item)"
+          >
             <template #cover>
               <div class="p-4 text-center">
                 <n-icon :component="item.meta.icon" class="text-4xl text-blue-600" />
@@ -20,18 +23,18 @@
       </n-grid>
 
       <!-- Function Drawer -->
-      <n-drawer v-model:show="showDrawer" style="width: 100%;" placement="right" class="rounded-l-lg">
+      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg">
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
-            <div style="display: flex;">
-              <n-button type="primary" @click="showDrawer = false" class="mr-6 mt-5">
+            <div style="display: flex">
+              <n-button type="primary" class="mr-6 mt-5" @click="showDrawer = false">
                 <n-icon>
                   <ArrowUndoSharp />
                 </n-icon>
                 返回首页
               </n-button>
               <!-- 子菜单 -->
-              <n-tabs type="line" v-if="subMenus.length" v-model:value="activeTab">
+              <n-tabs v-if="subMenus.length" v-model:value="activeTab" type="line">
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
                   {{ menu.meta.title }}
                 </n-tab>
@@ -50,28 +53,30 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { NIcon, useMessage, NTab, NTabs } from 'naive-ui'
-import { useRouter } from 'vue-router'
-import Header from './component/Header.vue'
-import { useThemeStore } from '@/store'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+// import { useRouter } from 'vue-router';
+import { NIcon, NTab, NTabs } from 'naive-ui';
 import {
-  AlertFilled, FileSearchOutlined, ShoppingOutlined, PieChartOutlined,
-  AppstoreOutlined, SettingFilled, SafetyCertificateFilled, UnlockFilled
-} from '@vicons/antd'
-import { ArrowUndoSharp } from '@vicons/ionicons5'
-import dayjs from 'dayjs'
+  AlertFilled,
+  FileSearchOutlined,
+  ShoppingOutlined,
+  PieChartOutlined,
+  AppstoreOutlined,
+  SettingFilled,
+  SafetyCertificateFilled,
+  UnlockFilled
+} from '@vicons/antd';
+import { ArrowUndoSharp } from '@vicons/ionicons5';
+import dayjs from 'dayjs';
+// import { useThemeStore } from '@/store';
+import TakeRecord from '@/views/record/take/index.vue';
+import TakeAlert from '@/views/alert/take/index.vue';
+import InventoryAlert from '@/views/alert/inventory/index.vue';
+import OvertakeAlert from '@/views/alert/overtake/index.vue';
+import Header from './component/Header.vue';
 
-import TakeRecord from '@/views/record/take/index.vue'
-
-import TakeAlert  from '@/views/alert/take/index.vue'
-import InventoryAlert from '@/views/alert/inventory/index.vue'
-
-import OvertakeAlert from '@/views/alert/overtake/index.vue'
-
-
-const theme = useThemeStore()
-const message = useMessage()
+// const theme = useThemeStore();
+// const message = useMessage();
 
 // 功能列表配置
 const functions = ref([
@@ -104,7 +109,7 @@ const functions = ref([
     children: [
       { name: 'alert_take', meta: { title: '取用未归还预警', component: TakeAlert } },
       { name: 'alert_inventory', meta: { title: '库存预警', component: InventoryAlert } },
-      { name: 'alert_expiry', meta: { title: '效期预警', component: "ExpiryAlert" } },
+      { name: 'alert_expiry', meta: { title: '效期预警', component: 'ExpiryAlert' } },
       { name: 'alert_overtake', meta: { title: '越权取用预警', component: OvertakeAlert } }
     ]
   },
@@ -182,53 +187,45 @@ const functions = ref([
       component: 'OpenIndex'
     }
   }
-])
-
-
+]);
 
 // 抽屉控制
-const showDrawer = ref(false)
-const activeFunction = ref<any>(null)
-const activeTab = ref('')
-const router = useRouter()
+const showDrawer = ref(false);
+const activeFunction = ref<any>(null);
+const activeTab = ref('');
 
-const subMenus = computed(() => activeFunction.value?.children || [])
-const hasSubComponents = computed(() => subMenus.value.length > 0)
+const subMenus = computed(() => activeFunction.value?.children || []);
+const hasSubComponents = computed(() => subMenus.value.length > 0);
 const activeComponent = computed(() => {
   if (hasSubComponents.value) {
-    const found = subMenus.value.find(m => m.name === activeTab.value)
-    return found ? found.meta.component : subMenus.value[0]?.meta.component
+    const found = subMenus.value.find((m: { name: string }) => m.name === activeTab.value);
+    return found ? found.meta.component : subMenus.value[0]?.meta.component;
   }
-  return activeFunction.value?.meta.component
-})
+  return activeFunction.value?.meta.component;
+});
 
 const handleFunctionClick = (item: any) => {
-  activeFunction.value = item
-  console.log("item.name: ", item.name);
+  activeFunction.value = item;
+  console.log('item.name: ', item.name);
 
-  activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : '')
-  showDrawer.value = true
-}
+  activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : '');
+  showDrawer.value = true;
+};
 
 // 实时时间显示
-const currentTime = ref('')
-let timer: NodeJS.Timer
+const currentTime = ref('');
+let timer: NodeJS.Timer;
 
 onMounted(() => {
   timer = setInterval(() => {
-    currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss')
-  }, 1000)
-})
+    currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
+  }, 1000);
+});
 
 onBeforeUnmount(() => {
   // 将 timer 显式转换为 number 类型
-  clearInterval(timer as unknown as number)
-})
-
-// 用户信息（需要从store获取）
-const userRole = ref('管理员')
-const userName = ref('张三')
-const systemVersion = ref('V2.3.1')
+  clearInterval(timer as unknown as number);
+});
 </script>
 
 <style scoped>
