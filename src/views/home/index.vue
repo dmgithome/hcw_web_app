@@ -64,6 +64,12 @@ import dayjs from 'dayjs'
 
 import TakeRecord from '@/views/record/take/index.vue'
 
+import TakeAlert  from '@/views/alert/take/index.vue'
+import InventoryAlert from '@/views/alert/inventory/index.vue'
+
+import OvertakeAlert from '@/views/alert/overtake/index.vue'
+
+
 const theme = useThemeStore()
 const message = useMessage()
 
@@ -96,10 +102,10 @@ const functions = ref([
       component: 'AlertIndex'
     },
     children: [
-      { name: 'alert_take', meta: { title: '取用未归还预警', component: 'TakeAlert' } },
-      { name: 'alert_inventory', meta: { title: '库存预警', component: 'InventoryAlert' } },
-      { name: 'alert_expiry', meta: { title: '效期预警', component: 'ExpiryAlert' } },
-      { name: 'alert_overtake', meta: { title: '越权取用预警', component: 'OvertakeAlert' } }
+      { name: 'alert_take', meta: { title: '取用未归还预警', component: TakeAlert } },
+      { name: 'alert_inventory', meta: { title: '库存预警', component: InventoryAlert } },
+      { name: 'alert_expiry', meta: { title: '效期预警', component: "ExpiryAlert" } },
+      { name: 'alert_overtake', meta: { title: '越权取用预警', component: OvertakeAlert } }
     ]
   },
   {
@@ -199,7 +205,7 @@ const activeComponent = computed(() => {
 const handleFunctionClick = (item: any) => {
   activeFunction.value = item
   console.log("item.name: ", item.name);
-  
+
   activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : '')
   showDrawer.value = true
 }

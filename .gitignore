@@ -37,5 +37,4 @@ yarn.lock
 pnpm-lock.yaml
 public/amis/sdk
 
-/build/*
 /mock/*
