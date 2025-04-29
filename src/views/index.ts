@@ -20,5 +20,13 @@ export const views: Record<
   dashboard_analysis: () => import('./dashboard/analysis/index.vue'),
   dashboard_workbench: () => import('./dashboard/workbench/index.vue'),
   home: () => import('./home/index.vue'),
-  record_take: () => import('./record/take/index.vue')
+  inventory_batch: () => import('./inventory/batch/index.vue'),
+  inventory_subcode: () => import('./inventory/subcode/index.vue'),
+  inventory_unique: () => import('./inventory/unique/index.vue'),
+  record_apply: () => import('./record/apply/index.vue'),
+  record_put: () => import('./record/put/index.vue'),
+  record_return: () => import('./record/return/index.vue'),
+  record_returnStock: () => import('./record/returnStock/index.vue'),
+  record_take: () => import('./record/take/index.vue'),
+  record_trace: () => import('./record/trace/index.vue')
 };

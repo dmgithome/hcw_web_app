@@ -35,8 +35,17 @@ declare namespace PageRoute {
     | 'dashboard_analysis'
     | 'dashboard_workbench'
     | 'home'
+    | 'inventory'
+    | 'inventory_batch'
+    | 'inventory_subcode'
+    | 'inventory_unique'
     | 'record'
-    | 'record_take';
+    | 'record_apply'
+    | 'record_put'
+    | 'record_return'
+    | 'record_returnStock'
+    | 'record_take'
+    | 'record_trace';
 
   /**
    * last degree route key, which has the page file
@@ -60,6 +69,14 @@ declare namespace PageRoute {
     | 'dashboard_analysis'
     | 'dashboard_workbench'
     | 'home'
+    | 'inventory_batch'
+    | 'inventory_subcode'
+    | 'inventory_unique'
+    | 'record_apply'
+    | 'record_put'
+    | 'record_return'
+    | 'record_returnStock'
     | 'record_take'
+    | 'record_trace'
   >;
 }
