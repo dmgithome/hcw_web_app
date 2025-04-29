@@ -22,8 +22,21 @@ declare namespace PageRoute {
     | 'constant-page'
     | 'login'
     | 'not-found'
+    | 'alert'
+    | 'alert_expiry'
+    | 'alert_inventory'
+    | 'alert_overtake'
+    | 'alert_take'
+    | 'cabinet'
+    | 'cabinet_department'
+    | 'cabinet_dictionary'
+    | 'cabinet_setting'
+    | 'dashboard'
+    | 'dashboard_analysis'
+    | 'dashboard_workbench'
     | 'home'
-
+    | 'record'
+    | 'record_take';
 
   /**
    * last degree route key, which has the page file
@@ -37,7 +50,16 @@ declare namespace PageRoute {
     | 'constant-page'
     | 'login'
     | 'not-found'
+    | 'alert_expiry'
+    | 'alert_inventory'
+    | 'alert_overtake'
+    | 'alert_take'
+    | 'cabinet_department'
+    | 'cabinet_dictionary'
+    | 'cabinet_setting'
+    | 'dashboard_analysis'
+    | 'dashboard_workbench'
     | 'home'
-
+    | 'record_take'
   >;
 }

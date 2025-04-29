@@ -1,3 +1,1 @@
-<template>
-    取用界面
-</template>
+<template>取用界面</template>

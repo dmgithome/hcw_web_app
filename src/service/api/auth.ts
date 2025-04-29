@@ -1,4 +1,4 @@
-import { mockRequest, request } from '../request';
+import { mockRequest, request } from "../request";
 
 /**
  * 获取验证码
@@ -6,7 +6,7 @@ import { mockRequest, request } from '../request';
  * @returns - 返回boolean值表示是否发送成功
  */
 export function fetchSmsCode(phone: string) {
-  return mockRequest.post<boolean>('/getSmsCode', { phone });
+	return mockRequest.post<boolean>("/getSmsCode", { phone });
 }
 
 /**
@@ -15,13 +15,16 @@ export function fetchSmsCode(phone: string) {
  * @param img - 密码
  */
 export function fetchLoginByFace(faceServiceUrl: string, faceImg: string) {
-  const rep = request.post<ApiAuth.Token>('/api/face-detection/soy-login-by-image', {
-    baseUrl: faceServiceUrl,
-    img: faceImg
-  });
+	const rep = request.post<ApiAuth.Token>(
+		"/api/face-detection/soy-login-by-image",
+		{
+			baseUrl: faceServiceUrl,
+			img: faceImg,
+		},
+	);
 
-  // console.log("request.post<ApiAuth.Token>('/api/face-detection/soy-login-by-image返回：",rep);
-  return rep;
+	// console.log("request.post<ApiAuth.Token>('/api/face-detection/soy-login-by-image返回：",rep);
+	return rep;
 }
 /**
  * 登录
@@ -29,13 +32,16 @@ export function fetchLoginByFace(faceServiceUrl: string, faceImg: string) {
  * @param password - 密码
  */
 export function fetchLogin(userName: string, password: string) {
-  const rep = request.post<ApiAuth.Token>('/api/loginByAccount', { userName, password });
-  // console.log(rep);
-  return rep;
+	const rep = request.post<ApiAuth.Token>("/api/loginByAccount", {
+		userName,
+		password,
+	});
+	// console.log(rep);
+	return rep;
 }
 /** 获取用户信息 */
 export function fetchUserInfo() {
-  return request.get<ApiAuth.UserInfo>('/api/userInfo');
+	return request.get<ApiAuth.UserInfo>("/api/userInfo");
 }
 
 /**
@@ -44,7 +50,9 @@ export function fetchUserInfo() {
  * @description 后端根据用户id查询到对应的角色类型，并将路由筛选出对应角色的路由数据返回前端
  */
 export function fetchUserRoutes(userId: string) {
-  return request.post<ApiRoute.Route>('/api/v1/admin/user/menu_admin', { userId });
+	return request.post<ApiRoute.Route>("/api/v1/admin/user/menu_admin", {
+		userId,
+	});
 }
 
 /**
@@ -52,11 +60,9 @@ export function fetchUserRoutes(userId: string) {
  * @param refreshToken
  */
 export function fetchUpdateToken(refreshToken: string) {
-  return mockRequest.post<ApiAuth.Token>('/updateToken', { refreshToken });
+	return mockRequest.post<ApiAuth.Token>("/updateToken", { refreshToken });
 }
 
-
-
 export function faceLogin(image: string) {
-  return request.post('/api/face-login', { image });
+	return request.post("/api/face-login", { image });
 }

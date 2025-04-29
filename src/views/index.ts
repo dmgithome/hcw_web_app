@@ -10,6 +10,15 @@ export const views: Record<
   'constant-page': () => import('./_builtin/constant-page/index.vue'),
   login: () => import('./_builtin/login/index.vue'),
   'not-found': () => import('./_builtin/not-found/index.vue'),
-  home: () => import('./home/index.vue')
-
+  alert_expiry: () => import('./alert/expiry/index.vue'),
+  alert_inventory: () => import('./alert/inventory/index.vue'),
+  alert_overtake: () => import('./alert/overtake/index.vue'),
+  alert_take: () => import('./alert/take/index.vue'),
+  cabinet_department: () => import('./cabinet/department/index.vue'),
+  cabinet_dictionary: () => import('./cabinet/dictionary/index.vue'),
+  cabinet_setting: () => import('./cabinet/setting/index.vue'),
+  dashboard_analysis: () => import('./dashboard/analysis/index.vue'),
+  dashboard_workbench: () => import('./dashboard/workbench/index.vue'),
+  home: () => import('./home/index.vue'),
+  record_take: () => import('./record/take/index.vue')
 };
