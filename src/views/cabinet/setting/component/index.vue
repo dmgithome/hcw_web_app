@@ -38,7 +38,7 @@ const visible = ref<boolean>(false);
 // 动态组件映射
 const componentMap = {
     inventorySetting: defineAsyncComponent(() => import('./inventory-setting/index.vue')),
-    expirySetting: defineAsyncComponent(() => import('./expiry-setting.vue')),
+    expirySetting: defineAsyncComponent(() => import('./expiry-setting/index.vue')),
     autoApplySetting: defineAsyncComponent(() => import('./auto-apply-setting.vue'))
 };
 

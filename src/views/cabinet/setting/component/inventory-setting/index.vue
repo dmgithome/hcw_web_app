@@ -274,6 +274,7 @@ const handleBatchEdit = () => {
 
 // 分页处理
 const handlePageChange = (page: number) => {
+    paginate.value.currentPage = page
     console.log('切换到第', page, '页')
 }
 
