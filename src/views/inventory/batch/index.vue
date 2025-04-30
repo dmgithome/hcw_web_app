@@ -56,7 +56,7 @@
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table :columns="columns" :data="inventoryList" />
+    <n-data-table :columns="columns" :data="tableData" />
   </div>
   <TablePaginate
     :total="pagination.totalItems"
@@ -121,7 +121,7 @@ const handlePageChange = (newPage: number) => {
   // 这里执行数据加载逻辑
 };
 // 修改表格列配置，添加操作列的渲染函数
-const columns = [
+const columns = ref([
   {
     title: '序号',
     key: 'index',
@@ -186,12 +186,39 @@ const columns = [
       return h('div', { style }, row.actions);
     }
   }
-];
+]);
 
 // 修改搜索方法，填充模拟数据
 const search = () => {
   console.log('搜索参数:', searchParams.value);
-  inventoryList.value = [
+ ;
+};
+
+// 处理状态选择变化
+const handleStatusChange = value => {
+  console.log('选择的状态：', value);
+};
+
+// 重置方法
+const resetSearch = () => {
+  searchParams.value = {
+    subCode: '',
+    name: '',
+    uniqueCode: '',
+    specModel: '',
+    manufacturer: '',
+    batchNumber: '',
+    brand: '',
+    status: '',
+    expiryDateRange: null
+  };
+  inventoryList.value = [];
+};
+// 库存列表
+const inventoryList = ref([]);
+console.log('inventoryList 定义:', inventoryList);
+// 定义 tableData 变量
+const tableData = ref([ 
     {
       containerName: '货柜 A',
       subCode: '001',
@@ -234,32 +261,7 @@ const search = () => {
       expiryDate: '2025-01-31',
       actions: '正常'
     }
-  ];
-};
-
-// 处理状态选择变化
-const handleStatusChange = value => {
-  console.log('选择的状态：', value);
-};
-
-// 重置方法
-const resetSearch = () => {
-  searchParams.value = {
-    subCode: '',
-    name: '',
-    uniqueCode: '',
-    specModel: '',
-    manufacturer: '',
-    batchNumber: '',
-    brand: '',
-    status: '',
-    expiryDateRange: null
-  };
-  inventoryList.value = [];
-};
-// 库存列表
-const inventoryList = ref([]);
-console.log('inventoryList 定义:', inventoryList);
+  ]);
 </script>
 
 <style scoped>
