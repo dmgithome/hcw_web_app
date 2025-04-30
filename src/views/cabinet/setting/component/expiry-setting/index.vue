@@ -11,7 +11,7 @@
             <n-select style="width: 200px;" v-model:value="selectedDefaultDays" :options="defaultDayOptions"
                 @update:value="handleDaysChange" />
             <n-button v-if="showConfirmButton" type="primary" @click="handleConfirmDefault" class="mt-1">
-                确认
+                确定
             </n-button>
         </div>
         <div class="toolbar mb-4 flex gap-2 justify-end">
