@@ -83,6 +83,10 @@ import InventoryAlert from '@/views/alert/inventory/index.vue';
 import OvertakeAlert from '@/views/alert/overtake/index.vue';
 import ExpiryAlert from '@/views/alert/expiry/index.vue';
 
+import DepartmentCabinet from '@/views/cabinet/department/index.vue';
+import BusinessSetting from '@/views/cabinet/setting/index.vue';
+import ConsumableDictionary from '@/views/cabinet/dictionary/index.vue';
+
 import Header from './component/Header.vue';
 
 // const theme = useThemeStore();
@@ -169,9 +173,9 @@ const functions = ref([
       component: 'CabinetIndex'
     },
     children: [
-      { name: 'cabinet_business', meta: { title: '业务设置', component: 'BusinessSetting' } },
-      { name: 'cabinet_consumable', meta: { title: '耗材字典', component: 'ConsumableDictionary' } },
-      { name: 'cabinet_department', meta: { title: '科室与货柜组', component: 'DepartmentCabinet' } }
+      { name: 'cabinet_business', meta: { title: '业务设置', component: BusinessSetting } },
+      { name: 'cabinet_consumable', meta: { title: '耗材字典', component: ConsumableDictionary } },
+      { name: 'cabinet_department', meta: { title: '科室与货柜组', component: DepartmentCabinet } }
     ]
   },
   {

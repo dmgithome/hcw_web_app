@@ -140,7 +140,7 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-	{ title: "耗材自编码", key: "code" },
+	{ title: "耗材子编码", key: "code" },
 	{ title: "耗材名称", key: "name" },
 	{ title: "规格型号", key: "spec" },
 	{ title: "生产厂家", key: "manufacturer" },
