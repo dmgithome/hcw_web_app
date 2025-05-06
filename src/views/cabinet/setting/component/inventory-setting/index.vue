@@ -217,7 +217,7 @@ const handleBatchDelete = () => {
         title: '警告',
         content: '是否确认不再监测这些耗材？',
         positiveText: '确定',
-        negativeText: '不确定',
+        negativeText: '取消',
         onPositiveClick: () => {
             message.success('批量删除成功！')
         },
@@ -235,7 +235,7 @@ const handleDelete = (row: InventoryItem) => {
         title: '警告',
         content: `是否确认不再监测 ${row.name} 耗材？`,
         positiveText: '确定',
-        negativeText: '不确定',
+        negativeText: '取消',
         onPositiveClick: () => {
             message.success('删除成功！')
         },
