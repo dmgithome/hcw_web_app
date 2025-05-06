@@ -97,19 +97,22 @@
                             </n-space>
                         </n-radio-group>
                     </n-form-item>
-                    <div v-if="formData.overtakeAlert === true" class="config-wrapper mb-10">
+                    <div v-if="formData.autoApply === true" class="config-wrapper mb-10">
                         <label class="text-gray-600 mr-20">请配置自动申领相关参数：</label>
                         <n-button type="primary" class="w-48"
                             @click="handleOpenDrawer('autoApplySetting')">自动申领方案和周期设置</n-button>
                     </div>
                 </div>
 
-                <n-form-item label="自动申领未申领时长：" path="unapplyDuration">
+                <n-form-item label="设置取用未消耗提示时间（天）：" path="unapplyDuration">
                     <n-input-number v-model:value="formData.unapplyDuration" min="0">
                         <template #suffix>
                             天
                         </template>
                     </n-input-number>
+                    <span style="color: #AAAAAA; font-size: 13px; margin-left:5px">
+                        0表示不设置长时间取用未消耗提示
+                    </span>
                 </n-form-item>
                 <!-- 保存按钮,放左边 -->
                 <div style="width: 100%; height: 40px;display: flex; justify-content: end;">
