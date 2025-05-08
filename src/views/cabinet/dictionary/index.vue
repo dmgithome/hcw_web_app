@@ -52,7 +52,16 @@
         </div>
 
         <!-- 数据表格 -->
-        <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData" />
+        <n-data-table 
+          :columns="createColumns()" 
+          :row-key="row => row.id"  
+          :data="tableData"
+          @update:checked-row-keys="handleCheck"
+        />
+        <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+        :current-page="pagination.currentPage" @page-change="handlePageChange" />
+        <!-- 添加/编辑对话框 -->
+        <add-dialog ref="addDialogRef" />
     </div>
 </template>
 
@@ -60,7 +69,23 @@
 import { ref, h } from 'vue'
 import { NButton, NDataTable, NForm, NFormItem, NGrid, NGi, NSelect, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
+import AddDialog from './component/addDialog.vue'
+import TablePaginate from '~/src/components/common/table-paginate.vue'
+import { paginateSize } from "@/settings/table-paginate";
+
 const activeView = ref<'local' | 'all'>('local')
+
+//分页配置
+const pagination = ref({
+    totalItems: 100,
+    pageSize: paginateSize,
+    currentPage: 1,
+});
+const handlePageChange = (newPage: number) => {
+    console.log("当前页码:", newPage);
+    pagination.value.currentPage = newPage;
+    // 这里执行数据加载逻辑
+};
 
 // 查询参数
 const queryParams = ref({
@@ -180,10 +205,38 @@ const statusOptions = [
     { label: '使用中', value: 1 },
     { label: '停用', value: 0 }
 ]
+// 在组件顶部添加选中行数据的ref
+const selectedRows = ref<number[]>([])
+
+// 修改勾选处理函数
+const handleCheck = (keys: (string | number)[]) => {
+  selectedRows.value = keys as number[]
+}
 
 // 操作方法
-const handleAdd = () => console.log('添加操作')
-const handleDelete = () => console.log('删除操作')
+const addDialogRef = ref<InstanceType<typeof AddDialog>>()
+
+const handleAdd = () => {
+    addDialogRef.value?.open()
+}
+
+const handleAddConfirm = (selected: any[]) => {
+  tableData.value = [...tableData.value, ...selected.map(item => ({
+    ...item,
+    status: true  // 默认启用状态
+  }))]
+}
+const handleDelete = () => {
+  if (selectedRows.value.length === 0) {
+    window.$message?.warning('请选择要删除的内容')
+    return
+  }
+  // 直接操作数据源
+  tableData.value = tableData.value.filter(
+    item => !selectedRows.value.includes(item.id)
+  )
+  selectedRows.value = [] // 清空选中状态
+}
 const handleSync = () => console.log('同步操作')
 const handleClear = () => console.log('清空操作')
 
@@ -205,3 +258,6 @@ function handleReset() {
     @apply bg-white rounded-lg shadow;
 }
 </style>
+
+<!-- 在模板最后添加对话框组件 -->
+<add-dialog ref="addDialog" @confirm="handleAddConfirm" />
