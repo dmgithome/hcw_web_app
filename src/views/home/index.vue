@@ -44,7 +44,8 @@
           <!-- 显示对应组件的内容 -->
           <component :is="activeComponent" v-if="hasSubComponents" />
           <div v-else>
-            <n-empty description="暂无子组件内容" />
+            <!-- <n-empty description="暂无子组件内容" /> -->
+            <component :is="activeTab"  />
           </div>
         </n-drawer-content>
       </n-drawer>
@@ -82,6 +83,7 @@ import TakeAlert from '@/views/alert/take/index.vue';
 import InventoryAlert from '@/views/alert/inventory/index.vue';
 import OvertakeAlert from '@/views/alert/overtake/index.vue';
 import ExpiryAlert from '@/views/alert/expiry/index.vue';
+import ApplyIndex from '@/views/apply/index.vue';
 
 import DepartmentCabinet from '@/views/cabinet/department/index.vue';
 import BusinessSetting from '@/views/cabinet/setting/index.vue';
@@ -132,7 +134,8 @@ const functions = ref([
     meta: {
       title: '科室申领',
       icon: ShoppingOutlined,
-      component: 'ApplyIndex'
+      component: ApplyIndex
+
     }
   },
   {
@@ -222,7 +225,7 @@ const handleFunctionClick = (item: any) => {
   activeFunction.value = item;
   console.log('item.name: ', item.name);
 
-  activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : '');
+  activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : item.meta.component);
   showDrawer.value = true;
 };
 
