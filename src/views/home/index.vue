@@ -89,6 +89,11 @@ import DepartmentCabinet from '@/views/cabinet/department/index.vue';
 import BusinessSetting from '@/views/cabinet/setting/index.vue';
 import ConsumableDictionary from '@/views/cabinet/dictionary/index.vue';
 
+import SinglePutManagement from '@/views/management/single/index.vue';
+import NonePutManagement from '@/views/management/none/index.vue';
+import ReturnManagement from '@/views/management/return/index.vue';
+import InventoryManagement from '@/views/management/inventory/index.vue';
+
 import Header from './component/Header.vue';
 
 // const theme = useThemeStore();
@@ -161,10 +166,10 @@ const functions = ref([
       component: 'ManagementIndex'
     },
     children: [
-      { name: 'management_single', meta: { title: '有单入库', component: 'SinglePutManagement' } },
-      { name: 'management_none', meta: { title: '无单入库', component: 'NonePutManagement' } },
-      { name: 'management_return', meta: { title: '退库', component: 'ReturnManagement' } },
-      { name: 'management_inventory', meta: { title: '库存盘点', component: 'InventoryManagement' } }
+      { name: 'management_single', meta: { title: '有单入库', component: SinglePutManagement } },
+      { name: 'management_none', meta: { title: '无单入库', component: NonePutManagement } },
+      { name: 'management_return', meta: { title: '退库', component: ReturnManagement } },
+      { name: 'management_inventory', meta: { title: '库存盘点', component: InventoryManagement } }
     ]
   },
   {
