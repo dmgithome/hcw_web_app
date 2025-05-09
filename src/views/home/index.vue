@@ -94,6 +94,12 @@ import NonePutManagement from '@/views/management/none/index.vue';
 import ReturnManagement from '@/views/management/return/index.vue';
 import InventoryManagement from '@/views/management/inventory/index.vue';
 
+import SystemSetting from '@/views/system/setting/index.vue';
+import UserManagement from '@/views/system/user/index.vue';
+import InterfaceManagement from '@/views/system/interface/index.vue';
+import ErrorRecord from '@/views/system/error/index.vue';
+
+
 import Header from './component/Header.vue';
 
 // const theme = useThemeStore();
@@ -195,10 +201,10 @@ const functions = ref([
       component: 'SystemIndex'
     },
     children: [
-      { name: 'system_setting', meta: { title: '系统设置', component: 'SystemSetting' } },
-      { name: 'system_user', meta: { title: '用户管理', component: 'UserManagement' } },
-      { name: 'system_role', meta: { title: '角色管理', component: 'RoleManagement' } },
-      { name: 'system_interface', meta: { title: '接口管理', component: 'InterfaceManagement' } }
+      { name: 'system_setting', meta: { title: '系统设置', component: SystemSetting } },
+      { name: 'system_user', meta: { title: '用户管理', component: UserManagement } },
+      { name: 'system_interface', meta: { title: '接口管理', component: InterfaceManagement } },
+      { name:'system_error', meta: { title: '异常记录查询', component: ErrorRecord } }
     ]
   },
   {
