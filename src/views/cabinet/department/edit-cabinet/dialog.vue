@@ -28,10 +28,10 @@
 				</div>
 			</div>
 		</n-card>
-		<!-- 添加返回和重新申领按钮 -->
+		<!-- 添加返回和确定按钮 -->
 		<div class="flex justify-end mt-4">
 			<n-button @click="handleCancel">返回</n-button>
-			<n-button type="primary" style="margin-left: 10px" @click="handleReapply">重新申领</n-button>
+			<n-button type="primary" style="margin-left: 10px" @click="handleReapply">确定</n-button>
 		</div>
 	</n-modal>
 </template>

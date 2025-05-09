@@ -236,6 +236,10 @@ const tableData = ref([
   },
   // 可以根据需要添加更多模拟数据
 ]);
+const handleCancel = () => {
+    emit('update:visible', false);
+    emit('cancel');
+};
 </script>
 
 <style>
