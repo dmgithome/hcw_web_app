@@ -134,7 +134,7 @@ const handleSubmit = () => {
   showModal.value = false
 }
 function open(rowData?: any) {
-  console.log("data:", rowData);
+  console.log("data:", isEditMode.value);
 
   if (rowData) {
     isEditMode.value = true
@@ -143,6 +143,7 @@ function open(rowData?: any) {
       permissionType: rowData.permission ? '已授权' : '未授权'
     }
   } else {
+    isEditMode.value = false
     resetForm()
   }
   showModal.value = true

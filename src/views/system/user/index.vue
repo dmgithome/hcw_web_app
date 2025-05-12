@@ -35,7 +35,9 @@
 
         <!-- 数据表格 -->
         <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" />
-        <EditAccountDialog ref="createDialog" @submit="handleSubmit"  />
+        <EditAccountDialog ref="createDialog" @submit="handleSubmit" />
+        <!-- 在模板底部添加密码修改对话框 -->
+        <EditPassword ref="passwordDialog" @submit="handlePasswordSubmit" />
     </div>
 </template>
 
@@ -49,8 +51,28 @@ import {
     NFormItem,
     NGrid,
     NGi,
-    NSelect
+    NSelect,
+    useDialog, // 添加对话框hook引入
+    useMessage
 } from 'naive-ui'
+
+// 在setup上下文中添加对话框实例
+const dialog = useDialog()
+const message = useMessage()
+
+// 修改现有的重置密码方法
+function handleResetPwd(row: any) {
+    dialog.info({  // 修正为confirm类型对话框
+        title: '确认重置密码',
+        content: `确定要重置用户 ${row.username} 的密码吗？`,
+        positiveText: '确认重置',
+        negativeText: '取消',
+        onPositiveClick: () => {
+            console.log(`执行密码重置: ${row.username}`);
+            message.success('密码已重置为默认值');
+        }
+    })
+}
 import type { DataTableColumns } from 'naive-ui'
 import EditAccountDialog from './component/editAccountDialog.vue'
 
@@ -110,16 +132,17 @@ const columns: DataTableColumns<any> = [
         render: (row) => h('div', { class: 'flex gap-2' }, [
             h(NButton, { size: 'small', onClick: () => handleEdit(row) }, '编辑'),
             h(NButton, { size: 'small', onClick: () => handleChangePwd(row) }, '修改密码'),
-            row.role === '管理员' && h(NButton, {
+            h(NButton, {
                 size: 'small',
                 onClick: () => handleResetPwd(row)
             }, '重置密码'),
-            h(NButton, {
+            row.username !== 'admin' && h(NButton, {  // 添加条件判断
                 size: 'small',
                 type: 'error',
                 onClick: () => handleDelete(row)
             }, '删除')
-        ])
+        ].filter(Boolean))  // 过滤空元素
+
     }
 ]
 
@@ -166,46 +189,15 @@ const createDialog = ref<{
 // 操作方法
 const handleRefresh = () => console.log('刷新操作')
 const handleClear = () => console.log('清空用户')
-
-
-const handleAdd = () => {
-    createDialog.value?.open()
-}
-
-const handleSubmit = (formData: any) => {
-  if (formData.id) {
-    // 编辑模式：更新现有数据
-    const index = tableData.value.findIndex(item => item.id === formData.id)
+function handleDelete(row: any) {
+    const index = tableData.value.indexOf(row)
     if (index > -1) {
-      tableData.value[index] = {
-        ...tableData.value[index],
-        ...formData,
-        permission: formData.permissionType === '已授权'
-      }
+        tableData.value.splice(index, 1)
     }
-  } else {
-    // 添加模式：插入新数据
-    tableData.value = [...tableData.value, {
-      id: Date.now(),
-      ...formData,
-      permission: formData.permissionType === '已授权',
-      fingerprint: formData.biometrics.fingerprint,
-      face: formData.biometrics.face,
-      nfc: formData.biometrics.nfc
-    }]
-  }
 }
-const handleSync = () => console.log('同步SPD人员信息')
-const handleEdit = (row: any) => {
-    createDialog.value?.open(row) // 直接传递当前行数据
-}
-
-const handleChangePwd = (row: any) => console.log('修改密码:', row)
-const handleResetPwd = (row: any) => console.log('重置密码:', row)
-const handleDelete = (row: any) => console.log('删除:', row)
 
 function handleSearch() {
-    console.log('查询参数:', queryParams.value)
+    console.log('执行查询:', queryParams.value)
 }
 
 function handleReset() {
@@ -215,8 +207,55 @@ function handleReset() {
     }
 }
 
+const handleAdd = () => {
+    createDialog.value?.open()
+}
 
+const handleSubmit = (formData: any) => {
+    if (formData.id) {
+        // 编辑模式：更新现有数据
+        const index = tableData.value.findIndex(item => item.id === formData.id)
+        if (index > -1) {
+            tableData.value[index] = {
+                ...tableData.value[index],
+                ...formData,
+                permission: formData.permissionType === '已授权'
+            }
+        }
+    } else {
+        // 添加模式：插入新数据
+        tableData.value = [...tableData.value, {
+            id: Date.now(),
+            ...formData,
+            permission: formData.permissionType === '已授权',
+            fingerprint: formData.biometrics.fingerprint,
+            face: formData.biometrics.face,
+            nfc: formData.biometrics.nfc
+        }]
+    }
+}
+const handleSync = () => console.log('同步SPD人员信息')
+const handleEdit = (row: any) => {
+    createDialog.value?.open(row) // 直接传递当前行数据
+}
+
+// 添加密码修改对话框引用
+import EditPassword from './component/editPassword.vue'
+const passwordDialog = ref<{
+    open: (userData: any) => void
+}>()
+
+// 修改密码操作方法
+const handleChangePwd = (row: any) => {
+    passwordDialog.value?.open(row)
+}
+// 提交密码修改
+const handlePasswordSubmit = (formData: any) => {
+    console.log('提交密码修改:', formData)
+}
 </script>
+
+
 
 <style scoped>
 .user-management {
