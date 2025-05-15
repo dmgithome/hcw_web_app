@@ -167,7 +167,7 @@ const functions = ref([
     name: 'management',
     redirect: 'management_single',
     meta: {
-      title: '库内管理',
+      title: '入库退库',
       icon: AppstoreOutlined,
       component: 'ManagementIndex'
     },
