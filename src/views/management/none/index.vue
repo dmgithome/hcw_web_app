@@ -11,6 +11,13 @@
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
       <n-data-table :columns="columns" :data="tableData" />
+      <!-- 添加分页组件 -->
+      <TablePaginate
+        :total="pagination.totalItems"
+        :page-size="pagination.pageSize"
+        :current-page="pagination.currentPage"
+        @page-change="handlePageChange"
+      />
       <div class="flex justify-center mt-4">
         <n-button type="primary" @click="handleConfirm">确定上架</n-button>
       </div>
@@ -21,6 +28,8 @@
 import { ref, computed, h } from 'vue';
 import { NDataTable, NButton, NIcon } from 'naive-ui';
 import { ArrowUpCircle } from '@vicons/ionicons5';
+import TablePaginate from '@/components/common/table-paginate.vue';
+import { paginateSize } from '@/settings/table-paginate';
 
 // 定义确定上架方法
 const handleConfirm = () => {
@@ -118,6 +127,20 @@ const storageCabinetCount = computed(() => {
 
 // 计算入库耗材数量
 const consumableCount = computed(() => tableData.value.length);
+
+// 分页配置
+const pagination = ref({
+  totalItems: 100,
+  pageSize: paginateSize,
+  currentPage: 1
+});
+
+// 处理分页变化
+const handlePageChange = (newPage: number) => {
+  console.log('当前页码:', newPage);
+  pagination.value.currentPage = newPage;
+  // 这里执行数据加载逻辑
+};
 </script>
 
 <style scoped>

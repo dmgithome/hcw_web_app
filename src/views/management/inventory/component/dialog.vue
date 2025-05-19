@@ -18,10 +18,22 @@
         />
         <!-- 将按钮移到弹窗右下角 -->
         <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
-            <n-button @click="handleCancel">取消</n-button>
-            <n-button type="primary" @click="handleSubmit">提交退库单</n-button>
+            <!-- 修改按钮文本为返回 -->
+            <n-button type="primary" @click="handleCancel">返回</n-button>
         </div>
     </n-modal>
+     <!-- 添加 lack 组件 -->
+     <lack 
+            :visible="lackVisible" 
+            @update:visible="lackVisible = $event"
+            :rowData="selectedRowData"
+        />
+    <!-- 添加 excess 组件 -->
+    <excess 
+            :visible="excessVisible" 
+            @update:visible="excessVisible = $event"
+            :rowData="selectedRowData"
+        />
 </template>
 
 <script setup lang="ts">
@@ -29,6 +41,10 @@ import { ref, watch, h } from "vue";
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import type { DataTableColumns } from 'naive-ui'
+import { NButton } from 'naive-ui';
+import lack from "./lack.vue";
+import excess from "./excess.vue";
+
 
 interface FormData {
 	user: string;
@@ -88,14 +104,31 @@ type ConsumablesItem = {
   status: string; // 新增状态字段
 };
 
+// 控制 lack 组件的显示与隐藏
+const lackVisible = ref(false);
+// 控制 excess 组件的显示与隐藏
+const excessVisible = ref(false);
+
+// 存储选中行的数据
+const selectedRowData = ref({});
+// 定义校正库存方法
+const handleInventoryCorrection = (row: ConsumablesItem) => {
+  console.log('执行校正库存操作，耗材 ID:', row.id);
+  selectedRowData.value = row;
+  if (row.status === '缺失') {
+    lackVisible.value = true;
+  } else if (row.status === '超量') {
+    excessVisible.value = true;
+  }
+};
+
 // 表格列定义
 const createColumns = (): DataTableColumns<ConsumablesItem> => {
-
   const baseColumns = [
     { 
       title: '序号', 
       key: 'index',
-      render: (_, index) => index + 1 
+      render: (row: ConsumablesItem | undefined, index: number) => index + 1
     },
     { title: '耗材子编码', key: 'subCode' },
     { title: '耗材名称', key: 'name' },
@@ -110,12 +143,18 @@ const createColumns = (): DataTableColumns<ConsumablesItem> => {
       title: '操作', 
       key: 'action',
       render: (row: ConsumablesItem) => {
+        const buttons = [];
         if (row.status === '缺失' || row.status === '超量') {
-          return h('n-button', { type: 'primary' }, '校正库存');
+          buttons.push(
+            h(NButton, { 
+              type: 'primary',
+              onClick: () => handleInventoryCorrection(row)
+            }, { default: () => '校正库存' })
+          );
         }
-        return null; // 其他状态不显示按钮
+        return h('div', { class: 'flex gap-2' }, buttons);
       }
-    } // 新增操作列
+    }
   ];
   return baseColumns;
 };
@@ -148,9 +187,22 @@ const tableData = ref([
     cabinetName: '货柜 1',
     unit: '个',
     uniqueCode: '唯一码 B',
-    status: '异常' // 新增状态数据
+    status: '缺失' // 新增状态数据
   },
-  // 可以根据需要添加更多模拟数据
+  {
+    id: 3,
+    subCode: '003',
+    name: '耗材 C',
+    spec: '规格 3',
+    batch: '批号 3',
+    manufacturer: '厂家 C',
+    brand: '品牌 C',
+    returnQuantity: 8,
+    cabinetName: '货柜 3',
+    unit: '个',
+    uniqueCode: '唯一码 C',
+    status: '超量' // 新增状态数据
+  }
 ]);
 const handleCheck = (keys: (string | number)[]) => {
     checkedRowKeys.value = keys as string[];
@@ -206,7 +258,3 @@ const handleSubmit = () => {
   z-index: 1000 !important;
 }
 </style>
-
-<script lang="ts">
-export { default as Dialog } from './dialog.vue';
-</script>

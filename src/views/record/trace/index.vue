@@ -42,7 +42,6 @@
   
   <script setup lang="tsx">
   import { ref, h } from 'vue';
-  import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NDatePicker, NDescriptions, NDescriptionsItem } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import dayjs from 'dayjs';
@@ -73,7 +72,8 @@
       {
           title: '序号',
           key: 'index',
-          render: (row, index) => index + 1
+// 为 row 参数指定 any 类型，解决隐式 any 类型的问题
+render: (row: any, index:any) => index + 1
       },
       {
           title: '操作时间',
