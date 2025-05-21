@@ -1,4 +1,4 @@
 <template>
-	<div>人脸登录</div>
+	<div>请将手指放在指静脉模块上</div>
 </template>
 <script setup lang="tsx"></script>

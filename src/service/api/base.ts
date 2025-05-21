@@ -23,7 +23,12 @@ export const amisRequest = (url, method, data, config) =>
 /**
  * 获取设置
  */
-export const fetchSettings = () => request.get("/api/v1/amis/setting");
+export const fetchSettings = () => {
+	//return request.post("/api/v1/amis/setting");
+	return Promise.resolve({
+		
+	})
+}
 
 export const getAppInfoApi = () => {
 	const sid = nanoid() + new Date().valueOf();
@@ -37,4 +42,7 @@ export const getAppInfoApi = () => {
  * @param data 格式：{key1: value1, key2: value2, ...}
  */
 export const saveSettings = (data: any) =>
-	request.post("/api/v1/amis/setting", data);
+{
+	//return request.post("/api/v1/amis/setting", data);
+	return 
+}

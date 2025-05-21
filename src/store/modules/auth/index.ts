@@ -127,7 +127,7 @@ export const useAuthStore = defineStore("auth-store", {
 					setLocale("zh-CN");
 				}
 
-				settings.dynamicAssetsHandler(res?.data?.assets);
+				// settings.dynamicAssetsHandler(res?.data?.assets);
 			});
 
 			// 获取用户信息

@@ -32,16 +32,15 @@ export function fetchLoginByFace(faceServiceUrl: string, faceImg: string) {
  * @param password - 密码
  */
 export function fetchLogin(userName: string, password: string) {
-	const rep = request.post<ApiAuth.Token>("/api/loginByAccount", {
+	const rep = request.post<ApiAuth.Token>("/api/v1/amis/login", {
 		userName,
 		password,
 	});
-	// console.log(rep);
 	return rep;
 }
 /** 获取用户信息 */
 export function fetchUserInfo() {
-	return request.get<ApiAuth.UserInfo>("/api/userInfo");
+	return request.get<ApiAuth.UserInfo>("/api/hv3/login/userinfo");
 }
 
 /**

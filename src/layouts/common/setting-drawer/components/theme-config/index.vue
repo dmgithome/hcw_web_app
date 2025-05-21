@@ -23,7 +23,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from "vue";
 // import Clipboard from 'clipboard';
-import { saveSettings } from "@/service";
+// import { saveSettings } from "@/service";
 import { useThemeStore } from "@/store";
 import { $t } from "@/locales";
 defineOptions({ name: "ThemeConfig" });

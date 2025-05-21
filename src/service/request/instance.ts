@@ -44,8 +44,8 @@ export default class CustomAxiosInstance {
 		backendConfig: Service.BackendResultConfig = {
 			codeKey: "status",
 			dataKey: "data",
-			msgKey: "msg",
-			successCode: 0,
+			msgKey: "message",
+			successCode: 200,
 		},
 	) {
 		this.backendConfig = backendConfig;
@@ -89,7 +89,7 @@ export default class CustomAxiosInstance {
 							typeof response.data === "object" &&
 							response.data !== null &&
 							"data" in response.data &&
-							"msg" in response.data &&
+							"message" in response.data &&
 							"status" in response.data
 						)
 					) {
@@ -103,7 +103,7 @@ export default class CustomAxiosInstance {
 
 					const backend = response.data;
 					const { codeKey, successCode } = this.backendConfig;
-					// 请求成功
+					
 					if (backend[codeKey] === successCode) {
 						if (backend?.msg && backend?.doNotDisplayToast === 0) {
 							console.log("使用到amis库");

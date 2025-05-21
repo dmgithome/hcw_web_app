@@ -7,7 +7,7 @@
         <div class="grid grid-cols-6 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材子编码</label>
-            <n-input v-model="searchParams.subCode" placeholder="请输入耗材子编码" />
+            <n-input v-model="searchParams.code" placeholder="请输入耗材子编码" style="flex: 1;"/>
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材名称</label>
@@ -15,11 +15,11 @@
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">唯一码</label>
-            <n-input v-model="searchParams.uniqueCode" placeholder="请输入唯一码" />
+            <n-input v-model="searchParams.rfid" placeholder="请输入唯一码" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">规格型号</label>
-            <n-input v-model="searchParams.specModel" placeholder="请输入规格型号" />
+            <n-input v-model="searchParams.spec" placeholder="请输入规格型号" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">生产厂家</label>
@@ -27,7 +27,7 @@
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">批号</label>
-            <n-input v-model="searchParams.batchNumber" placeholder="请输入批号" />
+            <n-input v-model="searchParams.batch" placeholder="请输入批号" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">品牌</label>
@@ -43,12 +43,13 @@
             />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">失效日期范围</label>
+            <label class="mr-2" style="width: 6rem">失效日期范围</label>
             <n-select
               v-model="searchParams.expiryDateRange"
               :options="dateRangeOptions"
               placeholder="请选择日期范围"
               @update:value="handleDateRangeChange"
+              style="flex: 1;"
             />
           </div>
         </div>
@@ -71,19 +72,21 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h } from 'vue';
+import { ref, h, onMounted } from 'vue';
 import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NGrid, NCol } from 'naive-ui';
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
+// 引入 fetchInventoryList 方法
+import { fetchInventoryList } from '@/service/api/inventory'
 
 // 搜索参数
 const searchParams = ref({
-  subCode: '',
+  code: '',
   name: '',
-  uniqueCode: '',
-  specModel: '',
+  rfid: '',
+  spec: '',
   manufacturer: '',
-  batchNumber: '',
+  batch: '',
   brand: '',
   status: '',
   expiryDateRange: null
@@ -129,15 +132,16 @@ const columns = [
   {
     title: '序号',
     key: 'index',
-    render: (row, index) => index + 1
+// 为了解决 'row' 参数隐式具有 'any' 类型的问题，明确指定 'row' 类型为 'any'
+render: (row: any, index: number) => index + 1
   },
   {
     title: '货柜名称',
-    key: 'containerName'
+    key: 'dept.name'
   },
   {
     title: '耗材子编码',
-    key: 'subCode'
+    key: 'code'
   },
   {
     title: '耗材名称',
@@ -145,11 +149,11 @@ const columns = [
   },
   {
     title: '唯一码',
-    key: 'uniqueCode'
+    key: 'rfid'
   },
   {
     title: '规格型号',
-    key: 'specModel'
+    key: 'spec'
   },
   {
     title: '生产厂家',
@@ -161,7 +165,7 @@ const columns = [
   },
   {
     title: '批号',
-    key: 'batchNumber'
+    key: 'batch'
   },
   {
     title: '生产日期',
@@ -173,14 +177,11 @@ const columns = [
   },
   {
     title: '状态',
-    key: 'status'
-  },
-  {
-    title: '操作',
-    key: 'actions',
-    render: row => {
+    key: 'type',
+
+    render: (row: any) => {
       let style = 'display: inline-block; padding: 4px 8px; color: white;';
-      switch (row.actions) {
+      switch (row.type) {
         case 'spd系统已停用':
           style += 'background-color: red;';
           break;
@@ -191,58 +192,21 @@ const columns = [
           style += 'background-color: green;';
           break;
       }
-      return h('div', { style }, row.actions);
+      return h('div', { style }, row.type);
     }
   }
 ];
 
-// 修改搜索方法，填充模拟数据
-const search = () => {
+// 修改搜索方法，调用 fetchInventoryList API
+const search = async () => {
   console.log('搜索参数:', searchParams.value);
-  inventoryList.value = [
-    {
-      containerName: '货柜 A',
-      subCode: '001',
-      name: '耗材 1',
-      uniqueCode: 'U001',
-      specModel: 'S001',
-      manufacturer: '厂家 A',
-      batchNumber: 'B001',
-      brand: '品牌 A',
-      status: 'spd系统已停用',
-      productionDate: '2024-01-01',
-      expiryDate: '2024-12-31',
-      actions: 'spd系统已停用'
-    },
-    {
-      containerName: '货柜 B',
-      subCode: '002',
-      name: '耗材 2',
-      uniqueCode: 'U002',
-      specModel: 'S002',
-      manufacturer: '厂家 B',
-      batchNumber: 'B002',
-      brand: '品牌 B',
-      status: '效期预警',
-      productionDate: '2024-02-15',
-      expiryDate: '2024-11-30',
-      actions: '效期预警'
-    },
-    {
-      containerName: '货柜 C',
-      subCode: '003',
-      name: '耗材 3',
-      uniqueCode: 'U003',
-      specModel: 'S003',
-      manufacturer: '厂家 C',
-      batchNumber: 'B003',
-      brand: '品牌 C',
-      status: '正常',
-      productionDate: '2024-03-20',
-      expiryDate: '2025-01-31',
-      actions: '正常'
-    }
-  ];
+  try {
+    const response = await fetchInventoryList(searchParams.value);
+    console.log('API 返回的响应:', response); 
+    inventoryList.value = response.data.items; // 假设响应数据在 data 字段中
+  } catch (error) {
+    console.error('获取库存信息失败:', error);
+  }
 };
 
 // 处理状态选择变化
@@ -253,12 +217,12 @@ const handleStatusChange = value => {
 // 重置方法
 const resetSearch = () => {
   searchParams.value = {
-    subCode: '',
+    code: '',
     name: '',
-    uniqueCode: '',
-    specModel: '',
+    rfid: '',
+    spec: '',
     manufacturer: '',
-    batchNumber: '',
+    batch: '',
     brand: '',
     status: '',
     expiryDateRange: null
@@ -268,6 +232,10 @@ const resetSearch = () => {
 // 库存列表
 const inventoryList = ref([]);
 console.log('inventoryList 定义:', inventoryList);
+// 在组件挂载时调用 search 方法
+onMounted(() => {
+  search();
+});
 </script>
 
 <style scoped>

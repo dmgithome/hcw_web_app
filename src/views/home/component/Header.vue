@@ -41,7 +41,8 @@ const { iconRender } = useIconRender();
 
 const currentTime = ref("");
 const userRole = ref("管理员");
-const userName = ref("张三");
+// 修改这一行，从 auth store 中获取用户信息
+const userName = ref(auth.userInfo.userName);
 
 let timer: number | undefined;
 onMounted(() => {

@@ -53,3 +53,23 @@ declare namespace ApiUserManagement {
 		userStatus: "1" | "2" | "3" | "4" | null;
 	}
 }
+
+/** 库存查询 */
+declare namespace InventoryManagement {
+	/** 查询库存信息列表（分页） */
+	//耗材子编码、批号和唯一码展示
+	export  interface InventoryList {
+		page: number; // 页码
+		pagesize: number; // 每页条数
+		code: string; // 耗材子编码
+		name: string; // 耗材名称
+		spec: string; // 规格
+		manufacturer: string; // 厂家
+		batch: string; // 批号
+		brand: string; // 品牌
+		type: string; // 类型
+		expiryDateRange: string; // 有效期范围
+		uniqueCode: string; // 唯一码
+		total: number; // 总条数
+	}
+}

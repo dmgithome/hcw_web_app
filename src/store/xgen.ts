@@ -122,8 +122,8 @@ export function xgenAfterLogin(payload: XgenResLogin) {
 
 	const tokenStoarageType = getTokenStorageType();
 	xgenSetStorage("xgen:token", token, tokenStoarageType);
-	xgenSetStorage("xgen:menus", payload.menus);
-	xgenSetStorage("xgen:menu", payload.menus.items);
+	// xgenSetStorage("xgen:menus", payload.menus);
+	// xgenSetStorage("xgen:menu", payload.menus.items);
 	xgenSetStorage("xgen:user", payload.user);
 
 	if (payload.studio) {
