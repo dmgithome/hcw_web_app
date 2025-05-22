@@ -61,7 +61,7 @@
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table :columns="columns" :data="inventoryList" />
+    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" />
   </div>
   <TablePaginate
     :total="pagination.totalItems"
@@ -73,23 +73,26 @@
 
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
-import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NGrid, NCol } from 'naive-ui';
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 // 引入 fetchInventoryList 方法
 import { fetchInventoryList } from '@/service/api/inventory'
+import type { DataTableColumns } from 'naive-ui'
 
 // 搜索参数
 const searchParams = ref({
   code: '',
   name: '',
-  rfid: '',
   spec: '',
   manufacturer: '',
   batch: '',
   brand: '',
+  rfid: '',
+  type: '',
   status: '',
-  expiryDateRange: null
+  expiryDateRange: null,
+  page: 1,
+  pagesize: 10
 });
 
 // 状态选项
@@ -107,10 +110,11 @@ const dateRangeOptions = [
 ];
 
 // 处理日期范围选择
-const handleDateRangeChange = value => {
+// 为参数 value 指定明确的类型，避免隐式 any 类型
+const handleDateRangeChange = (value: string | null) => {
   if (value !== 'custom') {
     const endDate = dayjs();
-    const startDate = endDate.subtract(parseInt(value), 'day');
+const startDate = value ? endDate.subtract(parseInt(value), 'day') : endDate;
     // 这里可以将转换后的日期范围传递给后端
     console.log('选择的日期范围：', startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD'));
   }
@@ -127,17 +131,18 @@ const handlePageChange = (newPage: number) => {
   pagination.value.currentPage = newPage;
   // 这里执行数据加载逻辑
 };
-// 修改表格列配置，添加操作列的渲染函数
-const columns = [
+// 修改表格列配置声明方式（移除函数包裹）
+const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
+ = [
   {
     title: '序号',
     key: 'index',
-// 为了解决 'row' 参数隐式具有 'any' 类型的问题，明确指定 'row' 类型为 'any'
-render: (row: any, index: number) => index + 1
+    render: (_, index) => index + 1
   },
   {
     title: '货柜名称',
-    key: 'dept.name'
+    key: 'dept.name',
+    render: (row) => row.dept?.name || '-'
   },
   {
     title: '耗材子编码',
@@ -201,37 +206,39 @@ render: (row: any, index: number) => index + 1
 const search = async () => {
   console.log('搜索参数:', searchParams.value);
   try {
-    const response = await fetchInventoryList(searchParams.value);
-    console.log('API 返回的响应:', response); 
-    inventoryList.value = response.data.items; // 假设响应数据在 data 字段中
+    const result = await fetchInventoryList(searchParams.value);
+    console.log('获取库存列表成功:', result);
+    inventoryList.value = result.data!.items ;
   } catch (error) {
-    console.error('获取库存信息失败:', error);
+    console.error('获取库存列表失败:', error);
   }
 };
 
 // 处理状态选择变化
-const handleStatusChange = value => {
+const handleStatusChange = (value: any) => {
   console.log('选择的状态：', value);
 };
-
+// 重置方法
 // 重置方法
 const resetSearch = () => {
   searchParams.value = {
     code: '',
     name: '',
-    rfid: '',
     spec: '',
     manufacturer: '',
     batch: '',
     brand: '',
+    rfid: '',
     status: '',
-    expiryDateRange: null
+    expiryDateRange: null,
+    type: '',
+    page: 1,
+    pagesize: 10
   };
   inventoryList.value = [];
 };
 // 库存列表
-const inventoryList = ref([]);
-console.log('inventoryList 定义:', inventoryList);
+const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);
 // 在组件挂载时调用 search 方法
 onMounted(() => {
   search();
