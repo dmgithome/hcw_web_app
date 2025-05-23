@@ -59,21 +59,22 @@ declare namespace InventoryManagement {
 	/** 查询库存信息列表（分页） */
 	//库存查询参数
 	export interface InventorySearchParams {
-		code: string; // 耗材子编码
-		name: string; // 耗材名称
-		spec: string; // 规格
-		manufacturer: string; // 厂家
-		batch: string; // 批号
-		brand: string; // 品牌
-		type: string; // 类型
-		expiryDateRange: string | null; // 有效期范围
+		code?: string; // 耗材子编码
+		name?: string; // 耗材名称
+		spec?: string; // 规格
+		manufacturer?: string; // 厂家
+		batch?: string; // 批号
+		brand?: string; // 品牌
+		type?: string; // 类型
+		expiryDateRange: number | null; // 有效期范围
 		rfid?: string; // 唯一码
 		total?: number; // 总条数
 		page: number; // 页码
+		searchType?: string; // 搜索类型
 		pagesize: number; // 每页条数
 	}
-	export interface Dept {
-		name: string; // 名称
+	export interface Cabinet {
+		name: string;// 货柜名称
 	}
 
 	export enum Type {
@@ -87,13 +88,13 @@ declare namespace InventoryManagement {
 	export interface InventoryTableColumn {
 		index?: number; // 序号
 		key?: number; // 主键ID
-		batch: string; // 批号
+		batch?: string; // 批号
 		brand: string; // 品牌
 		cabinetID?: number; // 摆放货柜ID，*外键，关联货柜表
 		code: string; // 耗材子编码，
-		dept: Dept; // 关联所有字典ID，外键
-		dictionaryID?: number; // 关联所有字典ID，外键
-		expiryDate: string; // 失效日期，*
+		cabinet: Cabinet; // 货柜名称，*
+		dictionaryID: number; // 关联所有字典ID，外键
+		expiryDate?: string; // 失效日期，*
 		expiryStatus: string; // 效期状态，* nearExpire-近效期；expired -已过期；normal - 正常
 		id: number; // 主键ID
 		manufacturer: string; // 生产厂家
@@ -101,7 +102,7 @@ declare namespace InventoryManagement {
 		nearExpiryDays?: number | null; // 近效期天数，当状态为近效期时计算
 		number: number; // 数量
 		price: string; // 价格
-		productionDate: string; // 生产日期，*
+		productionDate?: string; // 生产日期，*
 		rfid?: string; // 唯一码，*
 		spec: string; // 规格型号
 		type: Type; // 
@@ -131,5 +132,40 @@ declare namespace SystemManagement {
 		isEnableInStationMessage?: boolean; // 是否启用站内消息
 		isEnableScheduledRestart?: boolean; // 是否启用定时重启
 		restartTime?: string; // 每日重启时间
+	}
+}
+
+
+//库柜设置
+
+declare namespace CabinetManagement {
+	/**业务设置列表 */
+	export interface BusinessManagement {
+		isEnableAutoApplication: boolean;//是否启用自动申请
+
+		isEnableExpiryWarning: boolean;//是否启用有效期预警
+		isEnableOverprivilegeWarning: boolean;//是否启用越权预警
+		isEnableStockWarning: boolean;//是否启用库存预警
+		isEnableTakeUnreturnWarning: boolean;//是否启用取用未归还预警
+
+		
+		
+		isShowInventoryResult: boolean;//是否显示库存结果
+
+		onShelfInboundMethod: BoundMethod;//上架入库方式
+		
+		outboundMethod: BoundMethod;//退库方式
+
+		setTakeUnconsumedPromptTime: number;//设置取用未消费提示时间
+	}
+	
+	/**
+	 * 上架入库方式，hasOrder -有单入库；noOrder - 无单入库
+	 *
+	 * 退库方式，hasOrder -有单入库；noOrder - 无单入库
+	 */
+	export enum BoundMethod {
+		HasOrder = "hasOrder",
+		NoOrder = "noOrder",
 	}
 }

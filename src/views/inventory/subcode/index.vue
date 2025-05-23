@@ -26,10 +26,6 @@
             <n-input v-model="searchParams.manufacturer" placeholder="请输入生产厂家" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">批号</label>
-            <n-input v-model="searchParams.batch" placeholder="请输入批号" />
-          </div>
-          <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">品牌</label>
             <n-input v-model="searchParams.brand" placeholder="请输入品牌" />
           </div>
@@ -53,10 +49,12 @@
               style="flex: 1;"
             />
           </div>
-          <!-- 为查询按钮添加跨 4 列的样式 -->
-          <n-form-item class="col-span-4 flex justify-end">
-            <n-button type="primary" @click="search">查询</n-button>
-            <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
+          <!-- 调整查询按钮布局 -->
+          <n-form-item class="col-span-6 flex justify-end">
+            <div class="flex gap-4" style="width: 300px; justify-content: flex-end">
+              <n-button type="primary" @click="search">查询</n-button>
+              <n-button type="primary" @click="resetSearch">重置</n-button>
+            </div>
           </n-form-item>
         </div>
       </n-form>
@@ -86,10 +84,9 @@ const searchParams = ref({
   name: '',
   spec: '',
   manufacturer: '',
-  batch: '',
   brand: '',
   type: '',
-  status: '',
+  searchType: '',
   expiryDateRange: null,
   page: 1,
   pagesize: 10
@@ -101,12 +98,12 @@ const typeOptions = [
   { label: '效期预警', value: '效期预警' },
   { label: 'spd系统已停用', value: 'spd系统已停用' }
 ];
-
 // 日期范围选项
 const dateRangeOptions = [
-  { label: '近 7 天', value: '7' },
-  { label: '近 30 天', value: '30' },
-  { label: '自定义', value: 'custom' }
+  { label: '30天', value: 30 },
+  { label: '60天', value: 60 },
+  { label: '90天', value: 90 },
+  { label: '180天', value: 180 }
 ];
 
 // 处理日期范围选择
@@ -141,8 +138,8 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
   },
   {
     title: '货柜名称',
-    key: 'dept.name',
-    render: (row) => row.dept?.name || '-'
+    key: 'cabinet.name',
+    render: (row) => row.cabinet?.name || '-'
 
   },
   {
@@ -166,25 +163,13 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
     key: 'brand'
   },
   {
-    title: '批号',
-    key: 'batch'
-  },
-  {
-    title: '生产日期',
-    key: 'productionDate'
-  },
-  {
-    title: '失效日期',
-    key: 'expiryDate'
-  },
-  {
     title: '状态',
     key: 'type',
     render: (row: any) => {
       let style = 'display: inline-block; padding: 4px 8px; color: white;';
       // 修改为使用 row.type
       switch (row.type) { 
-        case 'spd系统已停用':
+        case 'spd系统停用':
           style += 'background-color: red;';
           break;
         case '效期预警':
@@ -223,11 +208,10 @@ const resetSearch = () => {
     name: '',
     spec: '',
     manufacturer: '',
-    batch: '',
     brand: '',
-    status: '',
-    expiryDateRange: null,
+    searchType: '',
     type: '',
+    expiryDateRange: null,
     page: 1,
     pagesize: 10
   };

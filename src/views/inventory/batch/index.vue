@@ -103,9 +103,10 @@ const statusOptions = [
 
 // 日期范围选项
 const dateRangeOptions = [
-  { label: '近 7 天', value: '7' },
-  { label: '近 30 天', value: '30' },
-  { label: '自定义', value: 'custom' }
+  { label: '30天', value: 30 },
+  { label: '60天', value: 60 },
+  { label: '90天', value: 90 },
+  { label: '180天', value: 180 }
 ];
 
 // 处理日期范围选择
@@ -139,12 +140,12 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
     key: 'index',
     render: (_, index) => index + 1
   },
-  // 如果 dept 是嵌套对象
+  // 如果 cabinet 是嵌套对象
   {
     title: '货柜名称',
-    key: 'dept.name', 
+    key: 'cabinet.name', 
     // 更建议使用 render 函数明确访问
-    render: (row) => row.dept?.name || '-'
+    render: (row) => row.cabinet?.name || '-'
   },
   {
     title: '耗材子编码',
@@ -187,7 +188,7 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
       }
       let style = 'display: inline-block; padding: 4px 8px; color: white;';
       switch (row.type) {
-        case 'spd系统已停用':
+        case 'spd系统停用':
           style += 'background-color: red;';
           break;
         case '效期预警':
