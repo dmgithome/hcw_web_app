@@ -11,17 +11,18 @@
                 <label class="mr-2" style="width: 4rem">异常日期</label>
                 <!-- 修改 type 为 daterange -->
                 <n-date-picker
-                  v-model:value="searchParams.takeDate"
+                  v-model:value="searchParams.date"
                   type="daterange"
                   placeholder="请选择日期范围"
                   :disabled-date="disableFutureDate"
-                  style="width: 220px;"
+                  style="width: 270px;"
+                  clearable
                 />
               </div>
-              <!-- 今日、本周、查询和重置按钮容器 -->
+              <!-- 今日、昨日、查询和重置按钮容器 -->
               <div class="flex items-center ml-4">
                 <n-button type="primary" style="margin-left: 20px" @click="setTodayRange">今日</n-button>
-                <n-button type="primary" style="margin-left: 15px" @click="setYesterdayRange">本周</n-button>
+                <n-button type="primary" style="margin-left: 15px" @click="setYesterdayRange">昨日</n-button>
                 <n-button type="primary" style="margin-left: 20px" @click="search">查询</n-button>
                 <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
               </div>
@@ -48,17 +49,17 @@
   
   <script setup lang="tsx">
   import { ref, h } from 'vue';
-  import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import dayjs from 'dayjs';
+  import { fetchExceptionRecordList } from '@/service/api/system';
   
-  // 搜索参数，删除取用人、取用货柜、取用单号相关参数
   const searchParams = ref({
-    takeDate: null // 现在支持日期范围数组
+    date: null as unknown as [number, number] | null, // 初始化为null
+    page: 1,
+    pagesize: 10
   });
   
-  // 删除取用人选项和取用货柜选项
   
   // 分页配置
   const pagination = ref({
@@ -67,98 +68,108 @@
     currentPage: 1
   });
   
-  const handlePageChange = (newPage: number) => {
-    console.log('当前页码:', newPage);
-    pagination.value.currentPage = newPage;
-    // 这里执行数据加载逻辑
-  };
-  
   // 表格列配置
   const columns = ref([
       {
         title: '序号',
         key: 'index',
-        render: (row, index) => index + 1
+render: (_: unknown, index: number) => index + 1
       },
       {
         title: '货柜名称',
-        key: 'cabinet'
+        key: 'cabinet.name'
       },
       {
         title: '异常时间',
-        key: 'abnormalTime' 
+        key: 'time' 
       },
       {
         title: '异常原因',
-        key: 'abnormalReason' 
+        key: 'reason' 
       },
       {
         title: '错误异常状态码',
-        key: 'errorStatusCode' 
+        key: 'status' 
       },
       {
         title: '异常类型',
-        key: 'abnormalType' 
+        key: 'type' 
       },
       {
         title: '异常位置',
-        key: 'abnormalLocation'
+        key: 'position'
       }
   ]);
   
   // 表格数据
-  const tableData = ref([
-    {
-      abnormalTime: '2024-07-01 09:00:00',
-      abnormalReason: '货柜故障',
-      errorStatusCode: '1001',
-      abnormalType: '门锁异常',
-      abnormalLocation: '货柜A-门1',
-      cabinet: 'cabinet1'
-    },
-    {
-      abnormalTime: '2024-07-02 10:30:00',
-      abnormalReason: '货柜损坏',
-      errorStatusCode: '1002',
-      abnormalType: '门架异常',
-      abnormalLocation: '货柜B-门2',
-      cabinet: 'cabinet2'
-    }
-  ]);
+  const tableData = ref<SystemManagement.ExceptionRecordList[]>([]);
+  
+  
+  // 修改分页处理函数
+  const handlePageChange = (newPage: number) => {
+    pagination.value.currentPage = newPage;
+    loadData(); // 新增
+  }
+  
+  // 在onMounted中添加初始化加载
+  import { onMounted } from 'vue';
+  onMounted(() => {
+    loadData();
+  });
   
   // 查询方法
   const search = () => {
-    console.log('搜索参数:', searchParams.value);
-    // 这里执行实际的查询逻辑
+    // 添加分页重置和参数处理逻辑
+    pagination.value.currentPage = 1;
+    loadData();
   };
   
-  // 重置方法，删除取用人、取用货柜、取用单号相关参数
+  // 修改数据加载方法
+  const loadData = async () => {
+    try {
+      const params = {
+        ...searchParams.value,
+        date: searchParams.value.date?.length === 2 
+          ? searchParams.value.date.map(t => dayjs(t).format('YYYY-MM-DD'))
+          : [],
+        page: pagination.value.currentPage,
+        pagesize: pagination.value.pageSize
+      };
+      
+      const result = await fetchExceptionRecordList(params);
+      
+      if (result.data) {
+        tableData.value = result.data.items.map(item => ({
+          ...item,
+          time: dayjs(item.time).format('YYYY-MM-DD HH:mm:ss')
+        }));
+        pagination.value.totalItems = result.data.total;
+      }
+    } catch (error) {
+      console.error('数据加载失败:', error);
+      window.$message?.error('数据加载失败');
+    }
+  };
+  
   const resetSearch = () => {
     searchParams.value = {
-      takeDate: null
+      date: null as unknown as [number, number] | null, // 保持类型一致
+      page: 1,
+      pagesize: 10
     };
+    loadData();
   };
   
-  // 设置日期为今日
-  const setToday = () => {
-    searchParams.value.takeDate = dayjs().toDate();
-  };
-  
-  // 设置日期为昨日
-  const setYesterday = () => {
-    searchParams.value.takeDate = dayjs().subtract(1, 'day').toDate();
-  };
   
   // 设置日期范围为今日
   const setTodayRange = () => {
     const today = dayjs().startOf('day');
-    searchParams.value.takeDate = [today.toDate(), today.toDate()];
+    searchParams.value.date = [today.startOf('day').valueOf(), today.endOf('day').valueOf()];
   };
   
-  // 设置日期范围为昨日
   const setYesterdayRange = () => {
-    const yesterday = dayjs().subtract(1, 'day').startOf('day');
-    searchParams.value.takeDate = [yesterday.toDate(), yesterday.toDate()];
+    const yesterday = dayjs().subtract(1, 'day');
+    searchParams.value.date = [yesterday.startOf('day').valueOf(), yesterday.endOf('day').valueOf()];
   };
   
   // 修改禁用未来日期函数以支持日期范围
@@ -167,21 +178,10 @@
     return timestamp > today;
   };
   
-  // 定义对话框显示状态和当前行数据
-  const dialogVisible = ref(false);
-  const currentRow = ref({});
-  
-  // 处理详情点击
-  const handleDetail = (row) => {
-    console.log('查看详情:', row);
-    currentRow.value = row;
-    dialogVisible.value = true;
-  };
   // 添加刷新表格的方法
   const refreshTable = () => {
-      console.log('执行表格刷新逻辑');
-      // 这里执行实际的表格刷新逻辑，例如重新获取数据
-    };
+    loadData(); // 直接调用已有数据加载方法
+  };
   </script>
   
   <style scoped>

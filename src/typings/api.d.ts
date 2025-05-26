@@ -124,14 +124,41 @@ declare namespace SystemManagement {
 		isEnableScheduledRestart: boolean; // 是否启用定时重启
 		restartTime: string; // 每日重启时间
 	}
-	/** 更新系统设置 */
-	export interface updateSystemSetting {
-		noOperationExitLoginWaitTime?: number; // 无操作退出登录等待时间
-		stockInventoryCycle?: number; // 库存盘点轮次
-		reportCabinetDataInterval?: number; // 上报货柜数据间隔
-		isEnableInStationMessage?: boolean; // 是否启用站内消息
-		isEnableScheduledRestart?: boolean; // 是否启用定时重启
-		restartTime?: string; // 每日重启时间
+	//获取异常记录参数
+	export interface ExceptionRecordSearchParams  {
+		page: number;//页码
+		pagesize: number;//分页大小
+		total?: number; // 总条数
+		date?: string[];
+	}
+	//异常记录列表
+	export interface ExceptionRecordList {
+		index?: number; // 序号
+		key?: number; // 主键ID
+		cabinet: Cabinet;//异常柜体ID
+		cabinetID: number;//ID，ID 编号
+		id: number;
+		position: string;//异常位置
+		reason: string;//异常原因
+		status: string;//异常状态码，待总结
+		time: string;//异常时间
+		type: Type;//异常类型
+	}
+	
+	export interface Cabinet {
+		name: null | string;//货柜名称
+	}
+	
+	/**
+	 * 异常类型，networkException -
+	 * 网络异常，mqttConnectionException-mqtt连接异常，hardwareCommunicationException-硬件连接异常，spdException-spd
+	 * 连接异常
+	 */
+	export enum Type {
+		HardwareCommunicationException = "hardwareCommunicationException",
+		MqttConnectionException = "mqttConnectionException",
+		NetworkException = "networkException",
+		SpdException = "spdException",
 	}
 }
 
@@ -142,30 +169,60 @@ declare namespace CabinetManagement {
 	/**业务设置列表 */
 	export interface BusinessManagement {
 		isEnableAutoApplication: boolean;//是否启用自动申请
-
 		isEnableExpiryWarning: boolean;//是否启用有效期预警
 		isEnableOverprivilegeWarning: boolean;//是否启用越权预警
 		isEnableStockWarning: boolean;//是否启用库存预警
 		isEnableTakeUnreturnWarning: boolean;//是否启用取用未归还预警
-
-		
-		
 		isShowInventoryResult: boolean;//是否显示库存结果
-
-		onShelfInboundMethod: BoundMethod;//上架入库方式
-		
-		outboundMethod: BoundMethod;//退库方式
-
+		onShelfInboundMethod: string;//上架入库方式
+		outboundMethod: string;//退库方式
 		setTakeUnconsumedPromptTime: number;//设置取用未消费提示时间
 	}
-	
-	/**
-	 * 上架入库方式，hasOrder -有单入库；noOrder - 无单入库
-	 *
-	 * 退库方式，hasOrder -有单入库；noOrder - 无单入库
-	 */
-	export enum BoundMethod {
-		HasOrder = "hasOrder",
-		NoOrder = "noOrder",
+	//耗材字典查询参数
+	export interface ConsumablesDictionarySearchParams {
+		subCode?: string;//耗材子编码
+		name?: string;//耗材名称
+		specifiacation?: string;//规格型号
+		unit?: string;//单位
+		dictionaryStatus?: string;//耗材字典使用状态
+		page: number;//页码
+		pagesize: number;//每页条数
+		total?: number;//总条数
+
+		manufacturer?: string;//生产厂家
+		brand?: string;//品牌
+		procPkgSpec?: string;//采购包装规格
+		procPkgUnit?: string;//采购包装单位
+		procPkgUnitNum?: number;//采购包装含量
+
+	}
+	//获取所有耗材字典列表
+	export interface DictionaryTableColumn {
+		id: number;//主键ID
+		subCode: string;//耗材子编码
+		name: string;//耗材名称
+		specifiacation: string;//规格型号
+		unit: string;//单位
+		manufacturer: string;//生产厂家
+		brand: string;//品牌
+		procPkgSpec: string;//采购包装规格
+		procPkgUnit: string;//采购包装单位
+		procPkgUnitNum: number;//采购包装含量
+		dictionaryStatus: string;//耗材字典使用状态
+	}
+
+	export interface Response {
+		data: null | string;//响应替
+		message: string;//响应信息
+		status: number;//请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+	}
+
+	//从本地耗材字典中删除耗材信息
+	export interface Request {
+		idList: number[];//目标ID列表
+	}
+	export interface IdList {
+		code: string;//耗材子编码
+		id: number;
 	}
 }

@@ -1,0 +1,23 @@
+import { adapter } from "~/src/utils";
+import { request } from "../request";
+import { adapterOfFetchExceptionRecordList } from "./system.adapter";
+
+type responseType = { items: Array<any>, page: number, pagesize: number, total: number }
+
+//获取系统设置列表
+export const fetchSystemSettingList = () => {
+  return request.get<SystemManagement.getSystemSettingList>('/api/system/getSystemSettingList');
+};
+
+//更新系统设置列表
+export const updateSystemSettingList = (data:SystemManagement.getSystemSettingList) => {
+  return request.post<SystemManagement.getSystemSettingList>('/api/system/updateSystemSettingList',data);
+};    
+
+
+//获取异常记录列表
+export const fetchExceptionRecordList = async (data: SystemManagement.ExceptionRecordSearchParams) => {
+  const response = await request.post<responseType>('/api/error/getExceptionRecordList', data);
+
+  return adapter(adapterOfFetchExceptionRecordList, response);
+};

@@ -15,19 +15,29 @@
                 <div class="space-y-6">
                     <!-- 输入项 -->
                     <n-form-item label="主界面无操作时退出登录的等待时长（秒）">
-                        <n-input-number v-model:value="formData.logoutTimeout" :min="0" :step="1"
-                            class="w-full max-w-[300px]" />
+                        <n-input-number 
+                            v-model:value="formData.noOperationExitLoginWaitTime" 
+                            :min="0" 
+                            :step="1"
+                            class="w-full max-w-[300px]"
+                            @update:value="(val) => {
+                            if (val === null || val < 0) {
+                                    formData.noOperationExitLoginWaitTime = 0;
+                                    message.error('等待时长不能小于0');
+                                }
+                            }"
+                        />
                         <span class="text-gray-500 ml-5">设置为0则不自动退出</span>
                     </n-form-item>
 
                     <n-form-item label="库存盘点轮次">
-                        <n-input-number v-model:value="formData.inventoryRounds" :min="1" :step="1"
+                        <n-input-number v-model:value="formData.stockInventoryCycle" :min="1" :step="1"
                             class="w-full max-w-[300px]" />
 
                     </n-form-item>
 
                     <n-form-item label="上报货柜数据间隔（分钟）">
-                        <n-input-number v-model:value="formData.reportInterval" :min="0" :step="1"
+                        <n-input-number v-model:value="formData.reportCabinetDataInterval" :min="0" :step="1"
                             class="w-full max-w-[300px]" />
                         <span class="text-gray-500 ml-5">设置为0则不上报数据</span>
                     </n-form-item>
@@ -35,7 +45,7 @@
                     <!-- 开关设置 -->
                     <n-form-item label="是否开启站内信">
                         <div class="flex items-center gap-4">
-                            <n-switch v-model:value="formData.enableMessage">
+                            <n-switch v-model:value="formData.isEnableInStationMessage">
                                 <template #checked>是</template>
                                 <template #unchecked>否</template>
                             </n-switch>
@@ -45,7 +55,7 @@
 
                     <n-form-item label="是否开启定时重启">
                         <div class="flex items-center gap-4">
-                            <n-switch v-model:value="formData.enableReboot">
+                            <n-switch v-model:value="formData.isEnableScheduledRestart">
                                 <template #checked>是</template>
                                 <template #unchecked>否</template>
                             </n-switch>
@@ -54,8 +64,8 @@
                     </n-form-item>
 
                     <!-- 条件时间选择 -->
-                    <n-form-item v-if="formData.enableReboot" label="每日重启时间">
-                        <n-time-picker v-model:formatted-value="formData.rebootTime" format="HH:mm" value-format="HH:mm"
+                    <n-form-item v-if="formData.isEnableScheduledRestart" label="每日重启时间">
+                        <n-time-picker v-model:formatted-value="formData.restartTime" format="HH:mm" value-format="HH:mm"
                             class="w-[160px]" />
                     </n-form-item>
 
@@ -70,32 +80,63 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import {
-    NIcon,
-    NForm,
-    NFormItem,
-    NInputNumber,
-    NSwitch,
-    NTimePicker,
-    NButton,
-    NText
-} from 'naive-ui'
+import { ref, onMounted } from 'vue'
 import { Settings } from '@vicons/ionicons5'
+// 引入 API 方法
+import { fetchSystemSettingList, updateSystemSettingList } from '@/service/api/system'
+import { useMessage } from 'naive-ui'
+const message = useMessage()
+// 初始化 formData 时添加类型声明
+const formData = ref<SystemManagement.getSystemSettingList>(
+    {
+        noOperationExitLoginWaitTime: 0,
+        stockInventoryCycle: 0,
+        reportCabinetDataInterval: 0,
+        isEnableInStationMessage: false,
+        isEnableScheduledRestart: false,
+        restartTime: ''
+    }
+);
 
-const formData = ref({
-    logoutTimeout: 900,    // 默认15分钟
-    inventoryRounds: 3,
-    reportInterval: 30,
-    enableMessage: true,
-    enableReboot: false,
-    rebootTime: '03:00'
-})
+// 在页面加载时调用 fetchSystemSettingList 方法
+onMounted(async () => {
+    try {
+        const response = await fetchSystemSettingList();
+        console.log("获取系统设置列表成功:", response);
+        if (response.data) {
+            formData.value = {
+                noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
+                stockInventoryCycle: response.data!.stockInventoryCycle,
+                reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
+                isEnableInStationMessage: response.data!.isEnableInStationMessage,
+                isEnableScheduledRestart: response.data!.isEnableScheduledRestart,
+                restartTime: response.data!.restartTime?.substring(0,5) || '' // 截取前5位HH:mm格式
+            };
+        }
+    } catch (error) {
+        console.log('获取系统设置列表失败:', error);
+    }
+});
 
-const handleSave = () => {
-    console.log('保存系统设置:', formData.value)
-    // 这里可以添加保存到服务器的逻辑
-}
+const handleSave = async () => {
+    console.log('保存系统设置:', formData.value);
+    try {
+        const requestData = {
+            noOperationExitLoginWaitTime: formData.value.noOperationExitLoginWaitTime,
+            stockInventoryCycle: formData.value.stockInventoryCycle,
+            reportCabinetDataInterval: formData.value.reportCabinetDataInterval,
+            isEnableInStationMessage: formData.value.isEnableInStationMessage,
+            isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
+            restartTime: formData.value.restartTime + ':00' // 补全秒数
+        };
+        await updateSystemSettingList(requestData);
+        console.log('系统设置更新成功');
+    } catch (error) {
+        console.error('更新系统设置失败:', error);
+    }
+};
+
+
 </script>
 
 <style scoped>
