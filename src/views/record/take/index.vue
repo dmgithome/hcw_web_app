@@ -64,7 +64,7 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
-import { fetchOutboundRecordList, fetchOutboundRecordDetail, Type } from '@/service/api/record';
+import { fetchOutboundRecordList, Type } from '@/service/api/record';
 import { error } from 'console';
 
 // 搜索参数类型定义
@@ -135,7 +135,7 @@ const columns = ref([
   },
   {
     title: '取用总数',
-    key: 'outboundNum'
+    key: 'takeNum'
   },
   {
     title: '取用货柜',
@@ -207,6 +207,7 @@ const search = async () => {
     }
 
     // 更新表格数据和分页信息
+    console.log('接口返回 items:', response.data.items);
     tableData.value = response.data.items;
     pagination.value.totalItems = response.data.total;
   } 
@@ -256,29 +257,15 @@ interface DetailData {
 }
 
 // 定义当前行数据的响应值类型
-const currentRow = ref<DetailData>({ items: [], total: 0 });
+// 修改类型定义，使用交叉类型结合OutboundRecordItem和DetailData
+const currentRow = ref<OutboundRecordItem & Partial<DetailData>>({} as OutboundRecordItem & Partial<DetailData>);
 
 // 处理详情点击
-const handleDetail = async (row: OutboundRecordItem) => {
-  try {
-    const response = await fetchOutboundRecordDetail({
-      recordOrderNumber: row.id,
-      type: Type.Take
-    });
-    
-    if (response.error) {
-      // 处理错误情况
-      currentRow.value = { items: [], total: 0 };
-      return;
-    }
-    
-    // 确保响应数据不为空
-    currentRow.value = response.data || { items: [], total: 0 };
-    dialogVisible.value = true;
-  } catch (error) {
-    console.error('获取取用记录详情失败:', error);
-    currentRow.value = { items: [], total: 0 };
-  }
+// 简化handleDetail函数，直接传递行数据
+const handleDetail = (row: OutboundRecordItem) => {
+// 直接传递行数据
+currentRow.value = row;
+dialogVisible.value = true;
 };
 // 添加刷新表格的方法
 const refreshTable = () => {

@@ -9,16 +9,16 @@
 		<n-card>
 			<div class="grid grid-cols-2 gap-4">
 				<div>
-					<strong>取用人:</strong> {{ formData.user }}
+					<strong>取用人:</strong> {{ rowData.user.name }}
 				</div>
 				<div>
-					<strong>取用单号:</strong> {{ formData.takeNumber }}
+					<strong>取用单号:</strong> {{ rowData.id }}
 				</div>
 				<div>
-					<strong>开门时间:</strong> {{ formData.openTime }}
+					<strong>开门时间:</strong> {{ rowData.openDoorTime }}
 				</div>
 				<div>
-					<strong>关门时间:</strong> {{ formData.closeTime }}
+					<strong>关门时间:</strong> {{ rowData.closeDoorTime }}
 				</div>
 			</div>
 			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" />
@@ -29,23 +29,20 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { fetchOutboundRecordDetail, Type as RecordType } from '@/service/api/record'; // 导入API和类型
 import { NDataTable } from 'naive-ui';
 
 interface FormData {
-	user: string;
-	takeNumber: string;
-	openTime: string;
-	closeTime: string;
 	items: Array<{
-		subCode: string;
+		code: string;
 		name: string;
 		spec: string;
 		manufacturer: string;
 		brand: string;
 		unit: string;
-		uniqueCode: string;
-		batchNumber: string;
-		quantity: number;
+		rfid: string;
+		batch: string;
+		number: number;
 	}>;
 }
 
@@ -61,17 +58,46 @@ const emit = defineEmits<{
 }>();
 
 const formData = ref<FormData>({
-	user: '',
-	takeNumber: '',
-	openTime: '',
-	closeTime: '',
 	items: []
 });
+
+// 定义获取详情数据的函数
+// 修改fetchDetailData函数中的API调用参数
+const fetchDetailData = async (recordOrderNumber: number) => {
+  try {
+    const response = await fetchOutboundRecordDetail({
+      recordOrderNumber: recordOrderNumber, // 使用统一的参数名
+      type: RecordType.Take
+    });
+    if (response.error) {
+      formData.value.items = [];
+      return;
+    }
+    formData.value.items = response.data?.items || [];
+  } catch (error) {
+    console.error('获取详情失败:', error);
+    formData.value.items = [];
+  }
+};
+
+// 修改watch中的调用
+watch(
+	() => props.rowData,
+	(newVal) => {
+		if (newVal && newVal.id) {
+      // 直接使用字符串ID，不需要转换为数字
+      fetchDetailData(newVal.id);
+		} else {
+      formData.value.items = [];
+    }
+	},
+  { deep: true }
+);
 
 const columns = [
 	{
 		title: '耗材子编码',
-		key: 'subCode'
+		key: 'code'
 	},
 	{
 		title: '耗材名称',
@@ -95,31 +121,47 @@ const columns = [
 	},
 	{
 		title: '唯一码',
-		key: 'uniqueCode'
+		key: 'rfid'
 	},
 	{
 		title: '批号',
-		key: 'batchNumber'
+		key: 'batch'
 	},
 	{
 		title: '取用数量',
-		key: 'quantity'
+		key: 'number'
 	}
 ];
 
 watch(
 	() => props.rowData,
 	(newVal) => {
-		if (newVal) {
-			formData.value = {
-				user: newVal.user,
-				takeNumber: newVal.takeNumber,
-				openTime: newVal.openTime,
-				closeTime: newVal.closeTime,
-				items: newVal.items || []
-			};
-		}
+		if (newVal && Object.keys(newVal).length > 0) {
+      // 当 rowData 更新时，获取详细的物品列表
+      const recordId = Number(newVal.id);
+      fetchDetailData(recordId);
+		} else {
+      // 如果 rowData 为空或无效，清空 items
+      formData.value.items = [];
+    }
 	},
+  { deep: true } // 使用 deep watch 以便 rowData 内部属性变化也能触发
+);
+
+// 新增：当弹窗从不可见变为可见，并且 rowData 有效时，也触发一次数据加载
+watch(() => props.visible,
+  (isVisible, wasVisible) => {
+    // 仅在弹窗从不可见变为可见时触发
+    if (isVisible && !wasVisible && props.rowData) {
+      const recordId = Number(props.rowData.id);
+      fetchDetailData(recordId);
+    } else if (!isVisible) {
+      // 可选：当弹窗关闭时，清空数据，避免下次打开时闪现旧数据
+      // formData.value.items = [];
+      // formData.value.user = '';
+      // ...其他字段
+    }
+  }
 );
 
 const handleCancel = () => {
