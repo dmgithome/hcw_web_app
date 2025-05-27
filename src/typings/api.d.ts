@@ -202,7 +202,7 @@ declare namespace RecordManagement {
     /**
      * 操作人名称
      */
-    userName?: string;
+    userID?: number;
 		}
 	
 /** 查询取用记录信息列表（分页） */
@@ -236,7 +236,7 @@ declare namespace RecordManagement {
     /**
      * 用户名称
      */
-    userName?: null | string;
+    userID?: null | number;
 	}
 
 	export enum Type {
@@ -540,7 +540,7 @@ export enum OperationType {
 			 */
 			brand: string;
 			/** 
-			 * 退库货柜
+			 * 入库/退库货柜
 			 */
 			cabinet: Cabinet;
 			/** 
@@ -621,7 +621,7 @@ export enum OperationType {
 		userID: number;		
 	}
 
-	// 申领记录查询表格
+	// 申领记录查询响应表格
 	export interface ApplicationOrderRecordTableColumn {
 		/** 
 		 * 响应体
