@@ -7,7 +7,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 3rem">归还人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.user"
+                v-model="searchParams.userName"
                 :options="userOptions"
                 placeholder="请选择归还人"
                 style="width: 170px;"
@@ -17,7 +17,7 @@
               <label class="mr-2" style="width: 4rem">归还货柜</label>
               <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.cabinet"
+                v-model="searchParams.cabinetID"
                 :options="cabinetOptions"
                 placeholder="请选择归还货柜"
                 style="width: 170px;"
@@ -26,7 +26,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">归还单号</label>
               <!-- 设置输入框宽度 -->
-              <n-input v-model="searchParams.takeNumber" placeholder="请输入归还单号" style="width: 170px;" />
+              <n-input v-model="searchParams.recordOrderNumber" placeholder="请输入归还单号" style="width: 170px;" />
             </div>
             <div class="flex items-center">
               <!-- 归还日期标签和日期选择器容器 -->
@@ -34,7 +34,7 @@
                 <label class="mr-2" style="width: 4rem">归还日期</label>
                 <!-- 修改 type 为 daterange -->
                 <n-date-picker
-                  v-model:value="searchParams.takeDate"
+                  v-model:value="searchParams.date"
                   type="daterange"
                   placeholder="请选择日期范围"
                   :disabled-date="disableFutureDate"
@@ -78,20 +78,30 @@
   </template>
   
   <script setup lang="tsx">
-  import { ref, h } from 'vue';
-  import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+  import { ref, h, onMounted  } from 'vue';
+  import { NForm,  NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
+  import { fetchInboundRecordList, Type } from '@/service/api/record';
+
   
-  // 搜索参数
-  const searchParams = ref({
-    user: '',
-    cabinet: '',
-    takeNumber: '',
-    takeDate: null // 现在支持日期范围数组
-  });
+// 搜索参数类型定义
+interface SearchParams {
+  userName: string;
+  cabinetID: string;
+  recordOrderNumber: string;
+  date: [number, number] | null;
+}
+
+ // 搜索参数
+const searchParams = ref<SearchParams>({
+  userName: '',
+  cabinetID: '',
+  recordOrderNumber: '',
+  date: null,
+});
   
   // 归还人选项
   const userOptions = ref([
@@ -121,109 +131,135 @@
   };
   
   // 表格列配置
-  const columns = ref([
-    {
-      title: '序号',
-      key: 'index',
-      render: (row, index) => index + 1
-    },
-    {
-      title: '归还单号',
-      key: 'takeNumber'
-    },
-    {
-      title: '归还人',
-      key: 'user'
-    },
-    {
-      title: '开门时间',
-      key: 'openTime'
-    },
-    {
-      title: '关门时间',
-      key: 'closeTime'
-    },
-    {
-      title: '归还总数',
-      key: 'totalCount'
-    },
-    {
-      title: '归还货柜',
-      key: 'cabinet'
-    },
-    {
-      title: '操作',
-      key: 'actions',
-      render: row => {
-        return h(
-          NButton,
-          {
-            type: 'primary',
-            onClick: () => handleDetail(row)
-          },
-          '详情'
-        );
-      }
+const columns = ref([
+  {
+    title: '序号',
+    key: 'index',
+    render: (row: any, index: number) => index + 1
+  },
+  {
+    title: '归还单号',
+    key: 'id'
+  },
+  {
+    title: '归还人',
+    key: 'user.name'
+  },
+  {
+    title: '开门时间',
+    key: 'openDoorTime'
+  },
+  {
+    title: '关门时间',
+    key: 'closeDoorTime'
+  },
+  {
+    title: '归还总数',
+    key: 'returnNum'
+  },
+  {
+    title: '取用货柜',
+    key: 'cabinet.name'
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    render: row => {
+      return h(
+        NButton,
+        {
+          type: 'primary',
+          onClick: () => handleDetail(row)
+        },
+        '详情'
+      );
     }
-  ]);
+  }
+]);
   
-  // 表格数据
-  const tableData = ref([
-    {
-      takeNumber: 'T001',
-      user: 'user1',
-      openTime: '2024-07-01 09:00:00',
-      closeTime: '2024-07-01 09:10:00',
-      totalCount: 10,
-      cabinet: 'cabinet1'
-    },
-    {
-      takeNumber: 'T002',
-      user: 'user2',
-      openTime: '2024-07-02 10:30:00',
-      closeTime: '2024-07-02 10:40:00',
-      totalCount: 5,
-      cabinet: 'cabinet2'
-    }
-  ]);
+// 表格数据
+const tableData = ref<any[]>([]);
   
-  // 查询方法
-  const search = () => {
-    console.log('搜索参数:', searchParams.value);
-    // 这里执行实际的查询逻辑
+// 查询方法
+// 定义接口类型
+interface InboundRecordItem {
+  id: string;
+  key: string;
+  index: number;
+  user: {
+    name: string;
   };
+  cabinet: {
+    name: string;
+  };
+  openDoorTime: string;
+  closeDoorTime: string;
+  outboundNum: number;
+}
+
+interface InboundRecordResponse {
+  items: InboundRecordItem[];
+  page: number;
+  pagesize: number;
+  total: number;
+}
+
+//定义搜索方法
+const search = async () => {
+  console.log('搜索参数:', searchParams.value);
+  try {
+    const response = await fetchInboundRecordList({
+      userName: searchParams.value.userName,
+      cabinetId: searchParams.value.cabinetID,
+      recordOrderNumber: searchParams.value.recordOrderNumber,
+      date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : undefined,
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize,
+      type: Type.Take
+    });
+
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      return;
+    }
+
+        // 更新表格数据和分页信息
+        console.log('接口返回 items:', response.data.items);
+    tableData.value = response.data.items;
+    pagination.value.totalItems = response.data.total;
+  } 
+  catch (error) {
+    console.error('获取取用记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+};
   
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      user: '',
-      cabinet: '',
-      takeNumber: '',
-      takeDate: null
+      userName: '',
+      cabinetID: '',
+      recordOrderNumber: '',
+      date: null
     };
   };
   
-  // 设置日期为今日
-  const setToday = () => {
-    searchParams.value.takeDate = dayjs().toDate();
-  };
   
-  // 设置日期为昨日
-  const setYesterday = () => {
-    searchParams.value.takeDate = dayjs().subtract(1, 'day').toDate();
-  };
-  
-  // 设置日期范围为今日
-  const setTodayRange = () => {
-    const today = dayjs().startOf('day');
-    searchParams.value.takeDate = [today.toDate(), today.toDate()];
-  };
-  
-  // 设置日期范围为昨日
-  const setYesterdayRange = () => {
-    const yesterday = dayjs().subtract(1, 'day').startOf('day');
-    searchParams.value.takeDate = [yesterday.toDate(), yesterday.toDate()];
-  };
+// 设置日期范围为今日
+const setTodayRange = () => {
+  const today = dayjs().startOf('day');
+  searchParams.value.date = [today.valueOf(), today.valueOf()];
+};
+
+// 设置日期范围为昨日
+const setYesterdayRange = () => {
+  const yesterday = dayjs().subtract(1, 'day').startOf('day');
+  searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
+};
   
   // 修改禁用未来日期函数以支持日期范围
   const disableFutureDate = (timestamp: number) => {
@@ -231,21 +267,35 @@
     return timestamp > today;
   };
   
-  // 定义对话框显示状态和当前行数据
-  const dialogVisible = ref(false);
-  const currentRow = ref({});
+// 定义对话框显示状态和当前行数据
+const dialogVisible = ref(false);
+// 定义详情数据类型
+interface DetailData {
+  items: any[];
+  total: number;
+}
+
+// 定义当前行数据的响应值类型
+// 修改类型定义，使用交叉类型结合InboundRecordItem和DetailData
+const currentRow = ref<InboundRecordItem & Partial<DetailData>>({} as InboundRecordItem & Partial<DetailData>);
+
   
-  // 处理详情点击
-  const handleDetail = (row) => {
-    console.log('查看详情:', row);
-    currentRow.value = row;
-    dialogVisible.value = true;
-  };
-  // 添加刷新表格的方法
-  const refreshTable = () => {
-    console.log('执行表格刷新逻辑');
-    // 这里执行实际的表格刷新逻辑，例如重新获取数据
-  };
+// 处理详情点击
+// 简化handleDetail函数，直接传递行数据
+const handleDetail = (row: InboundRecordItem) => {
+// 直接传递行数据
+currentRow.value = row;
+dialogVisible.value = true;
+};
+// 添加刷新表格的方法
+const refreshTable = () => {
+  console.log('执行表格刷新逻辑');
+  search();
+};
+// 在组件挂载时调用 search 方法
+onMounted(() => {
+  search();
+}); 
   </script>
   
   <style scoped>
