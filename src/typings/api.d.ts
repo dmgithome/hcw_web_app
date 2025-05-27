@@ -265,9 +265,13 @@ declare namespace RecordManagement {
 				/** 关门时间 */
 				closeDoorTime: string;
 				/** 归还数量 */
-				inboundNum: number;
-				/** 是否归还 */
-				isInbound: boolean;
+				returnNum: number;
+				/** 取用数量 */
+				takeNum: number;
+				/** 是否归还，true-归还，false-非归还	*/
+				isReturn: boolean;
+				/** 是否取用，true-取用，false-非取用 */
+				isTake: boolean;
 				/** 开门时间 */
 				openDoorTime: string;
 				/** 操作者ID */
