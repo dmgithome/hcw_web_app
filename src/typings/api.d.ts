@@ -384,10 +384,18 @@ declare namespace RecordManagement {
      * 货柜ID
      */
     cabinetID?: number | null;
+	/**
+     * 耗材子编码
+     */
+	code: string;
     /**
      * 申领日期范围
      */
     date: string[];
+	/**
+     * 耗材名称，名称
+     */
+	name: string;
     /**
      * 查询类型，inbound - 入库；return - 退库
      */
@@ -484,7 +492,7 @@ export enum OrderType {
 }
 
 	
-	//根据入库/退库单ID获取入库/退库记录查询参数
+	//根据入库/退库单ID获取入库/退库记录详情查询参数
 	export interface InboundOrReturnOrderDetailSearchParams {
     /**
      * 退库单ID
@@ -505,7 +513,7 @@ export enum OperationType {
     Return = "return",
 }
 	
-		// 根据入库/退库单ID查询入库/退库记录返回响应表格
+		// 根据入库/退库单ID查询入库/退库记录详情返回响应表格
 		export interface InboundOrReturnOrderDetailTableColumn {
 			/** 
 			 * 响应体
