@@ -11,17 +11,18 @@
 export function adapterOfFetchOutboundRecordList(response: any) {
     // 处理嵌套的响应结构
     const actualData = response?.data?.data || response?.data || response;
-    
+    //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+    // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
     if (!actualData) {
       return { items: [], page: 0, total: 0, pagesize: 10 };
     }
-  
+  //如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
     const { items, page, pagesize, total } = actualData;
-  
+  //解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
     if (!items || !Array.isArray(items)) {
       return { items: [], page, total: 0, pagesize };
     }
-  
+  //检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
     const processedItems = items.map((item, index) => {
       return {
         index: index + 1,
@@ -29,7 +30,12 @@ export function adapterOfFetchOutboundRecordList(response: any) {
         ...item,
       };
     });
-  
+  /*
+  用 map 遍历每一条数据，给每条数据加上两个字段：
+- index : 当前项的序号（从1开始，方便表格展示）
+- key : 用于前端渲染的唯一标识，这里用 id 转字符串
+- ...item : 保留原有的所有字段
+*/
     return { items: processedItems, page, total, pagesize };
   }
 
@@ -38,31 +44,80 @@ export function adapterOfFetchOutboundRecordList(response: any) {
  * @param response API响应数据
  * @returns 处理后的数据
  */
-export function adapterOfFetchOutboundRecordDetail(response: {
-  data: Array<any> | null;
-  message: string;
-  status: number;
-}) {
-  if (!response || !response.data) {
-    // 如果响应为空，返回空数据
+export function adapterOfFetchOutboundRecordDetail(response: any) {
+  // 兼容多层嵌套响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  if (!actualData) {
     return { items: [], total: 0 };
   }
-
-  const data = response.data;
-
+  // 兼容数据为数组或对象（如后端返回 { list: [], total: 0 }）
+  const data = Array.isArray(actualData) ? actualData : actualData.items || actualData.data || [];
   if (!Array.isArray(data)) {
-    // 如果数据不是数组，返回空数据
     return { items: [], total: 0 };
   }
-
-  // 处理每条记录，添加索引和key
   const processedItems = data.map((item, index) => {
     return {
       index: index + 1, // 索引从1开始
-      key: item.id.toString(), // 使用id作为key
+      key: item.id?.toString?.() || String(index), // 兼容id不存在的情况
       ...item, // 保留原有属性
     };
   });
+  return { items: processedItems, total: processedItems.length };
+}
 
+export function adapterOfFetchInboundRecordList(response: any) {
+    // 处理嵌套的响应结构
+    const actualData = response?.data?.data || response?.data || response;
+    //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+    // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
+    if (!actualData) {
+      return { items: [], page: 0, total: 0, pagesize: 10 };
+    }
+  //如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+    const { items, page, pagesize, total } = actualData;
+  //解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+    if (!items || !Array.isArray(items)) {
+      return { items: [], page, total: 0, pagesize };
+    }
+  //检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+    const processedItems = items.map((item, index) => {
+      return {
+        index: index + 1,
+        key: item.id.toString(),
+        ...item,
+      };
+    });
+  /*
+  用 map 遍历每一条数据，给每条数据加上两个字段：
+- index : 当前项的序号（从1开始，方便表格展示）
+- key : 用于前端渲染的唯一标识，这里用 id 转字符串
+- ...item : 保留原有的所有字段
+*/
+    return { items: processedItems, page, total, pagesize };
+  }
+
+/**
+ * 取用记录详情适配器函数
+ * @param response API响应数据
+ * @returns 处理后的数据
+ */
+export function adapterOfFetchInboundRecordDetail(response: any) {
+  // 兼容多层嵌套响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  if (!actualData) {
+    return { items: [], total: 0 };
+  }
+  // 兼容数据为数组或对象（如后端返回 { list: [], total: 0 }）
+  const data = Array.isArray(actualData) ? actualData : actualData.items || actualData.data || [];
+  if (!Array.isArray(data)) {
+    return { items: [], total: 0 };
+  }
+  const processedItems = data.map((item, index) => {
+    return {
+      index: index + 1, // 索引从1开始
+      key: item.id?.toString?.() || String(index), // 兼容id不存在的情况
+      ...item, // 保留原有属性
+    };
+  });
   return { items: processedItems, total: processedItems.length };
 }
