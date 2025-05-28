@@ -124,6 +124,69 @@ declare namespace SystemManagement {
 		isEnableScheduledRestart: boolean; // 是否启用定时重启
 		restartTime: string; // 每日重启时间
 	}
+
+	//获取 接口管理列表
+	export interface getInterfaceInfoList {
+		index?: number; // 序号
+		key?: number; // 主键ID
+		id: number;//ID编号，ID 编号
+		interfaceChineseName: string;//接口中文名称
+		interfaceName: string;//接口名
+		status: Status;//状态，enable - 启用；stop - 停用
+		type: Type;//接口类型，spd- spd接口；account-账号；password - 密码，other -其他；spdAddress - spd服务器地址
+		value: string;//值
+		page: number; // 页码
+		pagesize: number; // 每页条数
+		total?: number; // 总条数
+	}	
+	export interface getInterfaceInfoResponse {
+		status: number;
+		message: string;
+		data: getInterfaceInfoList[];
+	}	
+	 //状态，enable - 启用；stop - 停用
+	export enum Status {
+		Enable = "enable",
+		Stop = "stop",
+	}
+	export enum Type {
+		Account = "account",
+		Other = "other",
+		Password = "password",
+		Spd = "spd",
+		SpdAddress = "spdAddress",
+	}
+	
+	//新增接口
+	export interface addInterfaceInfo {
+		interfaceChineseName: string;//接口中文名称
+		interfaceName: string;//接口名
+		status: string;//状态，enable - 启用；stop - 停用
+		type: string;//接口类型，spd- spd接口；account-账号；password - 密码，other -其他；spdAddress - spd服务器地址
+		value: string;//值
+	}
+	//编辑接口
+	export interface editInterfaceInfo {
+		interfaceChineseName: string;//接口中文名称
+		interfaceName: string;//接口名
+		status: string;//状态，enable - 启用；stop - 停用
+		type: string;//接口类型，spd- spd接口；account-账号；password - 密码，other -其他；spdAddress - spd服务器地址
+		value: string;//值
+		id: number;//ID编号，ID 编号
+	}
+	//删除接口
+	export interface deleteInterfaceInfo {
+		IDlist: number[];//id列表
+	}
+	//启用/停用接口
+	export interface enableInterfaceInfo {
+		id: number;
+		status: string;//状态，enable - 启用；stop - 停用
+
+	}
+
+
+
 	//获取异常记录参数
 	export interface ExceptionRecordSearchParams  {
 		page: number;//页码

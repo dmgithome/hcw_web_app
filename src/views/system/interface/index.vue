@@ -12,7 +12,6 @@
         <!-- 设置表单 -->
         <n-card>
             <div class="flex justify-end mb-4">
-                <n-button type="primary" class="mr-2" @click="handleBatchReplace">批量替换</n-button>
                 <n-button type="primary" class="mr-2" @click="handleAdd">新增</n-button>
             </div>
             <n-data-table :columns="createColumns()" :row-key="row => row.id"  :data="tableData" @update:checked-row-keys="handleCheck" />
@@ -46,10 +45,16 @@ import { Settings } from '@vicons/ionicons5'
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import type { DataTableColumns } from 'naive-ui'
-import { fetchInterfaceManagementList } from '@/service/api/system';
+// 修改导入语句
+import { 
+  fetchInterfaceManagementList,
+  deleteInterfaceManagementList,
+  startOrStopInterfaceManagementList 
+} from '@/service/api/system';
 // 当模块没有默认导出时，使用命名导入
 // 若模块没有导出命名成员 'EditInterface'，尝试默认导入
 import EditInterface from './component/editinterface.vue';
+import { useDialog } from 'naive-ui';
 
 
 // 定义行选择配置
@@ -74,6 +79,40 @@ const pagination = ref({
     currentPage: 1
   });
 // 表格列定义
+const handleToggleStatus = async (row: InterfaceItem) =>
+ {
+  console.log('切换状态:', row);
+  try {
+    const dialog = useDialog();
+    dialog.warning({
+      title: '状态切换确认',
+      content: `确定要${row.status === 'enable' ? '停用' : '启用'}该接口吗？`,
+      positiveText: '确认',
+      negativeText: '取消',
+      onPositiveClick: async () => {
+
+        await startOrStopInterfaceManagementList({ 
+          id: row.id,
+          status: row.status === 'enable' ? 'stop' : 'enable'
+        });
+        
+        // 添加本地状态更新逻辑
+        const newStatus = row.status === 'enable' ? 'stop' : 'enable';
+        const index = tableData.value.findIndex(item => item.id === row.id);
+        if (index > -1) {
+          tableData.value[index].status = newStatus;
+        }
+        
+        window.$message?.success(`接口已${newStatus === 'enable' ? '启用' : '停用'}`);
+      }
+    });
+  } catch (error) {
+    console.error('状态切换失败:', error);
+    window.$message?.error('操作失败，请检查接口状态');
+  }
+};
+
+// 在createColumns函数中修改操作按钮的onClick处理
 const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList> => {
   const baseColumns = [
     {
@@ -119,13 +158,8 @@ const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList
           
           // 保留原有状态切换按钮
           h(NButton as any, {
-            type: row.status === 'enable' ? 'info' : 'error',
-// 由于找不到 handleToggleStatus 函数，暂时注释掉原代码，等待该函数实现
-// onClick: () => handleToggleStatus(row)
-// 这里可以添加临时的提示逻辑，告知用户该功能暂未实现
-onClick: () => {
-  window.$message?.warning('接口状态切换功能暂未实现');
-}
+            type: row.status === 'enable' ? 'error' : 'success',
+            onClick: () => handleToggleStatus(row)
           }, { default: () => row.status === 'enable' ? '停用' : '启用' })
         ])
       }
@@ -140,10 +174,52 @@ const handleEditSingle = (row: InterfaceItem) => {
   editInterfaceRef.value?.open(row);
 };
 
-// 新增单个删除处理方法 
-const handleDeleteSingle = (id: number) => {
-  checkedRowKeys.value = [id.toString()]
-  handleDelete();
+const dialog = useDialog();
+
+const handleDelete = async () => {
+    try {
+        if (checkedRowKeys.value.length === 0) {
+            window.$message?.warning('请选择要删除的记录');
+            return;
+        }
+        
+        dialog.warning({
+            title: '删除确认',
+            content: '是否删除选中接口？',
+            positiveText: '确认',
+            negativeText: '取消',
+            onPositiveClick: async () => {
+                await deleteInterfaceManagementList({ IDlist: checkedRowKeys.value.map(Number) });
+                window.$message?.success('删除成功');
+                loadData();
+                checkedRowKeys.value = [];
+            }
+        });
+    } catch (error) {
+        console.error('删除失败:', error);
+        window.$message?.error('删除操作失败');
+    }
+};
+
+// 修改后的单个删除处理方法 
+const handleDeleteSingle = async (id: number) => {
+    dialog.warning({
+        title: '删除确认',
+        content: '是否删除此接口？',
+        positiveText: '确认',
+        negativeText: '取消',
+        onPositiveClick: async () => {
+            try {
+// 原代码中 id.toString() 会将数字转为字符串，导致类型不匹配，直接使用 id 即可
+await deleteInterfaceManagementList({ IDlist: [id] });
+                window.$message?.success('删除成功');
+                loadData(); // 刷新数据
+            } catch (error) {
+                console.error('删除失败:', error);
+                window.$message?.error('删除操作失败');
+            }
+        }
+    });
 };
 
 // 移除模板中多余的编辑/删除按钮
@@ -184,14 +260,6 @@ const handlePageChange = (newPage: number) => {
   loadData();
 };
 
-// 在script setup部分添加事件处理函数
-const handleBatchReplace = () => {
-    console.log('批量替换操作');
-};
-
-const showAddModal = ref(false);
-
-const isEditMode = ref(false);
 
 const editInterfaceRef = ref<InstanceType<typeof EditInterface>>();
 
@@ -211,34 +279,27 @@ const selectedData = tableData.value.find(item => item.id === Number(checkedRowK
 };
 const showEditModal = ref(false) // 确保状态变量存在
 
-// 修改handleSubmit回调
+// 修改后的handleSubmit回调
 const handleSubmit = (formData: any) => {
     if (formData.id) {
-        // 编辑模式：更新现有数据
-        const index = tableData.value.findIndex(item => item.id === formData.id)
+        // 更新现有数据
+        const index = tableData.value.findIndex(item => item.id === formData.id);
         if (index > -1) {
-            tableData.value[index] = {
-                ...tableData.value[index],
-                ...formData,
-                permission: formData.permissionType === '已授权'
-            }
+            tableData.value.splice(index, 1, formData);
         }
     } else {
-        // 新增模式：插入新数据
+        // 新增数据（保留原有逻辑）
         tableData.value = [...tableData.value, {
             id: Date.now(),
             ...formData
         }]
     }
-    loadData() // 提交后刷新数据
+    // 刷新数据（根据实际接口返回数据决定是否保留）
+    loadData();
 }
 
 
 // 修改弹窗组件引用
-
-const handleDelete = () => {
-    console.log('删除操作', checkedRowKeys.value);
-};
 </script>
 
 <style scoped>
