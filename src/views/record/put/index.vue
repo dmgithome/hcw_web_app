@@ -101,7 +101,7 @@
   import { paginateSize } from '@/settings/table-paginate';
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
-  import { fetchInboundOrReturnOrderRecordList, Type } from '@/service/api/record';
+  import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/api/record';
 
 
   // 搜索参数类型定义
@@ -249,7 +249,7 @@ const search = async () => {
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : [],
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
-      type: Type.Take
+      OperationType: OperationType.Inbound
     });
 
     // 检查响应是否包含错误
@@ -266,7 +266,7 @@ const search = async () => {
     pagination.value.totalItems = response.data.total;
   } 
   catch (error) {
-    console.error('获取取用记录列表失败:', error);
+    console.error('获取入库记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
   }
