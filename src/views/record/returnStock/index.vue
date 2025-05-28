@@ -8,7 +8,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">退库人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.user"
+                v-model="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -18,7 +18,7 @@
               <label class="mr-2" style="width: 4rem">退库货柜</label>
               <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.cabinet"
+                v-model="searchParams.cabinetID"
                 :options="cabinetOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -27,7 +27,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">退库类型</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.user"
+                v-model="searchParams.operationType"
                 :options="typeOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -45,7 +45,7 @@
                 <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">退库单号</label>
               <!-- 设置输入框宽度 -->
-              <n-input v-model="searchParams.returnStockNumber" placeholder="请输入" style="width: 150px;" />
+              <n-input v-model="searchParams.orderNo" placeholder="请输入" style="width: 150px;" />
             </div>
             <div class="flex items-center">
               <!-- 退库日期标签和日期选择器容器 -->
@@ -53,7 +53,7 @@
                 <label class="mr-2" style="width: 4rem">退库日期</label>
                 <!-- 修改 type 为 daterange -->
                 <n-date-picker
-                  v-model:value="searchParams.takeDate"
+                  v-model:value="searchParams.date"
                   type="daterange"
                   placeholder="请选择日期范围"
                   :disabled-date="disableFutureDate"
@@ -97,21 +97,34 @@
   </template>
   
   <script setup lang="tsx">
-  import { ref, h } from 'vue';
-  import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+  import { ref, h, onMounted } from 'vue';
+  import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
+  import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/api/record';
+
   
-  // 搜索参数，添加退库原因选项和更新搜索参数
-  const searchParams = ref({
-    user: '',
-    cabinet: '',
-    returnStockNumber: '',
-    takeDate: null,
-    returnReason: '' // 新增退库原因
-  });
+    // 搜索参数类型定义
+interface SearchParams {
+  userID: number;
+  cabinetID: number;
+  orderNo: string;
+  returnReason: string;
+  operationType: string;
+  date: [number, number] | null;
+}
+
+// 搜索参数
+const searchParams = ref<SearchParams>({
+  userID: 0,
+  cabinetID: 0,
+  orderNo: '',
+  returnReason: '',
+  operationType: '',
+  date: null,
+});
   
   
   // 退库人选项
@@ -158,35 +171,35 @@
     {
       title: '序号',
       key: 'index',
-      render: (row, index) => index + 1
+      render: (row: any, index: number) => index + 1
     },
     {
       title: '退库单号',
-      key: 'returnStockNumber'
+      key: 'orderNo'
     },
     {
       title: '退库人',
-      key: 'user'
+      key: 'user.name'
     },
     {
       title: '退库时间',
-      key: 'listTime'
+      key: 'time'
     },
     {
       title: '退库类型',
-      key: 'type'
+      key: 'orderType'
     },
     {
       title: '退库总数',
-      key: 'totalCount'
+      key: 'number'
     },
     {
       title: '退库原因',
-      key: 'returnReason'
+      key: 'reason'
     },
     {
       title: '退库货柜',
-      key: 'cabinet'
+      key: 'cabinet.name'
     },
     {
       title: '操作',
@@ -205,72 +218,93 @@
   ]);
   
   // 表格数据
-  const tableData = ref([
-    {
-      returnStockNumber: 'T001',
-      user: 'user1',
-      listTime: '2024-07-01 10:00:00',
-      type: '有单退库',
-      totalCount: 10,
-      cabinet: 'cabinet1',
-      returnReason: '近效期' 
-    },
-    {
-      returnStockNumber: 'T002',
-      user: 'user1',
-      listTime: '2024-07-12 19:38:00',
-      type: '有单退库',
-      totalCount: 10,
-      cabinet: 'cabinet1',
-      returnReason: '已过期' 
-    },
-    {
-      returnStockNumber: 'T003',
-      user: 'user2',
-      listTime: '2024-07-02 14:30:00',
-      type: '无单退库',
-      totalCount: 5,
-      cabinet: 'cabinet2',
-      returnReason: '其他' 
-    }
-  ]);
+  const tableData = ref<any[]>([]);
   
-  // 查询方法
-  const search = () => {
-    console.log('搜索参数:', searchParams.value);
-    // 这里执行实际的查询逻辑
+// 查询方法
+// 定义接口类型
+interface InboundOrReturnOrderRecordItem {
+  id: string;
+  key: string;
+  index: number;
+  user: {
+    name: string;
   };
+  cabinet: {
+    name: string;
+  };
+  openDoorTime: string;
+  closeDoorTime: string;
+  outboundNum: number;
+}
+
+interface InboundOrReturnOrderResponse {
+  items: InboundOrReturnOrderRecordItem[];
+  page: number;
+  pagesize: number;
+  total: number;
+}
   
+//定义搜索方法
+const search = async () => {
+  console.log('搜索参数:', searchParams.value);
+  try {
+    const response = await fetchInboundOrReturnOrderRecordList({
+      userID: searchParams.value.userID,
+      cabinetID: searchParams.value.cabinetID,
+      orderNo: searchParams.value.orderNo,
+      returnReason: searchParams.value.returnReason,      
+      operationType: searchParams.value.operationType,
+      // 修改这里：确保date始终是一个数组，即使searchParams.value.date为null也提供空数组
+      date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : [],
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize,
+      OperationType: OperationType.Inbound
+    });
+
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      return;
+    }
+
+    // 更新表格数据和分页信息
+    console.log('接口返回 items:', response.data.items);
+    tableData.value = response.data.items;
+    pagination.value.totalItems = response.data.total;
+  } 
+  catch (error) {
+    console.error('获取退库记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+};
+
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      user: '',
-      cabinet: '',
-      takeDate: null
+      userID: 0,
+      cabinetID: 0,
+      orderNo: '',
+      returnReason: '',
+      operationType: '',
+      date: null,
     };
   };
   
-  // 设置日期为今日
-  const setToday = () => {
-    searchParams.value.takeDate = dayjs().toDate();
-  };
   
-  // 设置日期为昨日
-  const setYesterday = () => {
-    searchParams.value.takeDate = dayjs().subtract(1, 'day').toDate();
-  };
-  
-  // 设置日期范围为今日
-  const setTodayRange = () => {
-    const today = dayjs().startOf('day');
-    searchParams.value.takeDate = [today.toDate(), today.toDate()];
-  };
-  
-  // 设置日期范围为昨日
-  const setYesterdayRange = () => {
-    const yesterday = dayjs().subtract(1, 'day').startOf('day');
-    searchParams.value.takeDate = [yesterday.toDate(), yesterday.toDate()];
-  };
+// 设置日期范围为今日
+const setTodayRange = () => {
+  const today = dayjs().startOf('day');
+  searchParams.value.date = [today.valueOf(), today.valueOf()];
+};
+
+// 设置日期范围为昨日
+const setYesterdayRange = () => {
+  const yesterday = dayjs().subtract(1, 'day').startOf('day');
+  searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
+};
   
   // 修改禁用未来日期函数以支持日期范围
   const disableFutureDate = (timestamp: number) => {
@@ -278,27 +312,34 @@
     return timestamp > today;
   };
   
-  // 定义对话框显示状态和当前行数据
-  const dialogVisible = ref(false);
-  const currentRow = ref({});
+// 定义对话框显示状态和当前行数据
+const dialogVisible = ref(false);
+// 定义详情数据类型
+interface DetailData {
+  items: any[];
+  total: number;
+}
   
-  // 处理详情点击
-  const handleDetail = (row) => {
-    console.log('查看详情:', row);
-    currentRow.value = row;
-    dialogVisible.value = true;
-  };
-  // 删除重复的 disableFutureDate 声明
-  // const disableFutureDate = (timestamp: number) => {
-  // 	const today = new Date().setHours(0, 0, 0, 0);
-  // 	return timestamp > today;
-  // };
-  
+// 定义当前行数据的响应值类型
+// 修改类型定义，使用交叉类型结合InboundOrReturnOrderRecordItem和DetailData
+const currentRow = ref<InboundOrReturnOrderRecordItem & Partial<DetailData>>({} as InboundOrReturnOrderRecordItem & Partial<DetailData>);
+
+// 处理详情点击
+// 简化handleDetail函数，直接传递行数据
+const handleDetail = (row: InboundOrReturnOrderRecordItem) => {
+// 直接传递行数据
+currentRow.value = row;
+dialogVisible.value = true;
+};
   // 添加刷新表格的方法
   const refreshTable = () => {
     console.log('执行表格刷新逻辑');
     // 这里执行实际的表格刷新逻辑，例如重新获取数据
   };
+  // 在组件挂载时调用 search 方法
+onMounted(() => {
+  search();
+});
   </script>
   
   <style scoped>
