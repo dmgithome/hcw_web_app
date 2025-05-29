@@ -23,12 +23,12 @@
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="规格型号">
-                            <n-input v-model:value="queryParams.spec" />
+                            <n-input v-model:value="queryParams.specifiacation" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="字典状态">
-                            <n-select v-model:value="queryParams.status" :options="statusOptions" />
+                            <n-select v-model:value="queryParams.dictionaryStatus" :options="dictionaryStatusOptions" />
                         </n-form-item>
                     </n-gi>
                 </n-grid>
@@ -58,7 +58,7 @@
           :data="tableData"
           @update:checked-row-keys="handleCheck"
         />
-        <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+        <TablePaginate :total="pagination.totalItems" :page-size="pagination.pagesize"
         :current-page="pagination.currentPage" @page-change="handlePageChange" />
         <!-- 添加/编辑对话框 -->
         <add-dialog ref="addDialogRef" />
@@ -66,71 +66,70 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h } from 'vue'
+import { ref, h,onMounted} from 'vue'
 import { NButton, NDataTable, NForm, NFormItem, NGrid, NGi, NSelect, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import AddDialog from './component/addDialog.vue'
 import TablePaginate from '~/src/components/common/table-paginate.vue'
 import { paginateSize } from "@/settings/table-paginate";
+import { 
+  fetchConsumableDictionaryList, 
+  UpdateConsumableDictionaryList,
+  clearConsumableDictionaryList ,
+  fetchLocalConsumableDictionaryList ,
+  deleteLocalConsumableDictionaryList
+} from '@/service/api/dictionary'
 
 const activeView = ref<'local' | 'all'>('local')
 
 //分页配置
 const pagination = ref({
     totalItems: 100,
-    pageSize: paginateSize,
+    pagesize: paginateSize,
     currentPage: 1,
 });
+// 修改现有方法
+const handleSearch = () => {
+  console.log('查询参数:', queryParams.value)
+  loadData() // 新增
+}
+
 const handlePageChange = (newPage: number) => {
-    console.log("当前页码:", newPage);
-    pagination.value.currentPage = newPage;
-    // 这里执行数据加载逻辑
-};
+  console.log("当前页码:", newPage)
+  pagination.value.currentPage = newPage
+  loadData() // 新增
+}
 
 // 查询参数
 const queryParams = ref({
     subCode: '',
     name: '',
-    spec: '',
-    status: null
+    specifiacation: '',
+    dictionaryStatus: '',
+    page: 1,
+    pagesize: 10
 })
 
-// 表格字段定义
-type DictionaryItem = {
-    id: number
-    subCode: string
-    name: string
-    spec: string
-    manufacturer: string
-    brand: string
-    unit: string
-    batch: string
-    packageSpec: string
-    packageUnit: string
-    packageContent: number
-    status: boolean
-}
 
 // 表格列定义
-const createColumns = (): DataTableColumns<DictionaryItem> => {
+const createColumns = (): DataTableColumns<CabinetManagement.DictionaryTableColumn> => {
     const baseColumns = [
         { title: '耗材子编码', key: 'subCode' },
         { title: '耗材名称', key: 'name' },
-        { title: '规格型号', key: 'spec' },
+        { title: '规格型号', key: 'specifiacation' },
         { title: '生产厂家', key: 'manufacturer' },
         { title: '品牌', key: 'brand' },
         { title: '单位', key: 'unit' },
-        { title: '批号', key: 'batch' },
-        { title: '销售包装规格', key: 'packageSpec' },
-        { title: '销售包装单位', key: 'packageUnit' },
-        { title: '销售包装含量', key: 'packageContent' },
+        { title: '销售包装规格', key: 'procPkgSpec' },
+        { title: '销售包装单位', key: 'procPkgUnit' },
+        { title: '销售包装含量', key: 'procPkgUnitNum' },
         {
             title: '字典状态',
-            key: 'status',
-            render: (row: DictionaryItem) => h(
+            key: 'dictionaryStatus',
+            render: (row: CabinetManagement.DictionaryTableColumn) => h(
                 NTag,
-                { type: row.status ? 'success' : 'error' },
-                { default: () => row.status ? '使用中' : '停用' }
+                { type: row.dictionaryStatus ? 'success' : 'error' },
+                { default: () => row.dictionaryStatus ? '使用中' : '停用' }
             )
         }
     ];
@@ -141,69 +140,51 @@ const createColumns = (): DataTableColumns<DictionaryItem> => {
 }
 
 // 模拟数据
-const tableData = ref([
-    {
-        id: 1,
-        subCode: 'HC-001',
-        name: '医用外科口罩',
-        spec: '50片/盒',
-        manufacturer: '3M中国',
-        brand: '3M',
-        unit: '盒',
-        batch: '202307A',
-        packageSpec: '100盒/箱',
-        packageUnit: '盒',
-        packageContent: 100,
-        status: true
-    },
-    {
-        id: 2,
-        subCode: 'HC-002',
-        name: '医用外科手套',
-        spec: 'L号',
-        manufacturer: '蓝帆医疗',
-        brand: '蓝帆',
-        unit: '双',
-        batch: '202308B',
-        packageSpec: '100双/箱',
-        packageUnit: '双',
-        packageContent: 100,
-        status: true
-    },
-    {
-        id: 3,
-        subCode: 'HC-003',
-        name: '医用消毒液',
-        spec: '500ml/瓶',
-        manufacturer: '利尔康',
-        brand: '利尔康',
-        unit: '瓶',
-        batch: '202309C',
-        packageSpec: '24瓶/箱',
-        packageUnit: '瓶',
-        packageContent: 24,
-        status: false
-    },
-    {
-        id: 4,
-        subCode: 'HC-004',
-        name: '一次性注射器',
-        spec: '5ml',
-        manufacturer: 'BD医疗',
-        brand: 'Becton',
-        unit: '支',
-        batch: '202310D',
-        packageSpec: '100支/盒',
-        packageUnit: '支',
-        packageContent: 100,
-        status: true
-    }
-])
+const tableData = ref<CabinetManagement.DictionaryTableColumn[]>([]); // 初始化为空数组
 
+// 修改数据加载方法
+const loadData = async () => {
+  try {
+    if (activeView.value === 'all') {
+      const result = await fetchConsumableDictionaryList({
+        ...queryParams.value,
+        page: pagination.value.currentPage,
+        pagesize: pagination.value.pagesize,
+      });
+    
+    if (result.data) {
+      tableData.value = result.data.items.map(item => ({
+        ...item,
+        // 转换字典状态值
+        dictionaryStatus: item.dictionaryStatus ? 'enable' : 'stop'
+      }));
+      pagination.value.totalItems = result.data.total;
+    }
+    } else {
+      // 新增本地字典接口调用
+      const localResult = await fetchLocalConsumableDictionaryList({
+        page: pagination.value.currentPage,
+        pagesize: pagination.value.pagesize
+      });
+      if (localResult.data) {
+        tableData.value = localResult.data.items;
+        pagination.value.totalItems = localResult.data.total;
+      }
+    }
+  } catch (error) {
+    console.error('数据加载失败:', error);
+    window.$message?.error('数据加载失败');
+  }
+};
+
+// 修改视图切换监听
+watch(activeView, (newVal) => {
+  loadData(); // 统一触发数据加载
+});
 // 字典状态选项
-const statusOptions = [
-    { label: '使用中', value: 1 },
-    { label: '停用', value: 0 }
+const dictionaryStatusOptions = [
+    { label: '使用中', value: 'enable' },
+    { label: '停用', value: 'stop' }
 ]
 // 在组件顶部添加选中行数据的ref
 const selectedRows = ref<number[]>([])
@@ -220,37 +201,119 @@ const handleAdd = () => {
     addDialogRef.value?.open()
 }
 
-const handleAddConfirm = (selected: any[]) => {
-  tableData.value = [...tableData.value, ...selected.map(item => ({
-    ...item,
-    status: true  // 默认启用状态
-  }))]
+
+// 修改处理方法
+const handleAddConfirm = async (selected: any[]) => {
+  try {
+    await loadData(); // 刷新本地字典数据
+    window.$message?.success('添加成功');
+  } catch (error) {
+    console.error('数据刷新失败:', error);
+  }
 }
 const handleDelete = () => {
-  if (selectedRows.value.length === 0) {
-    window.$message?.warning('请选择要删除的内容')
-    return
-  }
-  // 直接操作数据源
-  tableData.value = tableData.value.filter(
-    item => !selectedRows.value.includes(item.id)
-  )
-  selectedRows.value = [] // 清空选中状态
-}
-const handleSync = () => console.log('同步操作')
-const handleClear = () => console.log('清空操作')
+    if (selectedRows.value.length === 0) {
+        window.$message?.warning('请选择要删除的内容');
+        return;
+    }
+    
+    // 获取选中项的耗材名称
+    const selectedNames = tableData.value
+        .filter(item => selectedRows.value.includes(item.id))
+        .map(item => item.name)
+        .join('、');
 
-function handleSearch() {
-    console.log('查询参数:', queryParams.value)
+    window.$dialog?.warning({
+        title: '删除确认',
+        content: `是否确认删除耗材「${selectedNames}」？`,
+        positiveText: '确认',
+        negativeText: '取消',
+        onPositiveClick: async () => {
+            try {
+                const result = await deleteLocalConsumableDictionaryList({
+                    idList: selectedRows.value
+                });
+                if (result.status === 200) {
+                    window.$message?.success('删除成功');
+                    // 删除成功后刷新数据
+                    loadData();
+                    selectedRows.value = [];
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                window.$message?.error('删除失败');
+            }
+        }
+    });
 }
+const handleSync = async () => {
+    window.$dialog?.warning({
+        title: '同步确认',
+        content: '是否从SPD同步所有耗材信息？',
+        positiveText: '确认',
+        negativeText: '取消',
+        onPositiveClick: async () => {
+            try {
+                const result = await UpdateConsumableDictionaryList();
+                if (result.status === 200) {
+                    window.$message?.success('同步成功');
+                    loadData(); // 同步成功后刷新数据
+                }
+            } catch (error) {
+                console.error('同步失败:', error);
+                window.$message?.error('同步失败');
+            }
+        }
+    });
+}
+const handleClear = () => {
+    window.$dialog?.warning({
+        title: '清空确认',
+        content: '是否清空所有耗材字典信息？',
+        positiveText: '确认',
+        negativeText: '取消',
+        onPositiveClick: async () => {
+            try {
+                const result = await clearConsumableDictionaryList();
+                if (result.status === 200) {
+                    window.$message?.success('清空成功');
+                    loadData(); // 清空成功后刷新数据
+                }
+            } catch (error) {
+                console.error('清空失败:', error);
+                window.$message?.error('清空失败');
+            }
+        }
+    });
+}
+
+
 function handleReset() {
     queryParams.value = {
         subCode: '',
         name: '',
-        spec: '',
-        status: null
+        specifiacation: '',
+        dictionaryStatus: '',
+        page: 1,
+        pagesize: 10
     }
 }
+
+// 引入 watch 函数
+import { watch } from 'vue'
+watch(activeView, (newVal) => {
+  if (newVal === 'all') {
+    loadData()
+  } else {
+    // 切回本地视图时恢复模拟数据
+    tableData.value = [...tableData.value] // 保留原有模拟数据逻辑
+  }
+})
+
+// 初始化加载数据
+onMounted(() => {
+  loadData()
+})
 </script>
 
 <style scoped>
