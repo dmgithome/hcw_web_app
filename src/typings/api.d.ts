@@ -156,8 +156,98 @@ declare namespace SystemManagement {
 		Spd = "spd",
 		SpdAddress = "spdAddress",
 	}
+
+	//获取用户信息列表-用户管理参数
+	export interface UserInfoListParams  {
+		dictionaryManagementPermission?: string;//耗材管理权限
+		name?: string;//用户名称
+		page?: number;//当前页码
+		pagesize?: number;//分页大小
+	}
+	//耗材管理权限,byOutboundOrder-按出库单，cabinetGroup-货柜组，specifyCabinet-指定货柜
+	export enum DictionaryManagementPermission {
+		ByOutboundOrder = "byOutboundOrder",
+		CabinetGroup = "cabinetGroup",
+		SpecifyCabinet = "specifyCabinet",
+	}
+	//用户信息列表
+	export interface UserInfoList {
+		dept: Dept;//科室
+		deptID: number;//科室ID，外键，关联科室表
+		dictionaryManagementPermission: string;
+		extra?: any[] | boolean | number | number | { [key: string]: any } | null | string;
+		face?: null | Face;
+		id: number;
+		key?: number;
+		index?: number;
+		mobile?: null | string;//手机号
+		name?: string;//用户名
+		nfc?: null | Nfc;//nfc
+		role: Role;
+		specifyCabinetID: number[] | null;//指定货柜ID，外键
+		status: Status;//账户状态， enabled 有效, disabled 无效
+		/**
+		 * 账号类型，super- 超级管理员；admin-管理员；user-普通用户；robot -机器人
+		 */
+		type: string;
+		vein?: null | Vein;
+	}
+	//科室
+	export interface Dept {
+		name: null | string;//科室名称
+	}
+	//人脸
+	export interface Face {
+		id?: number | null;//人脸
+		userId?: number | null;//用户ID
+	}
+	export interface Nfc {
+		id?: number | null;//管理nfcID，ID 编号
+		userId?: number | null;//用户ID
+	}
+	export interface Role {
+		name: null | string;//角色名称
+	}	
+	/**
+	 * 账户状态， enabled 有效, disabled 无效
+	 */
+	export enum Status {
+		Disabled = "disabled",
+		Enabled = "enabled",
+	}
+	//指静脉ID
+	export interface Vein {
+		id?: number | null;//ID 编号
+		userId?: number | null;
+	}
+	//新建/修改用户账号请求参数
+	export interface addOrUpdateUserInfoParams {
+		deptID: number;//科室ID，外键，关联科室表
+		dictionaryManagementPermission: string;//耗材管理权限;
+		extra?: any[] | boolean | number | number | { [key: string]: any } | null | string;
+		id?: number | null;//ID，ID存在表示修改信息，不存在表示新建用户信息
+		mobile?: string;//手机号
+		name?: string;//用户名
+		password?: string;//密码，加密存储
+		role?: string;//角色ID，对应角色表;super-超级管理员；admin-管理员；user -用户；staff - 员工；robot- 机器人
+		specifyCabinetID: string;//指定货柜ID，外键
+		status: Status;//用户状态， enabled 有效, disabled 无效
+		type: string;
+	}
+	//新建/修改用户账号返回参数
+	export interface addOrUpdateUserInfoResponse {
+		data: null | string;//响应体
+		message: string;//响应提示信息
+		/**
+		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+		 */
+		status: number;
+	}
 	
-	//新增接口
+	
+
+	
+	//接口管理-新增接口
 	export interface addInterfaceInfo {
 		interfaceChineseName: string;//接口中文名称
 		interfaceName: string;//接口名
@@ -223,6 +313,24 @@ declare namespace SystemManagement {
 		NetworkException = "networkException",
 		SpdException = "spdException",
 	}
+	export interface ClearUserInfoResponse {
+		status: number;
+		message: string;
+		data: null | string;
+	  }
+	//根据id 删除账号信息
+	export interface DeleteUserParams {
+		id?: number;
+	}
+	export interface Response {
+		data: null | string;//响应体
+		message: string;//响应提示信息
+		/**
+		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+		 */
+		status: number;
+	}
+	
 }
 
 

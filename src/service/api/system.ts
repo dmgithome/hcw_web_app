@@ -1,6 +1,6 @@
 import { adapter } from "~/src/utils";
 import { request } from "../request";
-import { adapterOfFetchExceptionRecordList } from "./system.adapter";
+import { adapterOfFetchExceptionRecordList,adapterOfFetchUserInfoList } from "./system.adapter";
 
 type responseType = { items: Array<any>, page: number, pagesize: number, total: number }
 
@@ -37,6 +37,29 @@ export const startOrStopInterfaceManagementList = (data:SystemManagement.enableI
 }
 
 
+//获取用户信息列表
+export const fetchUserInfoList = async (data: SystemManagement.UserInfoListParams) => {
+  const response = await request.get<responseType>('/api/user/getUserList', { params: data });
+  return adapter(adapterOfFetchUserInfoList, response);
+};
+//新建/修改用户账号
+export const addOrEditUserInfoList = (data:SystemManagement.addOrUpdateUserInfoParams) => {
+  return request.post<SystemManagement.addOrUpdateUserInfoResponse>('/api/user/createUserAccount',data);
+}
+// 清空用户数据
+export const clearUserInfo = () => {
+  return request.delete<
+    SystemManagement.ClearUserInfoResponse
+  >('/api/user/clearUserInfo');
+};
+//根据id 删除账号信息
+export const deleteUserAccount = (params: SystemManagement.DeleteUserParams) => {
+  return request.delete<SystemManagement.Response>('/api/user/deleteUserAccount', {
+    params
+  });
+};
+
+
 
 
 //获取异常记录列表
@@ -45,3 +68,6 @@ export const fetchExceptionRecordList = async (data: SystemManagement.ExceptionR
 
   return adapter(adapterOfFetchExceptionRecordList, response);
 };
+
+
+
