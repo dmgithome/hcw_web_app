@@ -19,7 +19,7 @@
 		</div>
 		<HandleDialog
 			v-model:visible="dialogVisible"
-			:row-data="currentRow.value"
+			:row-data="currentRow"
 			@submit="handleDialogSubmit"
 			@cancel="handleCancel"
 		/>
@@ -27,11 +27,13 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h } from "vue";
+import { ref, h, onMounted } from 'vue';
 import { NButton } from "naive-ui";
 import TablePaginate from "@/components/common/table-paginate.vue";
 import { paginateSize } from "@/settings/table-paginate";
 import HandleDialog from "./component/dialog.vue";
+import { fetchOvertakeList, fetchOvertakeListHandle } from '@/service/api/warning';
+
 
 //分页配置
 const pagination = ref({
@@ -39,10 +41,23 @@ const pagination = ref({
 	pageSize: paginateSize,
 	currentPage: 1,
 });
+
+// 在现有分页配置下方添加初始化搜索参数
+const searchParams = ref({
+
+});
+
+// 添加生命周期钩子
+onMounted(() => {
+  search(); // 组件挂载时自动执行搜索
+});
+
+
 const handlePageChange = (newPage: number) => {
 	console.log("当前页码:", newPage);
 	pagination.value.currentPage = newPage;
 	// 这里执行数据加载逻辑
+	search();
 };
 
 // 表格列配置
@@ -52,16 +67,20 @@ const columns = ref([
 	{ title: "规格型号", key: "spec" },
 	{ title: "品牌", key: "brand" },
 	{ title: "单位", key: "unit" },
-	{ title: "唯一码", key: "uniqueCode" },
-	{ title: "批号", key: "batchNumber" },
+	{ title: "唯一码", key: "rfid" },
+	{ title: "批号", key: "batch" },
 	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "操作人", key: "operator" },
+	{ title: "操作人", key: "user.name" },
 	{
 		title: "处理方式",
-		key: "handleType",
-		render(row: { handleType: number }) {
-			return row.handleType === 1 ? "协商退回" : "本次允许";
-		},
+		key: "handlingMethod",
+		render: (row: { handlingMethod: 'negotiateReturn' | 'thisTimeAllowed'  }) => {
+            const statusMap = {
+                'negotiateReturn': '协商退回',
+                'thisTimeAllowed': '本次允许',
+            }as const;  // 添加类型断言
+            return h("span", statusMap[row.handlingMethod] );
+        },
 	},
 	{
 		title: "操作",
@@ -79,68 +98,80 @@ const columns = ref([
 	},
 ]);
 
-const tableData = ref([
-	{
-		code: "HC-2023-001",
-		name: "医用外科口罩",
-		spec: "YY 0469-2011",
-		brand: "稳健",
-		unit: "盒",
-		uniqueCode: "3b9d7f2b-1f7a-4b8d-e4d9-09c76c0b8d7f",
-		batchNumber: "BN202308A01",
-		manufacturer: "稳健医疗",
-		operator: "张三",
-		handleType: 1,
-		takeTime: "2023-08-15 14:30:00",
-		cabinet: "A区货柜1",
-		quantity: 50,
-	},
-	{
-		code: "HC-2023-002",
-		name: "无菌注射器",
-		spec: "GB 15810-2019",
-		brand: "康德莱",
-		unit: "支",
-		uniqueCode: "a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6",
-		batchNumber: "BN202309B02",
-		manufacturer: "康德莱医疗",
-		operator: "李四",
-		handleType: 2,
-		takeTime: "2023-09-01 09:15:00",
-		cabinet: "B区货柜3",
-		quantity: 200,
-	},
-	{
-		code: "HC-2023-003",
-		name: "医用棉签",
-		spec: "YY/T 0855-2011",
-		brand: "振德",
-		unit: "包",
-		uniqueCode: "550e8400-e29b-41d4-a716-446655440000",
-		batchNumber: "BN202310C03",
-		manufacturer: "振德医疗",
-		operator: "王五",
-		handleType: 1,
-		takeTime: "2023-09-05 16:45:00",
-		cabinet: "C区货柜2",
-		quantity: 1000,
-	},
-]);
+// 表格数据
+const tableData = ref<any[]>([]);
+
+//定义搜索方法
+// 修改接口调用方法
+const search = async () => {
+  try {
+    // 修正为库存预警接口方法
+    const response = await fetchOvertakeList({
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize,
+      ...searchParams.value
+    });
+
+    if (response.data) {
+      tableData.value = response.data.items;
+      pagination.value.totalItems = response.data.total;
+    }
+    
+  } catch (error) {
+    console.error('获取预警列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+};
+
+// 定义处理页的接口类型
+interface handleDialogItem {
+  rfid: string;
+  name: string;
+  code: string;
+  spec: string;
+  id: number;
+}
+
+// 定义处理页数据类型
+interface DetailData {
+  items: any[];
+  total: number;
+}
+
 
 // 添加对话框控制逻辑
 const dialogVisible = ref(false);
-const currentRow = ref<Record<string, any>>({});
+const currentRow = ref<handleDialogItem & Partial<DetailData>>({} as handleDialogItem & Partial<DetailData>);
 
-const handleOpenDialog = (row: Record<string, any>) => {
+const handleOpenDialog = (row: handleDialogItem) => {
 	currentRow.value = row;
 	dialogVisible.value = true;
 };
 
-// 添加处理逻辑
-const handleDialogSubmit = (formData: any) => {
-	console.log("处理表单数据:", formData);
-	// 这里添加实际的处理逻辑
-	dialogVisible.value = false;
+
+
+
+
+
+// 修改处理提交方法
+const handleDialogSubmit = async (formData: { id: number; handlingMethod: string }) => {
+  try {
+    // 添加类型断言
+    const response = await fetchOvertakeListHandle({
+      id: formData.id,
+      handlingMethod: formData.handlingMethod
+    }) as unknown as Response; // 修正为使用 Response 类型
+
+    if (response.status === 200) {
+      window.$message?.success('处理成功');
+      search();
+    }
+  } catch (error) {
+    // 错误处理优化
+    const err = error as { status?: number; message?: string };
+    window.$message?.error(err.message || `请求失败 (${err.status || '无状态码'})`);
+  }
 };
 
 // 取消

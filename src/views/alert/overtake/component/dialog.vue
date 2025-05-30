@@ -3,20 +3,20 @@
 		<n-card style="width: 600px" title="越权取用处理">
 			<n-form :model="formData" label-placement="left" :label-width="100">
 				<n-form-item label="唯一码">
-					<n-input v-model:value="formData.uniqueCode" disabled />
+					<n-input v-model:value="rowData.rfid" disabled />
 				</n-form-item>
 				<n-form-item label="耗材名称">
-					<n-input v-model:value="formData.name" disabled />
+					<n-input v-model:value="rowData.name" disabled />
 				</n-form-item>
 				<n-form-item label="耗材子编码">
-					<n-input v-model:value="formData.subCode" disabled />
+					<n-input v-model:value="rowData.code" disabled />
 				</n-form-item>
 				<n-form-item label="规格型号">
-					<n-input v-model:value="formData.spec" disabled />
+					<n-input v-model:value="rowData.spec" disabled />
 				</n-form-item>
 				<n-form-item label="处理方式">
 					<n-select
-						v-model:value="formData.handleType"
+						v-model:value="formData.handlingMethod"
 						:options="handleOptions"
 						placeholder="请选择处理方式"
 					/>
@@ -34,11 +34,12 @@
 import { ref, watch } from "vue";
 
 interface FormData {
+	id: number;
 	uniqueCode: string;
 	name: string;
 	subCode: string;
 	spec: string;
-	handleType: string | null;
+	handlingMethod: string | null;
 }
 
 const props = defineProps<{
@@ -46,29 +47,38 @@ const props = defineProps<{
 	rowData: Record<string, any>;
 }>();
 
+// 修改表单数据类型定义
+interface SubmitPayload {
+  id: number;
+  handlingMethod: string;
+}
+
+// 更新emit类型定义
 const emit = defineEmits<{
-	(e: "update:visible", value: boolean): void;
-	(e: "submit", payload: FormData): void;
-	(e: "cancel"): void;
+  (e: "update:visible", value: boolean): void;
+  (e: "submit", payload: SubmitPayload): void;  // 使用新定义的类型
+  (e: "cancel"): void;
 }>();
 
 const formData = ref<{
+	id: number;
 	uniqueCode: string;
 	name: string;
 	subCode: string;
 	spec: string;
-	handleType: null | string;
+	handlingMethod: null | string;
 }>({
+	id: 0,
 	uniqueCode: "",
 	name: "",
 	subCode: "",
 	spec: "",
-	handleType: null,
+	handlingMethod: null,
 });
 
 const handleOptions = [
-	{ label: "协商退回", value: "1" },
-	{ label: "本次允许", value: "2" },
+	{ label: "协商退回", value: "negotiateReturn" },
+	{ label: "本次允许", value: "thisTimeAllowed" },
 ];
 
 watch(
@@ -76,11 +86,12 @@ watch(
 	(newVal) => {
 		if (newVal) {
 			formData.value = {
+				id: newVal.id,
 				uniqueCode: newVal.uniqueCode,
 				name: newVal.name,
 				subCode: newVal.code,
 				spec: newVal.spec,
-				handleType: null,
+				handlingMethod: null,
 			};
 		}
 	},
@@ -91,8 +102,16 @@ const handleCancel = () => {
 	emit("cancel");
 };
 
+// 修改提交方法
 const handleSubmit = () => {
-	emit("submit", formData.value);
-	handleCancel();
+  if (!formData.value.handlingMethod) {
+    window.$message?.error('请选择处理方式');
+    return;
+  }
+  emit('submit', {
+    id: props.rowData.id,  // 添加行ID
+    handlingMethod: formData.value.handlingMethod
+  });
+  handleCancel();
 };
 </script>

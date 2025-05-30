@@ -3,7 +3,7 @@
 		<!-- 条件查询区域 -->
 		<div class="query-area">
 			<n-form
-				:model="queryForm"
+				:model="searchParams"
 				:label-width="100"
 				label-placement="left"
 				inline
@@ -14,7 +14,7 @@
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">取用人</label>
 						<n-select
-							v-model="queryForm.user"
+							v-model="searchParams.userID"
 							:options="userOptions"
 							placeholder="请选择取用人"
 						/>
@@ -22,7 +22,7 @@
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">取用货柜</label>
 						<n-select
-							v-model="queryForm.cabinet"
+							v-model="searchParams.cabinetID"
 							:options="cabinetOptions"
 							placeholder="请选择取用货柜"
 						/>
@@ -30,14 +30,14 @@
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">耗材名称</label>
 						<n-input
-							v-model="queryForm.consumableName"
+							v-model="searchParams.name"
 							placeholder="请输入耗材名称"
 						/>
 					</div>
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">唯一码</label>
 						<n-input
-							v-model="queryForm.uniqueCode"
+							v-model="searchParams.rfid"
 							placeholder="请输入唯一码"
 						/>
 					</div>
@@ -45,7 +45,7 @@
 						<!-- 日期范围 -->
 						<label class="mr-2" style="width: 5rem">取用时间</label>
 						<n-date-picker
-							v-model:value="queryForm.dateRange"
+							v-model:value="searchParams.date"
 							type="daterange"
 							placeholder="请选择日期范围"
 							:disabled-date="disableFutureDate"
@@ -61,11 +61,11 @@
 
 					<!-- 为查询按钮添加跨 4 列的样式 -->
 					<n-form-item class="col-span-4 flex justify-end">
-						<n-button type="primary" @click="handleQuery">查询</n-button>
+						<n-button type="primary" @click="search">查询</n-button>
 						<n-button
 							type="primary"
 							style="margin-left: 10px"
-							@click="handleReset"
+							@click="resetSearch"
 							>重置</n-button
 						>
 					</n-form-item>
@@ -93,24 +93,45 @@
 </template>
 
 <script setup lang="tsx">
-import { ref } from "vue";
-import TablePaginate from "@/components/common/table-paginate.vue";
-import { paginateSize } from "@/settings/table-paginate";
+import { ref, h, onMounted } from 'vue';
+import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+import TablePaginate from '@/components/common/table-paginate.vue';
+import { paginateSize } from '@/settings/table-paginate';
+import { fetchTimeoutUnreturnedConsumables } from '@/service/api/warning';
+import dayjs from 'dayjs';
 
-// 查询表单数据
-const queryForm = ref<{
-	user: string;
-	cabinet: string;
-	consumableName: string;
-	uniqueCode: string;
-	dateRange: number | [number, number] | undefined | null;
-}>({
-	user: "",
-	cabinet: "",
-	consumableName: "",
-	uniqueCode: "",
-	dateRange: undefined,
+// 搜索参数类型定义
+interface SearchParams {
+    /**
+     * 货柜ID
+     */
+	 cabinetID: number;
+    /**
+     * 耗材名称，名称
+     */
+    name: string; 
+    /**
+     * 用户ID
+     */
+    userID: number;
+	/**
+     * 唯一码
+     */
+	 rfid: string;
+	/**
+     * 取用时间
+     */
+    date: [number, number] | null;
+}
+
+const searchParams = ref<SearchParams>({
+	cabinetID: 0,
+    name: ' ',
+    userID: 0,
+	rfid:'',
+    date: null,
 });
+
 
 // 取用人选项
 const userOptions = ref([
@@ -132,10 +153,11 @@ const pagination = ref({
 	pageSize: paginateSize,
 	currentPage: 1,
 });
+
 const handlePageChange = (newPage: number) => {
-	console.log("当前页码:", newPage);
-	pagination.value.currentPage = newPage;
-	// 这里执行数据加载逻辑
+  console.log('当前页码:', newPage);
+  pagination.value.currentPage = newPage;
+  search();
 };
 
 // 表格列配置
@@ -144,48 +166,74 @@ const columns = ref([
 	{ title: "耗材名称", key: "name" },
 	{ title: "规格型号", key: "spec" },
 	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "唯一码", key: "uniqueCode" },
-	{ title: "批号", key: "batchNumber" },
-	{ title: "取用人", key: "user" },
-	{ title: "取用时间", key: "takeTime" },
-	{ title: "取用货柜", key: "cabinet" },
-	{ title: "数量", key: "quantity" },
+	{ title: "唯一码", key: "rfid" },          // 原 uniqueCode → rfid
+	{ title: "批号", key: "batch" },           // 原 batchNumber → batch
+	{ title: "取用人", key: "user.name" },     // 原 user → user.name
+	{ title: "取用时间", key: "time" },        // 原 takeTime → time
+	{ title: "取用货柜", key: "cabinetName" }, // 原 cabinet → cabinetName
+	{ title: "数量", key: "number" },          // 原 quantity → number
 ]);
 
-// 表格数据
-const tableData = ref([
-	// 可根据实际情况添加更多数据
-]);
+  // 表格数据
+  const tableData = ref<any[]>([]);
 
-// 处理查询操作
-const handleQuery = () => {
-	console.log("查询参数:", queryForm.value);
-	// 这里可以添加实际的查询逻辑
+//定义搜索方法
+const search = async () => {
+  console.log('搜索参数:', searchParams.value);
+  try {
+    const response = await fetchTimeoutUnreturnedConsumables({
+      //左侧的变量名需要和api.d.ts中定义的一样
+      userID: searchParams.value.userID,
+      cabinetID: searchParams.value.cabinetID,
+      name: searchParams.value.name,
+	  rfid: searchParams.value.rfid,
+      date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : [],
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize,
+    });
+
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      return;
+    }
+
+    // 更新表格数据和分页信息
+    console.log('接口返回 items:', response.data.items);
+    tableData.value = response.data.items;
+    pagination.value.totalItems = response.data.total;
+  } 
+  catch (error) {
+    console.error('获取取用记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
 };
 
-// 处理重置操作
-const handleReset = () => {
-	queryForm.value = {
-		user: "",
-		cabinet: "",
-		consumableName: "",
-		uniqueCode: "",
-		dateRange: null,
-	};
+// 重置方法
+const resetSearch = () => {
+  searchParams.value = {
+	cabinetID: 0,
+    name: ' ',
+    userID: 0,
+	rfid:'',
+    date: null,
+  };
 };
 
 // 处理今天操作
 const handleToday = () => {
 	const today = new Date().getTime();
-
-	queryForm.value.dateRange = [today, today];
+	searchParams.value.date = [today, today];
 };
 
 // 处理昨天操作
 const handleYesterday = () => {
 	const yesterday = new Date();
 	yesterday.setDate(yesterday.getDate() - 1);
-	queryForm.value.dateRange = [yesterday.getTime(), yesterday.getTime()];
+	searchParams.value.date = [yesterday.getTime(), yesterday.getTime()];
 };
 
 // 禁用未来日期函数
@@ -193,6 +241,18 @@ const disableFutureDate = (timestamp: number) => {
 	const today = new Date().setHours(0, 0, 0, 0);
 	return timestamp > today;
 };
+
+// 添加刷新表格的方法
+const refreshTable = () => {
+  console.log('执行表格刷新逻辑');
+  search();
+};
+// 在组件挂载时调用 search 方法
+onMounted(() => {
+  search();
+});
+
+
 </script>
 
 <style scoped>

@@ -1,6 +1,6 @@
 <template>
 	<div>
-		<!-- 越权取用界面 -->
+		<!-- 效期预警界面 -->
 		<div class="table-area">
 			<div style="margin-bottom: 2px">
 				<!-- 描述 -->
@@ -24,10 +24,12 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h } from "vue";
+import { ref, h, onMounted } from "vue";
 import { NButton } from "naive-ui";
 import TablePaginate from "@/components/common/table-paginate.vue";
 import { paginateSize } from "@/settings/table-paginate";
+import { fetchExpiryWarningList } from '@/service/api/warning';
+
 
 //分页配置
 const pagination = ref({
@@ -35,11 +37,21 @@ const pagination = ref({
 	pageSize: paginateSize,
 	currentPage: 1,
 });
+
+// 在现有分页配置下方添加初始化搜索参数
+const searchParams = ref({
+
+});
+
 const handlePageChange = (newPage: number) => {
-	console.log("当前页码:", newPage);
-	pagination.value.currentPage = newPage;
-	// 这里执行数据加载逻辑
+  pagination.value.currentPage = newPage;
+  search(); // 页码变化时触发搜索
 };
+
+// 添加生命周期钩子
+onMounted(() => {
+  search(); // 组件挂载时自动执行搜索
+});
 
 // 近效期耗材数
 const nearExpiryCount = ref<number>(0);
@@ -48,30 +60,28 @@ const expiredCount = ref<number>(0);
 
 // 表格列配置
 const columns = ref([
-	{ title: "货柜", key: "cabinet" },
+	{ title: "货柜", key: "cabinet.name" },
 	{ title: "耗材子编码", key: "code" },
 	{ title: "耗材名称", key: "name" },
 	{ title: "规格型号", key: "spec" },
 	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "数量", key: "quantity" },
-	{ title: "唯一码", key: "uniqueCode" },
-	{ title: "批号", key: "batchNumber" },
+	{ title: "数量", key: "number" },  // 修正字段名
+	{ title: "唯一码", key: "rfid" }, // 修正字段名
+	{ title: "批号", key: "batch" },  // 修正字段名
 	{ title: "生产日期", key: "productionDate" },
 	{ title: "失效日期", key: "expiryDate" },
-	{ title: "近效期天数", key: "daysToExpire" },
+	{ title: "近效期天数", key: "nearExpiryDays" }, // 修正字段名
 	{
 		title: "效期状态",
 		key: "expiryStatus",
-		render(row: any) {
-			return h(
-				"span",
-				{
-					class:
-						row.expiryStatus === "近效期" ? "text-green-500" : "text-red-500",
-				},
-				row.expiryStatus,
-			);
-		},
+		render: (row: { expiryStatus: 'nearExpire' | 'expired ' | 'normal ' }) => {
+            const statusMap = {
+                'nearExpire': '近效期',
+                'expired ': '已过期',//这里有个空格，如果之后调整了返回值，需要注意调整
+                'normal ': '正常'//这里有个空格，如果之后调整了返回值，需要注意调整
+            }as const;  // 添加类型断言
+            return h("span", statusMap[row.expiryStatus] );
+        },
 	},
 	{
 		title: "操作",
@@ -89,50 +99,37 @@ const columns = ref([
 	},
 ]);
 
-const tableData = ref([
-	{
-		cabinet: "A区货柜1",
-		code: "HC-2023-001",
-		name: "医用外科口罩",
-		spec: "YY 0469-2011",
-		manufacturer: "振德医疗",
-		quantity: 150,
-		uniqueCode: "3b9d7f2b-1f7a-4b8d-e4d9-09c76c0b8d7f",
-		batchNumber: "BN202308A01",
-		productionDate: "2023-01-15",
-		expiryDate: "2025-01-14",
-		daysToExpire: 180,
-		expiryStatus: "近效期",
-	},
-	{
-		cabinet: "B区货柜2",
-		code: "HC-2023-002",
-		name: "一次性PE手套",
-		spec: "GB 10213-2006",
-		manufacturer: "蓝帆医疗",
-		quantity: 200,
-		uniqueCode: "a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6",
-		batchNumber: "BN202302B02",
-		productionDate: "2022-06-01",
-		expiryDate: "2024-05-31",
-		daysToExpire: -45,
-		expiryStatus: "过期",
-	},
-	{
-		cabinet: "C区货柜3",
-		code: "HC-2023-003",
-		name: "无菌手术衣",
-		spec: "EN 13795:2019",
-		manufacturer: "稳健医疗",
-		quantity: 80,
-		uniqueCode: "550e8400-e29b-41d4-a716-446655440000",
-		batchNumber: "BN202305C03",
-		productionDate: "2023-03-20",
-		expiryDate: "2024-03-19",
-		daysToExpire: 28,
-		expiryStatus: "近效期",
-	},
-]);
+// 表格数据
+const tableData = ref<any[]>([]);
+
+
+//定义搜索方法
+const search = async () => {
+  try {
+    const response = await fetchExpiryWarningList({
+      page: pagination.value.currentPage, // 使用当前页码
+      pagesize: pagination.value.pageSize,
+      ...searchParams.value
+    });
+
+    if (response.data) {
+      tableData.value = response.data.items;
+      pagination.value.totalItems = response.data.total;
+	// 更新效期统计
+	  nearExpiryCount.value = response.data.expireNum;  // 直接使用接口返回的统计值
+      expiredCount.value = response.data.expiredNum;    // 直接使用接口返回的统计值
+    }
+	console.log('当前近效期耗材:', nearExpiryCount.value);
+	
+  } catch (error) {
+    console.error('获取效期预警列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+};
+
+
+
 
 const currentRow = ref<Record<string, any>>({});
 
