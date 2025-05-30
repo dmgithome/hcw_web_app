@@ -1,15 +1,17 @@
 import type { App } from "vue";
 import { createPinia } from "pinia";
 import { resetSetupStore } from "./plugins";
+import piniaPluginPersistedstate from 'pinia-plugin-persistedstate';
 
-/** setup vue store plugin: pinia. - [安装vue状态管理插件：pinia] */
 export function setupStore(app: App) {
-	const store = createPinia();
-	store.use(resetSetupStore);
-
-	app.use(store);
+  const store = createPinia();
+  store.use(resetSetupStore);
+  store.use(piniaPluginPersistedstate); // 新增插件应用
+  
+  app.use(store);
 }
 
 export * from "./modules";
 export * from "./subscribe";
 export * from "./xgen";
+export * from "./mqtt"

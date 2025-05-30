@@ -5,3 +5,4 @@ export * from "./tab";
 export * from "./route";
 export * from "./setup-store";
 export * from "./cabinet"
+export * from "./system"
