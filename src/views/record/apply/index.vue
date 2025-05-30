@@ -8,18 +8,8 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.user"
+                v-model="searchParams.userID"
                 :options="userOptions"
-                placeholder="请选择"
-                style="width: 150px;"
-              />
-            </div>
-            <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">申领货柜</label>
-              <!-- 设置下拉框宽度 -->
-              <n-select
-                v-model="searchParams.cabinet"
-                :options="cabinetOptions"
                 placeholder="请选择"
                 style="width: 150px;"
               />
@@ -27,7 +17,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领类型</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.user"
+                v-model="searchParams.type"
                 :options="typeOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -36,7 +26,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领结果</label>
               <n-select
-                v-model="searchParams.applicationResults"
+                v-model="searchParams.result"
                 :options="reasonOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -45,7 +35,7 @@
                 <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领单号</label>
               <!-- 设置输入框宽度 -->
-              <n-input v-model="searchParams.applicationNumber" placeholder="请输入" style="width: 150px;" />
+              <n-input v-model="searchParams.orderNo" placeholder="请输入" style="width: 150px;" />
             </div>
             <div class="flex items-center">
               <!-- 申领日期标签和日期选择器容器 -->
@@ -53,7 +43,7 @@
                 <label class="mr-2" style="width: 4rem">申领日期</label>
                 <!-- 修改 type 为 daterange -->
                 <n-date-picker
-                  v-model:value="searchParams.takeDate"
+                  v-model:value="searchParams.date"
                   type="daterange"
                   placeholder="请选择日期范围"
                   :disabled-date="disableFutureDate"
@@ -97,21 +87,32 @@
   </template>
   
   <script setup lang="tsx">
-  import { ref, h } from 'vue';
-  import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+  import { ref, h, onMounted } from 'vue';
+  import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
+  import { fetchApplicationOrderRecordList, Type, Result } from '@/service/api/record';
+
   
-  // 搜索参数，添加申领结果选项和更新搜索参数
-  const searchParams = ref({
-    user: '',
-    cabinet: '',
-    applicationNumber: '',
-    takeDate: null,
-    applicationResults: ''
-  });
+// 搜索参数类型定义
+interface SearchParams {
+  userID: number;
+  type: string;
+  result: string;
+  orderNo: string;    
+  date: [number, number] | null;
+}
+
+ // 搜索参数
+const searchParams = ref<SearchParams>({
+  userID: 0,
+  type: '',
+  result: '',
+  orderNo: '',  
+  date: null,
+});
   
   
   // 申领人选项
@@ -121,22 +122,16 @@
     // 可根据实际情况添加更多选项
   ]);
   
-  // 申领货柜选项
-  const cabinetOptions = ref([
-    { label: "货柜1", value: "cabinet1" },
-    { label: "货柜2", value: "cabinet2" },
-    // 可根据实际情况添加更多选项
-  ]);
-  // 申领类型选项
+   // 申领类型选项
   const typeOptions = ref([
-    { label: "手动申领", value: "type1" },
-    { label: "自动申领", value: "type2" },
+    { label: "手动申领", value: "manual" },
+    { label: "自动申领", value: "auto" },
     // 可根据实际情况添加更多选项
   ]);
   // 申领结果选项
   const reasonOptions = ref([
-    { label: "成功", value: "success" },
-    { label: "失败", value: "fail" },
+    { label: "成功", value: "true" },
+    { label: "失败", value: "false" },
 
   ]);
   
@@ -158,42 +153,47 @@
     {
       title: '序号',
       key: 'index',
-      render: (row, index) => index + 1
+      render: (row: any, index: number) => index + 1
     },
     {
       title: '申领单号',
-      key: 'applicationNumber'
+      key: 'applyNo'
     },
     {
       title: '申领人',
-      key: 'user'
+      key: 'userName'
     },
     {
       title: '申领时间',
-      key: 'listTime'
+      key: 'created_at'
     },
     {
       title: '申领总数',
-      key: 'totalCount'
+      key: 'number'
     },
     {
       title: '申领类型',
-      key: 'type'
+      key: 'type',
+      render: (row: { type: string }) => {
+        // 根据type的值显示对应的文本
+        return row.type === 'manual' ? '手动申领' : '自动申领';
+      }
     },
     {
       title: '申领结果',
-      key: 'applicationResults',
-      render: (row) => {
-          if (row.applicationResults === '失败') {
-              return h('span', { style: 'color: red;' }, row.applicationResults);
-          }
-          return row.applicationResults;
+      key: 'result',
+      render: (row: { result: boolean }) => {
+        // 根据result的值显示对应的文本，并为失败结果添加红色样式
+        if (row.result === false) {
+          return h('span', { style: 'color: red;' }, '失败');
+        }
+        return '成功';
       }
     },
     {
       title: '操作',
       key: 'actions',
-      render: row => {
+      render: (row: ApplicationRecordItem) => {
         return h(
           NButton,
           {
@@ -206,73 +206,81 @@
     }
   ]);
   
-  // 表格数据
-  const tableData = ref([
-    {
-      applicationNumber: 'T001',
-      user: 'user1',
-      listTime: '2024-07-01 10:00:00',
-      type: '手动申领',
-      totalCount: 10,
-      cabinet: 'cabinet1',
-      applicationResults: '成功' 
-    },
-    {
-      applicationNumber: 'T002',
-      user: 'user1',
-      listTime: '2024-07-12 19:38:00',
-      type: '自动申领',
-      totalCount: 10,
-      cabinet: 'cabinet1',
-      applicationResults: '失败' 
-    },
-    {
-      applicationNumber: 'T003',
-      user: 'user2',
-      listTime: '2024-07-02 14:30:00',
-      type: '手动申领',
-      totalCount: 5,
-      cabinet: 'cabinet2',
-      applicationResults: '成功' 
-    }
-  ]);
+// 表格数据
+const tableData = ref<any[]>([]);
   
-  // 查询方法
-  const search = () => {
-    console.log('搜索参数:', searchParams.value);
-    // 这里执行实际的查询逻辑
-  };
+// 查询方法
+// 定义接口类型
+interface ApplicationRecordItem {
+  id: string;
+  key: string;
+  index: number;
+  applyNo: string;
+  userName: string;
+  created_at: string;
+  number: number;
+  type: string;
+  result: string;
+}
+
+
+//定义搜索方法
+const search = async () => {
+  console.log('搜索参数:', searchParams.value);
+  try {
+    const response = await fetchApplicationOrderRecordList({
+      userID: searchParams.value.userID,
+      orderNo: searchParams.value.orderNo,
+      date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : '',
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize,
+      type: searchParams.value.type as Type, // 使用类型断言将string转换为Type枚举
+      result: searchParams.value.result as Result // 使用类型断言将string转换为Result枚举
+    });
+
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      return;
+    }
+
+        // 更新表格数据和分页信息
+        console.log('接口返回 items:', response.data.items);
+    tableData.value = response.data.items;
+    pagination.value.totalItems = response.data.total;
+  } 
+  catch (error) {
+    console.error('获取归还记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+};
   
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      user: '',
-      cabinet: '',
-      takeDate: null
+      userID: 0,
+      type: '',
+      result: '',
+      orderNo: '',  
+      date: null,
     };
   };
   
-  // 设置日期为今日
-  const setToday = () => {
-    searchParams.value.takeDate = dayjs().toDate();
-  };
   
-  // 设置日期为昨日
-  const setYesterday = () => {
-    searchParams.value.takeDate = dayjs().subtract(1, 'day').toDate();
-  };
-  
-  // 设置日期范围为今日
-  const setTodayRange = () => {
-    const today = dayjs().startOf('day');
-    searchParams.value.takeDate = [today.toDate(), today.toDate()];
-  };
-  
-  // 设置日期范围为昨日
-  const setYesterdayRange = () => {
-    const yesterday = dayjs().subtract(1, 'day').startOf('day');
-    searchParams.value.takeDate = [yesterday.toDate(), yesterday.toDate()];
-  };
+// 设置日期范围为今日
+const setTodayRange = () => {
+  const today = dayjs().startOf('day');
+  searchParams.value.date = [today.valueOf(), today.valueOf()];
+};
+
+// 设置日期范围为昨日
+const setYesterdayRange = () => {
+  const yesterday = dayjs().subtract(1, 'day').startOf('day');
+  searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
+};
   
   // 修改禁用未来日期函数以支持日期范围
   const disableFutureDate = (timestamp: number) => {
@@ -280,22 +288,35 @@
     return timestamp > today;
   };
   
-  // 定义对话框显示状态和当前行数据
-  const dialogVisible = ref(false);
-  const currentRow = ref({});
+// 定义对话框显示状态和当前行数据
+const dialogVisible = ref(false);
+// 定义详情数据类型
+interface DetailData {
+  items: any[];
+  total: number;
+}
   
-  // 处理详情点击
-  const handleDetail = (row) => {
-    console.log('查看详情:', row);
-    currentRow.value = row;
-    dialogVisible.value = true;
-  };
+// 定义当前行数据的响应值类型
+// 修改类型定义，使用交叉类型结合InboundRecordItem和DetailData
+const currentRow = ref<ApplicationRecordItem & Partial<DetailData>>({} as ApplicationRecordItem & Partial<DetailData>);
+
   
-  // 添加刷新表格的方法
-  const refreshTable = () => {
-    console.log('执行表格刷新逻辑');
-    // 这里执行实际的表格刷新逻辑，例如重新获取数据
-  };
+// 处理详情点击
+// 简化handleDetail函数，直接传递行数据
+const handleDetail = (row: ApplicationRecordItem) => {
+// 直接传递行数据
+currentRow.value = row;
+dialogVisible.value = true;
+};
+// 添加刷新表格的方法
+const refreshTable = () => {
+  console.log('执行表格刷新逻辑');
+  search();
+};
+// 在组件挂载时调用 search 方法
+onMounted(() => {
+  search();
+}); 
   </script>
   
   <style scoped>

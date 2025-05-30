@@ -180,7 +180,11 @@ const searchParams = ref<SearchParams>({
     },
     {
       title: '入库上架类型',
-      key: 'orderType'
+      key: 'orderType',
+      render: (row) => {
+        // 根据orderType的值显示对应的文本
+        return row.orderType === 'hasOrder' ? '有单入库' : '无单入库';
+      }
     },
     {
       title: '入库上架总数',
@@ -193,7 +197,7 @@ const searchParams = ref<SearchParams>({
     {
       title: '操作',
       key: 'actions',
-      render: row => {
+      render: (row: InboundOrReturnOrderRecordItem) => {
         return h(
           NButton,
           {
@@ -227,12 +231,6 @@ interface InboundOrReturnOrderRecordItem {
   outboundNum: number;
 }
 
-interface InboundOrReturnOrderResponse {
-  items: InboundOrReturnOrderRecordItem[];
-  page: number;
-  pagesize: number;
-  total: number;
-}
 
 //定义搜索方法
 const search = async () => {

@@ -5,7 +5,7 @@
         <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">唯一码</label>
-            <n-input v-model="searchParams.takeNumber" placeholder="请输入" style="width: 170px;" />
+            <n-input v-model="searchParams.rfid" placeholder="请输入" style="width: 170px;" />
             <n-button type="primary" @click="search" class="ml-4">查询</n-button>
             <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
           </div>
@@ -13,14 +13,14 @@
       </div>
       <!-- 添加描述组件 -->
       <n-descriptions :column="8">
-        <n-descriptions-item label="耗材子编码">xxx</n-descriptions-item>
-        <n-descriptions-item label="耗材名称">xxx</n-descriptions-item>
-        <n-descriptions-item label="规格型号">xxx</n-descriptions-item>
-        <n-descriptions-item label="生产厂家">xx</n-descriptions-item>
-        <n-descriptions-item label="品牌">xxxx</n-descriptions-item>
-        <n-descriptions-item label="单位">xxx</n-descriptions-item>
-        <n-descriptions-item label="唯一码">xx</n-descriptions-item>
-        <n-descriptions-item label="批号">xxx</n-descriptions-item>
+        <n-descriptions-item label="耗材子编码">{{ consumableInfo.code }}</n-descriptions-item>
+        <n-descriptions-item label="耗材名称">{{ consumableInfo.name }}</n-descriptions-item>
+        <n-descriptions-item label="规格型号">{{ consumableInfo.spec }}</n-descriptions-item>
+        <n-descriptions-item label="生产厂家">{{ consumableInfo.manufacturer }}</n-descriptions-item>
+        <n-descriptions-item label="品牌">{{ consumableInfo.brand }}</n-descriptions-item>
+        <n-descriptions-item label="单位">{{ consumableInfo.unit }}</n-descriptions-item>
+        <n-descriptions-item label="唯一码">{{ consumableInfo.rfid }}</n-descriptions-item>
+        <n-descriptions-item label="批号">{{ consumableInfo.batch }}</n-descriptions-item>
       </n-descriptions>
       <!-- 表格区域 -->
       <div class="mt-4">
@@ -44,14 +44,19 @@
   import { ref, h } from 'vue';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
-  import dayjs from 'dayjs';
+  import { fetchSearchByrfidList,Type } from '@/service/api/record';
+
   
-  // 搜索参数，只保留唯一码相关
-  const searchParams = ref({
-    takeNumber: ''
-  });
+// 搜索参数类型定义
+interface SearchParams {
+  rfid: string;
+}
+
+// 搜索参数
+const searchParams = ref<SearchParams>({
+  rfid: '',
+});
   
-  // 删除取用人选项、取用货柜选项相关代码
 
   // 分页配置
   const pagination = ref({
@@ -72,17 +77,17 @@
       {
           title: '序号',
           key: 'index',
-// 为 row 参数指定 any 类型，解决隐式 any 类型的问题
-render: (row: any, index:any) => index + 1
+        // 为 row 参数指定 any 类型，解决隐式 any 类型的问题
+      render: (row: any, index:any) => index + 1
       },
       {
           title: '操作时间',
           // 假设使用开门时间作为操作时间，可根据实际情况修改
-          key: 'openTime' 
+          key: 'date' 
       },
       {
           title: '操作人',
-          key: 'user'
+          key: 'userName'
       },
       {
           title: '操作类型',
@@ -91,55 +96,103 @@ render: (row: any, index:any) => index + 1
       },
       {
           title: '操作货柜',
-          key: 'cabinet'
+          key: 'cabinetName'
       },
       {
           title: '操作记录单据编号',
-          key: 'takeNumber'
+          key: 'orderNo'
       }
   ]);
   
-  // 表格数据
-  // 定义操作类型选项
-  const typeOptions = ref([
-    { label: "取用", value: "take" },
-    { label: "归还", value: "return" },
-    { label: "退库", value: "stockReturn" }
-  ]);
   
-  // 更新表格数据，添加 type 字段
-  const tableData = ref([
-    {
-      takeNumber: 'T001',
-      user: 'user1',
-      openTime: '2024-07-01 09:00:00',
-      closeTime: '2024-07-01 09:10:00',
-      totalCount: 10,
-      cabinet: 'cabinet1',
-      type: 'take' // 操作类型为取用
-    },
-    {
-      takeNumber: 'T002',
-      user: 'user2',
-      openTime: '2024-07-02 10:30:00',
-      closeTime: '2024-07-02 10:40:00',
-      totalCount: 5,
-      cabinet: 'cabinet2',
-      type: 'return' // 操作类型为归还
+// 表格数据
+const tableData = ref<any[]>([]);
+  
+// 添加耗材信息变量
+const consumableInfo = ref<{
+  batch: string;
+  brand: string;
+  code: string;
+  manufacturer: string;
+  name: string;
+  rfid: string;
+  spec: string;
+  unit: string;
+  [key: string]: string; // 添加索引签名，允许使用字符串索引访问
+}>({
+  batch: '',
+  brand: '',
+  code: '',
+  manufacturer: '',
+  name: '',
+  rfid: '',
+  spec: '',
+  unit: ''
+});
+
+
+
+//定义搜索方法
+const search = async () => {
+  console.log('搜索参数:', searchParams.value);
+  try {
+    const response = await fetchSearchByrfidList({
+      rfid: searchParams.value.rfid,
+    });
+    console.log('接口返回数据:', response);
+    
+
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      // 清空耗材信息
+      Object.keys(consumableInfo.value).forEach(key => {
+        consumableInfo.value[key] = '';
+      });
+      return;
     }
-  ]);
+
+    // 更新耗材信息
+    if (response.data) {
+      consumableInfo.value.batch = response.data.batch || '';
+      consumableInfo.value.brand = response.data.brand || '';
+      consumableInfo.value.code = response.data.code || '';
+      consumableInfo.value.manufacturer = response.data.manufacturer || '';
+      consumableInfo.value.name = response.data.name || '';
+      consumableInfo.value.rfid = response.data.rfid || '';
+      consumableInfo.value.spec = response.data.spec || '';
+      consumableInfo.value.unit = response.data.unit || '';
+    }
+
+  // 更新表格数据和分页信息
+    console.log('接口返回 items:', response.data.items);
+    tableData.value = response.data.items;    
+  } 
+  catch (error) {
+    console.error('获取唯一码记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+    // 清空耗材信息
+    Object.keys(consumableInfo.value).forEach(key => {
+      consumableInfo.value[key] = '';
+    });
+  }
+};
   
-  // 查询方法
-  const search = () => {
-    console.log('搜索参数:', searchParams.value);
-    // 这里执行实际的查询逻辑
-  };
-  
-  // 重置方法，只重置唯一码
+  // 重置方法，只重置唯一码并清空耗材信息
   const resetSearch = () => {
     searchParams.value = {
-      takeNumber: ''
+      rfid: ''
     };
+    // 清空耗材信息
+    Object.keys(consumableInfo.value).forEach(key => {
+      consumableInfo.value[key] = '';
+    });
+    // 清空表格数据
+    tableData.value = [];
+    pagination.value.totalItems = 0;
   };
   
   // 删除设置日期相关方法
@@ -148,12 +201,7 @@ render: (row: any, index:any) => index + 1
   const dialogVisible = ref(false);
   const currentRow = ref({});
   
-  // 处理详情点击
-  const handleDetail = (row) => {
-    console.log('查看详情:', row);
-    currentRow.value = row;
-    dialogVisible.value = true;
-  };
+
 
   </script>
   

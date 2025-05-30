@@ -7,7 +7,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 3rem">归还人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.userName"
+                v-model="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择归还人"
                 style="width: 170px;"
@@ -89,16 +89,16 @@
   
 // 搜索参数类型定义
 interface SearchParams {
-  userName: string;
-  cabinetID: string;
+  userID: number;
+  cabinetID: number;
   recordOrderNumber: string;
   date: [number, number] | null;
 }
 
  // 搜索参数
 const searchParams = ref<SearchParams>({
-  userName: '',
-  cabinetID: '',
+  userID: 0,
+  cabinetID: 0,
   recordOrderNumber: '',
   date: null,
 });
@@ -158,7 +158,7 @@ const columns = ref([
     key: 'returnNum'
   },
   {
-    title: '取用货柜',
+    title: '归还货柜',
     key: 'cabinet.name'
   },
   {
@@ -197,20 +197,14 @@ interface InboundRecordItem {
   outboundNum: number;
 }
 
-interface InboundRecordResponse {
-  items: InboundRecordItem[];
-  page: number;
-  pagesize: number;
-  total: number;
-}
 
 //定义搜索方法
 const search = async () => {
   console.log('搜索参数:', searchParams.value);
   try {
     const response = await fetchInboundRecordList({
-      userName: searchParams.value.userName,
-      cabinetId: searchParams.value.cabinetID,
+      userID: searchParams.value.userID,
+      cabinetID: searchParams.value.cabinetID,
       recordOrderNumber: searchParams.value.recordOrderNumber,
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : undefined,
       page: pagination.value.currentPage,
@@ -232,7 +226,7 @@ const search = async () => {
     pagination.value.totalItems = response.data.total;
   } 
   catch (error) {
-    console.error('获取取用记录列表失败:', error);
+    console.error('获取归还记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
   }
@@ -241,8 +235,8 @@ const search = async () => {
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      userName: '',
-      cabinetID: '',
+      userID: 0,
+      cabinetID: 0,
       recordOrderNumber: '',
       date: null
     };

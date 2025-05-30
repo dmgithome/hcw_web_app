@@ -6,7 +6,7 @@
         <div class="grid grid-cols-6 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 3rem">取用人</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model="searchParams.userName" :options="userOptions" placeholder="请选择取用人"
+            <n-select v-model="searchParams.userID" :options="userOptions" placeholder="请选择取用人"
               style="width: 170px;" />
           </div>
           <div class="flex items-center">
@@ -69,32 +69,30 @@ import { error } from 'console';
 
 // 搜索参数类型定义
 interface SearchParams {
-  userName: string;
-  cabinetID: string;
+  userID: number;
+  cabinetID: number;
   recordOrderNumber: string;
   date: [number, number] | null;
 }
 
-// 搜索参数
+// 初始化搜索参数
 const searchParams = ref<SearchParams>({
-  userName: '',
-  cabinetID: '',
+  userID: 0,
+  cabinetID: 0,
   recordOrderNumber: '',
   date: null,
 });
 
 // 取用人选项
 const userOptions = ref([
-  { label: "用户1", value: "user1" },
-  { label: "用户2", value: "user2" },
-  // 可根据实际情况添加更多选项
+  { label: "用户1", value: 123 },  // 改为数字类型
+  { label: "用户2", value: 223 },
 ]);
-
 // 取用货柜选项
+
 const cabinetOptions = ref([
-  { label: "货柜1", value: "cabinet1" },
-  { label: "货柜2", value: "cabinet2" },
-  // 可根据实际情况添加更多选项
+  { label: "货柜1", value: 111 },  // 改为数字类型
+  { label: "货柜2", value: 244 },
 ]);
 
 // 分页配置
@@ -160,8 +158,8 @@ const columns = ref([
 // 表格数据
 const tableData = ref<any[]>([]);
 
-// 查询方法
-// 定义接口类型
+
+// 定义详情页的接口类型
 interface OutboundRecordItem {
   id: string;
   key: string;
@@ -177,19 +175,15 @@ interface OutboundRecordItem {
   outboundNum: number;
 }
 
-interface OutboundRecordResponse {
-  items: OutboundRecordItem[];
-  page: number;
-  pagesize: number;
-  total: number;
-}
+
 
 //定义搜索方法
 const search = async () => {
   console.log('搜索参数:', searchParams.value);
   try {
     const response = await fetchOutboundRecordList({
-      userName: searchParams.value.userName,
+      //左侧的变量名需要和api.d.ts中定义的一样
+      userID: searchParams.value.userID,
       cabinetId: searchParams.value.cabinetID,
       recordOrderNumber: searchParams.value.recordOrderNumber,
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : undefined,
@@ -221,8 +215,8 @@ const search = async () => {
 // 重置方法
 const resetSearch = () => {
   searchParams.value = {
-    userName: '',
-    cabinetID: '',
+    userID: 0,
+    cabinetID: 0,
     recordOrderNumber: '',
     date: null,
   };
