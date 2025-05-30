@@ -4,6 +4,18 @@ import { adapterOfFetchExceptionRecordList,adapterOfFetchUserInfoList } from "./
 
 type responseType = { items: Array<any>, page: number, pagesize: number, total: number }
 
+//库柜设置
+//获取业务设置列表
+export const fetchBusinessSettingList = () => {
+  return request.get<CabinetManagement.BusinessManagement>('/api/system/getBusinessSettingList');
+};
+
+//更新业务设置列表
+export const updateBusinessSettingList = (data: CabinetManagement.BusinessManagement) => {
+  return request.post<CabinetManagement.BusinessManagement>('/api/system/updateBusinessSettingList', data);
+}
+
+
 //获取系统设置列表
 export const fetchSystemSettingList = () => {
   return request.get<SystemManagement.getSystemSettingList>('/api/system/getSystemSettingList');
@@ -58,7 +70,10 @@ export const deleteUserAccount = (params: SystemManagement.DeleteUserParams) => 
     params
   });
 };
-
+//修改密码
+export const changePassword = (data: SystemManagement.ChangePasswordParams) => {
+  return request.post<SystemManagement.Response>('/api/user/changePassword', data);
+};
 
 
 

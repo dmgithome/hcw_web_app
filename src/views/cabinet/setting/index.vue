@@ -145,7 +145,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { SettingsSharp } from "@vicons/ionicons5"
 import SettingDrawer from './component/index.vue'
-import { fetchBusinessSettingList, updateBusinessSettingList } from '@/service/api/cabinet'
+import { fetchBusinessSettingList, updateBusinessSettingList } from '@/service/api/system'
 
 // 抽屉组件
 const settingDrawerRef = ref<InstanceType<typeof SettingDrawer>>()
