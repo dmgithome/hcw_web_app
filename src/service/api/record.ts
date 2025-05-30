@@ -3,6 +3,9 @@ import { request } from "../request";
 import { adapterOfFetchOutboundRecordDetail, adapterOfFetchOutboundRecordList } from "./record.adapter";
 import { adapterOfFetchInboundRecordList, adapterOfFetchInboundRecordDetail } from "./record.adapter";
 import { adapterOfFetchInboundOrReturnOrderRecordList, adapterOfFetchInboundOrReturnOrderRecordDetail } from "./record.adapter";
+import { adapterOfFetchApplicationOrderRecordList, adapterOfFetchApplicationOrderRecordDetail } from "./record.adapter";
+import { adapterOfFetchSearchByrfidList } from "./record.adapter";
+
 
 /** 
  * 操作类型
@@ -10,6 +13,8 @@ import { adapterOfFetchInboundOrReturnOrderRecordList, adapterOfFetchInboundOrRe
 export enum Type {
   Return = "return",
   Take = "take",
+  Auto = "auto",
+  Manual = "manual",
 }
 
 /** 
@@ -90,7 +95,7 @@ export interface InboundRecordRequest extends RecordManagement.InboundRecordSear
     Return = "return",
 }
 
-  /** 
+/** 
  * 入库/退库记录查询请求参数
  */ 
 export interface InboundOrReturnOrderRecordRequest extends RecordManagement.InboundOrReturnRecordSearchParams {
@@ -123,4 +128,64 @@ export interface InboundOrReturnOrderRecordRequest extends RecordManagement.Inbo
   export const fetchInboundOrReturnOrderDetail = async (params: InboundOrReturnOrderDetailRequest) => {
     const response = await request.get<RecordManagement.InboundOrReturnOrderDetailTableColumn>('/api/stock/getInboundOrReturnOrderDetailByID', { params });
     return adapter(adapterOfFetchInboundOrReturnOrderRecordDetail, response);
+  };
+
+  /** 
+ * 申领单记录查询请求参数
+ */ 
+export interface ApplicationOrderRecordRequest extends RecordManagement.ApplicationOrderSearchParams {
+    [property: string]: any;
+  }
+  
+/**
+ * 申领结果
+ */
+export enum Result {
+    False = "false",
+    True = "true",
+}
+
+  /**
+   * 查询申领单记录列表（分页）
+   * @param data 查询参数
+   * @returns 处理后的响应数据
+   */
+  export const fetchApplicationOrderRecordList = async (data: ApplicationOrderRecordRequest) => {
+      const response = await request.post<RecordManagement.ApplicationOrderRecordTableColumn>('/api/apply/getApplicationOrder', data);
+    return adapter(adapterOfFetchApplicationOrderRecordList, response);
+  };
+  
+  
+  /** 
+   * 申领记录详情查询请求参数
+   */ 
+  export interface ApplicationOrderDetailRequest extends RecordManagement.ApplicationOrderRecordSearchParams {
+    [property: string]: any;
+  }
+  
+  /**
+   * 查询申领记录详情
+   * @param params 查询参数
+   * @returns 处理后的响应数据
+   */
+  export const fetchApplicationOrderDetail = async (params: ApplicationOrderDetailRequest) => {
+    const response = await request.get<RecordManagement.ApplicationOrderDetailTableColumn>('/api/apply/getApplicationOrderDetailByID', { params });
+    return adapter(adapterOfFetchApplicationOrderRecordDetail, response);
+  };
+
+  /** 
+ * 唯一码追溯查询请求参数
+ */ 
+export interface SearchByrfidRequest extends RecordManagement.SearchByrfidSearchParams {
+    [property: string]: any;
+  }
+  
+  /**
+   * 唯一码追溯列表（分页）
+   * @param params 查询参数
+   * @returns 处理后的响应数据
+   */
+  export const fetchSearchByrfidList = async (params: SearchByrfidRequest) => {
+      const response = await request.get<RecordManagement.SearchByrfidTableColumn>('/api/trace/searchByrfid', {params} );
+    return adapter(adapterOfFetchSearchByrfidList, response);
   };
