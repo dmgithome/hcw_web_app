@@ -486,7 +486,7 @@ declare namespace RecordManagement {
 				cabinet: {
 					/** 货柜名称 */
 					name: string;
-					[property: string]: any;
+					
 				};
 				/** 货柜ID */
 				cabinetID: string;
@@ -508,9 +508,9 @@ declare namespace RecordManagement {
 				user: {
 					/** 操作人名称 */
 					name: string;
-					[property: string]: any;
+					
 				};
-				[property: string]: any;
+				
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -518,13 +518,13 @@ declare namespace RecordManagement {
 			pagesize: number;
 			/** 总记录数 */
 			total: number;
-			[property: string]: any;
+			
 		};
 		/** 响应消息 */
 		message: string;
 		/** 状态码 */
 		status: number;
-		[property: string]: any;
+		
 	}
 
 /** 根据归还/取用订单ID获取归还/取用记录详情列表（分页） */
@@ -538,7 +538,7 @@ declare namespace RecordManagement {
      * 操作类型
      */
     type?: Type;
-    [property: string]: any;
+    
 		}
 	
 			
@@ -559,7 +559,7 @@ declare namespace RecordManagement {
 			 * 403: 用户已登录但没有权限
 			 */
 			status: number;
-			[property: string]: any;
+			
 		}
 
 		interface Datum {
@@ -666,7 +666,7 @@ declare namespace RecordManagement {
 				cabinet: {
 					/** 货柜名称 */
 					name: string;
-					[property: string]: any;
+					
 				};
 				/** 上架/退库货柜ID */
 				cabinetID: number;
@@ -686,11 +686,11 @@ declare namespace RecordManagement {
 				user: {
 					/** 用户名称 */
 					name: string;
-					[property: string]: any;
+					
 				};
 				/** 操作用户ID */
 				userID: number;
-				[property: string]: any;
+				
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -698,7 +698,7 @@ declare namespace RecordManagement {
 			pagesize: number;
 			/** 总条数 */
 			total: number;
-			[property: string]: any;
+			
 		};
 		/** 响应提示信息 */
 		message: string;
@@ -709,7 +709,7 @@ declare namespace RecordManagement {
 		 * 403: 用户已登录但没有权限
 		 */
 		status: number;
-		[property: string]: any;
+		
 	}
 /**
  * 类型，hasOrder-有单；noOrder - 无单
@@ -730,7 +730,7 @@ export enum OrderType {
      * 操作类型
      */
     operationType?: OperationType;
-    [property: string]: any;
+    
 		}
 
 		/**
@@ -755,7 +755,7 @@ export enum OperationType {
 			 * 请求状态，200-表示响应正确；404 - 表示响应错误
 			 */
 			status: number;
-			[property: string]: any;
+			
 		}
 
 		interface Datum {
@@ -803,7 +803,7 @@ export enum OperationType {
 			 * 单位
 			 */
 			unit: string;
-			[property: string]: any;
+			
 		}
 
 		/** 
@@ -814,7 +814,7 @@ export enum OperationType {
 			 * 退库货柜名称
 			 */
 			name: string;
-			[property: string]: any;
+			
 		}
 
 
@@ -889,7 +889,7 @@ export enum Result {
 				userID: number;
 				/** 申领人名称 */
 				userName: string;
-				[property: string]: any;
+				
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -897,7 +897,7 @@ export enum Result {
 			pagesize: number;
 			/** 总条数 */
 			total: number;
-			[property: string]: any;
+			
 		};
 		/** 响应提示信息 */
 		message: string;
@@ -908,7 +908,7 @@ export enum Result {
 		 * 403: 用户已登录但没有权限
 		 */
 		status: number;
-		[property: string]: any;
+		
 	}
 
 	//根据申领单ID获取申领详情搜索参数
@@ -933,7 +933,7 @@ export enum Result {
 			 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
 			 */
 			status: number;
-			[property: string]: any;
+			
 		}
 
 		export interface Datum {
@@ -983,7 +983,7 @@ export enum Result {
 		 * 唯一码
 		 */
 		rfid?: string;
-		[property: string]: any;
+		
 	}
 
 	// 唯一码查询表格
@@ -1028,7 +1028,7 @@ export enum Result {
 				 * 操作人
 				 */
 				userName: string;
-				[property: string]: any;
+				
 			}[];
 			/** 
 			 * 生产厂家
@@ -1050,7 +1050,7 @@ export enum Result {
 			 * 单位
 			 */
 			unit: string;
-			[property: string]: any;
+			
 		};
 		/** 
 		 * 响应提示信息
@@ -1063,7 +1063,7 @@ export enum Result {
 		 * 403: 用户已登录但没有权限
 		 */
 		status: number;
-		[property: string]: any;
+		
 	}
 
 }
@@ -1145,7 +1145,7 @@ export interface ExpiryWarningListResponse {
 	message: string;
 	/** 状态码 */
 	status: number;
-	[property: string]: any;
+	
 }
 
 // 获取取用未归还预警列表查询参数
@@ -1225,7 +1225,7 @@ export interface TimeoutUnreturnedConsumablesResponse {
 	message: string;
 	/** 状态码 */
 	status: number;
-	[property: string]: any;
+	
 }
 
 
@@ -1287,7 +1287,7 @@ export interface InventoryWarningListResponse {
     message: string;
     /** 状态码 */
     status: number;
-    [property: string]: any;
+    
 }
 
 /**
@@ -1357,7 +1357,7 @@ export interface OvertakeListResponse {
     message: string;
     /** 状态码 */
     status: number;
-    [property: string]: any;
+    
 }
 /**
  * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
@@ -1389,7 +1389,7 @@ export interface OvertakeListHandleResponse {
     message: string;
     /** 状态码 */
     status: number;
-    [property: string]: any;
+    
 }
 
 

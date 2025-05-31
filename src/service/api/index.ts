@@ -6,4 +6,5 @@ export * from "./system";
 export * from "./cabinet";
 export * from "./dictionary";
 export * from "./stock";
+export * from "./record"
 

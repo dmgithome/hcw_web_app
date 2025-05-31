@@ -4,40 +4,37 @@
     <!-- 现有页面内容，占 4/5 -->
     <div class="flex-4 p-4">
       <div class="flex justify-end mb-4">
-        <n-button type="primary">整库盘点</n-button>
+        <n-button type="primary" @click="handleFullInventory">整库盘点</n-button>
       </div>
       <h1>库存盘点</h1>
-      <n-data-table
-        :columns="columns"
-        :data="tableData"
-      />
+      <n-data-table :columns="columns" :data="tableData" />
       <!-- 添加对话框组件 -->
-      <Dialog
-        v-model:visible="dialogVisible"
-        :rowData="currentRow"
-      />
+      <Dialog v-model:visible="dialogVisible" :rowData="currentRow" @submit="handleDialogSubmit" />
     </div>
     <!-- 显示当前货柜的在线情况，占 1/5 -->
     <div class="flex-1 p-4 border-l">
       <h2>货柜在线情况</h2>
       <!-- 使用 NCard 组件展示货柜在线情况 -->
       <div class="space-y-2">
-        <n-card
-          v-for="(cabinet, index) in cabinetOnlineStatus"
-          :key="index"
-          :style="{
-            borderLeft: cabinet.status === '在线' ? '4px solid #09bb07' : '4px solid #ff4d4f',
-          }"
-        >
+        <n-card v-for="(cabinet, index) in cabinetOnlineStatus" :key="index"
+          :footer-style="{ padding: 0, borderTop: 'none' }" class="relative rounded-lg overflow-hidden h-30"
+          @click="handleCabinetClick(cabinet)">
           <template #header>
-            <!-- 修改为垂直布局 -->
-            <div class="flex flex-col">
-              <span>{{ cabinet.name }}</span>
-              <span :style="{ color: cabinet.status === '在线' ? '#09bb07' : '#ff4d4f' }">
-                {{ cabinet.status }}
-              </span>
+            <div class="flex flex-col items-center gap-1 px-4 pt-2 relative">
+              <n-spin v-if="cabinet.isLoading" size="medium" class="absolute -top-0 -right-0"
+                :style="{ transform: 'scale(0.8)' }">
+                <template #description>
+                  <span class="text-sm font-medium text-primary">正在盘点中...</span>
+                </template>
+              </n-spin>
+              <span class="text-gray-600 text-lg">{{ cabinet.name }}</span>
+              <span class="text-gray-500 text-sm">{{ cabinet.ipAddress }}</span>
+              <n-badge :color="cabinet.status === 'online' ? '#09bb07' : '#ff4d4f'"
+                :value="cabinet.status === 'online' ? '在线' : '离线'" size="large" class="absolute -right-5 -top-3 text-sm"
+                :style="{ fontSize: '14px', }" />
             </div>
           </template>
+
         </n-card>
       </div>
     </div>
@@ -45,15 +42,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref, h } from 'vue';
-import { NDataTable, NButton } from 'naive-ui';
+import { ref, h, onMounted, onUnmounted } from 'vue';
+import { NDataTable, NButton, useMessage } from 'naive-ui';
 // 引入对话框组件
 import Dialog from './component/dialog.vue';
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { ManagementInventory } from '@/typings/stock.d';
+import { inventoryApi, inventoryApiByIP } from '@/service/api';
+
+const deviceStore = useDeviceStore();
+const authStore = useAuthStore();
+const mqttStore = useMqttStore();
+const systemStore = useSystemStore();
+const message = useMessage();
+
+const EPCList = ref<string[]>([]);
+// 新增货柜RFID存储结构
+const cabinetRFIDMap = ref<{
+  [mac: string]: ManagementInventory.InventoryApiParams;
+}>({});
 
 // 定义对话框显示状态
 const dialogVisible = ref(false);
 // 定义当前行数据
-const currentRow = ref({});
+// 在文件顶部添加类型导入
+
+// 修改 currentRow 初始化
+const currentRow = ref<ManagementInventory.InventoryResult>({
+  cabinetName: '',
+  stockNum: 0,
+  realStockNum: 0,
+  validateResult: ManagementInventory.ValidateResult.Normal,
+  detailData: []  // 需要明确数组元素类型
+});
+
+// 添加事件处理函数
+const handleDialogSubmit = (validatedData: ManagementInventory.InventoryResult) => {
+  // 通过ID查找对应记录
+
+};
 
 // 定义重新盘点方法
 const handleReInventory = (row: any) => {
@@ -62,7 +90,7 @@ const handleReInventory = (row: any) => {
 };
 
 // 处理查看明细点击事件
-const handleDetail = (row: any) => {
+const handleDetail = (row: ManagementInventory.InventoryResult) => {
   currentRow.value = row;
   dialogVisible.value = true;
 };
@@ -70,27 +98,37 @@ const handleDetail = (row: any) => {
 // 表格列配置
 const columns = ref([
   { title: '货柜名称', key: 'cabinetName' },
-  { title: '库存数量', key: 'stockQuantity' },
-  { title: '实盘数量', key: 'actualQuantity' },
+  {
+    title: '库存数量',
+    key: 'stockNum',
+    render: (row: ManagementInventory.InventoryResult) => h('span', row.stockNum)
+  },
+  {
+    title: '实盘数量',
+    key: 'realStockNum',
+    render: (row: ManagementInventory.InventoryResult) => h('span', row.realStockNum)
+  },
   {
     title: '校验结果',
-    key: 'verificationResult',
-    render: (row: any) => {
-      const color = row.verificationResult === '正常' ? 'green' : 'orange';
-      return h('span', { style: { color } }, row.verificationResult);
+    key: 'validateResult',
+    render: (row: ManagementInventory.InventoryResult) => {
+      const color = row.validateResult === ManagementInventory.ValidateResult.Normal ? 'green' : 'orange';
+      const text = row.validateResult === ManagementInventory.ValidateResult.Normal ? '正常' : '异常';
+      return h('span', { style: { color } }, text);
     }
   },
   {
-    title: '库存明细对比',
-    key: 'stockDetailComparison',
-    render: (row: any) => {
-      return h('span', { 
+    title: '差异明细',
+    key: 'detailData',
+    render: (row: ManagementInventory.InventoryResult) => {
+      return h('span', {
         onClick: () => handleDetail(row),
         style: {
           color: 'green',
-          textDecoration: 'underline'
+          textDecoration: 'underline',
+          cursor: 'pointer'
         }
-      }, row.stockDetailComparison);
+      }, `查看 ${row.detailData.length} 条明细`);
     }
   },
   {
@@ -103,57 +141,138 @@ const columns = ref([
 ]);
 
 // 表格数据示例
-const tableData = ref([
-  {
-    cabinetName: '货柜 A',
-    stockQuantity: 100,
-    actualQuantity: 98,
-    verificationResult: '正常',
-    stockDetailComparison: '查看明细>',
-    action: '操作按钮'
-  },
-  {
-    cabinetName: '货柜 B',
-    stockQuantity: 200,
-    actualQuantity: 200,
-    verificationResult: '异常',
-    stockDetailComparison: '查看明细>',
-    action: '操作按钮'
-  },
-  {
-    cabinetName: '货柜 C',
-    stockQuantity: 150,
-    actualQuantity: 148,
-    verificationResult: '正常',
-    stockDetailComparison: '查看明细>',
-    action: '操作按钮'
-  },
-  {
-    cabinetName: '货柜 D',
-    stockQuantity: 250,
-    actualQuantity: 250,
-    verificationResult: '异常',
-    stockDetailComparison: '查看明细>',
-    action: '操作按钮'
-  },
-  {
-    cabinetName: '货柜 E',
-    stockQuantity: 120,
-    actualQuantity: 118,
-    verificationResult: '正常',
-    stockDetailComparison: '查看明细>',
-    action: '操作按钮'
-  }
-  // 可以添加更多数据
-]);
+const tableData = ref<ManagementInventory.InventoryResult[]>([]);
 
 // 模拟货柜在线情况数据
-const cabinetOnlineStatus = ref([
-  { name: '货柜 A', status: '在线' },
-  { name: '货柜 B', status: '离线' },
-  { name: '货柜 C', status: '在线' },
-  // 可以添加更多货柜数据
-]);
+const cabinetOnlineStatus = ref(deviceStore.devices.map((device) => {
+  return {
+    ...device,
+    isLoading: false
+  }
+}));
+
+const handleFullInventory = async () => {
+  try {
+    // 遍历所有货柜
+    for (const cabinet of cabinetOnlineStatus.value) {
+      if (cabinet.status === 'online') {
+        // 使用 await 会阻塞循环，形成同步执行
+        const { data, error } = await inventoryApiByIP({
+          cabinetIPList: [cabinet.ipAddress],
+        });
+        if (!error) {
+          cabinet.isLoading = true;
+        }
+      }
+    }
+    message.success('整库盘点指令已发送');
+  } catch (error: any) {
+    message.error('整库盘点失败: ' + error.message);
+  }
+};
+
+// 根据单个货柜进行盘点
+const handleCabinetClick = async (cabinet: any) => {
+  if (cabinet.status === 'online') {
+    const { data, error } = await inventoryApiByIP({
+      cabinetIPList: [cabinet.ipAddress],
+    });
+    if (!error) {
+      cabinet.isLoading = true;
+    }
+  } else {
+    message.error(`${cabinet.name} 处于离线状态，无法进行库存盘点`);
+  }
+};
+
+// 调用盘点接口
+const handleInventory = async (value: ManagementInventory.InventoryApiParams) => {
+  inventoryApi(value).then((res) => {
+    if (res.error) {
+      // 错误处理
+      return;
+    }
+    // 将数据添加到表格中
+    tableData.value.push(res.data);
+    // 找到对应的货柜并更新状态
+    const index = cabinetOnlineStatus.value.findIndex((cabinet) => cabinet.name === res.data.cabinetName);
+    if (index !== -1) {
+      cabinetOnlineStatus.value[index].isLoading = false;
+    }
+  })
+}
+
+
+
+function test() {
+  handleInventory({
+    cabinetID: 1,
+    rfidList: EPCList.value,
+    cabinetName: "货柜A"
+  })
+}
+
+onMounted(() => {
+  test()
+  test()
+  systemStore.updateInventoryType("validate")
+  // 监听盘点消息
+  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
+    try {
+      // 处理数据-根据MAC地址分类存储
+      if (payload.EPC) {
+        // 检查MAC地址是否存在
+        if (payload.MAC) {
+          // 如果MAC地址已存在，更新对应的rfidList
+          if (cabinetRFIDMap.value[payload.MAC]) {
+            if (!cabinetRFIDMap.value[payload.MAC].rfidList.includes(payload.EPC)) {
+              cabinetRFIDMap.value[payload.MAC].rfidList.push(payload.EPC);
+            }
+          } else {
+            // 从deviceStore获取货柜信息（假设有对应方法）
+            const cabinetInfo = deviceStore.getDeviceByMac(payload.MAC);
+            if (cabinetInfo && cabinetInfo.id && cabinetInfo.name) {
+              cabinetRFIDMap.value[payload.MAC] = {
+                cabinetID: cabinetInfo.id,
+                cabinetName: cabinetInfo.name,
+                rfidList: [payload.EPC]
+              };
+            } else {
+              message.error("未找到对应的货柜信息")
+            }
+          }
+        } else {
+          message.error("mqtt数据中未携带MAC地址，请检查消息体结构")
+        }
+
+        // 更新EPC列表（保持原有逻辑）
+        if (!EPCList.value.includes(payload.EPC)) {
+          EPCList.value.push(payload.EPC);
+        }
+      }
+    } catch (e) {
+      console.error('数据处理异常:', e);
+    }
+  });
+
+  // 监听停止盘点消息
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
+    console.log('停止盘点消息:', payload);
+    let { MAC } = payload;
+    if (cabinetRFIDMap.value[MAC]) {
+      //  获取去对应的{}内容，并在cabinetRFIDMap中将这个key对应的内容删除
+      let _data = cabinetRFIDMap.value[MAC];
+      delete cabinetRFIDMap.value[MAC];
+      handleInventory(_data)
+    }
+
+  });
+})
+onUnmounted(() => {
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
+  systemStore.updateInventoryType("other")
+})
+
 </script>
 
 <style scoped>

@@ -88,3 +88,69 @@ export namespace ManagementSingle {
 
 
 }
+
+// 库存盘点相关类型定义
+export namespace ManagementInventory {
+    // 库存盘点API接口请求参数
+    export type InventoryApiParams = {
+        // 货柜ID
+        cabinetID: number;
+        // 货柜名称
+        cabinetName: string;
+        // 唯一码列表
+        rfidList: string[];
+    }
+     // 校验结果
+     export enum ValidateResult {
+        Exception = "exception",
+        Normal = "normal",
+    }
+
+    // 盘点结果状态
+    export enum CheckStatus {
+        MissingData = "missingData",
+        Normal = "normal",
+        OverData = "overData",
+    }
+
+    export type DetailDatum = {
+        // 批号
+        batch: string;
+        // 品牌
+        brand: string;
+        // 盘点结果状态
+        checkStatus: CheckStatus;
+        // 耗材子编码
+        code: string;
+        // 关联字典ID
+        dictionaryID: number;
+        id: number;
+        // 生产厂家
+        manufacturer: string;
+        // 耗材名称
+        name: string;
+        // 价格
+        price: null | string;
+        // 唯一码
+        rfid: string;
+        // 规格型号
+        spec: string;
+        // 单位
+        unit: null | string;
+    }
+
+    // 盘点结果类型定义
+    
+    export type InventoryResult  = {
+        // 货柜名称
+        cabinetName: string;
+        // 校验结果详情
+        detailData: DetailDatum[];
+        // 实盘库存数量
+        realStockNum: number;
+        // 库存数量
+        stockNum: number;
+        // 校验结果
+        validateResult: ValidateResult;
+    }
+}

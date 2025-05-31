@@ -43,16 +43,14 @@ export const useDeviceStore = defineStore('device', {
         obj[device.macAddress] = device;
         return obj;
       }, {} as Record<string, ApiDevice>);
-    }
+    },
   },
 
   getters: {
     getDeviceByMac: (state) => (mac: string) => {
       const device = state.devices.find(d => d.macAddress === mac);
       return {
-        ...device,
-        // 货柜地址映射逻辑（根据实际需求修改）
-        location: device ? `货柜区-${device.type}-${mac.slice(-4)}` : undefined
+        ...device
       };
     },
     // 获取对象devicesObj

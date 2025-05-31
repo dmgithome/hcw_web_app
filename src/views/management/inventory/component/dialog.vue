@@ -1,106 +1,86 @@
 <template>
-    <n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: fit-content;">
-        <template #header>
-            <div class="flex justify-between items-center w-full">
-                <h2 class="text-xl font-bold">查看明细</h2>
-                <!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
-            </div>
-        </template>
-        <n-card>
-            <n-data-table :columns="createColumns()" :row-key="row => row.id"  :data="tableData" @update:checked-row-keys="handleCheck" />
-        </n-card>
-        <!-- 添加分页组件 -->
-        <TablePaginate
-            :total="pagination.totalItems"
-            :page-size="pagination.pageSize"
-            :current-page="pagination.currentPage"
-            @page-change="handlePageChange"
-        />
-        <!-- 将按钮移到弹窗右下角 -->
-        <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
-            <!-- 修改按钮文本为返回 -->
-            <n-button type="primary" @click="handleCancel">返回</n-button>
-        </div>
-    </n-modal>
-     <!-- 添加 lack 组件 -->
-     <lack 
-            :visible="lackVisible" 
-            @update:visible="lackVisible = $event"
-            :rowData="selectedRowData"
-        />
-    <!-- 添加 excess 组件 -->
-    <excess 
-            :visible="excessVisible" 
-            @update:visible="excessVisible = $event"
-            :rowData="selectedRowData"
-        />
+  <!-- 模板部分保持不变 -->
+  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;">
+    <template #header>
+      <div class="flex justify-between items-center w-full">
+        <h2 class="text-xl font-bold">查看明细</h2>
+        <!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
+      </div>
+    </template>
+    <n-card>
+      <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="pagedData" />
+    </n-card>
+    <!-- 添加分页组件 -->
+    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <!-- 将按钮移到弹窗右下角 -->
+    <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
+      <!-- 修改按钮文本为返回 -->
+      <n-button type="primary" @click="handleCancel">返回</n-button>
+    </div>
+  </n-modal>
+  <!-- 添加 lack 组件 -->
+  <lack :visible="lackVisible" @update:visible="lackVisible = $event" :rowData="selectedRowData"
+    @submit="(payload) => handleSubmit(payload)" />
+  <!-- 添加 excess 组件 -->
+  <excess :visible="excessVisible" @update:visible="excessVisible = $event" :rowData="selectedRowData"
+    @submit="(payload) => handleSubmit(payload)" />
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h } from "vue";
+import { ref, watch, h, computed } from "vue"; // 添加 computed 导入
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import type { DataTableColumns } from 'naive-ui'
-import { NButton } from 'naive-ui';
+import { NButton, useMessage } from 'naive-ui';
 import lack from "./lack.vue";
 import excess from "./excess.vue";
+import { ManagementInventory } from "@/typings/stock.d";
+
 
 
 interface FormData {
-	user: string;
-	type: string;
-	applicationNumber: string;
-	applicationResults: string;
-    listTime: string;
-	items: Array<{
-		subCode: string;
-		name: string;
-		spec: string;
-		manufacturer: string;
-		brand: string;
-		unit: string;
-		uniqueCode: string;
-		batchNumber: string;
-		quantity: number;
-	}>;
+  user: string;
+  type: string;
+  applicationNumber: string;
+  applicationResults: string;
+  listTime: string;
+  items: Array<{
+    subCode: string;
+    name: string;
+    spec: string;
+    manufacturer: string;
+    brand: string;
+    unit: string;
+    uniqueCode: string;
+    batchNumber: string;
+    quantity: number;
+  }>;
 }
-
+const message = useMessage();
 const props = defineProps<{
-	visible: boolean;
-	rowData: Record<string, any>;
+  visible: boolean;
+  rowData: ManagementInventory.InventoryResult; // 使用本地定义的类型
 }>();
-
 const emit = defineEmits<{
-	(e: "update:visible", value: boolean): void;
-	(e: "submit", payload: FormData): void;
-	(e: "cancel"): void;
-	(e: "confirm", selected: ConsumablesItem[]): void; // 新增事件
+  (e: "update:visible", value: boolean): void;
+  (e: "submit", payload: ManagementInventory.InventoryResult): void; // 使用完整类型
+  (e: "cancel"): void;
+  (e: "confirm", selected: ConsumablesItem[]): void;
 }>();
-
-const formData = ref<FormData>({
-	user: '',
-	applicationNumber: '',
-	applicationResults: '',
-	type: '',
-    listTime: '',
-	items: []
-});
-
-// 定义行选择配置
-const checkedRowKeys = ref<string[]>([]);
 
 // 表格字段定义
 type ConsumablesItem = {
   id: number;
-  cabinetName: string; 
-  uniqueCode: string; 
+  cabinetName: string;
+  uniqueCode: string;
   subCode: string;
-  name: string;  
-  spec: string;  
+  name: string;
+  spec: string;
   manufacturer: string;
   brand: string;
   batch: string;
-  unit: string; 
+  unit: string;
   status: string; // 新增状态字段
 };
 
@@ -110,43 +90,54 @@ const lackVisible = ref(false);
 const excessVisible = ref(false);
 
 // 存储选中行的数据
-const selectedRowData = ref({});
-// 定义校正库存方法
-const handleInventoryCorrection = (row: ConsumablesItem) => {
+const selectedRowData = ref<ManagementInventory.DetailDatum>(); // 添加明确类型定义
+
+const handleInventoryCorrection = (row: ManagementInventory.DetailDatum) => {
   console.log('执行校正库存操作，耗材 ID:', row.id);
-  selectedRowData.value = row;
-  if (row.status === '缺失') {
+  selectedRowData.value = row; // 已正确传递行数据
+  if (row.checkStatus === 'missingData') {
     lackVisible.value = true;
-  } else if (row.status === '超量') {
+  } else if (row.checkStatus === 'overData') {
     excessVisible.value = true;
   }
 };
-
 // 表格列定义
-const createColumns = (): DataTableColumns<ConsumablesItem> => {
-  const baseColumns = [
-    { 
-      title: '序号', 
+// 修复2：更新列定义
+const createColumns = (): DataTableColumns<ManagementInventory.DetailDatum> => {
+  return [
+    {
+      title: '序号',
       key: 'index',
-      render: (row: ConsumablesItem | undefined, index: number) => index + 1
+      render: (row: ManagementInventory.DetailDatum | undefined, index: number) => index + 1
     },
-    { title: '耗材子编码', key: 'subCode' },
+    { title: '耗材子编码', key: 'code' },
     { title: '耗材名称', key: 'name' },
     { title: '规格型号', key: 'spec' },
     { title: '生产厂家', key: 'manufacturer' },
     { title: '品牌', key: 'brand' },
     { title: '单位', key: 'unit' },
-    { title: '唯一码', key: 'uniqueCode' },
+    { title: '唯一码', key: 'rfid' }, // 对应rfid字段
     { title: '批号', key: 'batch' },
-    { title: '状态', key: 'status' }, // 新增状态列
-    { 
-      title: '操作', 
-      key: 'action',
-      render: (row: ConsumablesItem) => {
+    {
+      title: '状态',
+      key: 'status',
+      render: (row: ManagementInventory.DetailDatum) => {
+        const statusMap = {
+          [ManagementInventory.CheckStatus.MissingData]: '缺失',
+          [ManagementInventory.CheckStatus.Normal]: '正常',
+          [ManagementInventory.CheckStatus.OverData]: '超量'
+        };
+        return h('span', statusMap[row.checkStatus] || '未知状态');
+      }
+    },
+    {
+      title: '操作', // 修改 key 避免重复
+      key: 'operations',
+      render: (row: ManagementInventory.DetailDatum) => {
         const buttons = [];
-        if (row.status === '缺失' || row.status === '超量') {
+        if (row.checkStatus === 'missingData' || row.checkStatus === 'overData') {
           buttons.push(
-            h(NButton, { 
+            h(NButton, {
               type: 'primary',
               onClick: () => handleInventoryCorrection(row)
             }, { default: () => '校正库存' })
@@ -156,97 +147,65 @@ const createColumns = (): DataTableColumns<ConsumablesItem> => {
       }
     }
   ];
-  return baseColumns;
 };
 
-// 添加模拟数据时补充状态字段
-const tableData = ref([
-  {
-    id: 1,
-    subCode: '001',
-    name: '耗材 A',
-    spec: '规格 1',
-    batch: '批号 1',
-    manufacturer: '厂家 A',
-    brand: '品牌 A',
-    returnQuantity: 10,
-    cabinetName: '货柜 2',
-    unit: '个', 
-    uniqueCode: '唯一码 A',
-    status: '正常' // 新增状态数据
-  },
-  {
-    id: 2,
-    subCode: '002',
-    name: '耗材 B',
-    spec: '规格 2',
-    batch: '批号 2',
-    manufacturer: '厂家 B',
-    brand: '品牌 B',
-    returnQuantity: 5,
-    cabinetName: '货柜 1',
-    unit: '个',
-    uniqueCode: '唯一码 B',
-    status: '缺失' // 新增状态数据
-  },
-  {
-    id: 3,
-    subCode: '003',
-    name: '耗材 C',
-    spec: '规格 3',
-    batch: '批号 3',
-    manufacturer: '厂家 C',
-    brand: '品牌 C',
-    returnQuantity: 8,
-    cabinetName: '货柜 3',
-    unit: '个',
-    uniqueCode: '唯一码 C',
-    status: '超量' // 新增状态数据
-  }
-]);
-const handleCheck = (keys: (string | number)[]) => {
-    checkedRowKeys.value = keys as string[];
-};
-
-// 确认选择
-const handleConfirm = () => {
-    console.log('当前选中的行键:', checkedRowKeys.value); // 打印选中的行键
-    console.log('表格数据:', tableData.value); // 打印表格数据
-    const selected = tableData.value.filter(item => {
-        const idStr = String(item.id);
-        console.log(`尝试匹配行键: ${idStr}，当前选中行键列表: ${checkedRowKeys.value}`);
-        return checkedRowKeys.value.includes(idStr);
-    });
-    console.log('选中行的数据:', selected); // 打印选中行的数据
-    emit('confirm', selected);
-    emit('update:visible', false);
-    checkedRowKeys.value = []; // 清空选中
-};
 // 分页配置
 const pagination = ref({
-  totalItems: 100,
+  totalItems: 0,  // 初始化为0，通过watch设置
   pageSize: paginateSize,
   currentPage: 1
+})
+
+watch(
+  () => props.rowData,
+  (newVal) => {
+    if (newVal) {
+      // 重置分页到第一页
+      pagination.value.currentPage = 1
+      // 更新总条目数
+      pagination.value.totalItems = newVal.detailData?.length || 0
+    }
+  },
+  { immediate: true }
+)
+
+
+// 计算当前页数据
+const pagedData = computed(() => {
+  const start = (pagination.value.currentPage - 1) * paginateSize;
+  const end = start + paginateSize;
+  return props.rowData?.detailData?.slice(start, end) || [];
 });
 
 // 处理分页变化
 const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
   pagination.value.currentPage = newPage;
-  // 这里执行数据加载逻辑
 };
 
+
 const handleCancel = () => {
-    emit('update:visible', false);
-    emit('cancel');
+  emit('update:visible', false);
+  emit('cancel');
 };
 // 定义提交申领单方法
-const handleSubmit = () => { 
-  console.log('执行提交申领单操作');
-  emit('submit', formData.value);
-  emit('update:visible', false);
-  checkedRowKeys.value = []; // 清空选中
-}; 
+const handleSubmit = (payload: { method: string, id: number }) => {
+  // 查找匹配的耗材记录
+  const targetIndex = props.rowData.detailData?.findIndex(
+    item => item.id === payload.id
+  );
+
+  if (targetIndex !== undefined && targetIndex >= 0) {
+    // 创建新数组保持响应性
+    const newData = [...props.rowData.detailData];
+    newData[targetIndex] = {
+      ...newData[targetIndex],
+      checkStatus: ManagementInventory.CheckStatus.Normal
+    };
+    props.rowData.detailData = newData;
+
+  }
+};
+
 </script>
 
 <style>

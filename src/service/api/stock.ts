@@ -1,4 +1,4 @@
-import { ApiWarehousingOrder, ManagementSingle } from "~/src/typings/stock";
+import { ApiWarehousingOrder, ManagementSingle, ManagementInventory } from "~/src/typings/stock";
 import { request } from "../request";
 import { adapter } from "@/utils";
 import { adapterOfWarehousingOrder } from "./stock.adapter";
@@ -14,5 +14,24 @@ export const getWarehousingOrderApi = async () => {
 // 有单上架入库api接口
 export const hasOrderInboundApi = async (params: { "userID": number, "type": "hasOrder", "items": ManagementSingle.Consumable[] }) => {
      const data = await request.post<string>("/api/stock/hasOrderInbound", params);
+     return data;
+}
+
+// 根据货柜ID校验该柜库存
+export async function inventoryApi(params: ManagementInventory.InventoryApiParams) {
+     // 由于 request.post 返回的是 Promise，需要使用 await 来获取实际结果
+     return await request.post<ManagementInventory.InventoryResult>("/api/stock/stockCheck", params);
+
+}
+
+// 根据货柜IP调用盘点接口
+export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
+     const data = await request.post("/api/inventory/batchInventory", params);
+     return data;
+}
+
+// 根据耗材ID处理校正库存盘点结果
+export const handleInventoryApi = async (params: { userID: number, rfid: string,type:string,remark:string }) => {
+     const data = await request.post("/api/stock/handleInventoryCorrection", params);
      return data;
 }
