@@ -6,7 +6,7 @@
         <!-- 用户基本信息 -->
         <n-divider class="!mb-6">用户基本信息</n-divider>
         <n-form-item label="用户名" required>
-          <n-input v-model:value="formData.username" />
+          <n-input v-model:value="formData.name" />
         </n-form-item>
         <n-form-item label="用户角色" required>
           <n-select v-model:value="formData.role" :options="roleOptions" />
@@ -15,15 +15,15 @@
           <n-input disabled :value="defaultPassword" placeholder="A123456p+" />
         </n-form-item>
         <n-form-item label="所属科室" required>
-          <n-select v-model:value="formData.department" :options="departmentOptions" />
+          <n-select v-model:value="formData.dept" :options="deptOptions" />
         </n-form-item>
 
         <!-- 耗材管理权限 -->
         <n-divider class="!mb-6">耗材管理权限</n-divider>
         <n-form-item label="用户权限" required>
-          <n-select v-model:value="formData.permissionType" :options="permissionTypeOptions" />
+          <n-select v-model:value="formData.dictionaryManagementPermission" :options="dictionaryManagementPermissionOptions" />
         </n-form-item>
-        <n-form-item label="指定货柜" v-if="formData.permissionType === '指定货柜'">
+        <n-form-item label="指定货柜" v-if="formData.dictionaryManagementPermission === '指定货柜'">
           <n-select v-model:value="formData.cabinets" :options="cabinetOptions" multiple />
         </n-form-item>
 
@@ -51,16 +51,10 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NDivider
-} from 'naive-ui'
+// 引入 message 组件，假设从 naive-ui 引入
+import  message from 'naive-ui';
+import { useMessage } from 'naive-ui';
+import { addOrEditUserInfoList } from '@/service/api/system'; // 新增API引入
 
 const props = defineProps<{
   currentUser?: any
@@ -73,10 +67,10 @@ const isEditMode = ref(false)
 
 // 表单数据
 const formData = ref({
-  username: '',
+  name: '',
   role: '',
-  department: '',
-  permissionType: '',
+  dept: '',
+  dictionaryManagementPermission: '',
   cabinets: [],
   biometrics: {
     face: false,
@@ -92,13 +86,13 @@ const roleOptions = [
   { label: '护士', value: 'nurse' }
 ]
 
-const departmentOptions = [
+const deptOptions = [
   { label: '信息科', value: 'IT' },
   { label: '外科', value: 'surgery' },
   { label: '护理部', value: 'nursing' }
 ]
 
-const permissionTypeOptions = [
+const dictionaryManagementPermissionOptions = [
   { label: '货柜组', value: '货柜组' },
   { label: '指定货柜', value: '指定货柜' },
   { label: '按出库单', value: '按出库单' }
@@ -116,10 +110,10 @@ const handleNfcRecord = () => console.log('NFC卡录入')
 
 const resetForm = () => {
   formData.value = {
-    username: '',
+    name: '',
     role: '',
-    department: '',
-    permissionType: '',
+    dept: '',
+    dictionaryManagementPermission: '',
     cabinets: [],
     biometrics: {
       face: false,
@@ -129,9 +123,26 @@ const resetForm = () => {
   }
 }
 
-const handleSubmit = () => {
-  emit('submit', formData.value)
-  showModal.value = false
+const handleSubmit = async () => {
+  try {
+    // 添加API调用
+    const response = await addOrEditUserInfoList({
+      ...formData.value,
+      dictionaryManagementPermission: formData.value.dictionaryManagementPermission,
+      biometrics: formData.value.biometrics
+    });
+    
+    if (response.code === 200) {
+      const message = useMessage(); // 将message移到条件判断内部
+      message.success(isEditMode.value ? '用户修改成功' : '用户添加成功');
+      emit('submit', formData.value);
+      showModal.value = false;  // 确保这行在emit之后
+    }
+  } catch (error) {
+    console.error('操作失败:', error);
+    const message = useMessage(); // 将message移到catch内部
+    message.error(isEditMode.value ? '用户修改失败' : '用户添加失败');
+  }
 }
 function open(rowData?: any) {
   console.log("data:", isEditMode.value);
@@ -140,7 +151,12 @@ function open(rowData?: any) {
     isEditMode.value = true
     formData.value = {
       ...rowData,
-      permissionType: rowData.permission ? '已授权' : '未授权'
+      dictionaryManagementPermission: rowData.dictionaryManagementPermission, // 修正字段名称
+      biometrics: {  // 添加生物信息字段映射
+        face: rowData.face,
+        fingerprint: rowData.vein, // 根据字段对应关系调整
+        nfc: rowData.nfc
+      }
     }
   } else {
     isEditMode.value = false

@@ -7,13 +7,13 @@
                     <n-input :value="currentUser?.username" disabled />
                 </n-form-item>
                 <n-form-item label="旧密码" required>
-                    <n-input v-model:value="formData.oldPassword" type="password" placeholder="请输入当前密码" />
+                    <n-input v-model:value="formData.originalPassword" type="password" placeholder="请输入当前密码" />
                 </n-form-item>
                 <n-form-item label="新密码" required>
                     <n-input v-model:value="formData.newPassword" type="password" placeholder="6-20位字母数字组合" />
                 </n-form-item>
                 <n-form-item label="确认密码" required>
-                    <n-input v-model:value="formData.confirmPassword" type="password" placeholder="请再次输入新密码" />
+                    <n-input v-model:value="formData.confirmNewPassword" type="password" placeholder="请再次输入新密码" />
                 </n-form-item>
             </n-form>
 
@@ -30,35 +30,60 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { NModal, NCard, NForm, NFormItem, NInput, NButton, useMessage } from 'naive-ui'
+import { changePassword } from '@/service/api/system';
 
-const showModal = ref(false)
+const showModal = ref(false);
+// 添加显式的打开/关闭方法
+const open = (visible: boolean) => {
+  showModal.value = visible;
+  if (!visible) {
+    // 重置表单的逻辑...
+  }
+};
 const currentUser = ref<any>(null)
 const message = useMessage()
 
 const formData = ref({
-    oldPassword: '',
+    originalPassword: '',
     newPassword: '',
-    confirmPassword: ''
+    confirmNewPassword: ''
 })
 
 const emit = defineEmits(['submit'])
 
-const handleSubmit = () => {
-    if (formData.value.newPassword !== formData.value.confirmPassword) {
+const handleSubmit = async () => {
+    if (formData.value.newPassword !== formData.value.confirmNewPassword) {
         message.error('两次输入的新密码不一致')
         return
     }
-    emit('submit', {
-        userId: currentUser.value.id,
-        ...formData.value
-    })
-    showModal.value = false
+    
+    try {
+        // 调用密码修改API
+        await changePassword({
+            userID: currentUser.value.id,
+            originalPassword: formData.value.originalPassword,
+            newPassword: formData.value.newPassword,
+            confirmNewPassword: formData.value.confirmNewPassword
+        });
+        message.success('密码修改成功');
+        showModal.value = false;
+    } catch (error) {
+        console.error('密码修改失败:', error);
+if (error instanceof Error) {
+    message.error('密码修改失败: ' + error.message);
+} else {
+    message.error('密码修改失败: 未知错误');
+}
+    }
 }
 
 defineExpose({
     open: (userData: any) => {
-        currentUser.value = userData
-        formData.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+        currentUser.value = {
+            id: userData.id,
+            username: userData.username  // 接收用户名
+        }
+        formData.value = { originalPassword: '', newPassword: '', confirmNewPassword: '' }
         showModal.value = true
     }
 })

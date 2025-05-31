@@ -6,7 +6,13 @@
                 <n-grid :cols="24" :x-gap="24">
                     <n-gi :span="6">
                         <n-form-item label="用户名">
-                            <n-input v-model:value="queryParams.name" />
+                            <n-select 
+                                v-model:value="queryParams.name"
+                                :options="userOptions"
+                                filterable
+                                placeholder="请选择用户"
+                                clearable
+                            />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
@@ -62,21 +68,33 @@ const message = useMessage()
 
 // 修改现有的重置密码方法
 function handleResetPwd(row: any) {
-    dialog.info({  // 修正为confirm类型对话框
+    dialog.info({
         title: '确认重置密码',
         content: `确定要重置用户 ${row.name} 的密码吗？`,
         positiveText: '确认重置',
         negativeText: '取消',
-        onPositiveClick: () => {
-            console.log(`执行密码重置: ${row.name}`);
-            message.success('密码已重置为默认值');
+        onPositiveClick: async () => {
+            console.log("重置密码",'targetUserId',row.id)
+            try {
+                const response = await resetPassword({
+                    // operatorUserId: currentUserId, // 当前登录用户ID
+                    targetUserId: row.id          // 目标用户ID
+                    
+                });
+                if (response.status === 200) {
+                    message.success(response.data?.message || '密码重置成功');
+                }
+            } catch (error) {
+                console.error('密码重置失败:', error);
+                message.error('密码重置失败: ' + (error instanceof Error ? error.message : '未知错误'));
+            }
         }
     })
 }
 import type { DataTableColumns } from 'naive-ui'
 import EditAccountDialog from './component/editAccountDialog.vue'
 import EditPassword from './component/editPassword.vue'
-import { fetchUserInfoList,clearUserInfo,deleteUserAccount } from '@/service/api/system';
+import { fetchUserInfoList,clearUserInfo,deleteUserAccount,resetPassword,fetchUserSelectData} from '@/service/api/system';
 
 // 查询参数
 const queryParams = ref({
@@ -106,11 +124,23 @@ const columns: DataTableColumns<any> = [
     {
         title: '耗材权限',
         key: 'dictionaryManagementPermission',
-        render: row => h(
-            NTag,
-            { type: row.dictionaryManagementPermission ? 'success' : 'error' },
-            { default: () => row.dictionaryManagementPermission ? '已授权' : '未授权' }
-        )
+        render: row => {
+            const permissionMap = {
+                'byOutboundOrder': '按出库单',
+                'cabinetGroup': '货柜组', 
+                'specifyCabinet': '指定货柜'
+            };
+// 为了避免隐式的 'any' 类型错误，先对 row.dictionaryManagementPermission 进行类型检查
+const knownPermissions: Array<keyof typeof permissionMap> = ['byOutboundOrder', 'cabinetGroup', 'specifyCabinet'];
+const permissionText = knownPermissions.includes(row.dictionaryManagementPermission as keyof typeof permissionMap) 
+  ? permissionMap[row.dictionaryManagementPermission as keyof typeof permissionMap] 
+  : '未授权';
+            return h(
+                'span',  // 改为使用普通span元素
+                {},  // 移除所有样式属性
+                { default: () => permissionText }
+            );
+        }
     },
     {
         title: '指静脉',
@@ -192,6 +222,35 @@ onMounted(() => {
   loadUserData();
 });
 
+const userOptions = ref<Array<{label: string, value: string}>>([]);
+
+// 获取用户下拉数据
+const loadUserOptions = async () => {
+    try {
+        const response = await fetchUserSelectData();
+        if (response.status === 200 && response.data) {
+// 定义 user 类型，假设 user 对象有 label 和 value 属性
+interface UserOption {
+  label: string;
+  value: any;
+}
+userOptions.value = response.data.map((user: UserOption) => ({
+                label: user.label,
+                value: user.value.toString()
+            }));
+        }
+    } catch (error) {
+        console.error('获取用户下拉数据失败:', error);
+        message.error('获取用户下拉数据失败');
+    }
+};
+
+// 在生命周期钩子中调用
+onMounted(() => {
+    loadUserData();
+    loadUserOptions(); // 新增调用
+});
+
 async function handleDelete(row: any) {
   dialog.error({
     title: '删除用户确认',
@@ -214,7 +273,7 @@ async function handleDelete(row: any) {
 }
 
 function handleSearch() {
-    console.log('执行查询:', queryParams.value)
+    loadUserData(); // 直接调用现有的数据加载方法
 }
 
 function handleReset() {
@@ -274,7 +333,10 @@ const passwordDialog = ref<{
 
 // 修改密码操作方法
 const handleChangePwd = (row: any) => {
-    passwordDialog.value?.open(row)
+    passwordDialog.value?.open({
+        id: row.id,
+        username: row.name  // 添加用户名传递
+    });
 }
 // 提交密码修改
 const handlePasswordSubmit = (formData: any) => {
@@ -286,6 +348,7 @@ const handleRefresh = async () => {
   try {
     const loadingReactive = message.loading('正在刷新数据...', { duration: 0 });
     await loadUserData();
+    await loadUserOptions();
     loadingReactive.destroy();
     message.success('数据刷新成功');
   } catch (error) {
