@@ -74,7 +74,18 @@ export const deleteUserAccount = (params: SystemManagement.DeleteUserParams) => 
 export const changePassword = (data: SystemManagement.ChangePasswordParams) => {
   return request.post<SystemManagement.Response>('/api/user/changePassword', data);
 };
-
+//重置密码
+export const resetPassword = (data: SystemManagement.ResetPasswordRequest) => {
+  return request.post<SystemManagement.Response>('/api/user/resetPassword', data);
+};
+//获取用户数据（下拉选择）
+export const fetchUserSelectData = () => {
+  return request.get<{
+    data: SystemManagement.UserSelectData[] | null;
+    message: string;
+    status: number;
+  }>('/api/user/getUserSelectData');
+};
 
 
 //获取异常记录列表

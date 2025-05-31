@@ -243,6 +243,41 @@ declare namespace SystemManagement {
 		 */
 		status: number;
 	}
+	export interface ClearUserInfoResponse {
+		status: number;
+		message: string;
+		data: null | string;
+	  }
+	//根据id 删除账号信息
+	export interface DeleteUserParams {
+		id?: number;
+	}
+	export interface Response {
+		data: null | string;//响应体
+		message: string;//响应提示信息
+		/**
+		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+		 */
+		status: number;
+	}
+	//修改密码
+	export interface ChangePasswordParams {
+		confirmNewPassword: string;//确认新密码
+		newPassword: string;//新密码
+		originalPassword: string;//原始密码
+		userID: number;//用户id
+	  }
+	//重置密码
+	export interface ResetPasswordRequest {
+		// operatorUserId: number; // 操作用户ID
+		targetUserId: number;   // 目标用户ID
+	}
+	//获取用户数据（下拉选择）
+	export interface UserSelectData {
+        label: string; // 用户名称
+        value: number; // 用户ID
+        [property: string]: any;
+    }
 	
 	
 
@@ -312,23 +347,6 @@ declare namespace SystemManagement {
 		MqttConnectionException = "mqttConnectionException",
 		NetworkException = "networkException",
 		SpdException = "spdException",
-	}
-	export interface ClearUserInfoResponse {
-		status: number;
-		message: string;
-		data: null | string;
-	  }
-	//根据id 删除账号信息
-	export interface DeleteUserParams {
-		id?: number;
-	}
-	export interface Response {
-		data: null | string;//响应体
-		message: string;//响应提示信息
-		/**
-		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
-		 */
-		status: number;
 	}
 	
 }
