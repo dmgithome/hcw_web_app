@@ -1,11 +1,6 @@
 <template>
-	<n-config-provider
-		:theme="theme.naiveTheme"
-		:theme-overrides="theme.naiveThemeOverrides"
-		:locale="zhCN"
-		:date-locale="dateZhCN"
-		class="h-full"
-	>
+	<n-config-provider :theme="theme.naiveTheme" :theme-overrides="theme.naiveThemeOverrides" :locale="zhCN"
+		:date-locale="dateZhCN" class="h-full">
 		<naive-provider>
 			<router-view />
 		</naive-provider>
@@ -13,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { dateZhCN, zhCN, enUS, dateEnUS } from "naive-ui";
 import { fetchSettings } from "@/service";
 import { subscribeStore, useAppStore, useThemeStore } from "@/store";
@@ -22,9 +17,16 @@ import { settings } from "@/utils";
 // import { registerCustomComponent } from '@/views/amis/CustomComponent';
 import { setLocale } from "@/locales";
 import { getToken } from "@/store/modules/auth/helpers";
+import MQTTClient from '@/utils/mqtt/mqttClient'
+import { useMqttStore } from '@/store/mqtt';
+import { useDeviceStore } from '@/store/modules'
+
+
+
 const dateLocale = ref(dateZhCN);
 const theme = useThemeStore();
 const locale = ref(zhCN);
+const deviceStore = useDeviceStore();
 
 subscribeStore();
 useGlobalEvents();
@@ -57,6 +59,20 @@ useGlobalEvents();
 
 // // 注册自定义组件
 // registerCustomComponent();
+
+const mqttStore = useMqttStore();
+
+onMounted(async() => {
+	mqttStore.subscribe('sensors/temperature', (data) => {
+		console.log('Temperature update:', data);
+	});
+	// 加载设备
+	await deviceStore.fetchDevices();
+});
+
+onUnmounted(() => {
+	mqttStore.unsubscribe('sensors/temperature');
+});
 </script>
 
 <style scoped></style>

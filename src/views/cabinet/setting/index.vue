@@ -15,8 +15,8 @@
             <n-form ref="formRef" :model="formData" label-placement="left" label-width="auto"
                 require-mark-placement="right-hanging">
                 <!-- 关门盘点设置 -->
-                <n-form-item label="关门盘点是否显示结果：" path="showResult">
-                    <n-radio-group v-model:value="formData.showResult">
+                <n-form-item label="关门盘点是否显示结果：" path="isShowInventoryResult">
+                    <n-radio-group v-model:value="formData.isShowInventoryResult">
                         <n-space>
                             <n-radio :value=true label="是" />
                             <n-radio :value=false label="否" />
@@ -25,28 +25,28 @@
                 </n-form-item>
 
                 <!-- 上架入库方式 -->
-                <n-form-item label="上架入库方式：" path="storageMethod">
-                    <n-radio-group v-model:value="formData.storageMethod">
+                <n-form-item label="上架入库方式：" path="onShelfInboundMethod">
+                    <n-radio-group v-model:value="formData.onShelfInboundMethod">
                         <n-space>
-                            <n-radio value="with_order" label="有单入库上架" />
-                            <n-radio value="without_order" label="无单入库上架" />
+                            <n-radio value="hasOrder" label="有单入库上架" />
+                            <n-radio value="noOrder" label="无单入库上架" />
                         </n-space>
                     </n-radio-group>
                 </n-form-item>
 
                 <!-- 退库方式 -->
-                <n-form-item label="退库方式：" path="returnMethod">
-                    <n-radio-group v-model:value="formData.returnMethod">
+                <n-form-item label="退库方式：" path="outboundMethod">
+                    <n-radio-group v-model:value="formData.outboundMethod">
                         <n-space>
-                            <n-radio value="with_order" label="有单退库" />
-                            <n-radio value="without_order" label="无单退库" />
+                            <n-radio value="hasOrder" label="有单退库" />
+                            <n-radio value="noOrder" label="无单退库" />
                         </n-space>
                     </n-radio-group>
                 </n-form-item>
 
-                <!-- 预警设置 -->
-                <n-form-item label="是否开启取用未归还预警：" path="takeAlert">
-                    <n-radio-group v-model:value="formData.takeAlert">
+                <!-- 预警设置-取用未归还 -->
+                <n-form-item label="是否开启取用未归还预警：" path="isEnableTakeUnreturnWarning">
+                    <n-radio-group v-model:value="formData.isEnableTakeUnreturnWarning">
                         <n-space>
                             <n-radio :value=true label="是" />
                             <n-radio :value=false label="否" />
@@ -54,58 +54,72 @@
                     </n-radio-group>
                 </n-form-item>
 
-                <div>
-                    <n-form-item style="margin: 0;padding: 0;" label="是否开启越权预警：" path="overtakeAlert"
+                <!-- 预警设置-越权 -->
+                    <n-form-item style="margin: 0;padding: 0;" label="是否开启越权预警：" path="isEnableOverprivilegeWarning"
                         class="form-item-spacing">
-                        <n-radio-group v-model:value="formData.overtakeAlert">
+                        <n-radio-group v-model:value="formData.isEnableOverprivilegeWarning">
                             <n-space>
                                 <n-radio :value=true label="是" />
                                 <n-radio :value=false label="否" />
                             </n-space>
                         </n-radio-group>
                     </n-form-item>
-                    <div v-if="formData.overtakeAlert === true" class="config-wrapper mb-10">
+
+                <!-- 库存预警 -->
+                <div>
+                    <n-form-item style="margin: 0;padding: 0;" label="是否开启库存预警：" path="isEnableStockWarning"
+                        class="form-item-spacing">
+                        <n-radio-group v-model:value="formData.isEnableStockWarning">
+                            <n-space>
+                                <n-radio :value=true label="是" />
+                                <n-radio :value=false label="否" />
+                            </n-space>
+                        </n-radio-group>
+                    </n-form-item>
+                    <div v-if="formData.isEnableStockWarning === true" class="config-wrapper mb-10">
                         <label class="text-gray-600 mr-20">请配置库存预警相关参数：</label>
                         <n-button type="primary" class="w-48"
                             @click="handleOpenDrawer('inventorySetting')">耗材库存预警设置</n-button>
                     </div>
                 </div>
+                   
 
+                <!-- 效期预警 -->
                 <div>
-                    <n-form-item style="margin: 0;padding: 0;" label="是否开启效期预警：" path="overtakeAlert"
+                    <n-form-item style="margin: 0;padding: 0;" label="是否开启效期预警：" path="isEnableExpiryWarning"
                         class="form-item-spacing">
-                        <n-radio-group v-model:value="formData.expireAlert">
+                        <n-radio-group v-model:value="formData.isEnableExpiryWarning">
                             <n-space>
                                 <n-radio :value=true label="是" />
                                 <n-radio :value=false label="否" />
                             </n-space>
                         </n-radio-group>
                     </n-form-item>
-                    <div v-if="formData.expireAlert === true" class="config-wrapper mb-10">
+                    <div v-if="formData.isEnableExpiryWarning === true" class="config-wrapper mb-10">
                         <label class="text-gray-600 mr-20">请配置效期预警相关参数：</label>
                         <n-button type="primary" class="w-48"
                             @click="handleOpenDrawer('expirySetting')">耗材效期预警设置</n-button>
                     </div>
                 </div>
                 <div>
-                    <n-form-item style="margin: 0;padding: 0;" label="是否开启自动申领：" path="overtakeAlert"
+                    <n-form-item style="margin: 0;padding: 0;" label="是否开启自动申领：" path="isEnableAutoApplication"
                         class="form-item-spacing">
-                        <n-radio-group v-model:value="formData.autoApply">
+                        <n-radio-group v-model:value="formData.isEnableAutoApplication">
                             <n-space>
                                 <n-radio :value=true label="是" />
                                 <n-radio :value=false label="否" />
                             </n-space>
                         </n-radio-group>
                     </n-form-item>
-                    <div v-if="formData.autoApply === true" class="config-wrapper mb-10">
+                    <div v-if="formData.isEnableAutoApplication === true" class="config-wrapper mb-10">
                         <label class="text-gray-600 mr-20">请配置自动申领相关参数：</label>
                         <n-button type="primary" class="w-48"
-                            @click="handleOpenDrawer('autoApplySetting')">自动申领方案和周期设置</n-button>
+                            @click="handleOpenDrawer('isEnableAutoApplicationSetting')">自动申领方案和周期设置</n-button>
                     </div>
                 </div>
 
-                <n-form-item label="设置取用未消耗提示时间（天）：" path="unapplyDuration">
-                    <n-input-number v-model:value="formData.unapplyDuration" min="0">
+                <n-form-item label="设置取用未消耗提示时间（天）：" path="setTakeUnconsumedPromptTime">
+                    <n-input-number v-model:value="formData.setTakeUnconsumedPromptTime" min="0">
                         <template #suffix>
                             天
                         </template>
@@ -131,44 +145,68 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { SettingsSharp } from "@vicons/ionicons5"
 import SettingDrawer from './component/index.vue'
-
+import { fetchBusinessSettingList, updateBusinessSettingList } from '@/service/api/system'
 
 // 抽屉组件
 const settingDrawerRef = ref<InstanceType<typeof SettingDrawer>>()
 const currentSetting = ref<string>('')
 // 表单数据结构
 interface SettingForm {
-    showResult: boolean
-    // 上架入库方式：true 有单入库上架，false 无单入库上架
-    storageMethod: string
-    // 退库方式：true 有单退库，false 无单退库
-    returnMethod: string
-    takeAlert: boolean
-    overtakeAlert: boolean
-    // 效期预警
-    expireAlert: boolean
-    // 自动申领
-    autoApply: boolean
-    // 消耗未申领时长
-    unapplyDuration: number
+    isShowInventoryResult: boolean
+    onShelfInboundMethod: string
+    outboundMethod: string
+    isEnableTakeUnreturnWarning: boolean
+    isEnableOverprivilegeWarning: boolean
+    isEnableStockWarning: boolean
+    isEnableExpiryWarning: boolean
+    isEnableAutoApplication: boolean
+    setTakeUnconsumedPromptTime: number
 }
 
 // 初始化表单数据
 const formData = ref<SettingForm>({
-    showResult: true,
-    storageMethod: 'with_order',
-    returnMethod: 'with_order',
-    takeAlert: true,
-    overtakeAlert: true,
-    expireAlert: true,
-    autoApply: true,
-    unapplyDuration: 7,
+    isShowInventoryResult: true,
+    onShelfInboundMethod: 'hasOrder',
+    outboundMethod: 'hasOrder',
+    isEnableTakeUnreturnWarning: true,
+    isEnableOverprivilegeWarning: true,
+    isEnableStockWarning: true,
+    isEnableExpiryWarning: true,
+    isEnableAutoApplication: true,
+    setTakeUnconsumedPromptTime: 7
 })
 
-function submitForm() {
-    // 提交表单数据
-    console.log('提交表单数据:', formData.value)
+async function submitForm() {
+    try {
+        const { data } = await updateBusinessSettingList(formData.value);
+        if (data) {
+            window.$message?.success('保存成功');
+            // 更新本地表单数据
+            formData.value = { 
+                ...data,
+                setTakeUnconsumedPromptTime: data.setTakeUnconsumedPromptTime || 7
+            };
+        }
+    } catch (error) {
+        console.error('保存业务设置失败:', error);
+        window.$message?.error('保存失败，请重试');
+    }
 }
+
+
+onMounted(async () => {
+    try {
+        const response = await fetchBusinessSettingList();
+        if (response.data) {
+            formData.value = {
+                ...response.data,
+                setTakeUnconsumedPromptTime: response.data.setTakeUnconsumedPromptTime || 7
+            }
+        }
+    } catch (error) {
+        console.error('获取业务设置失败:', error)  // 保留控制台错误日志
+    }
+})
 
 // 打开抽屉
 function handleOpenDrawer(value: string) {

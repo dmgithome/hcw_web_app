@@ -6,12 +6,12 @@
                 <n-grid :cols="24" :x-gap="24">
                     <n-gi :span="6">
                         <n-form-item label="用户名">
-                            <n-input v-model:value="queryParams.username" />
+                            <n-input v-model:value="queryParams.name" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="耗材权限">
-                            <n-select v-model:value="queryParams.permission" :options="permissionOptions" />
+                            <n-select v-model:value="queryParams.dictionaryManagementPermission" :options="dictionaryManagementPermissionOptions" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="tsx">
-import { h, ref } from 'vue'
+import { h, ref, onMounted } from 'vue' // 添加生命周期钩子
 import {
     NButton,
     NTag,
@@ -64,30 +64,34 @@ const message = useMessage()
 function handleResetPwd(row: any) {
     dialog.info({  // 修正为confirm类型对话框
         title: '确认重置密码',
-        content: `确定要重置用户 ${row.username} 的密码吗？`,
+        content: `确定要重置用户 ${row.name} 的密码吗？`,
         positiveText: '确认重置',
         negativeText: '取消',
         onPositiveClick: () => {
-            console.log(`执行密码重置: ${row.username}`);
+            console.log(`执行密码重置: ${row.name}`);
             message.success('密码已重置为默认值');
         }
     })
 }
 import type { DataTableColumns } from 'naive-ui'
 import EditAccountDialog from './component/editAccountDialog.vue'
+import EditPassword from './component/editPassword.vue'
+import { fetchUserInfoList,clearUserInfo,deleteUserAccount } from '@/service/api/system';
 
 // 查询参数
 const queryParams = ref({
-    username: '',
-    permission: null
+    name: '',
+    dictionaryManagementPermission: '',
+    page: 1,
+    pagesize: 10
 })
 
-// 权限选项
-const permissionOptions = [
-    { label: '货柜组', value: 1 },
-    { label: '指定货柜', value: 2 },
-    { label: '按出库单', value: 3 }
-]
+// 修改权限选项配置
+const dictionaryManagementPermissionOptions = [
+    { label: '货柜组', value: 'cabinetGroup' },
+    { label: '指定货柜', value: 'specifyCabinet' },
+    { label: '按出库单', value: 'byOutboundOrder' }
+];
 
 // 表格列定义
 const columns: DataTableColumns<any> = [
@@ -96,23 +100,23 @@ const columns: DataTableColumns<any> = [
         key: 'index',
         render: (_, index) => index + 1
     },
-    { title: '用户名', key: 'username' },
+    { title: '用户名', key: 'name' },
     { title: '用户角色', key: 'role' },
-    { title: '所属科室', key: 'department' },
+    { title: '所属科室', key: 'dept' },
     {
         title: '耗材权限',
-        key: 'permission',
+        key: 'dictionaryManagementPermission',
         render: row => h(
             NTag,
-            { type: row.permission ? 'success' : 'error' },
-            { default: () => row.permission ? '已授权' : '未授权' }
+            { type: row.dictionaryManagementPermission ? 'success' : 'error' },
+            { default: () => row.dictionaryManagementPermission ? '已授权' : '未授权' }
         )
     },
     {
         title: '指静脉',
-        key: 'fingerprint',
-        render: row => h(NTag, { type: row.fingerprint ? 'success' : 'default' },
-            { default: () => row.fingerprint ? '已录入' : '未录入' })
+        key: 'vein',
+        render: row => h(NTag, { type: row.vein ? 'success' : 'default' },
+            { default: () => row.vein ? '已录入' : '未录入' })
     },
     {
         title: '人脸',
@@ -136,7 +140,7 @@ const columns: DataTableColumns<any> = [
                 size: 'small',
                 onClick: () => handleResetPwd(row)
             }, '重置密码'),
-            row.username !== 'admin' && h(NButton, {  // 添加条件判断
+            row.name !== 'admin' && h(NButton, {  // 添加条件判断
                 size: 'small',
                 type: 'error',
                 onClick: () => handleDelete(row)
@@ -146,54 +150,67 @@ const columns: DataTableColumns<any> = [
     }
 ]
 
-// 模拟数据
-const tableData = ref([
-    {
-        id: 1,
-        username: 'admin',
-        role: '管理员',
-        department: '信息科',
-        permission: true,
-        fingerprint: true,
-        face: true,
-        nfc: false
-    },
-    {
-        id: 2,
-        username: 'doctor_zhang',
-        role: '医生',
-        department: '外科',
-        permission: true,
-        fingerprint: false,
-        face: true,
-        nfc: true
-    },
-    {
-        id: 3,
-        username: 'nurse_li',
-        role: '护士',
-        department: '护理部',
-        permission: false,
-        fingerprint: true,
-        face: false,
-        nfc: true
-    }
-])
+// 添加用户信息接口类型
+interface UserInfoItem {
+  id: number
+  name: string
+  role: string
+  dept: string
+  dictionaryManagementPermission: string
+}
 
-// 修改对话框引用声明
-const createDialog = ref<{
-    open: (rowData?: any) => void
-    close: () => void
-}>()
+// 修正表格数据类型
+const tableData = ref<UserInfoItem[]>([]);
 
-// 操作方法
-const handleRefresh = () => console.log('刷新操作')
-const handleClear = () => console.log('清空用户')
-function handleDelete(row: any) {
-    const index = tableData.value.indexOf(row)
-    if (index > -1) {
-        tableData.value.splice(index, 1)
+
+// 修改后的数据加载方法
+const loadUserData = async () => {
+  try {
+    const response = await fetchUserInfoList(queryParams.value);
+    tableData.value = (response.data?.items || []).map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        mobile: item.mobile, // 新增手机号字段
+        status: item.status === 'disabled' ? '已禁用' : '正常',
+        role: item.role?.name || '',
+        dept: item.dept?.name || '',
+        dictionaryManagementPermission: item.dictionaryManagementPermission,
+        specifyCabinetID: item.specifyCabinetID, // 新增指定货柜ID
+        vein: item.vein?.id !== null,
+        face: item.face?.id !== null,
+        nfc: item.nfc?.id !== null
+    }));
+    message.success('用户数据加载成功');
+  } catch (error) {
+    console.error('用户数据加载失败:', error);
+    message.error('用户数据加载失败');
+  }
+};
+
+// 修改生命周期钩子
+onMounted(() => {
+  loadUserData();
+});
+
+async function handleDelete(row: any) {
+  dialog.error({
+    title: '删除用户确认',
+    content: `确定要删除用户「${row.name}」吗？此操作不可恢复！`,
+    positiveText: '确认删除',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        const response = await deleteUserAccount({ id: row.id });
+        if (response.status === 200) {
+          await loadUserData();
+          message.success(response.data?.message || '用户删除成功');
+        }
+      } catch (error) {
+        console.error('删除失败:', error);
+        message.error('用户删除失败: ' + (error instanceof Error ? error.message : '未知错误'));
+      }
     }
+  });
 }
 
 function handleSearch() {
@@ -202,14 +219,23 @@ function handleSearch() {
 
 function handleReset() {
     queryParams.value = {
-        username: '',
-        permission: null
+        name: '',
+        dictionaryManagementPermission: '',
+        page: 1,          // 添加分页参数
+        pagesize: 10       // 添加分页参数
     }
 }
 
+// 在setup顶部声明对话框引用 (约第50行)
+const createDialog = ref<{
+    open: (data?: any) => void
+}>()
+
+// 修正后的handleAdd方法 (约第174行)
 const handleAdd = () => {
     createDialog.value?.open()
 }
+
 
 const handleSubmit = (formData: any) => {
     if (formData.id) {
@@ -219,7 +245,7 @@ const handleSubmit = (formData: any) => {
             tableData.value[index] = {
                 ...tableData.value[index],
                 ...formData,
-                permission: formData.permissionType === '已授权'
+                dictionaryManagementPermission: formData.dictionaryManagementPermissionType === '已授权'
             }
         }
     } else {
@@ -227,8 +253,8 @@ const handleSubmit = (formData: any) => {
         tableData.value = [...tableData.value, {
             id: Date.now(),
             ...formData,
-            permission: formData.permissionType === '已授权',
-            fingerprint: formData.biometrics.fingerprint,
+            dictionaryManagementPermission: formData.dictionaryManagementPermissionType === '已授权',
+            vein: formData.biometrics.vein,
             face: formData.biometrics.face,
             nfc: formData.biometrics.nfc
         }]
@@ -236,11 +262,12 @@ const handleSubmit = (formData: any) => {
 }
 const handleSync = () => console.log('同步SPD人员信息')
 const handleEdit = (row: any) => {
-    createDialog.value?.open(row) // 直接传递当前行数据
+    // 删除方法内部的重复声明，直接使用顶部声明的createDialog引用
+    createDialog.value?.open(row)
 }
 
 // 添加密码修改对话框引用
-import EditPassword from './component/editPassword.vue'
+
 const passwordDialog = ref<{
     open: (userData: any) => void
 }>()
@@ -253,6 +280,47 @@ const handleChangePwd = (row: any) => {
 const handlePasswordSubmit = (formData: any) => {
     console.log('提交密码修改:', formData)
 }
+
+// 在现有方法中添加刷新功能
+const handleRefresh = async () => {
+  try {
+    const loadingReactive = message.loading('正在刷新数据...', { duration: 0 });
+    await loadUserData();
+    loadingReactive.destroy();
+    message.success('数据刷新成功');
+  } catch (error) {
+    console.error('刷新失败:', error);
+    message.error('数据刷新失败');
+  }
+};
+
+const handleClear = () => {
+  dialog.warning({
+    title: '清空用户确认',
+    content: '确定要清空所有用户数据吗？此操作不可恢复！',
+    positiveText: '确认清空',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        const response = await clearUserInfo();
+        console.log('清空响应:', response.data);
+        if (response.data && response.status === 200) {
+          // 清空后重新加载数据
+          await loadUserData();  // 新增数据加载
+          const successMessage = response.data.data || '用户数据清空成功';
+          message.success(successMessage);
+        }
+      } catch (error) {
+        console.error('清空失败:', error);
+        let errorMessage = '用户数据清空失败: 未知错误';
+        if (error instanceof Error) {
+            errorMessage = '用户数据清空失败: ' + error.message;
+        }
+        message.error(errorMessage);
+      }
+    }
+  });
+};
 </script>
 
 

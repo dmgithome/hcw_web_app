@@ -16,7 +16,7 @@
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="规格型号">
-                            <n-input v-model:value="searchParams.spec" />
+                            <n-input v-model:value="searchParams.specifiacation" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
@@ -61,6 +61,8 @@ import type { DataTableColumns } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
 import TablePaginate from '~/src/components/common/table-paginate.vue'
 import { paginateSize } from "@/settings/table-paginate";
+import { fetchConsumableDictionaryList,addLocalConsumableDictionaryList } from '@/service/api/dictionary';
+
 
 const showModal = ref(false)
 const selectedRows = ref<any[]>([])
@@ -69,7 +71,7 @@ const selectedRows = ref<any[]>([])
 const searchParams = ref({
     subCode: '',
     name: '',
-    spec: '',
+    specifiacation: '',
     brand: '',
     manufacturer: ''
 })
@@ -80,10 +82,39 @@ const pagination = ref({
     pageSize: paginateSize,
     currentPage: 1,
 });
-const handlePageChange = (newPage: number) => {
-    console.log("当前页码:", newPage);
-    pagination.value.currentPage = newPage;
-    // 这里执行数据加载逻辑
+
+// 删除模拟数据数组
+const tableData = ref<any[]>([]); // 初始化为空数组
+
+// 修改handleSearch方法
+const handleSearch = async () => {
+  try {
+    const result = await fetchConsumableDictionaryList({
+      ...searchParams.value,
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize
+    });
+    
+    if (result.data) {
+      tableData.value = result.data.items.map(item => ({
+        ...item,
+        // 字段映射（根据实际接口返回字段调整）
+        packageSpec: item.procPkgSpec || '',
+        packageUnit: item.procPkgUnit || '',
+        packageContent: item.procPkgUnitNum || 0
+      }));
+      pagination.value.totalItems = result.data.total;
+    }
+  } catch (error) {
+    console.error('数据加载失败:', error);
+    window.$message?.error('数据加载失败');
+  }
+}
+
+// 修改handlePageChange方法
+const handlePageChange = async (newPage: number) => {
+  pagination.value.currentPage = newPage;
+  await handleSearch();
 };
 
 
@@ -91,7 +122,7 @@ const handlePageChange = (newPage: number) => {
 const columns: DataTableColumns<any> = [
     { title: '耗材子编码', key: 'subCode' },
     { title: '耗材名称', key: 'name' },
-    { title: '规格型号', key: 'spec' },
+    { title: '规格型号', key: 'specifiacation' },
     { title: '生产厂家', key: 'manufacturer' },
     { title: '品牌', key: 'brand' },
     { title: '单位', key: 'unit' },
@@ -113,41 +144,26 @@ const columns: DataTableColumns<any> = [
     }
 ]
 
-// 模拟数据
-const tableData = ref([
-    {
-        id: 5,
-        subCode: 'HC-005',
-        name: '医用防护服',
-        spec: 'XL号',
-        manufacturer: '杜邦',
-        brand: '杜邦',
-        unit: '件',
-        packageSpec: '50件/箱',
-        packageUnit: '箱',
-        packageContent: 50
-    },
-    {
-        id: 6,
-        subCode: 'HC-006',
-        name: '护目镜',
-        spec: '防雾型',
-        manufacturer: '霍尼韦尔',
-        brand: 'Honeywell',
-        unit: '副',
-        packageSpec: '100副/箱',
-        packageUnit: '箱',
-        packageContent: 100
-    }
-])
-
 const handleCheck = (keys: (string | number)[], rows: any[]) => {
     selectedRows.value = rows
 }
 
 // 新增选中处理函数
-const handleSelect = (row: any) => {
-    selectedRows.value = [row]
+const handleSelect = async (row: any) => {
+  try {
+    const result = await addLocalConsumableDictionaryList({
+      ...row,
+    });
+    
+    if (result.status === 200) {
+      window.$message?.success('添加成功');
+      emit('confirm', [row]);  // 触发确认事件
+      showModal.value = false;
+    }
+  } catch (error) {
+    console.error('添加失败:', error);
+    window.$message?.error('添加失败');
+  }
 }
 
 // 修改确认处理逻辑
@@ -166,14 +182,10 @@ const handleReset = () => {
     searchParams.value = {
         subCode: '',
         name: '',
-        spec: '',
+        specifiacation: '',
         brand: '',
         manufacturer: ''
     }
-}
-
-const handleSearch = () => {
-
 }
 
 defineExpose({

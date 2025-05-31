@@ -6,19 +6,19 @@
         <div class="grid grid-cols-6 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 3rem">取用人</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model="searchParams.userID" :options="userOptions" placeholder="请选择取用人"
+            <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择取用人"
               style="width: 170px;" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">取用货柜</label>
             <!-- 设置下拉框宽度 -->
-            <n-select v-model="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择取用货柜"
+            <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择取用货柜"
               style="width: 170px;" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">取用单号</label>
             <!-- 设置输入框宽度 -->
-            <n-input v-model="searchParams.recordOrderNumber" placeholder="请输入取用单号" style="width: 170px;" />
+            <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入取用单号" style="width: 170px;" />
           </div>
           <div class="flex items-center">
             <!-- 取用日期标签和日期选择器容器 -->
@@ -69,17 +69,17 @@ import { error } from 'console';
 
 // 搜索参数类型定义
 interface SearchParams {
-  userID: number;
-  cabinetID: number;
-  recordOrderNumber: string;
+  userID: number| null;
+  cabinetID: number| null;
+  recordOrderNumber: string| null;
   date: [number, number] | null;
 }
 
 // 初始化搜索参数
 const searchParams = ref<SearchParams>({
-  userID: 0,
-  cabinetID: 0,
-  recordOrderNumber: '',
+  userID: null,
+  cabinetID: null,
+  recordOrderNumber: null,
   date: null,
 });
 
@@ -215,9 +215,9 @@ const search = async () => {
 // 重置方法
 const resetSearch = () => {
   searchParams.value = {
-    userID: 0,
-    cabinetID: 0,
-    recordOrderNumber: '',
+    userID: null,
+    cabinetID: null,
+    recordOrderNumber: null,
     date: null,
   };
 };

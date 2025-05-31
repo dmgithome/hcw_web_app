@@ -26,10 +26,6 @@
             <n-input v-model="searchParams.manufacturer" placeholder="请输入生产厂家" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">批号</label>
-            <n-input v-model="searchParams.batch" placeholder="请输入批号" />
-          </div>
-          <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">品牌</label>
             <n-input v-model="searchParams.brand" placeholder="请输入品牌" />
           </div>
@@ -53,16 +49,18 @@
               style="flex: 1;"
             />
           </div>
-          <!-- 为查询按钮添加跨 4 列的样式 -->
-          <n-form-item class="col-span-4 flex justify-end">
-            <n-button type="primary" @click="search">查询</n-button>
-            <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
+          <!-- 调整查询按钮布局 -->
+          <n-form-item class="col-span-6 flex justify-end">
+            <div class="flex gap-4" style="width: 300px; justify-content: flex-end">
+              <n-button type="primary" @click="search">查询</n-button>
+              <n-button type="primary" @click="resetSearch">重置</n-button>
+            </div>
           </n-form-item>
         </div>
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table :columns="columns" :data="inventoryList" />
+    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" />
   </div>
   <TablePaginate
     :total="pagination.totalItems"
@@ -74,21 +72,24 @@
 
 <script setup lang="tsx">
 import { ref, h, onMounted} from 'vue';
-import { NForm, NFormItem, NInput, NButton, NSelect, NDataTable, NGrid, NCol } from 'naive-ui';
+
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchInventoryList } from '@/service/api/inventory'
+import type { DataTableColumns } from 'naive-ui'
 
+// 搜索参数
 const searchParams = ref({
   code: '',
   name: '',
-  uniqueCode: '',
   spec: '',
   manufacturer: '',
-  batch: '',
   brand: '',
   type: '',
-  expiryDateRange: null
+  searchType: '',
+  expiryDateRange: null,
+  page: 1,
+  pagesize: 10
 });
 
 // 状态选项
@@ -97,19 +98,20 @@ const typeOptions = [
   { label: '效期预警', value: '效期预警' },
   { label: 'spd系统已停用', value: 'spd系统已停用' }
 ];
-
 // 日期范围选项
 const dateRangeOptions = [
-  { label: '近 7 天', value: '7' },
-  { label: '近 30 天', value: '30' },
-  { label: '自定义', value: 'custom' }
+  { label: '30天', value: 30 },
+  { label: '60天', value: 60 },
+  { label: '90天', value: 90 },
+  { label: '180天', value: 180 }
 ];
 
 // 处理日期范围选择
-const handleDateRangeChange = value => {
+// 为参数 value 指定明确的类型，避免隐式 any 类型
+const handleDateRangeChange = (value: string | null) => {
   if (value !== 'custom') {
     const endDate = dayjs();
-    const startDate = endDate.subtract(parseInt(value), 'day');
+const startDate = value ? endDate.subtract(parseInt(value), 'day') : endDate;
     // 这里可以将转换后的日期范围传递给后端
     console.log('选择的日期范围：', startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD'));
   }
@@ -126,16 +128,19 @@ const handlePageChange = (newPage: number) => {
   pagination.value.currentPage = newPage;
   // 这里执行数据加载逻辑
 };
-// 修改表格列配置，添加操作列的渲染函数
-const columns = [
+// 修改表格列配置声明方式（移除函数包裹）
+const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
+= [
   {
     title: '序号',
     key: 'index',
-render: (row: any, index: number) => index + 1
+    render: (_, index) => index + 1
   },
   {
     title: '货柜名称',
-    key: 'dept.name'
+    key: 'cabinet.name',
+    render: (row) => row.cabinet?.name || '-'
+
   },
   {
     title: '耗材子编码',
@@ -158,25 +163,13 @@ render: (row: any, index: number) => index + 1
     key: 'brand'
   },
   {
-    title: '批号',
-    key: 'batch'
-  },
-  {
-    title: '生产日期',
-    key: 'productionDate'
-  },
-  {
-    title: '失效日期',
-    key: 'expiryDate'
-  },
-  {
     title: '状态',
     key: 'type',
     render: (row: any) => {
       let style = 'display: inline-block; padding: 4px 8px; color: white;';
       // 修改为使用 row.type
       switch (row.type) { 
-        case 'spd系统已停用':
+        case 'spd系统停用':
           style += 'background-color: red;';
           break;
         case '效期预警':
@@ -195,9 +188,9 @@ render: (row: any, index: number) => index + 1
 const search = async () => {
   console.log('搜索参数:', searchParams.value);
   try {
-    const response = await fetchInventoryList(searchParams.value);
-    console.log('API 返回的响应:', response); // 新增日志输出
-    inventoryList.value = response.data.items;
+    const result = await fetchInventoryList(searchParams.value);
+    console.log('获取库存列表成功:', result);
+    inventoryList.value = result.data!.items ;
   } catch (error) {
     console.error('获取库存列表失败:', error);
   }
@@ -213,19 +206,19 @@ const resetSearch = () => {
   searchParams.value = {
     code: '',
     name: '',
-    uniqueCode: '',
     spec: '',
     manufacturer: '',
-    batch: '',
     brand: '',
+    searchType: '',
     type: '',
-    expiryDateRange: null
+    expiryDateRange: null,
+    page: 1,
+    pagesize: 10
   };
   inventoryList.value = [];
 };
 // 库存列表
-const inventoryList = ref([]);
-console.log('inventoryList 定义:', inventoryList);
+const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);
 
 // 在组件挂载时调用 search 方法
 onMounted(() => {

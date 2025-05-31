@@ -6,8 +6,12 @@ import { setupRouter } from "./router";
 import { setupAssets } from "./plugins";
 import { setupStore, useAppStore, useAuthStore } from "./store";
 import { setupI18n } from "./locales";
+import { useMqttStore } from '@/store/mqtt';
+
 
 async function setupApp() {
+
+
 	// import assets: js、css
 	setupAssets();
 
@@ -36,6 +40,14 @@ async function setupApp() {
 
 	// mount app
 	app.mount("#app");
+  
+  // 初始化MQTT
+  const mqttStore = useMqttStore();
+  mqttStore.initialize({
+    host: '172.0.100.131',
+    port: 1882,
+    path: '/mqtt',  // 添加path配置
+});
 }
 
 setupApp();

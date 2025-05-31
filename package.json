@@ -78,6 +78,7 @@
 		"naive-ui": "2.35.0",
 		"nanoid": "^5.0.4",
 		"pinia": "2.1.6",
+		"pinia-plugin-persistedstate": "^2.3.0",
 		"print-js": "1.6.0",
 		"qs": "6.11.2",
 		"socket.io-client": "4.7.2",

@@ -1,103 +1,77 @@
 <template>
   <div class="flex h-screen flex-col">
-    <h1 class="text-2xl font-bold mb-4">上架入库</h1>
-    <h2 class="text-m">上架涉及订单数：n个，上架货柜数：x个，上架耗材数：x个</h2>
-    <div class="flex">
+    <h1 class="text-xl font-bold mb-4">上架入库</h1>
+    <h2 class="text-m mb-2 text-l">上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{
+      inboundData?.length || 0 }}个
+    </h2>
+
+    <div class="flex border border-gray-300 ">
       <!-- 左边：待上架订单名称列表 -->
       <!-- 修改此处宽度类 -->
-      <div class="w-1/4 border-r border-b border-gray-50 border p-4 overflow-y-auto">
-        <h2 class="text-xl font-bold mb-4">待上架订单</h2>
+      <div class="w-1/5 border-r border-b  border-gray-50 border p-4 overflow-y-auto" style="border-top: 1px;">
         <ul>
-          <li 
-            class="p-2 hover:bg-gray-100 cursor-pointer"
-            @click="selectedOrder = null"
-          >
-            全部订单
-          </li>
-          <li 
-            v-for="(order, index) in orders"
-            :key="index"
-            class="p-2 hover:bg-gray-100 cursor-pointer"
-            @click="selectedOrder = order"
-          >
-            {{ order.name }}
+          <li v-for="(order, index) in orders" :key="index" class="p-2 hover:bg-gray-100 cursor-pointer" style="
+              font-size: 16px;
+              text-align: center;
+              width: 100%;
+              border-bottom: 1px solid #ddd;
+              padding-bottom: 4px;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            " @click="handleSelectedOrder(order)">
+            {{ order.orderNo }}
           </li>
         </ul>
       </div>
       <!-- 右边：待上架订单具体详情 -->
       <!-- 修改此处宽度类 -->
-      <div class="w-3/4 border-b border-gray-300 border p-4 overflow-y-auto flex flex-col justify-between">
+      <div class="w-4/5 border-b border-gray-300 border p-4 overflow-y-auto flex flex-col justify-between">
         <div>
-          <template v-if="selectedOrder">
-            <h2 class="text-xl font-bold mb-4">订单详情 - {{ selectedOrder.name }}</h2>
-            <n-collapse v-model:value="activeOrder">
-              <n-collapse-item :title="selectedOrder.name" :name="selectedOrder.id">
-                <template #header-extra>
-                  <div style="text-align: center;">
-                    已上架/待上架单总数
-                    <br>
-                    20/50
-                  </div>
-                </template>
-                <n-collapse v-model:value="activeItem">
-                  <n-collapse-item 
-                    v-for="(item, itemIndex) in selectedOrder.items"
-                    :key="itemIndex"
-                    :title="item.name"
-                    :name="itemIndex.toString()"
-                  >
-                    <!-- 使用 flex 布局让内容横向排列 -->
-                    <div class="flex space-x-4">
-                      <p><strong>耗材名称:</strong> {{ item.name }}</p>
-                      <p><strong>唯一码:</strong> {{ item.uniqueCode }}</p>
-                      <p><strong>批号:</strong> {{ item.batchNumber }}</p>
-                      <p><strong>生产日期:</strong> {{ item.productionDate }}</p>
-                      <p><strong>上架于:</strong> {{ item.storageCabinet }} 货柜</p>
-                    </div>
-                  </n-collapse-item>
-                </n-collapse>
-              </n-collapse-item>
-            </n-collapse>
-          </template>
-          <template v-else>
-            <h2 class="text-xl font-bold mb-4">全部订单详情</h2>
-            <n-collapse v-model:value="activeOrder">
-              <n-collapse-item 
-                v-for="(order, orderIndex) in orders"
-                :key="orderIndex"
-                :title="order.name"
-                :name="order.id"
-              >
+          <n-collapse v-model:expanded-names="activeOrder" accordion>
+            <n-collapse-item v-for="(order, orderIndex) in orders" :key="orderIndex" :title="order.orderNo"
+              :name="order.orderNo" :title-style="{ fontSize: '18px' }">
               <template #header-extra>
-                  <div style="text-align: center;">
-                    已上架/待上架单总数
-                    <br>
-                    20/50
-                  </div>
-                </template>
-                <n-collapse v-model:value="activeItem">
-                  <n-collapse-item 
-                    v-for="(item, itemIndex) in order.items"
-                    :key="itemIndex"
-                    :title="item.name"
-                    :name="itemIndex.toString()"
-                  >
-                    <!-- 使用 flex 布局让内容横向排列 -->
-                    <div class="flex space-x-4">
-                      <p><strong>耗材名称:</strong> {{ item.name }}</p>
-                      <p><strong>唯一码:</strong> {{ item.uniqueCode }}</p>
-                      <p><strong>批号:</strong> {{ item.batchNumber }}</p>
-                      <p><strong>生产日期:</strong> {{ item.productionDate }}</p>
-                      <p><strong>上架于:</strong> {{ item.storageCabinet }} 货柜</p>
+                <div class="flex flex-col items-end">
+                  <span class="text-gray-500 text-xs">已上架 / 待上架总数量</span>
+                  <span class="text-blue-600">{{ order.shelfedNumber }} / {{ order.number }}</span>
+                </div>
+              </template>
+
+              <n-collapse v-model:value="activeItem" accordion>
+                <n-collapse-item v-for="(child, childIndex) in order.children" :key="childIndex" :title="child.name"
+                  :name="childIndex">
+                  <template #header>
+                    当前激活状态：{{ activeItem === childIndex ? '已展开' : '已折叠' }}
+                  </template>
+                  <template #header-extra>
+                    <div class="flex flex-col items-end">
+                      <span class="text-gray-500 text-xs">已上架 / 待上架总数量</span>
+                      <span class="text-blue-600">{{ child.shelfedNumber }} / {{ child.number }}</span>
                     </div>
-                  </n-collapse-item>
-                </n-collapse>
-              </n-collapse-item>
-            </n-collapse>
-          </template>
+                  </template>
+
+                  <n-collapse accordion>
+                    <n-collapse-item v-for="(item, itemIndex) in child.children" :key="itemIndex" :title="item.rfid">
+                      <template #header-extra>
+                        <span class="text-blue-600">{{ item.quantity }}</span>
+                      </template>
+                      <div class="grid grid-cols-4 gap-4 p-2">
+                        <div><strong>名称:</strong> {{ item.name }}</div>
+                        <div><strong>批号:</strong> {{ item.batch }}</div>
+                        <div><strong>生产日期:</strong> {{ item.productionDate }}</div>
+                        <div><strong>失效日期:</strong> {{ item.expiryDate }}</div>
+
+                      </div>
+                    </n-collapse-item>
+                  </n-collapse>
+                </n-collapse-item>
+              </n-collapse>
+            </n-collapse-item>
+          </n-collapse>
         </div>
         <!-- 修改此处样式，让按钮居中并位于底部 -->
-        <div class="mt-4 flex justify-center">
+        <div class="mt-4 flex justify-center items-center h-20 ">
           <n-button type="primary" @click="confirmShelving">确认上架</n-button>
         </div>
       </div>
@@ -105,132 +79,170 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent, ref } from 'vue';
-import { NCollapse, NCollapseItem, NButton } from 'naive-ui';
+<script lang="ts" setup>
+import { h, ref, onMounted, onUnmounted } from 'vue';
+import { NButton, useMessage } from 'naive-ui';
+import { getWarehousingOrderApi, hasOrderInboundApi } from "@/service/api";
+import type { ApiWarehousingOrder } from "@/typings/stock"; // 新增类型导入
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { ManagementSingle } from '@/typings/stock.d';
 
-export default defineComponent({
-  components: { NCollapse, NCollapseItem, NButton },
-  setup() {
-    // 模拟待上架订单数据
-    const orders = ref([
-      { 
-        id: '001',
-        name: '待上架订单1',
-        orderTime: '2024-07-01 10:00:00',
-        items: [
-          { 
-            name: '耗材A', 
-            uniqueCode: 'A001', 
-            batchNumber: 'B001', 
-            productionDate: '2024-01-01', 
-            storageCabinet: 'C001', 
-            quantity: 10 
-          },
-          { 
-            name: '耗材B', 
-            uniqueCode: 'A002', 
-            batchNumber: 'B002', 
-            productionDate: '2024-02-01', 
-            storageCabinet: 'C002', 
-            quantity: 5 
-          },
-        ],
-      },
-      { 
-        id: '002',
-        name: '待上架订单2',
-        orderTime: '2024-07-02 14:30:00',
-        items: [
-          { 
-            name: '耗材C', 
-            uniqueCode: 'A003', 
-            batchNumber: 'B003', 
-            productionDate: '2024-03-01', 
-            storageCabinet: 'C003', 
-            quantity: 8 
-          },
-          { 
-            name: '耗材D', 
-            uniqueCode: 'A004', 
-            batchNumber: 'B004', 
-            productionDate: '2024-04-01', 
-            storageCabinet: 'C004', 
-            quantity: 3 
-          },
-        ],
-      },
-      { 
-        id: '003',
-        name: '待上架订单3',
-        orderTime: '2024-07-30 22:00:00',
-        items: [
-          { 
-            name: '耗材E', 
-            uniqueCode: 'A005', 
-            batchNumber: 'B005', 
-            productionDate: '2024-05-01', 
-            storageCabinet: 'C005', 
-            quantity: 5 
-          },
-          { 
-            name: '耗材F', 
-            uniqueCode: 'A006', 
-            batchNumber: 'B006', 
-            productionDate: '2024-06-01', 
-            storageCabinet: 'C006', 
-            quantity: 11 
-          },
-        ],
-      },
-      { 
-        id: '004',
-        name: '待上架订单4',
-        orderTime: '2024-05-11 17:30:00',
-        items: [
-          { 
-            name: '耗材C', 
-            uniqueCode: 'A007', 
-            batchNumber: 'B007', 
-            productionDate: '2024-07-01', 
-            storageCabinet: 'C007', 
-            quantity: 11 
-          },
-          { 
-            name: '耗材D', 
-            uniqueCode: 'A008', 
-            batchNumber: 'B008', 
-            productionDate: '2024-08-01', 
-            storageCabinet: 'C008', 
-            quantity: 4 
-          },
-        ],
-      },
-    ]);
 
-    // 当前选中的订单
-    const selectedOrder = ref(null);
-    const activeOrder = ref([]);
-    const activeItem = ref([]);
+const deviceStore = useDeviceStore();
+const authStore = useAuthStore();
+const mqttStore = useMqttStore();
+const message = useMessage();
+const systemStore = useSystemStore();
 
-    // 确认上架方法，可根据实际需求实现逻辑
-    const confirmShelving = () => {
-      console.log('执行确认上架操作');
+// 模拟待上架订单数据
+const orders = ref<Array<any>>();
+const EPCList = ref<string[]>([]); // 新增EPC列表
+const cabinet = ref<{ number: number; cabinetlist: Array<string> }>({
+  number: 0, // 货柜数
+  cabinetlist: [] // 货柜列表
+}); // 上架货柜数
+const inboundData = ref<ManagementSingle.Consumable[]>([]); // 上架耗材数
+const cabinetList = ref(deviceStore.getDevicesObj); // 新增货柜列表
+const rfidMap = ref();
+// 异常标签
+const errorTags = ref<{ RFID: string, CabinetName: string }[]>([]);
+
+
+
+// 修改类型定义
+const activeOrder = ref<string[]>();  // 严格使用字符串类型匹配订单号
+const activeItem = ref<number>();   // 使用数字类型匹配子项索引
+const selectedOrder = ref<ApiWarehousingOrder.Datum>(); // 选中的订单
+
+function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
+  selectedOrder.value = order;
+  // 设置第一层激活项
+  activeOrder.value = [order.orderNo];
+  // 设置第二层默认展开第一个子项
+  activeItem.value = 0;
+}
+
+async function confirmShelving() {
+  // 这里可以添加确认上架逻辑
+  if (inboundData.value.length === 0) {
+    message.error('没有需要上架的耗材');
+    return
+  }
+  if (!authStore.userInfo.userId) {
+    message.error('获取用户信息失败，请先登录');
+    return
+  }
+  const { data, error } = await hasOrderInboundApi({
+    userID: Number(authStore.userInfo.userId),
+    type: "hasOrder",
+    items: inboundData.value
+  })
+  if (error) {
+    message.error('有单入库上架失败!');
+    return
+  }
+  if (data) {
+    message.success(data);
+    inboundData.value = [];
+    cabinet.value.number = 0;
+    cabinet.value.cabinetlist = [];
+    orders.value = [];
+    EPCList.value = [];
+  }
+}
+
+
+
+// 获取待上架订单数据
+async function fetchOrders() {
+  const { data, error } = await getWarehousingOrderApi();
+  // 确保数据结构正确
+  if (error) {
+    console.log(error)
+    orders.value = [];
+    return
+  }
+
+
+  orders.value = data || [];
+  // 创建RFID到耗材的映射加速查找
+  rfidMap.value = new Map(orders.value!.flatMap((order: ApiWarehousingOrder.Datum) =>
+    order.children.flatMap((child: ApiWarehousingOrder.DatumChild) =>
+      child.children.map(item => [item.rfid, { order, child, item }])
+    )
+  ));
+
+}
+// 处理标签数据
+function handleTagData(tagData: any) {
+
+  const matched = rfidMap.value.get(tagData.EPC);
+  if (matched) {
+    const { order, child, item } = matched;
+
+    // 原子操作更新各级数量
+    order.shelfedNumber = (order.shelfedNumber || 0) + 1;
+    child.shelfedNumber = (child.shelfedNumber || 0) + 1;
+    item.isShelfed = true;
+
+    // 获取货柜ID（根据MAC地址匹配）
+    const cabinetID = cabinetList.value[tagData.MAC]?.id;
+
+    // 构造入库数据
+    const consumable: ManagementSingle.Consumable = {
+      rfid: tagData.EPC,
+      cabinetID,
+      name: item.name,
+      batch: item.batch,
+      code: item.code,
+      spec: item.spec,
+      brand: item.brand,
+      manufacturer: item.manufacturer,
+      productionDate: item.productionDate,
+      expiryDate: item.expiryDate,
+      number: 1, // 每个EPC对应1个耗材
+      unit: null,
+      price: null
     };
 
-    return {
-      orders,
-      selectedOrder,
-      activeOrder,
-      activeItem,
-      confirmShelving
-    };
-  },
+    inboundData.value.push(consumable);
+  } else {
+    errorTags.value.push({ RFID: tagData.EPC, CabinetName: cabinetList.value[tagData.MAC]?.name });
+  }
+
+  // 更新货柜计数
+  if (!cabinet.value.cabinetlist.includes(tagData.MAC)) {
+    cabinet.value.cabinetlist.push(tagData.MAC);
+    cabinet.value.number++;
+  }
+
+}
+
+onMounted(async () => {
+ systemStore.updateInventoryType("inbound")
+  await fetchOrders()
+  // 订阅主题
+  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
+    try {
+      if (payload.EPC && !EPCList.value.includes(payload.EPC)) {
+        EPCList.value.push(payload.EPC);
+        handleTagData(payload); // 改为调用封装后的方法
+      }
+    } catch (e) {
+      console.error('数据处理异常:', e);
+    }
+  });
 });
+
+onUnmounted(() => {
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
+  systemStore.updateInventoryType("other")
+})
 </script>
 
 <style scoped>
 .h-screen {
-    height: 85vh;
+  height: 85vh;
 }
 </style>

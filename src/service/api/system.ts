@@ -1,0 +1,88 @@
+import { adapter } from "~/src/utils";
+import { request } from "../request";
+import { adapterOfFetchExceptionRecordList,adapterOfFetchUserInfoList } from "./system.adapter";
+
+type responseType = { items: Array<any>, page: number, pagesize: number, total: number }
+
+//库柜设置
+//获取业务设置列表
+export const fetchBusinessSettingList = () => {
+  return request.get<CabinetManagement.BusinessManagement>('/api/system/getBusinessSettingList');
+};
+
+//更新业务设置列表
+export const updateBusinessSettingList = (data: CabinetManagement.BusinessManagement) => {
+  return request.post<CabinetManagement.BusinessManagement>('/api/system/updateBusinessSettingList', data);
+}
+
+
+//获取系统设置列表
+export const fetchSystemSettingList = () => {
+  return request.get<SystemManagement.getSystemSettingList>('/api/system/getSystemSettingList');
+};
+
+//更新系统设置列表
+export const updateSystemSettingList = (data:SystemManagement.getSystemSettingList) => {
+  return request.post<SystemManagement.getSystemSettingList>('/api/system/updateSystemSettingList',data);
+};    
+
+
+//获取 接口管理列表
+export const fetchInterfaceManagementList = () => {
+  return request.get<SystemManagement.getInterfaceInfoList>('/api/interface/getInterfaceInfoList');
+};
+//接口管理-新增接口
+export const addInterfaceManagementList = (data:SystemManagement.addInterfaceInfo) => {
+  return request.post<SystemManagement.addInterfaceInfo>('/api/interface/addInterfaceInfo',data);
+}
+//编辑接口
+export const editInterfaceManagementList = (data:SystemManagement.editInterfaceInfo) => {
+  return request.post<SystemManagement.editInterfaceInfo>('/api/interface/updateInterfaceInfo',data);
+}
+//删除接口
+export const deleteInterfaceManagementList = (data:SystemManagement.deleteInterfaceInfo) => {
+  return request.post<SystemManagement.deleteInterfaceInfo>('/api/interface/deleteinterfaceInfoByIDs',data);
+}
+//启用/停用接口
+export const startOrStopInterfaceManagementList = (data:SystemManagement.enableInterfaceInfo) => {
+  return request.post<SystemManagement.enableInterfaceInfo>('/api/interface/enableOrDisableInterface',data);
+}
+
+
+//获取用户信息列表
+export const fetchUserInfoList = async (data: SystemManagement.UserInfoListParams) => {
+  const response = await request.get<responseType>('/api/user/getUserList', { params: data });
+  return adapter(adapterOfFetchUserInfoList, response);
+};
+//新建/修改用户账号
+export const addOrEditUserInfoList = (data:SystemManagement.addOrUpdateUserInfoParams) => {
+  return request.post<SystemManagement.addOrUpdateUserInfoResponse>('/api/user/createUserAccount',data);
+}
+// 清空用户数据
+export const clearUserInfo = () => {
+  return request.delete<
+    SystemManagement.ClearUserInfoResponse
+  >('/api/user/clearUserInfo');
+};
+//根据id 删除账号信息
+export const deleteUserAccount = (params: SystemManagement.DeleteUserParams) => {
+  return request.delete<SystemManagement.Response>('/api/user/deleteUserAccount', {
+    params
+  });
+};
+//修改密码
+export const changePassword = (data: SystemManagement.ChangePasswordParams) => {
+  return request.post<SystemManagement.Response>('/api/user/changePassword', data);
+};
+
+
+
+//获取异常记录列表
+export const fetchExceptionRecordList = async (data: SystemManagement.ExceptionRecordSearchParams) => {
+  const response = await request.post<responseType>('/api/error/getExceptionRecordList', data);
+
+  return adapter(adapterOfFetchExceptionRecordList, response);
+};
+
+
+
