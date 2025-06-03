@@ -16,3 +16,9 @@ interface CabinetParams {
     // 类型，main-主柜，secondary-副柜
     type: "main" | "secondary";
 }
+
+//获取货柜信息（下拉选择）
+interface CabinetSelectData {
+    label: string;// 货柜名称
+    value: number;//货柜ID
+}
