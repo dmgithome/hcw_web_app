@@ -15,7 +15,7 @@
 					<strong>入库上架单号:</strong> {{ rowData.orderNo }}
 				</div>
 				<div>
-					<strong>入库上架类型:</strong> {{ rowData.orderType }}
+					<strong>入库上架类型:</strong> {{ rowData.orderType === 'hasOrder' ? '有单入库' : '无单入库' }}
 				</div>
 				<div>
 					<strong>入库上架时间:</strong> {{ rowData.time}}

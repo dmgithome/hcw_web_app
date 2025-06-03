@@ -15,10 +15,10 @@
 					<strong>申领单号:</strong> {{ rowData.applyNo }}
 				</div>
 				<div>
-					<strong>申领类型:</strong> {{ rowData.type }}
+					<strong>申领类型:</strong> {{ rowData.type === 'manual' ? '手动申领' : '自动申领' }}
 				</div>
 				<div>
-					<strong>申领结果:</strong> {{ rowData.result}}
+					<strong>申领结果:</strong> {{ rowData.result=== 'true' ? '成功' : '失败'}}
 				</div>
 				<div>
 					<strong>申领时间:</strong> {{ rowData.created_at}}
