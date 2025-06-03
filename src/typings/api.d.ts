@@ -276,7 +276,6 @@ declare namespace SystemManagement {
 	export interface UserSelectData {
         label: string; // 用户名称
         value: number; // 用户ID
-        [property: string]: any;
     }
 	
 	
