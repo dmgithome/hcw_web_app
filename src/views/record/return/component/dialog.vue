@@ -80,19 +80,6 @@ const fetchDetailData = async (recordOrderNumber: number) => {
   }
 };
 
-// 修改watch中的调用
-watch(
-	() => props.rowData,
-	(newVal) => {
-		if (newVal && newVal.id) {
-      // 直接使用字符串ID，不需要转换为数字
-      fetchDetailData(newVal.id);
-		} else {
-      formData.value.items = [];
-    }
-	},
-  { deep: true }
-);
 
 
 const columns = [
@@ -134,20 +121,6 @@ const columns = [
 	}
 ];
 
-watch(
-	() => props.rowData,
-	(newVal) => {
-		if (newVal && Object.keys(newVal).length > 0) {
-      // 当 rowData 更新时，获取详细的物品列表
-      const recordId = Number(newVal.id);
-      fetchDetailData(recordId);
-		} else {
-      // 如果 rowData 为空或无效，清空 items
-      formData.value.items = [];
-    }
-	},
-  { deep: true } // 使用 deep watch 以便 rowData 内部属性变化也能触发
-);
 
 // 新增：当弹窗从不可见变为可见，并且 rowData 有效时，也触发一次数据加载
 watch(() => props.visible,
@@ -158,9 +131,7 @@ watch(() => props.visible,
       fetchDetailData(recordId);
     } else if (!isVisible) {
       // 可选：当弹窗关闭时，清空数据，避免下次打开时闪现旧数据
-      // formData.value.items = [];
-      // formData.value.user = '';
-      // ...其他字段
+      formData.value.items = [];
     }
   }
 );
