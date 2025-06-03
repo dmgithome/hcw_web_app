@@ -1,3 +1,4 @@
+declare namespace CabinetManagement {
 
 // 货柜信息
 interface CabinetParams {
@@ -21,4 +22,6 @@ interface CabinetParams {
 interface CabinetSelectData {
     label: string;// 货柜名称
     value: number;//货柜ID
+    }
+
 }

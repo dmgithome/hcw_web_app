@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { fetchApplicationOrderDetail, Type, Result } from '@/service/api/record'; // 导入API和类型
+import { fetchApplicationOrderDetail } from '@/service/api/record'; // 导入API和类型
 import { NDataTable } from 'naive-ui';
 
 interface FormData {//参考api.d.ts的“根据申领单ID查询申领记录返回响应表格“

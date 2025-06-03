@@ -66,6 +66,9 @@ import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
 import { fetchOutboundRecordList, Type } from '@/service/api/record';
 import { error } from 'console';
+import { fetchUserSelectData } from '@/service/api/system';
+import { fetchCabinetSelectData } from '@/service/api/cabinet';
+
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -84,16 +87,46 @@ const searchParams = ref<SearchParams>({
 });
 
 // 取用人选项
-const userOptions = ref([
-  { label: "用户1", value: 123 },  // 改为数字类型
-  { label: "用户2", value: 223 },
-]);
-// 取用货柜选项
+const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 
-const cabinetOptions = ref([
-  { label: "货柜1", value: 111 },  // 改为数字类型
-  { label: "货柜2", value: 244 },
-]);
+// 定义获取用户选项方法
+const fetchUserOptions = async () => {
+  try {
+    const response = await fetchUserSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      userOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取用户数据失败:', error);
+  }
+}
+
+// 取用货柜选项
+const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
+
+// 定义获取货柜选项方法
+const fetchCabinetOptions = async () => {
+  try {
+    const response = await fetchCabinetSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      cabinetOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取货柜数据失败:', error);
+  }
+}
+
+// 在组件挂载时调用获取用户选项方法和search方法
+onMounted(async () => {
+  await fetchUserOptions();
+  await fetchCabinetOptions();
+  search();
+});
+
+
+
 
 // 分页配置
 const pagination = ref({
@@ -266,10 +299,7 @@ const refreshTable = () => {
   console.log('执行表格刷新逻辑');
   search();
 };
-// 在组件挂载时调用 search 方法
-onMounted(() => {
-  search();
-});
+
 </script>
 
 <style scoped>

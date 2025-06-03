@@ -6,16 +6,16 @@
           <div class="grid grid-cols-6 gap-6">
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">耗材名称</label>
-              <n-input v-model="searchParams.name" placeholder="请输入耗材名称" style="width: 170px;" />
+              <n-input v-model:value="searchParams.name" placeholder="请输入耗材名称" style="width: 170px;" />
             </div>
             <div class="flex items-center">
               <label class="mr-2" style="width: 5rem">耗材子编码</label>
-              <n-input v-model="searchParams.code" placeholder="请输入耗材子编码" style="width: 170px;" />
+              <n-input v-model:value="searchParams.code" placeholder="请输入耗材子编码" style="width: 170px;" />
             </div>
             <div class="flex items-center">
               <label class="mr-2" style="width: 5rem">入库上架人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.userID"
+                v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择入库上架人"
                 style="width: 170px;"
@@ -25,7 +25,7 @@
               <label class="mr-2" style="width: 8rem">入库上架货柜</label>
               <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.cabinetID"
+                v-model:value="searchParams.cabinetID"
                 :options="cabinetOptions"
                 placeholder="请选择"
                 style="width: 170px;"
@@ -34,7 +34,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 8rem">入库上架类型</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.operationType"
+                v-model:value="searchParams.operationType"
                 :options="typeOptions"
                 placeholder="请选择"
                 style="width: 170px;"
@@ -43,7 +43,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 8rem">入库上架单号</label>
               <!-- 设置输入框宽度 -->
-              <n-input v-model="searchParams.orderNo" placeholder="请输入" style="width: 170px;" />
+              <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 170px;" />
             </div>
             <div class="flex items-center">
               <!-- 入库上架日期标签和日期选择器容器 -->
@@ -102,43 +102,69 @@
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
   import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/api/record';
+  import { fetchUserSelectData } from '@/service/api/system';
+  import { fetchCabinetSelectData } from '@/service/api/cabinet';
 
 
   // 搜索参数类型定义
 interface SearchParams {
-  userID: number;
-  cabinetID: number;
-  orderNo: string;
-  code: string;
-  name: string;
-  operationType: string;
+  userID: number| null;
+  cabinetID: number| null;
+  orderNo: string| null;
+  code: string| null;
+  name: string| null;
+  operationType: string| null;
   date: [number, number] | null;
 }
 
 // 搜索参数
 const searchParams = ref<SearchParams>({
-  userID: 0,
-  cabinetID: 0,
-  orderNo: '',
-  code: '',
-  name: '',
-  operationType: '',
+  userID: null,
+  cabinetID: null,
+  orderNo: null,
+  code: null,
+  name: null,
+  operationType: null,
   date: null,
 });
   
   // 入库上架人选项
-  const userOptions = ref([
-    { label: "用户1", value: "user1" },
-    { label: "用户2", value: "user2" },
-    // 可根据实际情况添加更多选项
-  ]);
-  
-  // 入库上架货柜选项
-  const cabinetOptions = ref([
-    { label: "货柜1", value: "cabinet1" },
-    { label: "货柜2", value: "cabinet2" },
-    // 可根据实际情况添加更多选项
-  ]);
+  const userOptions = ref<SystemManagement.UserSelectData[]>([]);
+
+// 定义获取用户选项方法
+const fetchUserOptions = async () => {
+  try {
+    const response = await fetchUserSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      userOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取用户数据失败:', error);
+  }
+}
+//入库上架货柜选项
+const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
+
+// 定义获取货柜选项方法
+const fetchCabinetOptions = async () => {
+  try {
+    const response = await fetchCabinetSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      cabinetOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取货柜数据失败:', error);
+  }
+}
+
+// 在组件挂载时调用获取用户选项方法和search方法
+onMounted(async () => {
+  await fetchUserOptions();
+  await fetchCabinetOptions();
+  search();
+});
   // 入库上架类型选项
   const typeOptions = ref([
     { label: "有单入库", value: "type1" },
@@ -242,12 +268,11 @@ const search = async () => {
       orderNo: searchParams.value.orderNo,
       code: searchParams.value.code,
       name: searchParams.value.name,
-      operationType: searchParams.value.operationType,
       // 修改这里：确保date始终是一个数组，即使searchParams.value.date为null也提供空数组
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : [],
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
-      OperationType: OperationType.Inbound
+      operationType: OperationType.Inbound
     });
 
     // 检查响应是否包含错误
@@ -273,12 +298,12 @@ const search = async () => {
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      userID: 0,
-      cabinetID: 0,
-      orderNo: '',
-      code: '',
-      name: '',
-      operationType: '',
+      userID: null,
+      cabinetID: null,
+      orderNo: null,
+      code: null,
+      name: null,
+      operationType: null,
       date: null,
     };
   };
@@ -326,10 +351,7 @@ dialogVisible.value = true;
     console.log('执行表格刷新逻辑');
     // 这里执行实际的表格刷新逻辑，例如重新获取数据
   };
-  // 在组件挂载时调用 search 方法
-onMounted(() => {
-  search();
-});
+
   </script>
   
   <style scoped>

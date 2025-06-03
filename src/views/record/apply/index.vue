@@ -8,7 +8,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.userID"
+                v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -17,7 +17,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领类型</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.type"
+                v-model:value="searchParams.type"
                 :options="typeOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -26,7 +26,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领结果</label>
               <n-select
-                v-model="searchParams.result"
+                v-model:value="searchParams.result"
                 :options="reasonOptions"
                 placeholder="请选择"
                 style="width: 150px;"
@@ -35,7 +35,7 @@
                 <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">申领单号</label>
               <!-- 设置输入框宽度 -->
-              <n-input v-model="searchParams.orderNo" placeholder="请输入" style="width: 150px;" />
+              <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 150px;" />
             </div>
             <div class="flex items-center">
               <!-- 申领日期标签和日期选择器容器 -->
@@ -94,40 +94,58 @@
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
   import { fetchApplicationOrderRecordList, Type, Result } from '@/service/api/record';
+  import { fetchUserSelectData } from '@/service/api/system';
 
   
 // 搜索参数类型定义
 interface SearchParams {
-  userID: number;
-  type: string;
-  result: string;
-  orderNo: string;    
+  userID: number| null;
+  type: string| null;
+  result: string| null;
+  orderNo: string| null;    
   date: [number, number] | null;
 }
 
  // 搜索参数
 const searchParams = ref<SearchParams>({
-  userID: 0,
-  type: '',
-  result: '',
-  orderNo: '',  
+  userID: null,
+  type: null,
+  result: null,
+  orderNo: null,  
   date: null,
 });
   
   
   // 申领人选项
-  const userOptions = ref([
-    { label: "用户1", value: "user1" },
-    { label: "用户2", value: "user2" },
-    // 可根据实际情况添加更多选项
-  ]);
-  
+  const userOptions = ref<SystemManagement.UserSelectData[]>([]);
+
+// 定义获取用户选项方法
+const fetchUserOptions = async () => {
+  try {
+    const response = await fetchUserSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      userOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取用户数据失败:', error);
+  }
+}
+
+
+// 在组件挂载时调用获取用户选项方法和search方法
+onMounted(async () => {
+  await fetchUserOptions(); 
+  search();
+});
+
    // 申领类型选项
-  const typeOptions = ref([
+   const typeOptions = ref([
     { label: "手动申领", value: "manual" },
     { label: "自动申领", value: "auto" },
     // 可根据实际情况添加更多选项
   ]);
+
   // 申领结果选项
   const reasonOptions = ref([
     { label: "成功", value: "true" },
@@ -261,10 +279,10 @@ const search = async () => {
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      userID: 0,
-      type: '',
-      result: '',
-      orderNo: '',  
+      userID: null,
+      type: null,
+      result: null,
+      orderNo: null,  
       date: null,
     };
   };
@@ -313,10 +331,7 @@ const refreshTable = () => {
   console.log('执行表格刷新逻辑');
   search();
 };
-// 在组件挂载时调用 search 方法
-onMounted(() => {
-  search();
-}); 
+
   </script>
   
   <style scoped>

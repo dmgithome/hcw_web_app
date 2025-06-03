@@ -5,7 +5,7 @@
         <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">唯一码</label>
-            <n-input v-model="searchParams.rfid" placeholder="请输入" style="width: 170px;" />
+            <n-input v-model:value="searchParams.rfid" placeholder="请输入" style="width: 170px;" />
             <n-button type="primary" @click="search" class="ml-4">查询</n-button>
             <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
           </div>
@@ -41,10 +41,10 @@
   </template>
   
   <script setup lang="tsx">
-  import { ref, h } from 'vue';
+  import { ref } from 'vue';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
-  import { fetchSearchByrfidList,Type } from '@/service/api/record';
+  import { fetchSearchByrfidList } from '@/service/api/record';
 
   
 // 搜索参数类型定义

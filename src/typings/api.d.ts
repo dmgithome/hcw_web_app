@@ -424,11 +424,11 @@ declare namespace RecordManagement {
     /**
      * 查询货柜
      */
-    cabinetId?: string;
+    cabinetId?: number| null;
     /**
      * 日期范围
      */
-    date?: string[];
+    date?: string[]| null;
     /**
      * 当前页
      */
@@ -440,15 +440,15 @@ declare namespace RecordManagement {
     /**
      * 订单单号
      */
-    recordOrderNumber?: string;
+    recordOrderNumber?: string| null;
     /**
      * 查询类型
      */
-    type?: string;
+    type: string;
     /**
      * 操作人名称
      */
-    userID?: number;
+    userID?: number| null;
 		}
 	
 /** 查询取用记录信息列表（分页） */
@@ -633,7 +633,7 @@ declare namespace RecordManagement {
 	/**
      * 耗材子编码
      */
-	code?: string;
+	code?: string| null;
     /**
      * 申领日期范围
      */
@@ -641,11 +641,11 @@ declare namespace RecordManagement {
 	/**
      * 耗材名称，名称
      */
-	name?: string;
+	name?: string| null;
     /**
      * 查询类型，inbound - 入库；return - 退库
      */
-    operationType: string;
+    operationType: OperationType;
     /**
      * 单号
      */
@@ -672,6 +672,7 @@ declare namespace RecordManagement {
     userID?: number | null;
 	}
 
+	
 	// 入库/退库记录查询表格
 	export interface InboundOrReturnRecordTableColumn {
 		/** 
@@ -854,7 +855,7 @@ export enum Result {
 		/**
 		 * 申领单号
 		 */
-		orderNo: string;
+		orderNo: string| null;
 		/**
 		 * 当前页码
 		 */
@@ -874,7 +875,7 @@ export enum Result {
 		/**
 		 * 申领人ID
 		 */
-		userID: number;		
+		userID: number| null;		
 	}
 
 	// 申领记录查询响应表格
@@ -1171,7 +1172,7 @@ export interface TimeoutUnreturnedConsumablesSearchParams {
     /**
      * 货柜ID
      */
-    cabinetID: number;
+    cabinetID: number| null;
     /**
      * 取用时间
      */
@@ -1179,11 +1180,11 @@ export interface TimeoutUnreturnedConsumablesSearchParams {
     /**
      * 耗材名称，名称
      */
-    name: string;
+    name: string| null;
     /**
      * 唯一码
      */
-	rfid: string;
+	rfid: string| null;
     /**
      * 当前页码
      */
@@ -1195,7 +1196,7 @@ export interface TimeoutUnreturnedConsumablesSearchParams {
     /**
      * 用户ID
      */
-    userID: number;
+    userID: number| null;
 }
 
 // 获取取用未归还预警列表查询的响应

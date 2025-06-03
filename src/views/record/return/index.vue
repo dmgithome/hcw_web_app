@@ -7,7 +7,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 3rem">归还人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.userID"
+                v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择归还人"
                 style="width: 170px;"
@@ -17,7 +17,7 @@
               <label class="mr-2" style="width: 4rem">归还货柜</label>
               <!-- 设置下拉框宽度 -->
               <n-select
-                v-model="searchParams.cabinetID"
+                v-model:value="searchParams.cabinetID"
                 :options="cabinetOptions"
                 placeholder="请选择归还货柜"
                 style="width: 170px;"
@@ -26,7 +26,7 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">归还单号</label>
               <!-- 设置输入框宽度 -->
-              <n-input v-model="searchParams.recordOrderNumber" placeholder="请输入归还单号" style="width: 170px;" />
+              <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入归还单号" style="width: 170px;" />
             </div>
             <div class="flex items-center">
               <!-- 归还日期标签和日期选择器容器 -->
@@ -85,37 +85,63 @@
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
   import { fetchInboundRecordList, Type } from '@/service/api/record';
+  import { fetchUserSelectData } from '@/service/api/system';
+  import { fetchCabinetSelectData } from '@/service/api/cabinet';
 
   
 // 搜索参数类型定义
 interface SearchParams {
-  userID: number;
-  cabinetID: number;
-  recordOrderNumber: string;
+  userID: number| null;
+  cabinetID: number| null;
+  recordOrderNumber: string| null;
   date: [number, number] | null;
 }
 
  // 搜索参数
 const searchParams = ref<SearchParams>({
-  userID: 0,
-  cabinetID: 0,
-  recordOrderNumber: '',
+  userID: null,
+  cabinetID: null,
+  recordOrderNumber: null,
   date: null,
 });
   
   // 归还人选项
-  const userOptions = ref([
-    { label: "用户1", value: "user1" },
-    { label: "用户2", value: "user2" },
-    // 可根据实际情况添加更多选项
-  ]);
-  
-  // 归还货柜选项
-  const cabinetOptions = ref([
-    { label: "货柜1", value: "cabinet1" },
-    { label: "货柜2", value: "cabinet2" },
-    // 可根据实际情况添加更多选项
-  ]);
+  const userOptions = ref<SystemManagement.UserSelectData[]>([]);
+
+// 定义获取用户选项方法
+const fetchUserOptions = async () => {
+  try {
+    const response = await fetchUserSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      userOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取用户数据失败:', error);
+  }
+}
+//归还货柜选项
+const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
+
+// 定义获取货柜选项方法
+const fetchCabinetOptions = async () => {
+  try {
+    const response = await fetchCabinetSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      cabinetOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取货柜数据失败:', error);
+  }
+}
+
+// 在组件挂载时调用获取用户选项方法和search方法
+onMounted(async () => {
+  await fetchUserOptions();
+  await fetchCabinetOptions();
+  search();
+});
   
   // 分页配置
   const pagination = ref({
@@ -235,9 +261,9 @@ const search = async () => {
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      userID: 0,
-      cabinetID: 0,
-      recordOrderNumber: '',
+      userID: null,
+      cabinetID: null,
+      recordOrderNumber: null,
       date: null
     };
   };
@@ -286,10 +312,7 @@ const refreshTable = () => {
   console.log('执行表格刷新逻辑');
   search();
 };
-// 在组件挂载时调用 search 方法
-onMounted(() => {
-  search();
-}); 
+
   </script>
   
   <style scoped>

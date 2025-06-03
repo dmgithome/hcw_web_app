@@ -14,7 +14,7 @@
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">取用人</label>
 						<n-select
-							v-model="searchParams.userID"
+							v-model:value="searchParams.userID"
 							:options="userOptions"
 							placeholder="请选择取用人"
 						/>
@@ -22,7 +22,7 @@
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">取用货柜</label>
 						<n-select
-							v-model="searchParams.cabinetID"
+							v-model:value="searchParams.cabinetID"
 							:options="cabinetOptions"
 							placeholder="请选择取用货柜"
 						/>
@@ -30,14 +30,14 @@
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">耗材名称</label>
 						<n-input
-							v-model="searchParams.name"
+							v-model:value="searchParams.name"
 							placeholder="请输入耗材名称"
 						/>
 					</div>
 					<div class="flex items-center">
 						<label class="mr-2" style="width: 5rem">唯一码</label>
 						<n-input
-							v-model="searchParams.rfid"
+							v-model:value="searchParams.rfid"
 							placeholder="请输入唯一码"
 						/>
 					</div>
@@ -99,25 +99,28 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchTimeoutUnreturnedConsumables } from '@/service/api/warning';
 import dayjs from 'dayjs';
+import { fetchUserSelectData } from '@/service/api/system';
+import { fetchCabinetSelectData } from '@/service/api/cabinet';
+
 
 // 搜索参数类型定义
 interface SearchParams {
     /**
      * 货柜ID
      */
-	 cabinetID: number;
+	 cabinetID: number| null;
     /**
      * 耗材名称，名称
      */
-    name: string; 
+    name: string| null; 
     /**
      * 用户ID
      */
-    userID: number;
+    userID: number| null;
 	/**
      * 唯一码
      */
-	 rfid: string;
+	 rfid: string| null;
 	/**
      * 取用时间
      */
@@ -125,27 +128,57 @@ interface SearchParams {
 }
 
 const searchParams = ref<SearchParams>({
-	cabinetID: 0,
-    name: ' ',
-    userID: 0,
-	rfid:'',
+	cabinetID: null,
+    name:  null,
+    userID:  null,
+	rfid: null,
     date: null,
 });
 
 
 // 取用人选项
-const userOptions = ref([
-	{ label: "用户1", value: "user1" },
-	{ label: "用户2", value: "user2" },
-	// 可根据实际情况添加更多选项
-]);
+const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 
-// 取用货柜选项
-const cabinetOptions = ref([
-	{ label: "货柜1", value: "cabinet1" },
-	{ label: "货柜2", value: "cabinet2" },
-	// 可根据实际情况添加更多选项
-]);
+// 定义获取用户选项方法
+const fetchUserOptions = async () => {
+  try {
+    const response = await fetchUserSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      userOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取用户数据失败:', error);
+  }
+}
+
+// 在组件挂载时调用获取用户选项方法和search方法
+onMounted(async () => {
+  await fetchUserOptions();
+  search();
+});
+//取用货柜选项
+const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
+
+// 定义获取货柜选项方法
+const fetchCabinetOptions = async () => {
+  try {
+    const response = await fetchCabinetSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      cabinetOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取货柜数据失败:', error);
+  }
+}
+
+// 在组件挂载时调用获取用户选项方法和search方法
+onMounted(async () => {
+  await fetchUserOptions();
+  await fetchCabinetOptions();
+  search();
+});
 
 //分页配置
 const pagination = ref({
@@ -215,10 +248,10 @@ const search = async () => {
 // 重置方法
 const resetSearch = () => {
   searchParams.value = {
-	cabinetID: 0,
-    name: ' ',
-    userID: 0,
-	rfid:'',
+	cabinetID:  null,
+    name:  null,
+    userID:  null,
+	rfid: null,
     date: null,
   };
 };
@@ -247,10 +280,7 @@ const refreshTable = () => {
   console.log('执行表格刷新逻辑');
   search();
 };
-// 在组件挂载时调用 search 方法
-onMounted(() => {
-  search();
-});
+
 
 
 </script>
