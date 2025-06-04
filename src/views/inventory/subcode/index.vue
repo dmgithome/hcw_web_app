@@ -8,31 +8,31 @@
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材子编码</label>
             <n-input 
-              v-model="searchParams.code" 
+              v-model:value="searchParams.code" 
               placeholder="请输入耗材子编码" 
               style="flex: 1;"
             />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材名称</label>
-            <n-input v-model="searchParams.name" placeholder="请输入耗材名称" />
+            <n-input v-model:value="searchParams.name" placeholder="请输入耗材名称" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">规格型号</label>
-            <n-input v-model="searchParams.spec" placeholder="请输入规格型号" />
+            <n-input v-model:value="searchParams.spec" placeholder="请输入规格型号" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">生产厂家</label>
-            <n-input v-model="searchParams.manufacturer" placeholder="请输入生产厂家" />
+            <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">品牌</label>
-            <n-input v-model="searchParams.brand" placeholder="请输入品牌" />
+            <n-input v-model:value="searchParams.brand" placeholder="请输入品牌" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">状态</label>
             <n-select
-              v-model="searchParams.type"
+              v-model:value="searchParams.type"
               :options="typeOptions"
               placeholder="请选择状态"
               @update:value="handletypeChange"
@@ -42,7 +42,7 @@
           <div class="flex items-center">
             <label class="mr-2" style="width: 6rem">失效日期范围</label>
             <n-select
-              v-model="searchParams.expiryDateRange"
+              v-model:value="searchParams.expiryDateRange"
               :options="dateRangeOptions"
               placeholder="请选择日期范围"
               @update:value="handleDateRangeChange"
@@ -78,25 +78,12 @@ import { paginateSize } from '@/settings/table-paginate';
 import { fetchInventoryList } from '@/service/api/inventory'
 import type { DataTableColumns } from 'naive-ui'
 
-// 搜索参数
-const searchParams = ref({
-  code: '',
-  name: '',
-  spec: '',
-  manufacturer: '',
-  brand: '',
-  type: '',
-  searchType: '',
-  expiryDateRange: null,
-  page: 1,
-  pagesize: 10
-});
 
 // 状态选项
 const typeOptions = [
-  { label: '正常', value: '正常' },
-  { label: '效期预警', value: '效期预警' },
-  { label: 'spd系统已停用', value: 'spd系统已停用' }
+  { label: '正常', value: 'normal' },
+  { label: '效期预警', value: 'nearExpiry' },
+  { label: 'spd系统已停用', value: 'stop' }
 ];
 // 日期范围选项
 const dateRangeOptions = [
@@ -123,10 +110,28 @@ const pagination = ref({
   pageSize: paginateSize,
   currentPage: 1
 });
+
+// 搜索参数
+const searchParams = ref({
+  code: '',
+  name: '',
+  spec: '',
+  manufacturer: '',
+  brand: '',
+  type: '',
+  expiryDateRange: null,
+  page: pagination.value.currentPage,
+  pagesize: pagination.value.pageSize,
+  searchType: 'code'
+});
+
+
+
 const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
   pagination.value.currentPage = newPage;
-  // 这里执行数据加载逻辑
+  searchParams.value.page = newPage; // 添加这行同步参数
+  searchParams.value.pagesize = pagination.value.pageSize; // 保持pagesize同步
+  search()
 };
 // 修改表格列配置声明方式（移除函数包裹）
 const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
@@ -186,10 +191,11 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
 
 // 修改搜索方法，调用 fetchInventoryList API
 const search = async () => {
-  console.log('搜索参数:', searchParams.value);
+  
   try {
     const result = await fetchInventoryList(searchParams.value);
-    console.log('获取库存列表成功:', result);
+    pagination.value.totalItems = result.data!.total;
+    
     inventoryList.value = result.data!.items ;
   } catch (error) {
     console.error('获取库存列表失败:', error);
@@ -209,13 +215,15 @@ const resetSearch = () => {
     spec: '',
     manufacturer: '',
     brand: '',
-    searchType: '',
+    searchType: 'code',
     type: '',
     expiryDateRange: null,
     page: 1,
-    pagesize: 10
+    pagesize: pagination.value.pageSize
   };
-  inventoryList.value = [];
+ // 同时重置分页器的当前页
+ pagination.value.currentPage = 1;
+  search();
 };
 // 库存列表
 const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);
