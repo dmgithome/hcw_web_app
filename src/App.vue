@@ -18,9 +18,8 @@ import { settings } from "@/utils";
 import { setLocale } from "@/locales";
 import { getToken } from "@/store/modules/auth/helpers";
 import MQTTClient from '@/utils/mqtt/mqttClient'
-import { useMqttStore } from '@/store/mqtt';
-import { useDeviceStore } from '@/store/modules'
-
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
+import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 
 
 const dateLocale = ref(dateZhCN);
@@ -62,12 +61,12 @@ useGlobalEvents();
 
 const mqttStore = useMqttStore();
 
-onMounted(async() => {
+onMounted(async () => {
 	mqttStore.subscribe('sensors/temperature', (data) => {
 		console.log('Temperature update:', data);
 	});
 	// 加载设备
-	await deviceStore.fetchDevices();
+
 });
 
 onUnmounted(() => {

@@ -62,8 +62,8 @@ export const useDeviceStore = defineStore('device', {
       }
     },
 
-    updateDevice(updated: Partial<ApiDevice> & { mac: string }) {
-      const index = this.devices.findIndex(d => d.macAddress === updated.mac);
+    updateDevice(updated: Partial<ApiDevice> & { ip: string }) {
+      const index = this.devices.findIndex(d => d.ipAddress === updated.ip);
       if (index === -1) throw new Error('设备不存在');
 
       this.devices[index] = {
@@ -71,20 +71,20 @@ export const useDeviceStore = defineStore('device', {
         ...updated
       };
     },
-    // 将数组转换为对象，macAddress作为键
+    // 将数组转换为对象，ipAddress作为键
     convertArrayToObject() {
       this.devicesObj = this.devices.reduce((obj, device) => {
-        obj[device.macAddress] = device;
+        obj[device.ipAddress] = device;
         return obj;
       }, {} as Record<string, ApiDevice>);
     },
     // 新消息写入cabinetLoginInfo
-    updateCabinetLoginInfo(mac: string, info: CabinetLoginInfo) {
-      // 判断是否存在该mac地址
-      if (this.cabinetLoginInfo[mac]) {
+    updateCabinetLoginInfo(ip: string, info: CabinetLoginInfo) {
+      // 判断是否存在该ip地址
+      if (this.cabinetLoginInfo[ip]) {
         // 如果存在，更新信息
-        // this.cabinetLoginInfo[mac] = {
-        //   ...this.cabinetLoginInfo[mac],
+        // this.cabinetLoginInfo[ip] = {
+        //   ...this.cabinetLoginInfo[ip],
         //   ...info
         // };
 
@@ -93,29 +93,29 @@ export const useDeviceStore = defineStore('device', {
         consumeOrReturnConsumablesApi({
           list: [
             {
-              cabinetID: Number(this.cabinetLoginInfo[mac].MAC),
-              closeDoorTime: this.cabinetLoginInfo[mac].closeDoorTime,
-              openDoorTime: this.cabinetLoginInfo[mac].openDoorTime,
-              dataList: this.cabinetLoginInfo[mac].RFID,
-              userID: this.cabinetLoginInfo[mac].userID,
+              cabinetID: Number(this.cabinetLoginInfo[ip].MAC),
+              closeDoorTime: this.cabinetLoginInfo[ip].closeDoorTime,
+              openDoorTime: this.cabinetLoginInfo[ip].openDoorTime,
+              dataList: this.cabinetLoginInfo[ip].RFID,
+              userID: this.cabinetLoginInfo[ip].userID,
             }
           ]
         })
 
-        this.cabinetLoginInfo[mac] = {
-          ...this.cabinetLoginInfo[mac],
+        this.cabinetLoginInfo[ip] = {
+          ...this.cabinetLoginInfo[ip],
           ...info
         }
       } else {
         // 如果不存在，添加信息
-        this.cabinetLoginInfo[mac] = info;
+        this.cabinetLoginInfo[ip] = info;
       }
     }
   },
 
   getters: {
-    getDeviceByMac: (state) => (mac: string) => {
-      const device = state.devices.find(d => d.macAddress === mac);
+    getDeviceByIP: (state) => (ip: string) => {
+      const device = state.devices.find(d => d.ipAddress === ip);
       return {
         ...device
       };
@@ -125,8 +125,8 @@ export const useDeviceStore = defineStore('device', {
       return state.devicesObj;
     },
     // 
-    getCabinetLoginInfo: (state) => (mac: string) => {
-      return state.cabinetLoginInfo[mac];
+    getCabinetLoginInfo: (state) => (ip: string) => {
+      return state.cabinetLoginInfo[ip];
     }
   }
 });

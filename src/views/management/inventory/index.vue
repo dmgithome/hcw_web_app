@@ -211,20 +211,20 @@ onMounted(() => {
   // 监听盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
     try {
-      // 处理数据-根据MAC地址分类存储
+      // 处理数据-根据IP地址分类存储
       if (payload.EPC) {
-        // 检查MAC地址是否存在
-        if (payload.MAC) {
-          // 如果MAC地址已存在，更新对应的rfidList
-          if (cabinetRFIDMap.value[payload.MAC]) {
-            if (!cabinetRFIDMap.value[payload.MAC].rfidList.includes(payload.EPC)) {
-              cabinetRFIDMap.value[payload.MAC].rfidList.push(payload.EPC);
+        // 检查IP地址是否存在
+        if (payload.IP) {
+          // 如果IP地址已存在，更新对应的rfidList
+          if (cabinetRFIDMap.value[payload.IP]) {
+            if (!cabinetRFIDMap.value[payload.IP].rfidList.includes(payload.EPC)) {
+              cabinetRFIDMap.value[payload.IP].rfidList.push(payload.EPC);
             }
           } else {
             // 从deviceStore获取货柜信息（假设有对应方法）
-            const cabinetInfo = deviceStore.getDeviceByMac(payload.MAC);
+            const cabinetInfo = deviceStore.getDeviceByIP(payload.IP);
             if (cabinetInfo && cabinetInfo.id && cabinetInfo.name) {
-              cabinetRFIDMap.value[payload.MAC] = {
+              cabinetRFIDMap.value[payload.IP] = {
                 cabinetID: cabinetInfo.id,
                 cabinetName: cabinetInfo.name,
                 rfidList: [payload.EPC]
@@ -234,7 +234,7 @@ onMounted(() => {
             }
           }
         } else {
-          message.error("mqtt数据中未携带MAC地址，请检查消息体结构")
+          message.error("mqtt数据中未携带IP地址，请检查消息体结构")
         }
 
         // 更新EPC列表（保持原有逻辑）
@@ -250,11 +250,11 @@ onMounted(() => {
   // 监听停止盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     console.log('停止盘点消息:', payload);
-    let { MAC } = payload;
-    if (cabinetRFIDMap.value[MAC]) {
+    let { IP } = payload;
+    if (cabinetRFIDMap.value[IP]) {
       //  获取去对应的{}内容，并在cabinetRFIDMap中将这个key对应的内容删除
-      let _data = cabinetRFIDMap.value[MAC];
-      delete cabinetRFIDMap.value[MAC];
+      let _data = cabinetRFIDMap.value[IP];
+      delete cabinetRFIDMap.value[IP];
       handleInventory(_data)
     }
 

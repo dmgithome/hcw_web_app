@@ -189,8 +189,8 @@ function handleTagData(tagData: any) {
     child.shelfedNumber = (child.shelfedNumber || 0) + 1;
     item.isShelfed = true;
 
-    // 获取货柜ID（根据MAC地址匹配）
-    const cabinetID = cabinetList.value[tagData.MAC]?.id;
+    // 获取货柜ID（根据IP地址匹配）
+    const cabinetID = cabinetList.value[tagData.IP]?.id;
 
     // 构造入库数据
     const consumable: ManagementSingle.Consumable = {
@@ -211,12 +211,12 @@ function handleTagData(tagData: any) {
 
     inboundData.value.push(consumable);
   } else {
-    errorTags.value.push({ RFID: tagData.EPC, CabinetName: cabinetList.value[tagData.MAC]?.name });
+    errorTags.value.push({ RFID: tagData.EPC, CabinetName: cabinetList.value[tagData.IP]?.name });
   }
 
   // 更新货柜计数
-  if (!cabinet.value.cabinetlist.includes(tagData.MAC)) {
-    cabinet.value.cabinetlist.push(tagData.MAC);
+  if (!cabinet.value.cabinetlist.includes(tagData.IP)) {
+    cabinet.value.cabinetlist.push(tagData.IP);
     cabinet.value.number++;
   }
 

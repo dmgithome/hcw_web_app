@@ -7,15 +7,15 @@
     <n-layout-content class="flex-1 p-4 bg-[#f0f2f5]">
       <n-grid :cols="4" :x-gap="16" :y-gap="16">
         <n-grid-item v-for="item in functions" :key="item.name">
-          <n-card hoverable class="cursor-pointer transition-all duration-300 hover:shadow-lg"
-            @click="handleFunctionClick(item)">
-            <template #cover>
-              <div class="p-4 text-center">
-                <n-icon :component="item.meta.icon" class="text-4xl text-blue-600" />
-              </div>
-            </template>
-            <h3 class="text-center text-lg font-medium">{{ item.meta.title }}</h3>
-          </n-card>
+            <n-card hoverable class="cursor-pointer transition-all duration-300 hover:shadow-lg"
+              @click="handleFunctionClick(item)">
+              <template #cover>
+                <div class="p-4 text-center">
+                  <n-icon :component="item.meta.icon" class="text-4xl text-blue-600" />
+                </div>
+              </template>
+              <h3 class="text-center text-lg font-medium">{{ item.meta.title }}</h3>
+            </n-card>
         </n-grid-item>
       </n-grid>
 
@@ -43,13 +43,19 @@
           <div v-else>
             <!-- <n-empty description="暂无子组件内容" /> -->
             <component :is="activeTab" />
+            <component :is="activeTab" />
           </div>
         </n-drawer-content>
       </n-drawer>
       <!-- <n-button @click="toggleAutoTest" type="warning" class="fixed bottom-4 right-44 z-50">
         {{ isTesting ? '停止测试' : '开始自动测试' }}
       </n-button> -->
+      <!-- <n-button @click="toggleAutoTest" type="warning" class="fixed bottom-4 right-44 z-50">
+        {{ isTesting ? '停止测试' : '开始自动测试' }}
+      </n-button> -->
     </n-layout-content>
+    <InventoryDialog :visible="showInventory" :inventory-data="inventoryResult"
+      @update:visible="val => showInventory = val" @update:inventory-data="val => inStockCabinet = val" />
     <InventoryDialog :visible="showInventory" :inventory-data="inventoryResult"
       @update:visible="val => showInventory = val" @update:inventory-data="val => inStockCabinet = val" />
   </n-layout>
@@ -61,6 +67,7 @@ import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '~/sr
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi } from '@/service/api';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
+
 // import { useRouter } from 'vue-router';
 import { NIcon, NTab, NTabs, useMessage } from 'naive-ui';
 import {
@@ -267,6 +274,8 @@ const activeComponent = computed(() => {
 
 
 
+
+
 const handleFunctionClick = (item: any) => {
   activeFunction.value = item;
   console.log('item.name: ', item.name);
@@ -352,7 +361,7 @@ function handleMqttMessage() {
       // 发送请求
       // deviceStore.updateCabinetLoginInfo(MAC, inStockCabinet.value[MAC]);
       // delete inStockCabinet.value[MAC];
-      let cabinet = deviceStore.getDeviceByMac(MAC)
+      let cabinet = deviceStore.getDeviceByIP(MAC)
       let { data, error } = await consumeOrReturnConsumablesApi({
         list: [
           {
@@ -405,7 +414,7 @@ function doorStatusMessage() {
         inStockCabinet.value[MAC].closeDoorTime = Timestamp || dayjs().format('YYYY-MM-DD HH:mm:ss');
       }
       // 根据MAC 地址获取对应的ip地址
-      const cabinet = deviceStore.getDeviceByMac(MAC);
+      const cabinet = deviceStore.getDeviceByIP(MAC);
       // 
       if (cabinet && cabinet.ipAddress) {
         inventoryApiByIP({
@@ -436,9 +445,13 @@ onMounted(async () => {
   doorStatusMessage(); //监听柜门消息
   handleMqttMessage(); //监听mqtt盘点消息
   await deviceStore.fetchDevices();
+  doorStatusMessage(); //监听柜门消息
+  handleMqttMessage(); //监听mqtt盘点消息
+  await deviceStore.fetchDevices();
 });
 
 onBeforeUnmount(() => {
+  console.log("卸载mqtt消息");
   console.log("卸载mqtt消息");
   // 将 timer 显式转换为 number 类型
   clearInterval(timer as unknown as number);
@@ -449,7 +462,7 @@ onBeforeUnmount(() => {
 
 // 新增处理方法
 async function handleInventoryResult(MAC: string) {
-  const cabinet = deviceStore.getDeviceByMac(MAC);
+  const cabinet = deviceStore.getDeviceByIP(MAC);
 
   if (!cabinet) {
     message.error(`未找到MAC地址: ${MAC}对应的设备`);
@@ -466,7 +479,7 @@ async function handleInventoryResult(MAC: string) {
       dataList: inStockCabinet.value?.[MAC]?.RFID || [],
       // 移除重复的 dataList 属性，保留之前的逻辑
     }
-    const { data , error } = await consumeOrReturnConsumablesApi({
+    const { data, error } = await consumeOrReturnConsumablesApi({
       list: [params]
     });
     if (error) {
