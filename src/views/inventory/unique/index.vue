@@ -7,50 +7,41 @@
         <div class="grid grid-cols-6 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材子编码</label>
-            <n-input v-model="searchParams.code" placeholder="请输入耗材子编码" style="flex: 1;"/>
+            <n-input v-model:value="searchParams.code" placeholder="请输入耗材子编码" style="flex: 1;" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材名称</label>
-            <n-input v-model="searchParams.name" placeholder="请输入耗材名称" />
+            <n-input v-model:value="searchParams.name" placeholder="请输入耗材名称" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">唯一码</label>
-            <n-input v-model="searchParams.rfid" placeholder="请输入唯一码" />
+            <n-input v-model:value="searchParams.rfid" placeholder="请输入唯一码" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">规格型号</label>
-            <n-input v-model="searchParams.spec" placeholder="请输入规格型号" />
+            <n-input v-model:value="searchParams.spec" placeholder="请输入规格型号" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">生产厂家</label>
-            <n-input v-model="searchParams.manufacturer" placeholder="请输入生产厂家" />
+            <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">批号</label>
-            <n-input v-model="searchParams.batch" placeholder="请输入批号" />
+            <n-input v-model:value="searchParams.batch" placeholder="请输入批号" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">品牌</label>
-            <n-input v-model="searchParams.brand" placeholder="请输入品牌" />
+            <n-input v-model:value="searchParams.brand" placeholder="请输入品牌" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">状态</label>
-            <n-select
-              v-model="searchParams.status"
-              :options="statusOptions"
-              placeholder="请选择状态"
-              @update:value="handleStatusChange"
-            />
+            <n-select v-model:value="searchParams.type" :options="statusOptions" placeholder="请选择状态"
+              @update:value="handleStatusChange" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 6rem">失效日期范围</label>
-            <n-select
-              v-model="searchParams.expiryDateRange"
-              :options="dateRangeOptions"
-              placeholder="请选择日期范围"
-              @update:value="handleDateRangeChange"
-              style="flex: 1;"
-            />
+            <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
+              @update:value="handleDateRangeChange" style="flex: 1;" />
           </div>
         </div>
         <!-- 将查询和重置按钮移到第二行右对齐 -->
@@ -63,12 +54,8 @@
     <!-- 表格区域 -->
     <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" />
   </div>
-  <TablePaginate
-    :total="pagination.totalItems"
-    :page-size="pagination.pageSize"
-    :current-page="pagination.currentPage"
-    @page-change="handlePageChange"
-  />
+  <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize" :current-page="pagination.currentPage"
+    @page-change="handlePageChange" />
 </template>
 
 <script setup lang="tsx">
@@ -79,27 +66,13 @@ import { paginateSize } from '@/settings/table-paginate';
 import { fetchInventoryList } from '@/service/api/inventory'
 import type { DataTableColumns } from 'naive-ui'
 
-// 搜索参数
-const searchParams = ref({
-  code: '',
-  name: '',
-  spec: '',
-  manufacturer: '',
-  batch: '',
-  brand: '',
-  rfid: '',
-  type: '',
-  status: '',
-  expiryDateRange: null,
-  page: 1,
-  pagesize: 10
-});
+
 
 // 状态选项
 const statusOptions = [
-  { label: '正常', value: '正常' },
-  { label: '效期预警', value: '效期预警' },
-  { label: 'spd系统已停用', value: 'spd系统已停用' }
+  { label: '正常', value: 'normal' },
+  { label: '效期预警', value: 'nearExpiry' },
+  { label: 'spd系统已停用', value: 'stop' }
 ];
 
 // 日期范围选项
@@ -115,7 +88,7 @@ const dateRangeOptions = [
 const handleDateRangeChange = (value: string | null) => {
   if (value !== 'custom') {
     const endDate = dayjs();
-const startDate = value ? endDate.subtract(parseInt(value), 'day') : endDate;
+    const startDate = value ? endDate.subtract(parseInt(value), 'day') : endDate;
     // 这里可以将转换后的日期范围传递给后端
     console.log('选择的日期范围：', startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD'));
   }
@@ -127,89 +100,107 @@ const pagination = ref({
   pageSize: paginateSize,
   currentPage: 1
 });
+
+// 搜索参数
+const searchParams = ref({
+  code: '',
+  name: '',
+  spec: '',
+  manufacturer: '',
+  batch: '',
+  brand: '',
+  rfid: '',
+  type: '',
+  expiryDateRange: null,
+  page: pagination.value.currentPage,
+  pagesize: pagination.value.pageSize,
+  searchType: 'rfid'
+});
 const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
+  
   pagination.value.currentPage = newPage;
-  // 这里执行数据加载逻辑
+  searchParams.value.page = newPage; // 添加这行同步参数
+  searchParams.value.pagesize = pagination.value.pageSize; // 保持pagesize同步
+  search()
 };
 // 修改表格列配置声明方式（移除函数包裹）
 const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
- = [
-  {
-    title: '序号',
-    key: 'index',
-    render: (_, index) => index + 1
-  },
-  {
-    title: '货柜名称',
-    key: 'cabinet.name',
-    render: (row) => row.cabinet?.name || '-'
-  },
-  {
-    title: '耗材子编码',
-    key: 'code'
-  },
-  {
-    title: '耗材名称',
-    key: 'name'
-  },
-  {
-    title: '唯一码',
-    key: 'rfid'
-  },
-  {
-    title: '规格型号',
-    key: 'spec'
-  },
-  {
-    title: '生产厂家',
-    key: 'manufacturer'
-  },
-  {
-    title: '品牌',
-    key: 'brand'
-  },
-  {
-    title: '批号',
-    key: 'batch'
-  },
-  {
-    title: '生产日期',
-    key: 'productionDate'
-  },
-  {
-    title: '失效日期',
-    key: 'expiryDate'
-  },
-  {
-    title: '状态',
-    key: 'type',
+  = [
+    {
+      title: '序号',
+      key: 'index',
+      render: (_, index) => index + 1
+    },
+    {
+      title: '货柜名称',
+      key: 'cabinet.name',
+      render: (row) => row.cabinet?.name || '-'
+    },
+    {
+      title: '耗材子编码',
+      key: 'code'
+    },
+    {
+      title: '耗材名称',
+      key: 'name'
+    },
+    {
+      title: '唯一码',
+      key: 'rfid'
+    },
+    {
+      title: '规格型号',
+      key: 'spec'
+    },
+    {
+      title: '生产厂家',
+      key: 'manufacturer'
+    },
+    {
+      title: '品牌',
+      key: 'brand'
+    },
+    {
+      title: '批号',
+      key: 'batch'
+    },
+    {
+      title: '生产日期',
+      key: 'productionDate'
+    },
+    {
+      title: '失效日期',
+      key: 'expiryDate'
+    },
+    {
+      title: '状态',
+      key: 'type',
 
-    render: (row: any) => {
-      let style = 'display: inline-block; padding: 4px 8px; color: white;';
-      switch (row.type) {
-        case 'spd系统停用':
-          style += 'background-color: red;';
-          break;
-        case '效期预警':
-          style += 'background-color: #FFCC00;';
-          break;
-        case '正常':
-          style += 'background-color: green;';
-          break;
+      render: (row: any) => {
+        let style = 'display: inline-block; padding: 4px 8px; color: white;';
+        switch (row.type) {
+          case 'spd系统停用':
+            style += 'background-color: red;';
+            break;
+          case '效期预警':
+            style += 'background-color: #FFCC00;';
+            break;
+          case '正常':
+            style += 'background-color: green;';
+            break;
+        }
+        return h('div', { style }, row.type);
       }
-      return h('div', { style }, row.type);
     }
-  }
-];
+  ];
 
 // 修改搜索方法，调用 fetchInventoryList API
 const search = async () => {
-  console.log('搜索参数:', searchParams.value);
   try {
     const result = await fetchInventoryList(searchParams.value);
-    console.log('获取库存列表成功:', result);
-    inventoryList.value = result.data!.items ;
+    pagination.value.totalItems = result.data!.total;
+
+    inventoryList.value = result.data!.items;
   } catch (error) {
     console.error('获取库存列表失败:', error);
   }
@@ -220,7 +211,6 @@ const handleStatusChange = (value: any) => {
   console.log('选择的状态：', value);
 };
 // 重置方法
-// 重置方法
 const resetSearch = () => {
   searchParams.value = {
     code: '',
@@ -230,13 +220,15 @@ const resetSearch = () => {
     batch: '',
     brand: '',
     rfid: '',
-    status: '',
     expiryDateRange: null,
     type: '',
-    page: 1,
-    pagesize: 10
+    page: 1, // 重置时应回到第一页
+    pagesize: pagination.value.pageSize,
+    searchType: 'rfid'
   };
-  inventoryList.value = [];
+  // 同时重置分页器的当前页
+  pagination.value.currentPage = 1;
+  search();
 };
 // 库存列表
 const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);
