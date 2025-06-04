@@ -13,28 +13,23 @@
       <n-card class="h-full" title="货柜组信息">
         <!-- 展示货柜信息 -->
         <div v-if="!isEditingGroupName">
-          <span>货柜组名称: {{ cabinetGroupName }}</span>
+          <span>货柜组名称: {{ cabinetGroupInfo.name }}</span>
           <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="handleEditGroupName" />
-          <span class="ml-4">IP地址: 192.168.31.217</span>
+          <span class="ml-4">IP地址: {{ cabinetGroupInfo.addressIp }}</span>
         </div>
-        <div v-else>
+        <div v-else class="inline-flex items-center">
+          <span class="mr-2">货柜组名称:</span>
           <n-input
-            v-model="newCabinetGroupName"
-            @keyup.enter="handleSaveGroupName"
-            @blur="handleSaveGroupName"
+            v-model:value="newCabinetGroupName"
             :disabled="isSaving"
+            size="small"
+            style="width: 200px"
           />
-          <n-button type="primary" class="ml-2" @click="handleSaveGroupName" :loading="isSaving" :disabled="isSaving || !newCabinetGroupName.trim()">
-            保存
-          </n-button>
-          <n-button class="ml-2" @click="cancelEditGroupName" :disabled="isSaving">
-            取消
-          </n-button>
         </div>
         <div>
-          <span>绑定SPD仓库名称: 手术室高值耗材库</span>
+          <span>绑定SPD仓库名称: {{ cabinetGroupInfo.rpName }}</span>
           <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="showSpdEditDialog = true" />
-          <span class="ml-4">仓库ID: 4</span>
+          <span class="ml-4">仓库ID: {{ cabinetGroupInfo.rpId }}</span>
         </div>
       </n-card>
     </div>
@@ -42,40 +37,30 @@
     <div class="flex-1 h-full">
       <n-card class="h-full" title="科室信息">
         <div v-if="!isEditingDepartmentName">
-          <span>科室名称: {{ departmentName }}</span>
+          <span>科室名称: {{ cabinetGroupInfo.dept?.name }}</span>
           <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="handleEditDepartmentName" />
         </div>
-        <div v-else>
+        <div v-else class="inline-flex items-center">
+          <span class="mr-2">科室名称:</span>
           <n-input
-            v-model="newDepartmentName"
-            @keyup.enter="handleSaveDepartmentName"
-            @blur="handleSaveDepartmentName"
+            v-model:value="newDepartmentName"
             :disabled="isSaving"
+            size="small"
+            style="width: 200px"
           />
-          <n-button type="primary" class="ml-2" @click="handleSaveDepartmentName" :loading="isSaving" :disabled="isSaving || !newDepartmentName.trim()">
-            保存
-          </n-button>
-          <n-button class="ml-2" @click="cancelEditDepartmentName" :disabled="isSaving">
-            取消
-          </n-button>
         </div>
         <div v-if="!isEditingDepartmentLocation">
-          <span>科室位置: {{ departmentLocation }}</span>
+          <span>科室位置: {{ cabinetGroupInfo.dept?.address }}</span>
           <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="handleEditDepartmentLocation" />
         </div>
-        <div v-else>
+        <div v-else class="inline-flex items-center">
+          <span class="mr-2">科室位置:</span>
           <n-input
-            v-model="newDepartmentLocation"
-            @keyup.enter="handleSaveDepartmentLocation"
-            @blur="handleSaveDepartmentLocation"
+            v-model:value="newDepartmentLocation"
             :disabled="isSaving"
+            size="small"
+            style="width: 200px"
           />
-          <n-button type="primary" class="ml-2" @click="handleSaveDepartmentLocation" :loading="isSaving" :disabled="isSaving || !newDepartmentLocation.trim()">
-            保存
-          </n-button>
-          <n-button class="ml-2" @click="cancelEditDepartmentLocation" :disabled="isSaving">
-            取消
-          </n-button>
         </div>
       </n-card>
     </div>
@@ -95,43 +80,107 @@
   <!-- 添加对话框组件 -->
   <HandleDialog v-model:visible="showSpdEditDialog" :rowData="{}" />
   <!-- 添加编辑货柜对话框组件 -->
-  <EditCabinetDialog v-model:visible="showEditCabinetDialog" :rowData="editCabinetRowData" />
+  <EditCabinetDialog 
+    v-model:visible="showEditCabinetDialog" 
+    :rowData="editCabinetCabinetParams"
+    @submit="handleSubmitCabinetEdit"
+    @refresh="refreshTableData"
+  />
   <!-- 添加设置主柜对话框组件 -->
-  <SetAsMainCabinetDialog v-model:visible="showSetAsMainCabinetDialog" :rowData="selectedRowData" />
+  <SetAsMainCabinetDialog v-model:visible="showSetAsMainCabinetDialog" :rowData="selectedCabinetParams" />
 </template>
 
 <script setup lang="ts">
-import { ref, h } from 'vue';
+import { ref, h ,onMounted} from 'vue';
 import { NDataTable, NButton, NIcon, NInput } from 'naive-ui';
 import { EditOutlined } from '@vicons/antd'; // 导入编辑图标
 import HandleDialog from "./edit-warehouse-name/dialog.vue"; // 导入对话框组件
 import EditCabinetDialog from "./edit-cabinet/dialog.vue"; // 导入编辑货柜对话框组件
 // 导入设置主柜对话框组件
 import SetAsMainCabinetDialog from "./setas-main-cabinet/dialog.vue";
+import { fetchDevicesApi } from '@/service/api/cabinet';
+import { getCabinetGroupAndDepartment } from '@/service/api/deptcabinetgroup';
+import type { DataTableColumns } from 'naive-ui';
 
 
 // 新增控制编辑货柜对话框显示状态的响应式变量
 const showEditCabinetDialog = ref(false);
 
 // 货柜组名称
-const cabinetGroupName = ref('检验试剂组');
-const newCabinetGroupName = ref('检验试剂组');
+const cabinetGroupName = ref(''); // 修改为普通响应式变量
+const newCabinetGroupName = ref('');
 const isEditingGroupName = ref(false);
 const isSaving = ref(false);
 
 // 表格列配置
-const columns = ref([
-  { type: 'selection' },
-  { title: '货柜组', key: 'cabinetGroup' },
-  { title: '货柜名称', key: 'cabinetName' },
-  { title: '货柜类型', key: 'cabinetType' },
-  { title: 'IP地址', key: 'ipAddress' },
-  { title: 'Mac地址', key: 'macAddress' },
-  { title: '状态', key: 'status' },
-  { title: '操作', key: 'actions', render: (row) => { 
+// 定义table数据类型
+interface CabinetParams {
+  id: string | number;
+  cabinetGroup: string;
+  name: string;
+  type: string;
+  ipAddress: string;
+  macAddress: string;
+  status: string;
+}
+
+//定义科室与货柜组信息数据类型
+interface cabinetGroupInfo {
+  addressIp: string;
+  created_at: string;
+  depID: number;
+  dept: {  // 修改为对象类型
+    id: string;
+    name: string;
+    address: string;
+  };
+  id: number;
+  name: string;
+  rpId: string;
+  rpName: string;
+  sdcode: string;
+  sdIp: string;
+  sdType: "main" | "secondary";
+  updated_at: string;
+}
+
+// 更新columns定义
+const columns = ref<DataTableColumns<CabinetParams>>([
+  { 
+    type: 'selection'
+    // 移除key属性
+  },
+  { 
+    title: '货柜组名称', 
+    key: 'cabinetGroupInfo.name' 
+  },
+  { 
+    title: '货柜名称', 
+    key: 'name' 
+  },
+  { 
+    title: '货柜类型', 
+    key: 'type' 
+  },
+  { 
+    title: 'IP地址', 
+    key: 'ipAddress' 
+  },
+  { 
+    title: 'Mac地址', 
+    key: 'macAddress' 
+  },
+  { 
+    title: '状态', 
+    key: 'status' 
+  },
+  { 
+    title: '操作', 
+    key: 'actions', 
+    render: (row: CabinetParams) => {
       const buttons = [];
 
-      if (row.cabinetType !== '主柜') { 
+      if (row.type !== '主柜') { 
         buttons.push(h(NButton, { type: 'primary', onClick: () => handleSetMainCabinet(row), size: 'medium', class: 'mr-2' }, '设置为主柜'));
       }
 
@@ -139,12 +188,12 @@ const columns = ref([
         h(NButton, { type: 'primary', onClick: () => { 
           console.log('当前行数据:', row); 
           showEditCabinetDialog.value = true; 
-          editCabinetRowData.value = row; 
-        }, size: 'medium', class: 'mr-2' }, '编辑'), 
+          editCabinetCabinetParams.value = row; 
+        }, size: 'medium', class: 'mr-2' }, '编辑'),
         h(NButton, { type: 'error', onClick: () => handleDelete(row), size: 'medium' }, '删除') 
       ); 
 
-      if (row.cabinetType === '主柜') { 
+      if (row.type === '主柜') { 
           buttons.unshift(h(NButton, { 
               type: 'default', 
               disabled: true, 
@@ -159,34 +208,53 @@ const columns = ref([
 ]);
 
 // 新增编辑货柜行数据变量
-const editCabinetRowData = ref({});
+const editCabinetCabinetParams = ref({});
 
 // 表格数据
-const tableData = ref([
-  { id: 1, cabinetGroup: '组1', cabinetName: '货柜A', cabinetType: '主柜', ipAddress: '192.168.1.1', macAddress: '00:11:22:33:44:55', status: '正常' },
-  { id: 2, cabinetGroup: '组1', cabinetName: '货柜B', cabinetType: '副柜', ipAddress: '192.168.1.2', macAddress: '66:77:88:99:AA:BB', status: '异常' },
-  { id: 3, cabinetGroup: '组1', cabinetName: '货柜C', cabinetType: '副柜', ipAddress: '192.168.1.3', macAddress: '66:77:88:99:CC:DD', status: '正常' }
-]);
+const tableData = ref<any[]>([]);
+
+// 科室信息
+const departmentName = ref(''); // 修改为 departmentName
+const address = ref('');
+
+const cabinetGroupInfo = ref<any>({}); // 新增货柜组信息响应式变量
+
+// 在onMounted中获取数据
+onMounted(async () => {
+  try {
+    // 获取货柜列表
+    const devicesResponse = await fetchDevicesApi(1);
+    tableData.value = devicesResponse.data || [];
+    
+    // 获取货柜组和科室信息
+    const cabinetGroupResponse = await getCabinetGroupAndDepartment();
+    if (cabinetGroupResponse.data) {
+      cabinetGroupInfo.value = cabinetGroupResponse.data;
+      // 确保dept对象存在
+      if (cabinetGroupInfo.value.dept) {
+        departmentName.value = cabinetGroupInfo.value.dept.name || '';
+        address.value = cabinetGroupInfo.value.dept.address || '';
+      }
+    }
+  } catch (error) {
+    console.error('数据加载失败:', error);
+  }
+});
 
 // 控制设置主柜对话框显示状态的响应式变量
 const showSetAsMainCabinetDialog = ref(false);
 // 选中行的数据
-const selectedRowData = ref({});
+const selectedCabinetParams = ref({});
 
 // 设置为主柜的处理函数
-const handleSetMainCabinet = (row) => {
-  selectedRowData.value = row;
+// 为解决参数 'row' 隐式具有 'any' 类型的问题，明确指定其类型为 any
+const handleSetMainCabinet = (row: any) => {
+  selectedCabinetParams.value = row;
   showSetAsMainCabinetDialog.value = true;
 };
 
-// 编辑的处理函数
-const handleEdit = (row) => {
-  console.log('编辑:', row);
-  // 这里可以添加实际的编辑逻辑
-};
-
 // 删除的处理函数
-const handleDelete = (row) => {
+const handleDelete = (row:any) => {
   console.log('删除:', row);
   // 这里可以添加实际的删除逻辑
   tableData.value = tableData.value.filter(item => item.id !== row.id);
@@ -195,114 +263,52 @@ const handleDelete = (row) => {
 // 编辑货柜组名称的处理函数
 const handleEditGroupName = () => {
   isEditingGroupName.value = true;
-  newCabinetGroupName.value = cabinetGroupName.value;
+  newCabinetGroupName.value = cabinetGroupInfo.value.name;
 };
 
-// 保存货柜组名称的处理函数
-const handleSaveGroupName = async () => {
-  if (!newCabinetGroupName.value.trim()) {
-    console.log('货柜组名称不能为空');
-    return;
-  }
-  isSaving.value = true;
-  try {
-    // 模拟保存操作
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    cabinetGroupName.value = newCabinetGroupName.value;
-    isEditingGroupName.value = false;
-    console.log('新的货柜组名称:', cabinetGroupName.value);
-    // 这里可以添加实际的保存逻辑
-  } catch (error) {
-    console.error('保存失败:', error);
-  } finally {
-    isSaving.value = false;
-  }
-};
+
 
 // 科室名称
-const departmentName = ref('科室一');
 const newDepartmentName = ref('科室一');
 const isEditingDepartmentName = ref(false);
 
 // 编辑科室名称的处理函数
 const handleEditDepartmentName = () => {
   isEditingDepartmentName.value = true;
-  newDepartmentName.value = departmentName.value;
+  newDepartmentName.value = cabinetGroupInfo.value.dept?.name || ''; // 确保安全访问dept.name
 };
-
-// 保存科室名称的处理函数
-const handleSaveDepartmentName = async () => {
-  if (!newDepartmentName.value.trim()) {
-    console.log('科室名称不能为空');
-    return;
-  }
-  isSaving.value = true;
-  try {
-    // 模拟保存操作
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    departmentName.value = newDepartmentName.value;
-    isEditingDepartmentName.value = false;
-    console.log('新的科室名称:', departmentName.value);
-    // 这里可以添加实际的保存逻辑
-  } catch (error) {
-    console.error('保存失败:', error);
-  } finally {
-    isSaving.value = false;
-  }
-};
-
-// 取消编辑科室名称的处理函数
-const cancelEditDepartmentName = () => {
-  isEditingDepartmentName.value = false;
-  newDepartmentName.value = departmentName.value;
-};
-
-
-
 
 // 科室位置
-const departmentLocation = ref('一号楼205');
 const newDepartmentLocation = ref('一号楼205');
 const isEditingDepartmentLocation = ref(false);
 
 // 编辑科室位置的处理函数
 const handleEditDepartmentLocation = () => {
   isEditingDepartmentLocation.value = true;
-  newDepartmentLocation.value = departmentLocation.value;
+  newDepartmentLocation.value = address.value;
 };
-
-// 保存科室位置的处理函数
-const handleSaveDepartmentLocation = async () => {
-  if (!newDepartmentLocation.value.trim()) {
-    console.log('科室位置不能为空');
-    return;
-  }
-  isSaving.value = true;
-  try {
-    // 模拟保存操作
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    departmentLocation.value = newDepartmentLocation.value;
-    isEditingDepartmentLocation.value = false;
-    console.log('新的科室位置:', departmentLocation.value);
-    // 这里可以添加实际的保存逻辑
-  } catch (error) {
-    console.error('保存失败:', error);
-  } finally {
-    isSaving.value = false;
-  }
-};
-
-// 取消编辑科室位置的处理函数
-const cancelEditDepartmentLocation = () => {
-  isEditingDepartmentLocation.value = false;
-  newDepartmentLocation.value = departmentLocation.value;
-};
-
-
-
 
 // 新增控制SPD仓库名称编辑对话框显示状态的响应式变量
 const showSpdEditDialog = ref(false);
+const handleSubmitCabinetEdit = (formData: any) => {
+  const index = tableData.value.findIndex(item => item.id === formData.id);
+  if (index !== -1) {
+    tableData.value[index] = {
+      ...tableData.value[index],
+      name: formData.name,
+      type: formData.type === 'main' ? '主柜' : '副柜'
+    };
+  }
+};
+// 新增刷新方法
+const refreshTableData = async () => {
+  try {
+    const devicesResponse = await fetchDevicesApi(1);
+    tableData.value = devicesResponse.data || [];
+  } catch (error) {
+    console.error('刷新数据失败:', error);
+  }
+};
 </script>
 
 <style scoped>

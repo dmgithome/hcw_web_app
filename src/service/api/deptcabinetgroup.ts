@@ -1,0 +1,24 @@
+import { request } from "../request";
+
+// // 获取科室信息√
+// export const getDepartmentInfo = () => {
+//   return request.get<DeptCabinetGroup.DeptInfo>('/api/cabinet/getDepartmentInfo');
+// };
+
+//获取货柜组和科室信息
+export const getCabinetGroupAndDepartment = () => {
+  return request.get<DeptCabinetGroup.DeptCabinetGroupData>('/api/cabinet/getCabinetGroupAndDepartment');
+};
+
+//修改货柜组和科室信息
+
+
+//(spd)获取仓库列表
+export const getAllRepositoryTree = () => {
+  return request.get<DeptCabinetGroup.WarehouseList>('/api/spd/getAllRepositoryTree');
+};
+
+//根据货柜ID修改货柜信息
+export const updateCabinetInfoByID = (data:DeptCabinetGroup.EditCabinetInfoParams) => {
+    return request.post<DeptCabinetGroup.EditCabinetInfoParams>('/api/cabinet/updateCabinetInfoByID', data);
+  };
