@@ -1,4 +1,4 @@
-import { ApiWarehousingOrder, ManagementSingle, ManagementInventory } from "~/src/typings/stock";
+import { ApiWarehousingOrder, ManagementSingle, ManagementInventory, ManagementTakeOrReturn } from "~/src/typings/stock";
 import { request } from "../request";
 import { adapter } from "@/utils";
 import { adapterOfWarehousingOrder } from "./stock.adapter";
@@ -31,7 +31,22 @@ export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
 }
 
 // 根据耗材ID处理校正库存盘点结果
-export const handleInventoryApi = async (params: { userID: number, rfid: string,type:string,remark:string }) => {
+export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark: string }) => {
      const data = await request.post("/api/stock/handleInventoryCorrection", params);
+     return data;
+}
+
+
+// 取用归还接口
+export const consumeOrReturnConsumablesApi = async (params: {
+     list: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams[]
+}) => {
+     const data = await request.post("/api/stock/consumeOrReturnConsumables", params);
+     return data;
+}
+
+// 实现取用或归还操作接口
+export const createTakeAndReturnLogApi = async (params: ManagementTakeOrReturn.createTakeAndReturnLogRequestParams) => {
+     const data = await request.post("/api/stock/createTakeAndReturnLog", params);
      return data;
 }

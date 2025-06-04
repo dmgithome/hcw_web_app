@@ -86,7 +86,10 @@ const handleDialogSubmit = (validatedData: ManagementInventory.InventoryResult) 
 // 定义重新盘点方法
 const handleReInventory = (row: any) => {
   console.log(`开始对 ${row.cabinetName} 进行重新盘点`);
-  // 这里可以添加实际的重新盘点逻辑，例如调用 API 等
+ 
+  // 根据货柜名称查找对应的 货柜信息
+  const cabinet = cabinetOnlineStatus.value.find((cabinet) => cabinet.name === row.cabinetName);
+  handleCabinetClick(cabinet);
 };
 
 // 处理查看明细点击事件
@@ -203,18 +206,7 @@ const handleInventory = async (value: ManagementInventory.InventoryApiParams) =>
 }
 
 
-
-function test() {
-  handleInventory({
-    cabinetID: 1,
-    rfidList: EPCList.value,
-    cabinetName: "货柜A"
-  })
-}
-
 onMounted(() => {
-  test()
-  test()
   systemStore.updateInventoryType("validate")
   // 监听盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {

@@ -4,6 +4,9 @@
     <h2 class="text-m mb-2 text-l">上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{
       inboundData?.length || 0 }}个
     </h2>
+    <div v-show="orders?.length === 0">
+      <p class="text-center text-2xl text-gray-400">暂无订单数据...</p>
+    </div>
 
     <div class="flex border border-gray-300 ">
       <!-- 左边：待上架订单名称列表 -->
@@ -42,7 +45,7 @@
                 <n-collapse-item v-for="(child, childIndex) in order.children" :key="childIndex" :title="child.name"
                   :name="childIndex">
                   <template #header>
-                    当前激活状态：{{ activeItem === childIndex ? '已展开' : '已折叠' }}
+                  {{ child.name }}
                   </template>
                   <template #header-extra>
                     <div class="flex flex-col items-end">
@@ -80,7 +83,7 @@
 </template>
 
 <script lang="ts" setup>
-import { h, ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
 import { getWarehousingOrderApi, hasOrderInboundApi } from "@/service/api";
 import type { ApiWarehousingOrder } from "@/typings/stock"; // 新增类型导入
@@ -220,7 +223,7 @@ function handleTagData(tagData: any) {
 }
 
 onMounted(async () => {
- systemStore.updateInventoryType("inbound")
+  systemStore.updateInventoryType("inbound")
   await fetchOrders()
   // 订阅主题
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
