@@ -100,8 +100,8 @@ export namespace ManagementInventory {
         // 唯一码列表
         rfidList: string[];
     }
-     // 校验结果
-     export enum ValidateResult {
+    // 校验结果
+    export enum ValidateResult {
         Exception = "exception",
         Normal = "normal",
     }
@@ -140,8 +140,8 @@ export namespace ManagementInventory {
     }
 
     // 盘点结果类型定义
-    
-    export type InventoryResult  = {
+
+    export type InventoryResult = {
         // 货柜名称
         cabinetName: string;
         // 校验结果详情
@@ -153,4 +153,118 @@ export namespace ManagementInventory {
         // 校验结果
         validateResult: ValidateResult;
     }
+
+
+}
+
+// 取用归还
+export namespace ManagementTakeOrReturn {
+    // 取用归还耗材信息接口参数定义
+    export type consumeOrReturnConsumablesRequestParams = {
+        // 货柜ID
+        cabinetID: number;
+        // 关门时间
+        closeDoorTime: string;
+        // 盘点院内码
+        dataList: string[];
+        // 开门时间
+        openDoorTime: string;
+        // 用户ID
+        userID: number;
+    }
+    interface CommonConsumable {
+        // 批号
+        batch: string
+        // 品牌
+        brand: string
+        // 耗材子编码
+        code: string
+        // 失效日期
+        expiryDate: string
+        id: number
+        // 生产厂家
+        manufacturer: string
+        // 耗材名称
+        name: string
+        // 生产日期
+        productionDate: string
+        // 唯一码
+        rfid: string
+        // 规格型号
+        spec: string
+    }
+    // 取用归还耗材信息接口返回数据定义
+    export type consumeOrReturnConsumablesResponseData = {
+       // 取用货柜ID
+       cabinetID: number
+       // 异常数据（已消耗/已退库）
+       errorData: CommonConsumable[]
+       // 未入库耗材信息
+       notInStockData: string[]
+       returnList: CommonConsumable[]
+       takeList: CommonConsumable[]
+    }
+
+    // 创建取用归还日志接口参数定义
+    export type createTakeAndReturnLogRequestParams = {
+        // 关门时间
+        closeDoorTime: string;
+        // 开门时间
+        openDoorTime: string;
+        // 归还耗材列表
+        returnList: ReturnList[];
+        // 取用耗材列表
+        takeList: TakeList[];
+        // 用户ID
+        userID: number;
+    }
+
+    export type ReturnList = {
+        // 批号，*
+        batch: string;
+        // 品牌
+        brand: string;
+        // 耗材子编码，
+        code: string;
+        // 失效日期，*
+        expiryDate: string;
+        id: number;
+        // 生产厂家
+        manufacturer: string;
+        // 耗材名称
+        name: string;
+        // 价格
+        price?: null | string;
+        // 生产日期，*
+        productionDate: string;
+        // 唯一码，*
+        rfid: string;
+        // 规格型号
+        spec: string;
+    }
+
+    export type TakeList = {
+        // 批号，*
+        batch: string;
+        // 品牌
+        brand: string;
+        // 耗材子编码，
+        code: string;
+        // 失效日期，*
+        expiryDate: string;
+        id: number;
+        // 生产厂家
+        manufacturer: string;
+        // 耗材名称
+        name: string;
+        // 价格
+        price?: null | string;
+        // 生产日期，*
+        productionDate: string;
+        // 唯一码，*
+        rfid: string;
+        // 规格型号
+        spec: string;
+    }
+
 }

@@ -1,6 +1,24 @@
 import { defineStore } from 'pinia';
 import { fetchDevicesApi } from '@/service/api'; // 假设已存在设备接口
-import {consumeOrReturnConsumablesApi} from '@/service/api'; // 假设已存在设备接口
+import { consumeOrReturnConsumablesApi } from '@/service/api'; // 假设已存在设备接口
+
+// 由于不能将命名空间“CabinetManagement”用作值，这里假设 CabinettParams 是一个全局可用的类型，直接引用该类型名
+
+interface CabinetParams {
+  cabinetGroupID: number;
+  // ID，ID 编号
+  id: number;
+  // IP地址
+  ipAddress: string;
+  // Mac地址
+  macAddress: string;
+  // 货柜名称
+  name: string;
+  // 状态，online-在线，offline-离线
+  status: "online" | "offline";
+  // 类型，main-主柜，secondary-副柜
+  type: "main" | "secondary";
+}
 
 interface ApiDevice extends CabinetParams {
 
@@ -88,7 +106,7 @@ export const useDeviceStore = defineStore('device', {
           ...this.cabinetLoginInfo[mac],
           ...info
         }
-      }else{
+      } else {
         // 如果不存在，添加信息
         this.cabinetLoginInfo[mac] = info;
       }

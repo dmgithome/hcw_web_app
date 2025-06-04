@@ -45,9 +45,9 @@ async function setupApp() {
   const mqttStore = useMqttStore();
   mqttStore.initialize({
     host: '172.0.100.131',
-    port: 1882,
+    port: 7282,
     path: '/mqtt',  // 添加path配置
 });
-}
+} 
 
 setupApp();
