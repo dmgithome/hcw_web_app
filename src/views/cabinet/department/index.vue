@@ -3,7 +3,7 @@
   <div class="flex justify-end">
     <!-- 右上角保存按钮 -->
     <div>
-      <n-button type="primary">保存所有修改</n-button>
+      <n-button type="primary" @click="handleSaveAllChanges">保存所有修改</n-button>
     </div>
   </div>
   <!-- 使用 flex 布局的容器 -->
@@ -20,7 +20,7 @@
         <div v-else class="inline-flex items-center">
           <span class="mr-2">货柜组名称:</span>
           <n-input
-            v-model:value="newCabinetGroupName"
+            v-model:value="cabinetGroupInfo.name"
             :disabled="isSaving"
             size="small"
             style="width: 200px"
@@ -43,7 +43,7 @@
         <div v-else class="inline-flex items-center">
           <span class="mr-2">科室名称:</span>
           <n-input
-            v-model:value="newDepartmentName"
+            v-model:value="cabinetGroupInfo.dept.name"
             :disabled="isSaving"
             size="small"
             style="width: 200px"
@@ -56,7 +56,7 @@
         <div v-else class="inline-flex items-center">
           <span class="mr-2">科室位置:</span>
           <n-input
-            v-model:value="newDepartmentLocation"
+            v-model:value="cabinetGroupInfo.dept.address"
             :disabled="isSaving"
             size="small"
             style="width: 200px"
@@ -78,7 +78,11 @@
     />
   </div>
   <!-- 添加对话框组件 -->
-  <HandleDialog v-model:visible="showSpdEditDialog" :rowData="{}" />
+  <HandleDialog 
+    v-model:visible="showSpdEditDialog" 
+    :rowData="{}"
+    @bind-success="handleBindSuccess"
+  />
   <!-- 添加编辑货柜对话框组件 -->
   <EditCabinetDialog 
     v-model:visible="showEditCabinetDialog" 
@@ -101,14 +105,16 @@ import SetAsMainCabinetDialog from "./setas-main-cabinet/dialog.vue";
 import { fetchDevicesApi } from '@/service/api/cabinet';
 import { getCabinetGroupAndDepartment } from '@/service/api/deptcabinetgroup';
 import type { DataTableColumns } from 'naive-ui';
+import { updateCabinetGroup } from '@/service/api/deptcabinetgroup';
+import { useMessage } from 'naive-ui';
 
 
 // 新增控制编辑货柜对话框显示状态的响应式变量
 const showEditCabinetDialog = ref(false);
 
+const message = useMessage();
+
 // 货柜组名称
-const cabinetGroupName = ref(''); // 修改为普通响应式变量
-const newCabinetGroupName = ref('');
 const isEditingGroupName = ref(false);
 const isSaving = ref(false);
 
@@ -122,6 +128,10 @@ interface CabinetParams {
   ipAddress: string;
   macAddress: string;
   status: string;
+  cabinetGroupInfo: {
+    id: string | number;
+    name: string;
+  }
 }
 
 //定义科室与货柜组信息数据类型
@@ -152,7 +162,7 @@ const columns = ref<DataTableColumns<CabinetParams>>([
   },
   { 
     title: '货柜组名称', 
-    key: 'cabinetGroupInfo.name' 
+    key: 'cabinetGroup.name' 
   },
   { 
     title: '货柜名称', 
@@ -160,7 +170,10 @@ const columns = ref<DataTableColumns<CabinetParams>>([
   },
   { 
     title: '货柜类型', 
-    key: 'type' 
+    key: 'type',
+    render: (row) => {
+      return row.type === 'main' ? '主柜' : '副柜';
+    }
   },
   { 
     title: 'IP地址', 
@@ -172,7 +185,14 @@ const columns = ref<DataTableColumns<CabinetParams>>([
   },
   { 
     title: '状态', 
-    key: 'status' 
+    key: 'status',
+    render: (row) => {
+      return h('span', {
+        style: {
+          color: row.status === 'offline' ? 'red' : 'inherit'
+        }
+      }, row.status === 'online' ? '在线' : '离线');
+    }
   },
   { 
     title: '操作', 
@@ -263,29 +283,23 @@ const handleDelete = (row:any) => {
 // 编辑货柜组名称的处理函数
 const handleEditGroupName = () => {
   isEditingGroupName.value = true;
-  newCabinetGroupName.value = cabinetGroupInfo.value.name;
 };
 
 
-
 // 科室名称
-const newDepartmentName = ref('科室一');
 const isEditingDepartmentName = ref(false);
 
 // 编辑科室名称的处理函数
 const handleEditDepartmentName = () => {
   isEditingDepartmentName.value = true;
-  newDepartmentName.value = cabinetGroupInfo.value.dept?.name || ''; // 确保安全访问dept.name
 };
 
 // 科室位置
-const newDepartmentLocation = ref('一号楼205');
 const isEditingDepartmentLocation = ref(false);
 
 // 编辑科室位置的处理函数
 const handleEditDepartmentLocation = () => {
   isEditingDepartmentLocation.value = true;
-  newDepartmentLocation.value = address.value;
 };
 
 // 新增控制SPD仓库名称编辑对话框显示状态的响应式变量
@@ -309,6 +323,38 @@ const refreshTableData = async () => {
     console.error('刷新数据失败:', error);
   }
 };
+
+const handleSaveAllChanges = async () => {
+  try {
+    isSaving.value = true;
+    const params = {
+      sdCode: cabinetGroupInfo.value.sdcode,
+      name: cabinetGroupInfo.value.name,
+      deptName: cabinetGroupInfo.value.dept?.name,
+      deptAddress: cabinetGroupInfo.value.dept?.address,
+      addressIP: cabinetGroupInfo.value.addressIp,
+      rpId: cabinetGroupInfo.value.rpId,
+      rpName: cabinetGroupInfo.value.rpName
+    };
+    
+    const response = await updateCabinetGroup(params);
+    if (response.status === 200) {
+      message.success('保存成功'); // 添加成功提示
+    } else {
+      message.error('保存失败'); // 添加失败提示
+    }
+  } catch (error) {
+    console.error('保存失败:', error);
+    message.error('保存失败'); // 添加错误提示
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+const handleBindSuccess = (payload: { rpName: string, rpId: string }) => {
+  cabinetGroupInfo.value.rpName = payload.rpName;
+  cabinetGroupInfo.value.rpId = payload.rpId;
+};
 </script>
 
 <style scoped>
@@ -316,3 +362,4 @@ const refreshTableData = async () => {
   margin-right: 0.5rem; /* 可以根据需要调整间距大小 */
 }
 </style>
+

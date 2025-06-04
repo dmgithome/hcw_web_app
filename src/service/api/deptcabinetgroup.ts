@@ -11,12 +11,18 @@ export const getCabinetGroupAndDepartment = () => {
 };
 
 //修改货柜组和科室信息
+export const updateCabinetGroup = (data: DeptCabinetGroup.UpdateCabinetGroupParams) => {
+  return request.post<DeptCabinetGroup.UpdateCabinetGroupResponse>('/api/cabinet/updateCabinetGroup', data);
+};
 
 
-//(spd)获取仓库列表
+
+
+//(spd)获取仓库列表√
 export const getAllRepositoryTree = () => {
   return request.get<DeptCabinetGroup.WarehouseList>('/api/spd/getAllRepositoryTree');
 };
+
 
 //根据货柜ID修改货柜信息
 export const updateCabinetInfoByID = (data:DeptCabinetGroup.EditCabinetInfoParams) => {

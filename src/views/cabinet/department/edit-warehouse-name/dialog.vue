@@ -8,16 +8,24 @@
         <n-card>
             <n-data-table :columns="columns" :data="tableData" style="margin-top: 20px;" />
         </n-card>
-        <div class="flex justify-end mt-4">
-            <n-button @click="handleCancel">返回</n-button>
-            <n-button type="primary" style="margin-left: 10px" @click="handleConfirm">确定</n-button>
-        </div>
     </n-modal>
 </template>
 
 <script setup lang="ts">
+// 由于 'vue' 模块没有 'useMessage' 导出成员，从 'naive-ui' 导入
 import { ref, h } from "vue";
+import { useMessage } from 'naive-ui';
+// 导入 watch 函数
+import { watch } from 'vue';
 import { NDataTable, NButton } from 'naive-ui';
+import { getAllRepositoryTree} from '@/service/api/deptcabinetgroup';
+
+// 定义选中spd仓库参数
+interface BindSpdRepositoryParams {
+    rpId: number;//仓库ID
+    rpName: string;//仓库名称
+}
+
 
 const props = defineProps<{
     visible: boolean;
@@ -26,36 +34,73 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: "update:visible", value: boolean): void;
     (e: "cancel"): void;
+    (e: "bind-success", payload: { rpName: string, rpId: string }): void;
 }>();
 
-// 定义绑定按钮的点击事件，这里先简单打印日志，可根据需求修改
-const handleBind = (row) => {
-    console.log('绑定操作触发，当前行数据:', row);
+const message = useMessage();
+const isBinding = ref(false);
+
+
+const handleBind = async (row: BindSpdRepositoryParams) => {
+    try {
+        isBinding.value = true;
+        // 直接触发选中成功事件，不再显示确认对话框
+        emit('bind-success', {
+            rpName: row.rpName,
+            rpId: String(row.rpId),
+        });
+        emit("update:visible", false);
+    } catch (error) {
+        console.error('选中失败:', error);
+        message.error('选中失败');
+    } finally {
+        isBinding.value = false;
+    }
 };
 
 const columns = [
     {
         title: 'SPD仓库名称',
-        key: 'warehouseName'
+        key: 'rpName'
     },
     {
         title: '仓库ID',
-        key: 'warehouseId'
+        key: 'rpId'
     },
     {
         title: '操作',
         key: 'actions',
-        render: (row) => {
-            return h(NButton, { type: 'primary', onClick: () => handleBind(row) }, '绑定');
+        render: (row:BindSpdRepositoryParams) => {
+            return h(NButton, { type: 'primary', onClick: () => handleBind(row) }, '选中');
         }
     }
 ];
 
-const tableData = ref([
-    { warehouseName: '示例仓库1', warehouseId: '1' },
-    { warehouseName: '示例仓库2', warehouseId: '2' },
-    { warehouseName: '示例仓库3', warehouseId: '3' }
-]);
+const tableData = ref<any[]>([]);
+
+// 获取仓库列表数据
+const fetchRepositoryData = async () => {
+  try {
+    const response = await getAllRepositoryTree();
+    if (response.data) {
+      // 将接口返回的数据格式转换为表格需要的格式
+      tableData.value = response.data.map(item => ({
+        rpName: item.name,
+        rpId: item.id
+      }));
+    }
+  } catch (error) {
+    console.error('获取仓库列表失败:', error);
+  }
+};
+
+// 在组件显示时获取数据
+
+watch(() => props.visible, (newVal) => {
+  if (newVal) {
+    fetchRepositoryData();
+  }
+});
 
 const handleCancel = () => {
     emit("update:visible", false);

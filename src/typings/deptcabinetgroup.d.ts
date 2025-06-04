@@ -21,39 +21,106 @@ declare namespace DeptCabinetGroup {
       sdIp: string;//智能柜ip
       sdType: "main" | "secondary";//智能柜类型
       updated_at: string;//更新时间
+      cabinetGroup: CabinetGroup;//货柜组信息
   }
   export interface Dept {
 		id: number;//ID
 		name: null | string;//科室名称
     address: string;//科室地址
 	}
+  export interface CabinetGroup {
+    id: string;
+    name: string;// 货柜组名称
+}
 
-
-
+  //修改货柜组和科室信息
+  export interface UpdateCabinetGroupParams {
+    addressIP?: string;// 主柜IP地址
+    deptAddress?: null | string;// 科室地址
+    deptName?: null | string;// 科室名称
+    name?: string;// 货柜组名称
+    rpId?: number | null;// 仓库ID
+    rpName?: string;// 仓库名称
+    sdCode: string;// 智能柜唯一ID
+  }
+  //修改货柜组和科室信息返回值
+  export interface UpdateCabinetGroupResponse {
+    data: null | string;
+    message: string;
+    status: number;
+}
 
     //spd)获取仓库列表
     export interface WarehouseList {
-        data: Array<{
-          id: number;
-          code: string;
-          name: string;
-          type?: number | null;
-          children?: Array<{
-            id?: number;
-            code?: string;
-            name?: string;
-            type?: number | null;
-            children?: Array<{
-              id?: number;
-              code?: string;
-              name?: string;
-              type?: number;
-            }> | null;
-          }> | null;
-        }>;
-        message: string;
-        status: number;
-      }
+      data: Datum[];
+      /**
+       * 响应提示信息
+       */
+      message: string;
+      /**
+       * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+       */
+      status: number;
+  }
+  
+  export interface Datum {
+      children?: PurpleChild[] | null;
+      /**
+       * 仓库编码
+       */
+      code: string;
+      /**
+       * 仓库ID
+       */
+      id: number;
+      /**
+       * 仓库名称
+       */
+      name: string;
+      /**
+       * 仓库类型
+       */
+      type?: number | null;
+  }
+  
+  export interface PurpleChild {
+      children?: FluffyChild[] | null;
+      /**
+       * 仓库编码
+       */
+      code?: string;
+      /**
+       * 仓库ID
+       */
+      id?: number;
+      /**
+       * 仓库名称
+       */
+      name?: string;
+      /**
+       * 仓库类型
+       */
+      type?: number | null;
+  }
+  
+  export interface FluffyChild {
+      /**
+       * 仓库编码
+       */
+      code?: string;
+      /**
+       * 仓库ID
+       */
+      id?: number;
+      /**
+       * 仓库名称
+       */
+      name?: string;
+      type?: number;
+  }
+  
+
+
 
      //根据货柜ID修改货柜信息
      export interface EditCabinetInfoParams  {
