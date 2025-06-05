@@ -373,38 +373,78 @@ declare namespace CabinetManagement {
 		outboundMethod: string;//退库方式
 		setTakeUnconsumedPromptTime: number;//设置取用未消费提示时间
 	}
+
+	
 	//耗材字典查询参数
 	export interface ConsumablesDictionarySearchParams {
-		subCode?: string;//耗材子编码
-		name?: string;//耗材名称
-		specifiacation?: string;//规格型号
-		unit?: string;//单位
-		dictionaryStatus?: string;//耗材字典使用状态
-		page: number;//页码
-		pagesize: number;//每页条数
-		total?: number;//总条数
-
-		manufacturer?: string;//生产厂家
-		brand?: string;//品牌
-		procPkgSpec?: string;//采购包装规格
-		procPkgUnit?: string;//采购包装单位
-		procPkgUnitNum?: number;//采购包装含量
+		code?: string| null;//耗材子编码
+		name?: string| null;//耗材名称
+		spec?: string| null;//规格
+		manufacturer?: string| null;//厂家
+		brand?: string| null;//品牌
+		type: Type;//耗材字典使用状态，stop-停用；enable - 使用中
+		page: number;//当前页码
+		pagesize: number;//分页大小	
 
 	}
-	//获取所有耗材字典列表
+/**
+ * 耗材字典使用状态，stop-停用；enable - 使用中
+ */
+export enum Type {
+    Enable = "enable",
+    Stop = "stop",
+}
+//获取所有耗材字典响应信息
 	export interface DictionaryTableColumn {
-		id: number;//主键ID
-		subCode: string;//耗材子编码
-		name: string;//耗材名称
-		specifiacation: string;//规格型号
-		unit: string;//单位
-		manufacturer: string;//生产厂家
-		brand: string;//品牌
-		procPkgSpec: string;//采购包装规格
-		procPkgUnit: string;//采购包装单位
-		procPkgUnitNum: number;//采购包装含量
-		dictionaryStatus: string;//耗材字典使用状态
+		/** 响应数据 */
+		data: {
+			/** 记录列表 */
+			items: {
+				id: number;
+				spsId: number;  // 新增SPS关联ID
+				subCode: string;
+				name: string;
+				specifiacation: string;  // 修正拼写
+				abbreviation: string;
+				pinyin: string;
+				brand: string;
+				manufacturer: string;
+				unit: string;
+				
+				// 补充采购包装信息
+				procPkgSpec: string;
+				procPkgUnit: string;
+				procPkgUnitNum: number;
+				
+				// 完善状态类型
+				dictionaryStatus: DictionaryStatus;
+				
+				// 新增时间戳
+				createdAt: string;
+				updatedAt: string;
+				}[];
+				
+			/** 当前页码 */
+			page: number;
+			/** 每页条数 */
+			pagesize: number;
+			total: number;
+		};	
+				
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
+				
 	}
+
+	/**
+ * 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
+ */
+export enum DictionaryStatus {
+    Enable = "enable",
+    Stop = "stop",
+}
 
 	export interface Response {
 		data: null | string;//响应替

@@ -9,7 +9,13 @@ export const fetchConsumableDictionaryList = async (data: CabinetManagement.Cons
   
     return adapter(adapterOfFetchDictionaryList, response);
   };
-  
+/**
+ * 耗材字典使用状态，stop-停用；enable - 使用中
+ */
+export enum Type {
+  Enable = "enable",
+  Stop = "stop",
+}
 
 //（spd）同步更新所有耗材字典列表
 export const UpdateConsumableDictionaryList = () => {
