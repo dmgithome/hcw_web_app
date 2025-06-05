@@ -114,6 +114,7 @@ import { useMessage } from 'naive-ui';
 import BatchAddContainersDialog from "./batch-add-containers/dialog.vue";
 import { useDialog } from 'naive-ui';
 import { deleteCabinetByID } from '@/service/api/deptcabinetgroup';
+import { setAsMainCabinet } from '@/service/api/deptcabinetgroup';
 
 
 // 新增控制编辑货柜对话框显示状态的响应式变量
@@ -208,7 +209,7 @@ const columns = ref<DataTableColumns<CabinetParams>>([
     render: (row: CabinetParams) => {
       const buttons = [];
 
-      if (row.type !== '主柜') { 
+      if (row.type !== 'main') { 
         buttons.push(h(NButton, { type: 'primary', onClick: () => handleSetMainCabinet(row), size: 'medium', class: 'mr-2' }, '设置为主柜'));
       }
 
@@ -221,7 +222,7 @@ const columns = ref<DataTableColumns<CabinetParams>>([
         h(NButton, { type: 'error', onClick: () => handleDelete(row), size: 'medium' }, '删除') 
       ); 
 
-      if (row.type === '主柜') { 
+      if (row.type === 'main') { 
           buttons.unshift(h(NButton, { 
               type: 'default', 
               disabled: true, 
@@ -275,10 +276,31 @@ const showSetAsMainCabinetDialog = ref(false);
 const selectedCabinetParams = ref({});
 
 // 设置为主柜的处理函数
-// 为解决参数 'row' 隐式具有 'any' 类型的问题，明确指定其类型为 any
-const handleSetMainCabinet = (row: any) => {
-  selectedCabinetParams.value = row;
-  showSetAsMainCabinetDialog.value = true;
+const handleSetMainCabinet = async (row: any) => {
+  try {
+    dialog.warning({ // 直接使用顶部已初始化的dialog
+      title: '确认设置',
+      content: `是否确认将货柜${row.name}设置为主柜?`,
+      positiveText: '确定',
+      negativeText: '取消',
+      onPositiveClick: async () => {
+        try {
+          const response = await setAsMainCabinet({ newMainCabinetId: row.id });
+          if (response.status === 200) {
+            message.success('设置成功');
+            refreshTableData(); // 刷新表格数据
+          } else {
+            message.error('设置失败');
+          }
+        } catch (error) {
+          console.error('设置主柜失败:', error);
+          message.error('设置主柜失败');
+        }
+      }
+    });
+  } catch (error) {
+    console.error('设置操作异常:', error);
+  }
 };
 
 // 删除的处理函数

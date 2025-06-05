@@ -13,9 +13,14 @@
 				</div>
 				<div class="flex items-center">
 					<label for="type" class="mr-4">货柜类型:</label>
-					<n-select v-model:value="formData.type" :options="cabinetOptions" id="type" style="width: 200px;">
-					</n-select>
-				</div>
+					<n-select 
+                        v-model:value="formData.type" 
+                        :options="cabinetOptions" 
+                        id="type" 
+                        style="width: 200px;"
+                        disabled
+                    />
+                </div>
 				<div class="flex items-center">
 					<label for="ipAddress" class="mr-8">IP地址:</label>
 					<n-input v-model:value="formData.ipAddress" id="ipAddress" disabled style="width: 200px;" />

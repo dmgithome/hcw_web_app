@@ -150,5 +150,10 @@ declare namespace DeptCabinetGroup {
     export interface DeleteCabinetInfoParams  {
       ID?: number;
     }
+
+    //设置为主柜参数
+    export interface SetMainCabinetParams  {
+      newMainCabinetId?: number;//新主柜id
+    }
     
 }

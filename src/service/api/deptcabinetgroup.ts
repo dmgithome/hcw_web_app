@@ -33,3 +33,8 @@ export const updateCabinetInfoByID = (data:DeptCabinetGroup.EditCabinetInfoParam
   export const deleteCabinetByID = (params: DeptCabinetGroup.DeleteCabinetInfoParams) => {
     return request.get<DeptCabinetGroup.Response>('/api/cabinet/deleteCabinetByID', { params });
 };
+
+//设置为主柜
+export const setAsMainCabinet = (params: DeptCabinetGroup.SetMainCabinetParams) => {
+    return request.get<DeptCabinetGroup.Response>('/api/cabinet/setAsMainCabinet', { params });
+};
