@@ -286,12 +286,11 @@ const handleSetMainCabinet = async (row: any) => {
       onPositiveClick: async () => {
         try {
           const response = await setAsMainCabinet({ newMainCabinetId: row.id });
-          if (response.status === 200) {
-            message.success('设置成功');
-            refreshTableData(); // 刷新表格数据
-          } else {
-            message.error('设置失败');
+          if (response.error) {
+            return
           }
+          message.success('设置成功');
+          refreshTableData(); // 刷新表格数据
         } catch (error) {
           console.error('设置主柜失败:', error);
           message.error('设置主柜失败');
@@ -313,13 +312,12 @@ const handleDelete = async (row: any) => {
       negativeText: '取消',
       onPositiveClick: async () => {
         try {
-          const response = await deleteCabinetByID({ ID: row.id });
-          if (response.status === 200) {
-            message.success('删除成功');
-            tableData.value = tableData.value.filter(item => item.id !== row.id);
-          } else {
-            message.error('删除失败');
+          const {data,error} = await deleteCabinetByID({ ID: row.id });
+          if(error){
+            return;
           }
+          message.success(data+"");
+          refreshTableData();
         } catch (error) {
           console.error('删除货柜失败:', error);
           message.error('删除货柜失败');
@@ -390,16 +388,16 @@ const handleSaveAllChanges = async () => {
       rpName: cabinetGroupInfo.value.rpName
     };
     
-    const response = await updateCabinetGroup(params);
-    if (response.status === 200) {
-      message.success('保存成功');
+    const {data,error} = await updateCabinetGroup(params);
+    if (error) {
+     
+      return
+    }
+    message.success("保存成功");
       // 新增：重置所有编辑状态
       isEditingGroupName.value = false;
       isEditingDepartmentName.value = false;
       isEditingDepartmentLocation.value = false;
-    } else {
-      message.error('保存失败');
-    }
   } catch (error) {
     console.error('保存失败:', error);
     message.error('保存失败');

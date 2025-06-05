@@ -8,7 +8,7 @@
     >
         <template #header>
             <div class="flex justify-between items-center w-full">
-                <h2 class="text-xl font-bold">SPD仓库</h2>
+                <h2 class="text-xl font-bold">SPD仓库列表</h2>
             </div>
         </template>
         <n-card style="height: calc(100% - 40px);">
@@ -20,9 +20,13 @@
                 children-field="children"
                 :multiple="false"
                 :default-expand-all="true"
-                style="height: 100%;" 
+                style="height: calc(100% - 60px);" 
                 placeholder="请选择仓库"
             />
+            <div class="flex justify-end gap-4 mt-4">
+                <n-button @click="handleCancel">返回</n-button>
+                <n-button type="primary" @click="handleConfirm">确定</n-button>
+            </div>
         </n-card>
     </n-modal>
 </template>
@@ -101,11 +105,34 @@ const handleCancel = () => {
     emit("cancel");
 };
 
-// 定义确定方法
+// 修改确定方法
 const handleConfirm = () => {
-  console.log('执行确定操作');
+    if (!selectedId.value) {
+        message.warning('请选择仓库');
+        return;
+    }
+    
+    const selectedNode = findNodeById(treeData.value, selectedId.value);
+    if (selectedNode) {
+        emit("bind-success", {
+            rpName: selectedNode.name,
+            rpId: selectedId.value.toString()
+        });
+        emit("update:visible", false);
+    }
 };
 
+// 添加辅助方法查找节点
+const findNodeById = (nodes: RepositoryItem[], id: number): RepositoryItem | null => {
+    for (const node of nodes) {
+        if (node.id === id) return node;
+        if (node.children) {
+            const found = findNodeById(node.children, id);
+            if (found) return found;
+        }
+    }
+    return null;
+};
 </script>
 
 <style>
