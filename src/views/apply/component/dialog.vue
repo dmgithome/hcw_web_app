@@ -11,31 +11,31 @@
 			<div class="grid grid-cols-5 gap-4 mb-4">
 				<div class="flex items-center">
 					<span class="mr-6">耗材子编码:</span>
-					<n-input v-model="searchParams.subCode" placeholder="耗材子编码" style="width: 120px;" />
+					<n-input v-model:value="searchParams.code" placeholder="耗材子编码" style="width: 120px;" />
 				</div>
 				<div class="flex items-center">
 					<span class="mr-4">耗材名称:</span>
-					<n-input v-model="searchParams.name" placeholder="耗材名称" style="width: 120px;" />
+					<n-input v-model:value="searchParams.name" placeholder="耗材名称" style="width: 120px;" />
 				</div>
 				<div class="flex items-center">
 					<span class="mr-4">规格型号:</span>
-					<n-input v-model="searchParams.spec" placeholder="规格型号" style="width: 120px;" />
+					<n-input v-model:value="searchParams.spec" placeholder="规格型号" style="width: 120px;" />
 				</div>
 				<div class="flex items-center">
 					<span class="mr-4">生产厂家:</span>
-					<n-input v-model="searchParams.manufacturer" placeholder="生产厂家" style="width: 120px;" />
+					<n-input v-model:value="searchParams.manufacturer" placeholder="生产厂家" style="width: 120px;" />
 				</div>
 				<div class="flex items-center">
 					<span class="mr-3">品牌:</span>
-					<n-input v-model="searchParams.brand" placeholder="品牌" style="width: 120px;" />
+					<n-input v-model:value="searchParams.brand" placeholder="品牌" style="width: 120px;" />
 				</div>
 			</div>
 			<!-- 将查询和重置按钮移动到表格上方并右对齐 -->
 			<div class="flex justify-end mb-4">
 				<n-button @click="handleReset">重置</n-button>
-				<n-button type="primary" style="margin-left: 10px" @click="handleSearch">查询</n-button>
+				<n-button type="primary" style="margin-left: 10px" @click="search">查询</n-button>
 			</div>
-			<n-data-table :columns="createColumns()" :row-key="row => row.id"  :data="tableData" @update:checked-row-keys="handleCheck" />
+			<n-data-table :columns="columns" :row-key="row => row.id"  :data="tableData" @update:checked-row-keys="handleCheck" />
 		</n-card>
 		 <!-- 添加分页组件 -->
 		 <TablePaginate
@@ -52,10 +52,39 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h } from "vue";
+import { ref, watch, h, onMounted, computed } from "vue";
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import type { DataTableColumns } from 'naive-ui'
+import { fetchConsumableDictionaryList, Type } from '@/service/api/dictionary';
+// 新增代码（假设使用Pinia）
+import { useAuthStore } from '@/store';
+const authStore = useAuthStore();
+const userId = computed(() => authStore.userInfo?.userId);
+
+
+// 搜索参数类型定义
+interface SearchParams {
+  code: string| null;
+  name: string| null;
+  spec: string| null;
+  manufacturer: string| null;
+  brand: string| null;
+
+}
+
+// 初始化搜索参数
+const searchParams = ref<SearchParams>({
+  code: null,
+  name: null,
+  spec: null,
+  manufacturer: null,
+  brand: null,
+});
+// 在组件挂载时调用search方法
+onMounted(async () => {
+  search();
+});
 
 interface FormData {
 	user: string;
@@ -97,14 +126,7 @@ const formData = ref<FormData>({
 	items: []
 });
 
-// 定义查询参数
-const searchParams = ref({
-	subCode: '',
-	name: '',
-	spec: '',
-	manufacturer: '',
-	brand: ''
-});
+
 
 // 定义行选择配置
 const checkedRowKeys = ref<string[]>([]);
@@ -126,27 +148,74 @@ type ConsumablesItem = {
 }
 
 // 表格列定义
-const createColumns = (): DataTableColumns<ConsumablesItem> => {
 
-  const baseColumns = [
-    { type: 'selection' },
+const columns = ref<DataTableColumns<ConsumablesItem>>([
+      { type: 'selection' },
     { title: '耗材子编码', key: 'subCode' },
     { title: '耗材名称', key: 'name' },
-    { title: '规格型号', key: 'spec' },
+    { title: '规格型号', key: 'specifiacation' },
     { title: '生产厂家', key: 'manufacturer' },
     { title: '品牌', key: 'brand' },
     { title: '单位', key: 'unit' },
-    { title: '批号', key: 'batch' },
-    { title: '销售包装规格', key: 'salesPackageSpec' },
-    { title: '销售包装单位', key: 'salesPackageContent' },
-    { title: '销售包装数量', key:'salesPackageUnit' },
-  ];
-  return baseColumns;
+    { title: '销售包装规格', key: 'sellPkgSpec' },
+    { title: '销售包装单位', key: 'sellPkgUnit' },
+    { title: '销售包装数量', key:'sellPkgUnitNum' },
+    ]);
+
+
+// 表格数据
+const tableData = ref<any[]>([]);
+
+
+
+
+
+// 定义查询方法
+const search = async () => {
+  console.log('执行查询操作，查询参数：', searchParams.value);
+  try {
+    const response = await fetchConsumableDictionaryList({
+      //左侧的变量名需要和api.d.ts中定义的一样
+      code: searchParams.value.code,
+      name: searchParams.value.name,
+      spec: searchParams.value.spec,
+      manufacturer: searchParams.value.manufacturer,
+      brand: searchParams.value.brand,
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize,
+      type: Type.Enable
+    });
+
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      return;
+    }
+    // 更新表格数据和分页信息
+    console.log('接口返回 items:', response.data.items);
+    tableData.value = response.data.items;
+    pagination.value.totalItems = response.data.total;
+  } 
+  catch (error) {
+    console.error('获取取用记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+
 };
+
+// 选中数据存储
+const selectedRows = ref<ConsumablesItem[]>([]);
 
 // 处理选中行
 const handleCheck = (keys: (string | number)[]) => {
     checkedRowKeys.value = keys as string[];
+    // 同步存储完整行数据
+    selectedRows.value = tableData.value.filter(item => 
+        checkedRowKeys.value.includes(String(item.id))
+    );
 };
 
 // 确认选择
@@ -165,28 +234,14 @@ const handleConfirm = () => {
 };
 
 
-
-
-// 定义重新申领方法
-const handleReapply = () => {
-  // 这里可以添加重新申领的逻辑
-  console.log('执行重新申领操作');
-};
-
-// 定义查询方法
-const handleSearch = () => {
-  console.log('执行查询操作，查询参数：', searchParams.value);
-  // 这里可以添加实际的查询逻辑
-};
-
 // 定义重置方法
 const handleReset = () => {
   searchParams.value = {
-	subCode: '',
-	name: '',
-	spec: '',
-	manufacturer: '',
-	brand: ''
+	code: null,
+	name: null,
+	spec: null,
+	manufacturer: null,
+	brand: null,
   };
   console.log('执行重置操作');
   // 这里可以添加实际的重置逻辑
@@ -206,36 +261,8 @@ const handlePageChange = (newPage: number) => {
 };
 
 
-// 添加模拟数据
-const tableData = ref([
-  {
-    id: 1,
-    subCode: '001',
-    name: '耗材 A',
-    spec: '规格 1',
-	batch: '批号 1',
-    manufacturer: '厂家 A',
-    brand: '品牌 A',
-    unit: '个',
-    salesPackageSpec: '包装规格 1',
-    salesPackageContent: 10,
-    salesPackageUnit: '个',
-  },
-  {
-    id: 2,
-    subCode: '002',
-    name: '耗材 B',
-    spec: '规格 2',
-	batch: '批号 2',
-	unit: '个',
-    manufacturer: '厂家 B',
-    brand: '品牌 B',
-    salesPackageSpec: '包装规格 2',
-    salesPackageContent: 20,
-    salesPackageUnit: '盒',
-  },
-  // 可以根据需要添加更多模拟数据
-]);
+
+
 const handleCancel = () => {
     emit('update:visible', false);
     emit('cancel');
