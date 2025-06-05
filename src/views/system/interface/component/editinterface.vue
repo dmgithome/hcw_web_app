@@ -1,21 +1,14 @@
 <template>
-  <n-modal 
-    v-model:show="showModal"
-    @update:show="(value) => $emit('update:show', value)">
-    <n-card style="width: 600px" :title="isEditMode ? '编辑接口' : '新增接口'" 
-            :header-style="{ padding: '20px 24px' }"
-            :content-style="{ padding: '0 24px 20px' }">
+  <n-modal v-model:show="showModal" @update:show="(value) => $emit('update:show', value)">
+    <n-card style="width: 600px" :title="isEditMode ? '编辑接口' : '新增接口'" :header-style="{ padding: '20px 24px' }"
+      :content-style="{ padding: '0 24px 20px' }">
       <n-form :model="formData" label-placement="left" label-width="120">
         <!-- 基础配置 -->
         <n-divider class="!mb-6">基础配置</n-divider>
         <n-form-item label="接口类型" required>
-          <n-select
-            v-model:value="formData.type"
-            :options="typeOptions"
-            placeholder="请选择接口类型"
-          />
+          <n-select v-model:value="formData.type" :options="typeOptions" placeholder="请选择接口类型" />
         </n-form-item>
-        
+
         <n-form-item label="接口中文名称" required>
           <n-input v-model:value="formData.interfaceChineseName" />
         </n-form-item>
@@ -31,11 +24,7 @@
         <!-- 状态配置 -->
         <n-divider class="!mb-6">状态配置</n-divider>
         <n-form-item label="接口状态" required>
-          <n-select
-            v-model:value="formData.status"
-            :options="statusOptions"
-            placeholder="请选择状态"
-          />
+          <n-select v-model:value="formData.status" :options="statusOptions" placeholder="请选择状态" />
         </n-form-item>
       </n-form>
 
@@ -55,6 +44,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { addInterfaceManagementList, editInterfaceManagementList } from '@/service/api/system'; // 更新API引用
+import { useMessage } from 'naive-ui';
 
 const props = defineProps<{
   currentData?: any
@@ -62,15 +52,23 @@ const props = defineProps<{
 
 const showModal = ref(false)
 const isEditMode = ref(false)
+const message = useMessage()
 
 // 表单数据
-const formData = ref({
+const formData = ref<{
+  type: string;
+  interfaceChineseName: string;
+  interfaceName: string;
+  value: string;
+  status: string;
+  id?: number; //id 字段
+}>({
   type: '',
   interfaceChineseName: '',
   interfaceName: '',
   value: '',
   status: 'enable',
-  id: 0  // 修改为数字类型
+
 })
 
 // 模拟选项数据
@@ -93,37 +91,59 @@ const resetForm = () => {
     interfaceName: '',
     value: '',
     status: '',
-    id: 0  
+
   }
 }
 
 // 修改提交处理函数
 const handleSubmit = async () => {
-    try {
-        if (isEditMode.value) {
-            await editInterfaceManagementList(formData.value);
-            window.$message?.success('接口修改成功');
-        } else {
-            await addInterfaceManagementList(formData.value);
-            window.$message?.success('新增接口成功');
-        }
-        emit('submit', formData.value);
-        emit('update:show', false);
-        resetForm();
-    } catch (error) {
-        window.$message?.error(isEditMode.value ? '接口修改失败' : '新增接口失败');
-        console.error('提交失败:', error);
+  // 新增类型安全校验
+  type FormKey = keyof typeof formData.value;
+  const requiredFields: { field: FormKey; label: string }[] = [
+    { field: 'type', label: '接口类型' },
+    { field: 'interfaceChineseName', label: '接口中文名称' },
+    { field: 'interfaceName', label: '接口名称' },
+    { field: 'value', label: '接口值' },
+    { field: 'status', label: '接口状态' }
+  ];
+
+  const missingField = requiredFields.find(item => !formData.value[item.field]);
+  if (missingField) {
+    window.$message?.error(`请填写${missingField.label}`);
+    return;
+  }
+
+  try {
+    if (isEditMode.value) {
+      let { data, error } = await editInterfaceManagementList({list: [{...formData.value, id: formData.value.id!}]});
+      if (error) {
+        return
+      }
+      message.success(data+"");
+    } else {
+      let { data, error } = await addInterfaceManagementList(formData.value);
+      if (error) {
+        return
+      }
+      message.success(data+"")
     }
+    emit('submit', formData.value);
+    emit('update:show', false);
+    resetForm();
+  } catch (error) {
+    window.$message?.error(isEditMode.value ? '接口修改失败' : '新增接口失败');
+    console.error('提交失败:', error);
+  }
 };
 
 // 修复open方法状态同步
 // 修复open方法中的类型转换
 function open(rowData?: any) {
   if (rowData) {
+    
     isEditMode.value = true
-    formData.value = { 
-      ...rowData,
-      id: Number(rowData.id)  // 确保转换为数字类型
+    formData.value = {
+      ...rowData
     }
   } else {
     isEditMode.value = false
