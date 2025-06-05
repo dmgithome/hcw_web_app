@@ -6,7 +6,7 @@
                 <n-grid :cols="24" :x-gap="24">
                     <n-gi :span="6">
                         <n-form-item label="耗材子编码">
-                            <n-input v-model:value="searchParams.subCode" />
+                            <n-input v-model:value="searchParams.code" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
@@ -16,7 +16,7 @@
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="规格型号">
-                            <n-input v-model:value="searchParams.specifiacation" />
+                            <n-input v-model:value="searchParams.spec" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
@@ -61,19 +61,31 @@ import type { DataTableColumns } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
 import TablePaginate from '~/src/components/common/table-paginate.vue'
 import { paginateSize } from "@/settings/table-paginate";
-import { fetchConsumableDictionaryList,addLocalConsumableDictionaryList } from '@/service/api/dictionary';
+import { fetchConsumableDictionaryList, addLocalConsumableDictionaryList } from '@/service/api/dictionary';
 
 
 const showModal = ref(false)
 const selectedRows = ref<any[]>([])
 
 // 查询参数
-const searchParams = ref({
-    subCode: '',
-    name: '',
-    specifiacation: '',
-    brand: '',
-    manufacturer: ''
+const searchParams = ref<{
+  code: string
+  name: string
+  spec: string
+  manufacturer: string
+  brand: string
+  type: 'stop' | 'enable' 
+  page: number
+  pagesize: number
+}>({
+  code: '',
+  name: '',
+  spec: '',
+  manufacturer: '',
+  brand: '',
+  type: 'enable',
+  page: 0,
+  pagesize: 0
 })
 
 //分页配置
@@ -88,33 +100,35 @@ const tableData = ref<any[]>([]); // 初始化为空数组
 
 // 修改handleSearch方法
 const handleSearch = async () => {
-  try {
-    const result = await fetchConsumableDictionaryList({
-      ...searchParams.value,
-      page: pagination.value.currentPage,
-      pagesize: pagination.value.pageSize
-    });
-    
-    if (result.data) {
-      tableData.value = result.data.items.map(item => ({
-        ...item,
-        // 字段映射（根据实际接口返回字段调整）
-        packageSpec: item.procPkgSpec || '',
-        packageUnit: item.procPkgUnit || '',
-        packageContent: item.procPkgUnitNum || 0
-      }));
-      pagination.value.totalItems = result.data.total;
+    try {
+        const result = await fetchConsumableDictionaryList({
+            ...searchParams.value,
+            page: pagination.value.currentPage,
+            pagesize: pagination.value.pageSize
+        });
+
+        if (result.data) {
+            tableData.value = result.data.items.map(item => ({
+                ...item,
+                // 字段映射（根据实际接口返回字段调整）
+                packageSpec: item.procPkgSpec || '',
+                packageUnit: item.procPkgUnit || '',
+                packageContent: item.procPkgUnitNum || 0
+            }));
+            pagination.value.totalItems = result.data.total;
+            pagination.value.currentPage = result.data.page;
+            pagination.value.pageSize = result.data.pagesize;
+        }
+    } catch (error) {
+        console.error('数据加载失败:', error);
+        window.$message?.error('数据加载失败');
     }
-  } catch (error) {
-    console.error('数据加载失败:', error);
-    window.$message?.error('数据加载失败');
-  }
 }
 
 // 修改handlePageChange方法
 const handlePageChange = async (newPage: number) => {
-  pagination.value.currentPage = newPage;
-  await handleSearch();
+    pagination.value.currentPage = newPage;
+    await handleSearch();
 };
 
 
@@ -150,45 +164,45 @@ const handleCheck = (keys: (string | number)[], rows: any[]) => {
 
 // 新增选中处理函数
 const handleSelect = async (row: any) => {
-  try {
-    const result = await addLocalConsumableDictionaryList({
-      ...row,
-    });
-    
-    if (result.status === 200) {
-      window.$message?.success('添加成功');
-      emit('confirm', [row]);  // 触发确认事件
-      showModal.value = false;
+    try {
+        let { data, error } = await addLocalConsumableDictionaryList({
+            ...row,
+        });
+        if (error) {
+            return
+        }
+        window.$message?.success('添加成功');
+        emit('confirm', [row]);  // 触发确认事件
+        showModal.value = false;
+    } catch (error) {
+        console.error('添加失败:', error);
+        window.$message?.error('添加失败');
     }
-  } catch (error) {
-    console.error('添加失败:', error);
-    window.$message?.error('添加失败');
-  }
 }
 
-// 修改确认处理逻辑
-const handleConfirm = () => {
-    if (selectedRows.value.length === 0) {
-        window.$message?.warning('请至少选择一条记录')
-        return
-    }
-    emit('confirm', selectedRows.value)
-    showModal.value = false
-}
 
 const emit = defineEmits(['confirm'])
 
 const handleReset = () => {
     searchParams.value = {
-        subCode: '',
+        code: '',
         name: '',
-        specifiacation: '',
+        spec: '',
+        manufacturer: '',
         brand: '',
-        manufacturer: ''
+        type:'enable',
+        page: 1,
+        pagesize: pagination.value.pageSize
     }
+    handleSearch()
+}
+
+const open = () => {
+    showModal.value = true
+    handleSearch()
 }
 
 defineExpose({
-    open: () => showModal.value = true
+    open
 })
 </script>

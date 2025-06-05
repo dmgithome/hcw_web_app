@@ -382,7 +382,7 @@ declare namespace CabinetManagement {
 		spec?: string| null;//规格
 		manufacturer?: string| null;//厂家
 		brand?: string| null;//品牌
-		type: Type;//耗材字典使用状态，stop-停用；enable - 使用中
+		type: Type | string;//耗材字典使用状态，stop-停用；enable - 使用中
 		page: number;//当前页码
 		pagesize: number;//分页大小	
 
@@ -459,6 +459,71 @@ export enum DictionaryStatus {
 	export interface IdList {
 		code: string;//耗材子编码
 		id: number;
+	}
+
+
+	// 耗材字典接口返回items 数据类型
+	interface DictionItemsParams  {
+		// 商品简称
+		abbreviation?: string;
+		// 品牌
+		brand: string;
+		// 商品分类
+		classTypeString?: string;
+		// 说明
+		comment?: string;
+		createdAt?: string;
+		// 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
+		dictionaryStatus: "enable" | "stop";
+		// 近效期停售
+		haltSaleDay?: string;
+		// ID
+		id: number;
+		// 是否进口，0- 非进口；1-进口
+		isImport?: number | null;
+		// 医疗器械大类
+		mainClass?: string;
+		// 商品主编码
+		mainCode?: string;
+		// 生产商名称
+		manufacturer: string;
+		// 商品通用名称
+		name: string;
+		// 拼音
+		pinyin?: string;
+		// 采购包装规格
+		procPkgSpec: string;
+		// 采购包装单位
+		procPkgUnit: string;
+		// 采购包装数量
+		procPkgUnitNum: number;
+		// 销售包装数量
+		sellPkgSpec?: string;
+		// 销售包装单位
+		sellPkgUnit?: string;
+		// 销售包装数量
+		sellPkgUnitNum?: number;
+		// 规格型号
+		specifiacation: string;
+		// 商品主编码ID
+		spmId?: number;
+		// 医院商品名称
+		spsHospName?: string;
+		// 医院商品规格
+		spsHospSpec?: string;
+		// 商品子ID
+		spsId?: number;
+		// 存储条件(存入文本)
+		storageAmbient?: string;
+		// 医疗器械小类(关联医疗器械分类目录)
+		subClass?: string;
+		// 耗材子编码
+		subCode: string;
+		// 医疗器械分类
+		typeString?: string;
+		// 单位
+		unit: string;
+		updatedAt?: string;
 	}
 }
 
