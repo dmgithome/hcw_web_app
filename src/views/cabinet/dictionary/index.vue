@@ -13,7 +13,7 @@
                 <n-grid :cols="24" :x-gap="24">
                     <n-gi :span="6">
                         <n-form-item label="耗材子编码">
-                            <n-input v-model:value="queryParams.subCode" />
+                            <n-input v-model:value="queryParams.code" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
@@ -23,12 +23,12 @@
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="规格型号">
-                            <n-input v-model:value="queryParams.specifiacation" />
+                            <n-input v-model:value="queryParams.spec" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="字典状态">
-                            <n-select v-model:value="queryParams.dictionaryStatus" :options="dictionaryStatusOptions" />
+                            <n-select v-model:value="queryParams.type" :options="typeOptions" />
                         </n-form-item>
                     </n-gi>
                 </n-grid>
@@ -91,7 +91,7 @@ const pagination = ref({
 // 修改现有方法
 const handleSearch = () => {
   console.log('查询参数:', queryParams.value)
-  loadData() // 新增
+  loadData() // 这里会触发数据加载
 }
 
 const handlePageChange = (newPage: number) => {
@@ -102,10 +102,12 @@ const handlePageChange = (newPage: number) => {
 
 // 查询参数
 const queryParams = ref({
-    subCode: '',
+    code: '',
     name: '',
-    specifiacation: '',
-    dictionaryStatus: '',
+    spec: '',
+    type: '',
+    manufacturer: '',
+    brand: '',
     page: 1,
     pagesize: 10
 })
@@ -139,7 +141,7 @@ const createColumns = (): DataTableColumns<CabinetManagement.DictionaryTableColu
         : baseColumns;
 }
 
-// 模拟数据
+
 const tableData = ref<CabinetManagement.DictionaryTableColumn[]>([]); // 初始化为空数组
 
 // 修改数据加载方法
@@ -150,13 +152,19 @@ const loadData = async () => {
         ...queryParams.value,
         page: pagination.value.currentPage,
         pagesize: pagination.value.pagesize,
+        type: queryParams.value.type,
+        name: queryParams.value.name,
+        code: queryParams.value.code,
+        spec: queryParams.value.spec,
+        brand: queryParams.value.brand,
+        manufacturer: queryParams.value.manufacturer,
       });
     
     if (result.data) {
       tableData.value = result.data.items.map(item => ({
         ...item,
         // 转换字典状态值
-        dictionaryStatus: item.dictionaryStatus ? 'enable' : 'stop'
+        type: item.type ? 'enable' : 'stop'
       }));
       pagination.value.totalItems = result.data.total;
     }
@@ -164,7 +172,11 @@ const loadData = async () => {
       // 新增本地字典接口调用
       const localResult = await fetchLocalConsumableDictionaryList({
         page: pagination.value.currentPage,
-        pagesize: pagination.value.pagesize
+        pagesize: pagination.value.pagesize,
+        name: queryParams.value.name,
+        code: queryParams.value.code,
+        spec: queryParams.value.spec,
+        type: queryParams.value.type
       });
       if (localResult.data) {
         tableData.value = localResult.data.items;
@@ -182,7 +194,7 @@ watch(activeView, (newVal) => {
   loadData(); // 统一触发数据加载
 });
 // 字典状态选项
-const dictionaryStatusOptions = [
+const typeOptions = [
     { label: '使用中', value: 'enable' },
     { label: '停用', value: 'stop' }
 ]
@@ -290,10 +302,12 @@ const handleClear = () => {
 
 function handleReset() {
     queryParams.value = {
-        subCode: '',
+        code: '',
         name: '',
-        specifiacation: '',
-        dictionaryStatus: '',
+        spec: '',
+        type: '',
+        brand: '',
+        manufacturer: '',
         page: 1,
         pagesize: 10
     }
