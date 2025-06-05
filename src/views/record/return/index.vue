@@ -3,24 +3,24 @@
       <!-- 搜索框区域 -->
       <div class="query-area">
         <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-          <div class="grid grid-cols-6 gap-6">
+          <div class="grid grid-cols-5 gap-2">
             <div class="flex items-center">
               <label class="mr-2" style="width: 3rem">归还人</label>            <!-- 设置下拉框宽度 -->
               <n-select
                 v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择归还人"
-                style="width: 170px;"
+                style="width: 170px;" clearable
               />
             </div>
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">归还货柜</label>
               <!-- 设置下拉框宽度 -->
               <n-select
-                v-model:value="searchParams.cabinetID"
+                v-model:value="searchParams.cabinetId"
                 :options="cabinetOptions"
                 placeholder="请选择归还货柜"
-                style="width: 170px;"
+                style="width: 170px;" clearable
               />
             </div>
             <div class="flex items-center">
@@ -42,7 +42,7 @@
                 />
               </div>
               <!-- 今日和昨日按钮容器 -->
-              <div class="flex items-center ml-4">
+              <div class="flex items-center ml-2">
                 <n-button type="primary" style="margin-left: 20px" @click="setTodayRange">今日</n-button>
                 <n-button type="primary" style="margin-left: 15px" @click="setYesterdayRange">昨日</n-button>
               </div>
@@ -92,7 +92,7 @@
 // 搜索参数类型定义
 interface SearchParams {
   userID: number| null;
-  cabinetID: number| null;
+  cabinetId: number| null;
   recordOrderNumber: string| null;
   date: [number, number] | null;
 }
@@ -100,7 +100,7 @@ interface SearchParams {
  // 搜索参数
 const searchParams = ref<SearchParams>({
   userID: null,
-  cabinetID: null,
+  cabinetId: null,
   recordOrderNumber: null,
   date: null,
 });
@@ -151,7 +151,6 @@ onMounted(async () => {
   });
   
   const handlePageChange = (newPage: number) => {
-    console.log('当前页码:', newPage);
     pagination.value.currentPage = newPage;
     // 这里执行数据加载逻辑
   };
@@ -226,16 +225,15 @@ interface InboundRecordItem {
 
 //定义搜索方法
 const search = async () => {
-  console.log('搜索参数:', searchParams.value);
   try {
     const response = await fetchInboundRecordList({
       userID: searchParams.value.userID,
-      cabinetID: searchParams.value.cabinetID,
+      cabinetId: searchParams.value.cabinetId,
       recordOrderNumber: searchParams.value.recordOrderNumber,
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : undefined,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
-      type: Type.Take
+      type: Type.Return
     });
 
     // 检查响应是否包含错误
@@ -246,8 +244,6 @@ const search = async () => {
       return;
     }
 
-        // 更新表格数据和分页信息
-        console.log('接口返回 items:', response.data.items);
     tableData.value = response.data.items;
     pagination.value.totalItems = response.data.total;
   } 
@@ -262,10 +258,11 @@ const search = async () => {
   const resetSearch = () => {
     searchParams.value = {
       userID: null,
-      cabinetID: null,
+      cabinetId: null,
       recordOrderNumber: null,
       date: null
     };
+    search();
   };
   
   

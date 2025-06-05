@@ -1,52 +1,50 @@
 <template>
-    <div>
-      <!-- 搜索框区域 -->
-      <div class="query-area">
-        <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">唯一码</label>
-            <n-input v-model:value="searchParams.rfid" placeholder="请输入" style="width: 170px;" />
-            <n-button type="primary" @click="search" class="ml-4">查询</n-button>
-            <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
-          </div>
-        </n-form>
-      </div>
-      <!-- 添加描述组件 -->
-      <n-descriptions :column="8">
-        <n-descriptions-item label="耗材子编码">{{ consumableInfo.code }}</n-descriptions-item>
-        <n-descriptions-item label="耗材名称">{{ consumableInfo.name }}</n-descriptions-item>
-        <n-descriptions-item label="规格型号">{{ consumableInfo.spec }}</n-descriptions-item>
-        <n-descriptions-item label="生产厂家">{{ consumableInfo.manufacturer }}</n-descriptions-item>
-        <n-descriptions-item label="品牌">{{ consumableInfo.brand }}</n-descriptions-item>
-        <n-descriptions-item label="单位">{{ consumableInfo.unit }}</n-descriptions-item>
-        <n-descriptions-item label="唯一码">{{ consumableInfo.rfid }}</n-descriptions-item>
-        <n-descriptions-item label="批号">{{ consumableInfo.batch }}</n-descriptions-item>
-      </n-descriptions>
-      <!-- 表格区域 -->
-      <div class="mt-4">
-        <n-data-table :columns="columns" :data="tableData" />
-      </div>
-      <TablePaginate
-        :total="pagination.totalItems"
-        :page-size="pagination.pageSize"
-        :current-page="pagination.currentPage"
-        @page-change="handlePageChange"
-      />
-      <!-- 添加对话框组件 -->
-      <HandleDialog
-        v-model:visible="dialogVisible"
-        :rowData="currentRow"
-      />
+  <div>
+    <!-- 搜索框区域 -->
+    <div class="query-area">
+      <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
+        <div class="flex items-center">
+          <label class="mr-2" style="width: 4rem">唯一码</label>
+          <n-input v-model:value="searchParams.rfid" placeholder="请输入" style="width: 170px;" />
+          <n-button type="primary" @click="search" class="ml-4">查询</n-button>
+          <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
+        </div>
+      </n-form>
     </div>
-  </template>
-  
-  <script setup lang="tsx">
-  import { ref } from 'vue';
-  import TablePaginate from '@/components/common/table-paginate.vue';
-  import { paginateSize } from '@/settings/table-paginate';
-  import { fetchSearchByrfidList } from '@/service/api/record';
+    <!-- 添加描述组件 -->
+    <n-descriptions :column="5" label-placement="left">
+      <n-descriptions-item label="耗材子编码" label-placement="left" :style="{ '--n-label-width': '6rem' }">{{
+        consumableInfo.code }}</n-descriptions-item>
+      <n-descriptions-item label="耗材名称" label-placement="left" :style="{ '--n-label-width': '6rem' }">{{
+        consumableInfo.name }}</n-descriptions-item>
+      <n-descriptions-item label="规格型号" label-placement="left">{{ consumableInfo.spec }}</n-descriptions-item>
+      <n-descriptions-item label="生产厂家" label-placement="left">{{ consumableInfo.manufacturer }}</n-descriptions-item>
 
-  
+    </n-descriptions>
+    <n-descriptions-item label="品牌" label-placement="left">{{ consumableInfo.brand }}</n-descriptions-item>
+    <n-descriptions :column="5" class="mt-4" label-placement="left">
+      <n-descriptions-item label="单位">{{ consumableInfo.unit }}</n-descriptions-item>
+      <n-descriptions-item label="唯一码">{{ consumableInfo.rfid }}</n-descriptions-item>
+      <n-descriptions-item label="批号">{{ consumableInfo.batch }}</n-descriptions-item>
+    </n-descriptions>
+    <!-- 表格区域 -->
+    <div class="mt-4">
+      <n-data-table :columns="columns" :data="tableData" />
+    </div>
+    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <!-- 添加对话框组件 -->
+    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
+  </div>
+</template>
+
+<script setup lang="tsx">
+import { ref } from 'vue';
+import TablePaginate from '@/components/common/table-paginate.vue';
+import { paginateSize } from '@/settings/table-paginate';
+import { fetchSearchByrfidList } from '@/service/api/record';
+
+
 // 搜索参数类型定义
 interface SearchParams {
   rfid: string;
@@ -56,58 +54,69 @@ interface SearchParams {
 const searchParams = ref<SearchParams>({
   rfid: '',
 });
-  
 
-  // 分页配置
-  const pagination = ref({
-    totalItems: 100,
-    pageSize: paginateSize,
-    currentPage: 1
-  });
-  
-  const handlePageChange = (newPage: number) => {
-    console.log('当前页码:', newPage);
-    pagination.value.currentPage = newPage;
-    search();
-  };
-  
-  // 表格列配置
-  // 修改表格列配置
-  const columns = ref([
-      {
-          title: '序号',
-          key: 'index',
-        // 为 row 参数指定 any 类型，解决隐式 any 类型的问题
-      render: (row: any, index:any) => index + 1
-      },
-      {
-          title: '操作时间',
-          // 假设使用开门时间作为操作时间，可根据实际情况修改
-          key: 'date' 
-      },
-      {
-          title: '操作人',
-          key: 'userName'
-      },
-      {
-          title: '操作类型',
-          // 假设使用取用类型作为操作类型，可根据实际情况添加对应字段
-          key: 'type' 
-      },
-      {
-          title: '操作货柜',
-          key: 'cabinetName'
-      },
-      {
-          title: '操作记录单据编号',
-          key: 'orderNo'
-      }
-  ]);
-  
-  
+
+// 分页配置
+const pagination = ref({
+  totalItems: 100,
+  pageSize: paginateSize,
+  currentPage: 1
+});
+
+const handlePageChange = (newPage: number) => {
+  console.log('当前页码:', newPage);
+  pagination.value.currentPage = newPage;
+  search();
+};
+
+// 表格列配置
+// 修改表格列配置
+const columns = ref([
+  {
+    title: '序号',
+    key: 'index',
+    // 为 row 参数指定 any 类型，解决隐式 any 类型的问题
+    render: (row: any, index: any) => index + 1
+  },
+  {
+    title: '操作时间',
+    // 假设使用开门时间作为操作时间，可根据实际情况修改
+    key: 'date'
+  },
+  {
+    title: '操作人',
+    key: 'userName'
+  },
+  {
+    title: '操作类型',
+    key: 'type',
+    render: (row) => {
+      const typeMap = {
+        'take': '取用',
+        'return': '归还',
+        'inbound': '入库',
+        'outbound': '出库',
+        'pending': '待上架入库',
+      };
+      // 为确保类型安全，先将 row.type 类型断言为 keyof typeof typeMap
+      const typeKey = row.type as keyof typeof typeMap;
+      return typeMap[typeKey] || row.type;
+    }
+  },
+  {
+    title: '操作货柜',
+    key: 'cabinetName'
+  },
+  {
+    title: '操作记录单据编号',
+    key: 'orderNo'
+  }
+]);
+
+
 // 表格数据
 const tableData = ref<any[]>([]);
-  
+
 // 添加耗材信息变量
 const consumableInfo = ref<{
   batch: string;
@@ -140,7 +149,7 @@ const search = async () => {
       rfid: searchParams.value.rfid,
     });
     console.log('接口返回数据:', response);
-    
+
 
     // 检查响应是否包含错误
     if (response.error) {
@@ -166,10 +175,10 @@ const search = async () => {
       consumableInfo.value.unit = response.data.unit || '';
     }
 
-  // 更新表格数据和分页信息
+    // 更新表格数据和分页信息
     console.log('接口返回 items:', response.data.items);
-    tableData.value = response.data.items;    
-  } 
+    tableData.value = response.data.items;
+  }
   catch (error) {
     console.error('获取唯一码记录列表失败:', error);
     tableData.value = [];
@@ -180,34 +189,33 @@ const search = async () => {
     });
   }
 };
-  
-  // 重置方法，只重置唯一码并清空耗材信息
-  const resetSearch = () => {
-    searchParams.value = {
-      rfid: ''
-    };
-    // 清空耗材信息
-    Object.keys(consumableInfo.value).forEach(key => {
-      consumableInfo.value[key] = '';
-    });
-    // 清空表格数据
-    tableData.value = [];
-    pagination.value.totalItems = 0;
+
+// 重置方法，只重置唯一码并清空耗材信息
+const resetSearch = () => {
+  searchParams.value = {
+    rfid: ''
   };
-  
-  // 删除设置日期相关方法
+  // 清空耗材信息
+  Object.keys(consumableInfo.value).forEach(key => {
+    consumableInfo.value[key] = '';
+  });
+  // 清空表格数据
+  tableData.value = [];
+  pagination.value.totalItems = 0;
+};
 
-  // 定义对话框显示状态和当前行数据
-  const dialogVisible = ref(false);
-  const currentRow = ref({});
-  
+// 删除设置日期相关方法
+
+// 定义对话框显示状态和当前行数据
+const dialogVisible = ref(false);
+const currentRow = ref({});
 
 
-  </script>
-  
-  <style scoped>
-  .query-area {
-    margin-bottom: 20px;
-  }
-  </style>
-  
+
+</script>
+
+<style scoped>
+.query-area {
+  margin-bottom: 20px;
+}
+</style>

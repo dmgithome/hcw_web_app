@@ -99,7 +99,6 @@ export interface InboundRecordRequest extends RecordManagement.InboundRecordSear
  * 入库/退库记录查询请求参数
  */ 
 export interface InboundOrReturnOrderRecordRequest extends RecordManagement.InboundOrReturnRecordSearchParams {
-    [property: string]: any;
   }
   
   /**

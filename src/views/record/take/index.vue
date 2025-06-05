@@ -3,17 +3,17 @@
     <!-- 搜索框区域 -->
     <div class="query-area">
       <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <div class="grid grid-cols-6 gap-6">
+        <div class="grid grid-cols-5 gap-2">
           <div class="flex items-center">
             <label class="mr-2" style="width: 3rem">取用人</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择取用人"
-              style="width: 170px;" />
+              style="width: 170px;" clearable />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">取用货柜</label>
             <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择取用货柜"
-              style="width: 170px;" />
+              style="width: 170px;" clearable />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">取用单号</label>
@@ -27,12 +27,13 @@
               <!-- 修改 type 为 daterange -->
               <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
                 :disabled-date="disableFutureDate" style="width: 220px;" />
+              <!-- 今日和昨日按钮容器 -->
+              <div class="flex items-center ml-2">
+                <n-button type="primary" style="margin-left: 20px" @click="setTodayRange">今日</n-button>
+                <n-button type="primary" style="margin-left: 15px" @click="setYesterdayRange">昨日</n-button>
+              </div>
             </div>
-            <!-- 今日和昨日按钮容器 -->
-            <div class="flex items-center ml-4">
-              <n-button type="primary" style="margin-left: 20px" @click="setTodayRange">今日</n-button>
-              <n-button type="primary" style="margin-left: 15px" @click="setYesterdayRange">昨日</n-button>
-            </div>
+
           </div>
         </div>
         <!-- 将查询和重置按钮移到新的一行并右对齐 -->
@@ -65,16 +66,15 @@ import { paginateSize } from '@/settings/table-paginate';
 import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
 import { fetchOutboundRecordList, Type } from '@/service/api/record';
-import { error } from 'console';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 
 
 // 搜索参数类型定义
 interface SearchParams {
-  userID: number| null;
-  cabinetID: number| null;
-  recordOrderNumber: string| null;
+  userID: number | null;
+  cabinetID: number | null;
+  recordOrderNumber: string | null;
   date: [number, number] | null;
 }
 
@@ -93,7 +93,7 @@ const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-    
+
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }
@@ -109,7 +109,7 @@ const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
 const fetchCabinetOptions = async () => {
   try {
     const response = await fetchCabinetSelectData();
-    
+
     if (response.data && Array.isArray(response.data)) {
       cabinetOptions.value = response.data;
     }
@@ -126,8 +126,6 @@ onMounted(async () => {
 });
 
 
-
-
 // 分页配置
 const pagination = ref({
   totalItems: 100,
@@ -136,7 +134,6 @@ const pagination = ref({
 });
 
 const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
   pagination.value.currentPage = newPage;
   search();
 };
@@ -212,7 +209,6 @@ interface OutboundRecordItem {
 
 //定义搜索方法
 const search = async () => {
-  console.log('搜索参数:', searchParams.value);
   try {
     const response = await fetchOutboundRecordList({
       //左侧的变量名需要和api.d.ts中定义的一样
@@ -234,10 +230,10 @@ const search = async () => {
     }
 
     // 更新表格数据和分页信息
-    console.log('接口返回 items:', response.data.items);
+
     tableData.value = response.data.items;
     pagination.value.totalItems = response.data.total;
-  } 
+  }
   catch (error) {
     console.error('获取取用记录列表失败:', error);
     tableData.value = [];
@@ -253,6 +249,7 @@ const resetSearch = () => {
     recordOrderNumber: null,
     date: null,
   };
+  search();
 };
 
 
@@ -290,13 +287,12 @@ const currentRow = ref<OutboundRecordItem & Partial<DetailData>>({} as OutboundR
 // 处理详情点击
 // 简化handleDetail函数，直接传递行数据
 const handleDetail = (row: OutboundRecordItem) => {
-// 直接传递行数据
-currentRow.value = row;
-dialogVisible.value = true;
+  // 直接传递行数据
+  currentRow.value = row;
+  dialogVisible.value = true;
 };
 // 添加刷新表格的方法
 const refreshTable = () => {
-  console.log('执行表格刷新逻辑');
   search();
 };
 

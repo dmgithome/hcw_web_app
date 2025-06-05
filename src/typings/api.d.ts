@@ -539,7 +539,7 @@ declare namespace RecordManagement {
 		/**
 		 * 日期范围
 		 */
-		date?: string[] | null;
+		date?: string[] | null |undefined;
 		/**
 		 * 当前页
 		 */
@@ -748,7 +748,7 @@ declare namespace RecordManagement {
 		/**
 		 * 申领日期范围
 		 */
-		date: string[];
+		date: string[] | null |undefined;
 		/**
 		 * 耗材名称，名称
 		 */
@@ -776,7 +776,7 @@ declare namespace RecordManagement {
 		/**
 		 * 订单类型，hasOrder -有单；noOrder -无单
 		 */
-		type?: Type;
+		type?: Type | string;
 		/**
 		 * 操作ID
 		 */

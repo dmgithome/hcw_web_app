@@ -1,5 +1,5 @@
 <template>
-	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: fit-content;">
+	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: fit-content;width: 80%;height: 45rem;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<h2 class="text-xl font-bold">入库上架详情</h2>
@@ -21,7 +21,7 @@
 					<strong>入库上架时间:</strong> {{ rowData.time}}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" />
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;"  :max-height="470" />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
 	</n-modal>

@@ -1,5 +1,5 @@
 <template>
-	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: fit-content;">
+	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 80%;height: 45rem; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<h2 class="text-xl font-bold">归还详情</h2>
@@ -21,7 +21,7 @@
 					<strong>关门时间:</strong> {{ rowData.closeDoorTime }}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" />
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :max-height="470"  />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
 	</n-modal>
@@ -64,20 +64,20 @@ const formData = ref<FormData>({
 // 定义获取详情数据的函数
 // 修改fetchDetailData函数中的API调用参数
 const fetchDetailData = async (recordOrderNumber: number) => {
-  try {
-    const response = await fetchInboundRecordDetail({
-      recordOrderNumber: recordOrderNumber, // 使用统一的参数名
-      type: RecordType.Take
-    });
-    if (response.error) {
-      formData.value.items = [];
-      return;
-    }
-    formData.value.items = response.data?.items || [];
-  } catch (error) {
-    console.error('获取详情失败:', error);
-    formData.value.items = [];
-  }
+	try {
+		const response = await fetchInboundRecordDetail({
+			ID: recordOrderNumber, // 使用统一的参数名
+			type: RecordType.Return
+		});
+		if (response.error) {
+			formData.value.items = [];
+			return;
+		}
+		formData.value.items = response.data?.items || [];
+	} catch (error) {
+		console.error('获取详情失败:', error);
+		formData.value.items = [];
+	}
 };
 
 
@@ -124,16 +124,16 @@ const columns = [
 
 // 新增：当弹窗从不可见变为可见，并且 rowData 有效时，也触发一次数据加载
 watch(() => props.visible,
-  (isVisible, wasVisible) => {
-    // 仅在弹窗从不可见变为可见时触发
-    if (isVisible && !wasVisible && props.rowData) {
-      const recordId = Number(props.rowData.id);
-      fetchDetailData(recordId);
-    } else if (!isVisible) {
-      // 可选：当弹窗关闭时，清空数据，避免下次打开时闪现旧数据
-      formData.value.items = [];
-    }
-  }
+	(isVisible, wasVisible) => {
+		// 仅在弹窗从不可见变为可见时触发
+		if (isVisible && !wasVisible && props.rowData) {
+			const recordId = Number(props.rowData.id);
+			fetchDetailData(recordId);
+		} else if (!isVisible) {
+			// 可选：当弹窗关闭时，清空数据，避免下次打开时闪现旧数据
+			formData.value.items = [];
+		}
+	}
 );
 
 const handleCancel = () => {
@@ -151,9 +151,9 @@ const handleCancel = () => {
 <style>
 /* 确保关闭按钮可见，改为全局样式 */
 .n-modal__close {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  z-index: 1000 !important;
+	display: block !important;
+	opacity: 1 !important;
+	visibility: visible !important;
+	z-index: 1000 !important;
 }
 </style>
