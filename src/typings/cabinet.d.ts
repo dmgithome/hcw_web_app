@@ -3,7 +3,7 @@ declare namespace CabinetManagement {
 // 货柜信息
 interface CabinetParams {
     // 货柜组ID
-    cabinetGroupID: number;
+    cabinetGroup: CabinetGroup;
     // ID，ID 编号
     id: number;
     // IP地址
@@ -16,6 +16,19 @@ interface CabinetParams {
     status: "online" | "offline";
     // 类型，main-主柜，secondary-副柜
     type: "main" | "secondary";
+}
+/**
+ * 货柜组信息
+ */
+export interface CabinetGroup {
+    /**
+     * ID，ID 编号
+     */
+    id: number;
+    /**
+     * 耗材名称，名称
+     */
+    name: string;
 }
 
 //获取货柜信息（下拉选择）

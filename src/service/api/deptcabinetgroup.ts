@@ -28,3 +28,8 @@ export const getAllRepositoryTree = () => {
 export const updateCabinetInfoByID = (data:DeptCabinetGroup.EditCabinetInfoParams) => {
     return request.post<DeptCabinetGroup.EditCabinetInfoParams>('/api/cabinet/updateCabinetInfoByID', data);
   };
+
+  //根据货柜ID删除货柜信息
+  export const deleteCabinetByID = (params: DeptCabinetGroup.DeleteCabinetInfoParams) => {
+    return request.get<DeptCabinetGroup.Response>('/api/cabinet/deleteCabinetByID', { params });
+};

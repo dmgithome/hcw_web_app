@@ -67,7 +67,7 @@
   </div>
   <!-- 批量添加货柜按钮 -->
   <div class="mt-4">
-    <n-button type="primary">批量添加货柜</n-button>
+    <n-button type="primary" @click="showBatchAddContainersDialog = true">批量添加货柜</n-button>
   </div>
   <!-- 货柜表格 -->
   <div class="mt-4">
@@ -92,6 +92,10 @@
   />
   <!-- 添加设置主柜对话框组件 -->
   <SetAsMainCabinetDialog v-model:visible="showSetAsMainCabinetDialog" :rowData="selectedCabinetParams" />
+  
+  <BatchAddContainersDialog 
+    v-model:visible="showBatchAddContainersDialog"
+  />
 </template>
 
 <script setup lang="ts">
@@ -107,12 +111,16 @@ import { getCabinetGroupAndDepartment } from '@/service/api/deptcabinetgroup';
 import type { DataTableColumns } from 'naive-ui';
 import { updateCabinetGroup } from '@/service/api/deptcabinetgroup';
 import { useMessage } from 'naive-ui';
+import BatchAddContainersDialog from "./batch-add-containers/dialog.vue";
+import { useDialog } from 'naive-ui';
+import { deleteCabinetByID } from '@/service/api/deptcabinetgroup';
 
 
 // 新增控制编辑货柜对话框显示状态的响应式变量
 const showEditCabinetDialog = ref(false);
 
 const message = useMessage();
+const dialog = useDialog(); // 添加这行
 
 // 货柜组名称
 const isEditingGroupName = ref(false);
@@ -274,10 +282,31 @@ const handleSetMainCabinet = (row: any) => {
 };
 
 // 删除的处理函数
-const handleDelete = (row:any) => {
-  console.log('删除:', row);
-  // 这里可以添加实际的删除逻辑
-  tableData.value = tableData.value.filter(item => item.id !== row.id);
+const handleDelete = async (row: any) => {
+  try {    
+    dialog.warning({ // 直接使用已初始化的dialog
+      title: '确认删除',
+      content: `是否确认删除货柜${row.name}?`,
+      positiveText: '确定',
+      negativeText: '取消',
+      onPositiveClick: async () => {
+        try {
+          const response = await deleteCabinetByID({ ID: row.id });
+          if (response.status === 200) {
+            message.success('删除成功');
+            tableData.value = tableData.value.filter(item => item.id !== row.id);
+          } else {
+            message.error('删除失败');
+          }
+        } catch (error) {
+          console.error('删除货柜失败:', error);
+          message.error('删除货柜失败');
+        }
+      }
+    });
+  } catch (error) {
+    console.error('删除操作异常:', error);
+  }
 };
 
 // 编辑货柜组名称的处理函数
@@ -310,11 +339,12 @@ const handleSubmitCabinetEdit = (formData: any) => {
     tableData.value[index] = {
       ...tableData.value[index],
       name: formData.name,
-      type: formData.type === 'main' ? '主柜' : '副柜'
+      type: formData.type === 'main' ? '主柜' : '副柜',
     };
   }
 };
-// 新增刷新方法
+
+
 const refreshTableData = async () => {
   try {
     const devicesResponse = await fetchDevicesApi(1);
@@ -324,6 +354,7 @@ const refreshTableData = async () => {
   }
 };
 
+// 保存所有修改的处理函数
 const handleSaveAllChanges = async () => {
   try {
     isSaving.value = true;
@@ -339,13 +370,17 @@ const handleSaveAllChanges = async () => {
     
     const response = await updateCabinetGroup(params);
     if (response.status === 200) {
-      message.success('保存成功'); // 添加成功提示
+      message.success('保存成功');
+      // 新增：重置所有编辑状态
+      isEditingGroupName.value = false;
+      isEditingDepartmentName.value = false;
+      isEditingDepartmentLocation.value = false;
     } else {
-      message.error('保存失败'); // 添加失败提示
+      message.error('保存失败');
     }
   } catch (error) {
     console.error('保存失败:', error);
-    message.error('保存失败'); // 添加错误提示
+    message.error('保存失败');
   } finally {
     isSaving.value = false;
   }
@@ -355,6 +390,10 @@ const handleBindSuccess = (payload: { rpName: string, rpId: string }) => {
   cabinetGroupInfo.value.rpName = payload.rpName;
   cabinetGroupInfo.value.rpId = payload.rpId;
 };
+// 新增控制批量添加货柜对话框显示状态的响应式变量
+const showBatchAddContainersDialog = ref(false);
+
+
 </script>
 
 <style scoped>

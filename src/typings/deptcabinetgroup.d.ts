@@ -119,6 +119,20 @@ declare namespace DeptCabinetGroup {
       type?: number;
   }
   
+  export interface Response {
+    /**
+     * 响应体
+     */
+    data: null | string;
+    /**
+     * 响应提示信息
+     */
+    message: string;
+    /**
+     * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+     */
+    status: number;
+}
 
 
 
@@ -128,8 +142,13 @@ declare namespace DeptCabinetGroup {
         ipAddress?: null | string;//IP地址
         macAddress?: null | string;//Mac地址
         name?: null | string;//货柜名称
-        status: "online" | "offline";// 状态，online-在线，offline-离线
-        type: "main" | "secondary"; // 类型，main-主柜，secondary-副柜
+        status?: "online" | "offline";// 状态，online-在线，offline-离线
+        type?: "main" | "secondary"; // 类型，main-主柜，secondary-副柜
+    }
+
+    //根据货柜ID删除货柜信息
+    export interface DeleteCabinetInfoParams  {
+      ID?: number;
     }
     
 }

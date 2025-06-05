@@ -39,6 +39,7 @@ import { useMessage } from 'naive-ui'
 import { updateCabinetInfoByID } from "@/service/api/deptcabinetgroup";
 
 interface FormData {
+    id: number | null;
     name: string;
     type: string;
     ipAddress: string;
@@ -57,6 +58,7 @@ const emit = defineEmits<{
 }>();
 
 const formData = ref<FormData>({
+    id: null,
     name: '',
     type: '',
     ipAddress: '',
@@ -74,6 +76,7 @@ const cabinetOptions = ref([
 
 const resetForm = () => {
     formData.value = {
+        id: null,
         name: '',
         type: '',
         ipAddress: '',
@@ -86,6 +89,7 @@ watch(
     (newVal) => {
         if (newVal) {
             formData.value = {
+                id: newVal.id ,
                 name: newVal.name || '',
                 type: newVal.type || '',
                 ipAddress: newVal.ipAddress || '',
@@ -108,6 +112,7 @@ watch(
     (newVal) => {
         if (newVal && props.rowData) {
             formData.value = {
+                id: props.rowData.id,
                 name: props.rowData.name || '',
                 type: props.rowData.type || '',
                 ipAddress: props.rowData.ipAddress || '',
@@ -120,19 +125,18 @@ watch(
 const handleSubmit = async () => {
     try {
         isSubmitting.value = true;
-        await updateCabinetInfoByID({
-            ...formData.value,
-            id: props.rowData.id,
-			ipAddress: props.rowData.ipAddress,
-      macAddress: props.rowData.macAddress,
-      name: props.rowData.name,
-      status: props.rowData.status,
-      type: props.rowData.type,
-        });
+        console.log("---",formData.value);
+        let {ipAddress,macAddress,...params} = formData.value;
+     let {error} =  await updateCabinetInfoByID(params);
+
+        if(error){
+            return;
+        }
         
         message.success('货柜信息更新成功');
         emit('submit', formData.value);
         emit('update:visible', false);
+
         resetForm();
     } catch (error) {
         console.error('更新货柜信息失败:', error);
