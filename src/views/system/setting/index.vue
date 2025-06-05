@@ -15,18 +15,13 @@
                 <div class="space-y-6">
                     <!-- 输入项 -->
                     <n-form-item label="主界面无操作时退出登录的等待时长（秒）">
-                        <n-input-number 
-                            v-model:value="formData.noOperationExitLoginWaitTime" 
-                            :min="0" 
-                            :step="1"
-                            class="w-full max-w-[300px]"
-                            @update:value="(val) => {
-                            if (val === null || val < 0) {
+                        <n-input-number v-model:value="formData.noOperationExitLoginWaitTime" :min="0" :step="1"
+                            class="w-full max-w-[300px]" @update:value="(val) => {
+                                if (val === null || val < 0) {
                                     formData.noOperationExitLoginWaitTime = 0;
                                     message.error('等待时长不能小于0');
                                 }
-                            }"
-                        />
+                            }" />
                         <span class="text-gray-500 ml-5">设置为0则不自动退出</span>
                     </n-form-item>
 
@@ -65,8 +60,8 @@
 
                     <!-- 条件时间选择 -->
                     <n-form-item v-if="formData.isEnableScheduledRestart" label="每日重启时间">
-                        <n-time-picker v-model:formatted-value="formData.restartTime" format="HH:mm" value-format="HH:mm"
-                            class="w-[160px]" />
+                        <n-time-picker v-model:formatted-value="formData.restartTime" format="HH:mm"
+                            value-format="HH:mm" class="w-[160px]" />
                     </n-form-item>
 
                     <!-- 操作按钮 -->
@@ -110,7 +105,7 @@ onMounted(async () => {
                 reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
                 isEnableInStationMessage: response.data!.isEnableInStationMessage,
                 isEnableScheduledRestart: response.data!.isEnableScheduledRestart,
-                restartTime: response.data!.restartTime?.substring(0,5) || '' // 截取前5位HH:mm格式
+                restartTime: response.data!.restartTime?.substring(0, 5) || '' // 截取前5位HH:mm格式
             };
         }
     } catch (error) {
@@ -119,7 +114,6 @@ onMounted(async () => {
 });
 
 const handleSave = async () => {
-    console.log('保存系统设置:', formData.value);
     try {
         const requestData = {
             noOperationExitLoginWaitTime: formData.value.noOperationExitLoginWaitTime,
@@ -129,8 +123,13 @@ const handleSave = async () => {
             isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
             restartTime: formData.value.restartTime + ':00' // 补全秒数
         };
-        await updateSystemSettingList(requestData);
-        console.log('系统设置更新成功');
+        let { data, error } = await updateSystemSettingList(requestData);
+        if (error) {
+            message.error("修改系统设置失败,错误信息:" + data)
+            return
+        }
+        message.success("修改系统设置成功")
+
     } catch (error) {
         console.error('更新系统设置失败:', error);
     }

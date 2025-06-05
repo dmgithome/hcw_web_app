@@ -138,13 +138,13 @@ declare namespace SystemManagement {
 		page: number; // 页码
 		pagesize: number; // 每页条数
 		total?: number; // 总条数
-	}	
+	}
 	export interface getInterfaceInfoResponse {
 		status: number;
 		message: string;
 		data: getInterfaceInfoList[];
-	}	
-	 //状态，enable - 启用；stop - 停用
+	}
+	//状态，enable - 启用；stop - 停用
 	export enum Status {
 		Enable = "enable",
 		Stop = "stop",
@@ -158,7 +158,7 @@ declare namespace SystemManagement {
 	}
 
 	//获取用户信息列表-用户管理参数
-	export interface UserInfoListParams  {
+	export interface UserInfoListParams {
 		dictionaryManagementPermission?: string;//耗材管理权限
 		name?: string;//用户名称
 		page?: number;//当前页码
@@ -192,6 +192,13 @@ declare namespace SystemManagement {
 		type: string;
 		vein?: null | Vein;
 	}
+
+	// 获取用户角色下拉列表
+	export interface UserRoleList {
+		label: string; // 角色名称
+		value: number; // 角色ID
+	}
+
 	//科室
 	export interface Dept {
 		name: null | string;//科室名称
@@ -207,7 +214,7 @@ declare namespace SystemManagement {
 	}
 	export interface Role {
 		name: null | string;//角色名称
-	}	
+	}
 	/**
 	 * 账户状态， enabled 有效, disabled 无效
 	 */
@@ -229,7 +236,7 @@ declare namespace SystemManagement {
 		mobile?: string;//手机号
 		name?: string;//用户名
 		password?: string;//密码，加密存储
-		role?: string;//角色ID，对应角色表;super-超级管理员；admin-管理员；user -用户；staff - 员工；robot- 机器人
+		roleID?: number;//角色ID
 		specifyCabinetID: string;//指定货柜ID，外键
 		status: Status;//用户状态， enabled 有效, disabled 无效
 		type: string;
@@ -247,7 +254,7 @@ declare namespace SystemManagement {
 		status: number;
 		message: string;
 		data: null | string;
-	  }
+	}
 	//根据id 删除账号信息
 	export interface DeleteUserParams {
 		id?: number;
@@ -266,21 +273,21 @@ declare namespace SystemManagement {
 		newPassword: string;//新密码
 		originalPassword: string;//原始密码
 		userID: number;//用户id
-	  }
+	}
 	//重置密码
 	export interface ResetPasswordRequest {
-		// operatorUserId: number; // 操作用户ID
+		operatorUserId: number; // 操作用户ID
 		targetUserId: number;   // 目标用户ID
 	}
 	//获取用户数据（下拉选择）
 	export interface UserSelectData {
-        label: string; // 用户名称
-        value: number; // 用户ID
-    }
-	
-	
+		label: string; // 用户名称
+		value: number; // 用户ID
+	}
 
-	
+
+
+
 	//接口管理-新增接口
 	export interface addInterfaceInfo {
 		interfaceChineseName: string;//接口中文名称
@@ -312,7 +319,7 @@ declare namespace SystemManagement {
 
 
 	//获取异常记录参数
-	export interface ExceptionRecordSearchParams  {
+	export interface ExceptionRecordSearchParams {
 		page: number;//页码
 		pagesize: number;//分页大小
 		total?: number; // 总条数
@@ -331,11 +338,11 @@ declare namespace SystemManagement {
 		time: string;//异常时间
 		type: Type;//异常类型
 	}
-	
+
 	export interface Cabinet {
 		name: null | string;//货柜名称
 	}
-	
+
 	/**
 	 * 异常类型，networkException -
 	 * 网络异常，mqttConnectionException-mqtt连接异常，hardwareCommunicationException-硬件连接异常，spdException-spd
@@ -347,7 +354,7 @@ declare namespace SystemManagement {
 		NetworkException = "networkException",
 		SpdException = "spdException",
 	}
-	
+
 }
 
 
@@ -420,68 +427,68 @@ declare namespace RecordManagement {
 	/** 查询归还记录信息列表（分页） */
 	//归还记录查询参数
 	export interface InboundRecordSearchParams {
-    /**
-     * 查询货柜
-     */
-    cabinetId?: number| null;
-    /**
-     * 日期范围
-     */
-    date?: string[]| null;
-    /**
-     * 当前页
-     */
-    page: number;
-    /**
-     * 分页大小
-     */
-    pagesize: number;
-    /**
-     * 订单单号
-     */
-    recordOrderNumber?: string| null;
-    /**
-     * 查询类型
-     */
-    type: string;
-    /**
-     * 操作人名称
-     */
-    userID?: number| null;
-		}
-	
-/** 查询取用记录信息列表（分页） */
+		/**
+		 * 查询货柜
+		 */
+		cabinetId?: number | null;
+		/**
+		 * 日期范围
+		 */
+		date?: string[] | null;
+		/**
+		 * 当前页
+		 */
+		page: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize: number;
+		/**
+		 * 订单单号
+		 */
+		recordOrderNumber?: string | null;
+		/**
+		 * 查询类型
+		 */
+		type: string;
+		/**
+		 * 操作人名称
+		 */
+		userID?: number | null;
+	}
+
+	/** 查询取用记录信息列表（分页） */
 	//取用记录查询参数
 	export interface OutboundRecordSearchParams {
-    /**
-     * 货柜id
-     */
-    cabinetId?: null | number;
-    /**
-     * 日期范围
-     */
-    date?: string[] | null;
-    /**
-     * 当前页
-     */
-    page: number;
-    /**
-     * 分页大小
-     */
-    pagesize: number;
-    /**
-     * 记录单号
-     */
-    recordOrderNumber?: null | string;
-    /**
-     * take-取用
-     * return - 归还
-     */
-    type: Type;
-    /**
-     * 用户名称
-     */
-    userID?: null | number;
+		/**
+		 * 货柜id
+		 */
+		cabinetId?: null | number;
+		/**
+		 * 日期范围
+		 */
+		date?: string[] | null;
+		/**
+		 * 当前页
+		 */
+		page: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize: number;
+		/**
+		 * 记录单号
+		 */
+		recordOrderNumber?: null | string;
+		/**
+		 * take-取用
+		 * return - 归还
+		 */
+		type: Type;
+		/**
+		 * 用户名称
+		 */
+		userID?: null | number;
 	}
 
 	export enum Type {
@@ -503,7 +510,7 @@ declare namespace RecordManagement {
 				cabinet: {
 					/** 货柜名称 */
 					name: string;
-					
+
 				};
 				/** 货柜ID */
 				cabinetID: string;
@@ -525,9 +532,9 @@ declare namespace RecordManagement {
 				user: {
 					/** 操作人名称 */
 					name: string;
-					
+
 				};
-				
+
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -535,143 +542,143 @@ declare namespace RecordManagement {
 			pagesize: number;
 			/** 总记录数 */
 			total: number;
-			
+
 		};
 		/** 响应消息 */
 		message: string;
 		/** 状态码 */
 		status: number;
-		
+
 	}
 
-/** 根据归还/取用订单ID获取归还/取用记录详情列表（分页） */
+	/** 根据归还/取用订单ID获取归还/取用记录详情列表（分页） */
 	//归还/取用订单ID获取归还记录详情查询参数
 	export interface InboundOrOutboundRecordDetailSearchParams {
-    /**
-     * 取用/归还记录订单ID
-     */
-    ID?: number;
-    /**
-     * 操作类型
-     */
-    type?: Type;
-    
-		}
-	
-			
-	// 根据归还/取用订单ID获取归还/取用记录详情查询响应
-		export interface InboundOrOutboundRecordDetailTableColumn {
-			/** 
-			 * 响应体
-			 */
-			data: Datum[] | null;
-			/** 
-			 * 响应提示信息
-			 */
-			message: string;
-			/** 
-			 * 请求状态，200表示请求响应正常； 
-			 * 404: 资源不存在； 
-			 * 401: 用户未登录或token失效；
-			 * 403: 用户已登录但没有权限
-			 */
-			status: number;
-			
-		}
+		/**
+		 * 取用/归还记录订单ID
+		 */
+		ID?: number;
+		/**
+		 * 操作类型
+		 */
+		type?: Type;
 
-		interface Datum {
-			/** 
-			 * 批号，* 
-			 */
-			batch: string;
-			/** 
-			 * 品牌
-			 */
-			brand: string;
-			/** 
-			 * 耗材子编码
-			 */
-			code: string;
-			id: number;
-			/** 
-			 * 生产厂家
-			 */
-			manufacturer: string;
-			/** 
-			 * 耗材名称
-			 */
-			name: string;
-			/** 
-			 * 数量，* 一般为 1
-			 */
-			number: number;
-			/** 
-			 * 唯一码
-			 */
-			rfid: string;
-			/** 
-			 * 规格型号
-			 */
-			spec: string;
-			/** 
-			 * 单位
-			 */
-			unit: string;
-			
-		}
+	}
+
+
+	// 根据归还/取用订单ID获取归还/取用记录详情查询响应
+	export interface InboundOrOutboundRecordDetailTableColumn {
+		/** 
+		 * 响应体
+		 */
+		data: Datum[] | null;
+		/** 
+		 * 响应提示信息
+		 */
+		message: string;
+		/** 
+		 * 请求状态，200表示请求响应正常； 
+		 * 404: 资源不存在； 
+		 * 401: 用户未登录或token失效；
+		 * 403: 用户已登录但没有权限
+		 */
+		status: number;
+
+	}
+
+	interface Datum {
+		/** 
+		 * 批号，* 
+		 */
+		batch: string;
+		/** 
+		 * 品牌
+		 */
+		brand: string;
+		/** 
+		 * 耗材子编码
+		 */
+		code: string;
+		id: number;
+		/** 
+		 * 生产厂家
+		 */
+		manufacturer: string;
+		/** 
+		 * 耗材名称
+		 */
+		name: string;
+		/** 
+		 * 数量，* 一般为 1
+		 */
+		number: number;
+		/** 
+		 * 唯一码
+		 */
+		rfid: string;
+		/** 
+		 * 规格型号
+		 */
+		spec: string;
+		/** 
+		 * 单位
+		 */
+		unit: string;
+
+	}
 
 
 
 	/** 查询入库/退库记录信息列表（分页） */
 	//入库/退库记录查询参数
 	export interface InboundOrReturnRecordSearchParams {
-    /**
-     * 货柜ID
-     */
-    cabinetID?: number | null;
-	/**
-     * 耗材子编码
-     */
-	code?: string| null;
-    /**
-     * 申领日期范围
-     */
-    date: string[];
-	/**
-     * 耗材名称，名称
-     */
-	name?: string| null;
-    /**
-     * 查询类型，inbound - 入库；return - 退库
-     */
-    operationType: OperationType;
-    /**
-     * 单号
-     */
-    orderNo?: null | string;
-    /**
-     * 当前页码
-     */
-    page: number;
-    /**
-     * 分页大小
-     */
-    pagesize: number;
-    /**
-     * 退回原因
-     */
-    returnReason?: null | string;
-    /**
-     * 订单类型，hasOrder -有单；noOrder -无单
-     */
-    type?: Type;
-    /**
-     * 操作ID
-     */
-    userID?: number | null;
+		/**
+		 * 货柜ID
+		 */
+		cabinetID?: number | null;
+		/**
+		 * 耗材子编码
+		 */
+		code?: string | null;
+		/**
+		 * 申领日期范围
+		 */
+		date: string[];
+		/**
+		 * 耗材名称，名称
+		 */
+		name?: string | null;
+		/**
+		 * 查询类型，inbound - 入库；return - 退库
+		 */
+		operationType: OperationType;
+		/**
+		 * 单号
+		 */
+		orderNo?: null | string;
+		/**
+		 * 当前页码
+		 */
+		page: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize: number;
+		/**
+		 * 退回原因
+		 */
+		returnReason?: null | string;
+		/**
+		 * 订单类型，hasOrder -有单；noOrder -无单
+		 */
+		type?: Type;
+		/**
+		 * 操作ID
+		 */
+		userID?: number | null;
 	}
 
-	
+
 	// 入库/退库记录查询表格
 	export interface InboundOrReturnRecordTableColumn {
 		/** 
@@ -684,7 +691,7 @@ declare namespace RecordManagement {
 				cabinet: {
 					/** 货柜名称 */
 					name: string;
-					
+
 				};
 				/** 上架/退库货柜ID */
 				cabinetID: number;
@@ -704,11 +711,11 @@ declare namespace RecordManagement {
 				user: {
 					/** 用户名称 */
 					name: string;
-					
+
 				};
 				/** 操作用户ID */
 				userID: number;
-				
+
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -716,7 +723,7 @@ declare namespace RecordManagement {
 			pagesize: number;
 			/** 总条数 */
 			total: number;
-			
+
 		};
 		/** 响应提示信息 */
 		message: string;
@@ -727,125 +734,125 @@ declare namespace RecordManagement {
 		 * 403: 用户已登录但没有权限
 		 */
 		status: number;
-		
+
 	}
-/**
- * 类型，hasOrder-有单；noOrder - 无单
- */
-export enum OrderType {
-    HasOrder = "hasOrder",
-    NoOrder = "noOrder",
-}
+	/**
+	 * 类型，hasOrder-有单；noOrder - 无单
+	 */
+	export enum OrderType {
+		HasOrder = "hasOrder",
+		NoOrder = "noOrder",
+	}
 
-	
-//根据入库/退库单ID获取入库/退库记录详情查询参数
+
+	//根据入库/退库单ID获取入库/退库记录详情查询参数
 	export interface InboundOrReturnOrderDetailSearchParams {
-    /**
-     * 退库单ID
-     */
-    ID: number;
-    /**
-     * 操作类型
-     */
-    operationType?: OperationType;
-    
-		}
-
 		/**
- * 操作类型
- */
-export enum OperationType {
-    Inbound = "inbound",
-    Return = "return",
-}
-	
-// 根据入库/退库单ID查询入库/退库记录详情返回响应表格
-		export interface InboundOrReturnOrderDetailTableColumn {
-			/** 
-			 * 响应体
-			 */
-			data: Datum[];
-			/** 
-			 * 响应提示信息
-			 */
-			message: string;
-			/** 
-			 * 请求状态，200-表示响应正确；404 - 表示响应错误
-			 */
-			status: number;
-			
-		}
-
-		interface Datum {
-			/** 
-			 * 批号
-			 */
-			batch: string;
-			/** 
-			 * 品牌
-			 */
-			brand: string;
-			/** 
-			 * 入库/退库货柜
-			 */
-			cabinet: Cabinet;
-			/** 
-			 * 子码
-			 */
-			code: string;
-			/** 
-			 * id，id
-			 */
-			id: number;
-			/** 
-			 * 生产厂商
-			 */
-			manufacturer: string;
-			/** 
-			 * 名称，名称
-			 */
-			name: string;
-			/** 
-			 * 退库数量
-			 */
-			number: number;
-			/** 
-			 * 商品唯一编码
-			 */
-			rfid: string;
-			/** 
-			 * 商品规格
-			 */
-			spec: string;
-			/** 
-			 * 单位
-			 */
-			unit: string;
-			
-		}
-
-		/** 
-		 * 退库货柜
+		 * 退库单ID
 		 */
-		interface Cabinet {
-			/** 
-			 * 退库货柜名称
-			 */
-			name: string;
-			
-		}
+		ID: number;
+		/**
+		 * 操作类型
+		 */
+		operationType?: OperationType;
+
+	}
+
+	/**
+* 操作类型
+*/
+	export enum OperationType {
+		Inbound = "inbound",
+		Return = "return",
+	}
+
+	// 根据入库/退库单ID查询入库/退库记录详情返回响应表格
+	export interface InboundOrReturnOrderDetailTableColumn {
+		/** 
+		 * 响应体
+		 */
+		data: Datum[];
+		/** 
+		 * 响应提示信息
+		 */
+		message: string;
+		/** 
+		 * 请求状态，200-表示响应正确；404 - 表示响应错误
+		 */
+		status: number;
+
+	}
+
+	interface Datum {
+		/** 
+		 * 批号
+		 */
+		batch: string;
+		/** 
+		 * 品牌
+		 */
+		brand: string;
+		/** 
+		 * 入库/退库货柜
+		 */
+		cabinet: Cabinet;
+		/** 
+		 * 子码
+		 */
+		code: string;
+		/** 
+		 * id，id
+		 */
+		id: number;
+		/** 
+		 * 生产厂商
+		 */
+		manufacturer: string;
+		/** 
+		 * 名称，名称
+		 */
+		name: string;
+		/** 
+		 * 退库数量
+		 */
+		number: number;
+		/** 
+		 * 商品唯一编码
+		 */
+		rfid: string;
+		/** 
+		 * 商品规格
+		 */
+		spec: string;
+		/** 
+		 * 单位
+		 */
+		unit: string;
+
+	}
+
+	/** 
+	 * 退库货柜
+	 */
+	interface Cabinet {
+		/** 
+		 * 退库货柜名称
+		 */
+		name: string;
+
+	}
 
 
 
-/**
- * 申领结果
- */
-export enum Result {
-    False = "false",
-    True = "true",
-}
+	/**
+	 * 申领结果
+	 */
+	export enum Result {
+		False = "false",
+		True = "true",
+	}
 
-// 获取申领单查询参数
+	// 获取申领单查询参数
 	export interface ApplicationOrderSearchParams {
 		/** 
 		 * 申领日期范围
@@ -854,7 +861,7 @@ export enum Result {
 		/**
 		 * 申领单号
 		 */
-		orderNo: string| null;
+		orderNo: string | null;
 		/**
 		 * 当前页码
 		 */
@@ -864,8 +871,8 @@ export enum Result {
 		 */
 		pagesize: number;
 		/**
-     	* 申领结果
-     	*/
+		  * 申领结果
+		  */
 		result: Result;
 		/**
 		 * 申领类型
@@ -874,7 +881,7 @@ export enum Result {
 		/**
 		 * 申领人ID
 		 */
-		userID: number| null;		
+		userID: number | null;
 	}
 
 	// 申领记录查询响应表格
@@ -888,8 +895,8 @@ export enum Result {
 				/** 申领单号 */
 				applyNo: string;
 				/**
-     			* 创建时间，创建时间 = 申领时间
-     			*/
+					* 创建时间，创建时间 = 申领时间
+					*/
 				created_at: string;
 				/** ID，ID 编号 */
 				id: number;
@@ -907,7 +914,7 @@ export enum Result {
 				userID: number;
 				/** 申领人名称 */
 				userName: string;
-				
+
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -915,7 +922,7 @@ export enum Result {
 			pagesize: number;
 			/** 总条数 */
 			total: number;
-			
+
 		};
 		/** 响应提示信息 */
 		message: string;
@@ -926,73 +933,73 @@ export enum Result {
 		 * 403: 用户已登录但没有权限
 		 */
 		status: number;
-		
+
 	}
 
 	//根据申领单ID获取申领详情搜索参数
 	export interface ApplicationOrderRecordSearchParams {
-    /**
-     * ID，ID 编号
-     */
-    id?: number;    
+		/**
+		 * ID，ID 编号
+		 */
+		id?: number;
 	}
 
 	// 根据申领单ID查询申领记录返回响应表格
-		export interface ApplicationOrderDetailTableColumn {
-			/** 
-			 * 响应体
-			 */
-			data: Datum[] | null;
-			/** 
-			 * 响应提示信息
-			 */
-			message: string;
-			/** 
-			 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
-			 */
-			status: number;
-			
-		}
+	export interface ApplicationOrderDetailTableColumn {
+		/** 
+		 * 响应体
+		 */
+		data: Datum[] | null;
+		/** 
+		 * 响应提示信息
+		 */
+		message: string;
+		/** 
+		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
+		 */
+		status: number;
 
-		export interface Datum {
-			/** 
-			 * 申领数量
-			 */
-			applyNumber: number;
-			/** 
-			 * 品牌
-			 */
-			brand: string;
-			/** 
-			 * 耗材子编码
-			 */
-			code: string;
-			/** 
-			 * ID，ID 编号
-			 */
-			id: number;
-			/** 
-			 * 生产厂家
-			 */
-			manufacturer: string;
-			/** 
-			 * 耗材名称，名称
-			 */
-			name: string;
-			/** 
-			 * 规格型号
-			 */
-			spec: string;
-			/** 
-			 * 当时库存数量
-			 */
-			stockQuantity: number;
-			/** 
-			 * 单位
-			 */
-			unit: string;
-			
-		}
+	}
+
+	export interface Datum {
+		/** 
+		 * 申领数量
+		 */
+		applyNumber: number;
+		/** 
+		 * 品牌
+		 */
+		brand: string;
+		/** 
+		 * 耗材子编码
+		 */
+		code: string;
+		/** 
+		 * ID，ID 编号
+		 */
+		id: number;
+		/** 
+		 * 生产厂家
+		 */
+		manufacturer: string;
+		/** 
+		 * 耗材名称，名称
+		 */
+		name: string;
+		/** 
+		 * 规格型号
+		 */
+		spec: string;
+		/** 
+		 * 当时库存数量
+		 */
+		stockQuantity: number;
+		/** 
+		 * 单位
+		 */
+		unit: string;
+
+	}
 
 
 	//唯一码追溯搜索参数
@@ -1001,7 +1008,7 @@ export enum Result {
 		 * 唯一码
 		 */
 		rfid?: string;
-		
+
 	}
 
 	// 唯一码查询表格
@@ -1046,7 +1053,7 @@ export enum Result {
 				 * 操作人
 				 */
 				userName: string;
-				
+
 			}[];
 			/** 
 			 * 生产厂家
@@ -1068,7 +1075,7 @@ export enum Result {
 			 * 单位
 			 */
 			unit: string;
-			
+
 		};
 		/** 
 		 * 响应提示信息
@@ -1081,334 +1088,334 @@ export enum Result {
 		 * 403: 用户已登录但没有权限
 		 */
 		status: number;
-		
+
 	}
 
 }
 
 declare namespace WarningManagement {
 
-// 获取耗材效期预警列表查询参数
-export interface ExpiryWarningListSearchParams {
-	/**
-	 * 当前页码
-	 */
-	page: number;
-	/**
-	 * 分页大小
-	 */
-	pagesize: number;	
-}
-
-// 获取耗材效期预警列表查询响应
-export interface ExpiryWarningListResponse {
-	/** 
-	 * 响应体
-	 */
-	data: {
-		/** 即将过期数量 */
-		expireNum: number;
-		/** 已过期数量 */
-		expiredNum: number;
-		/** 当前页码 */
+	// 获取耗材效期预警列表查询参数
+	export interface ExpiryWarningListSearchParams {
+		/**
+		 * 当前页码
+		 */
 		page: number;
-		/** 分页大小 */
+		/**
+		 * 分页大小
+		 */
 		pagesize: number;
-		/** 总条数 */
-		total: number;
-		/** 预警项列表 */
-		items: {
-			/** 主键ID */
-			id: number;
-			/** 字典ID */
-			dictionaryID: number;
-			/** 唯一码 */
-			rfid: string;
-			/** 批号 */
-			batch: string;
-			/** 失效日期 */
-			expiryDate: string;
-			/** 生产日期 */
-			productionDate: string;
-			/** 耗材子编码 */
-			code: string;
-			/** 耗材名称 */
-			name: string;
-			/** 规格型号 */
-			spec: string;
-			/** 数量 */
-			number: number;
-			/** 价格 */
-			price: string;
-			/** 生产厂家 */
-			manufacturer: string;
-			/** 品牌 */
-			brand: string;
-			/** 效期状态 */
-			expiryStatus: string;
-			/** 近效期天数 */
-			nearExpiryDays: number;
-			/** 创建时间 */
-			createdAt: string;
-			/** 更新时间 */
-			updatedAt: string;
-			/** 所在货柜信息 */
-			cabinet: {
-				/** 货柜名称 */
+	}
+
+	// 获取耗材效期预警列表查询响应
+	export interface ExpiryWarningListResponse {
+		/** 
+		 * 响应体
+		 */
+		data: {
+			/** 即将过期数量 */
+			expireNum: number;
+			/** 已过期数量 */
+			expiredNum: number;
+			/** 当前页码 */
+			page: number;
+			/** 分页大小 */
+			pagesize: number;
+			/** 总条数 */
+			total: number;
+			/** 预警项列表 */
+			items: {
+				/** 主键ID */
+				id: number;
+				/** 字典ID */
+				dictionaryID: number;
+				/** 唯一码 */
+				rfid: string;
+				/** 批号 */
+				batch: string;
+				/** 失效日期 */
+				expiryDate: string;
+				/** 生产日期 */
+				productionDate: string;
+				/** 耗材子编码 */
+				code: string;
+				/** 耗材名称 */
 				name: string;
-			};
-		}[];
-	};
-	/** 响应消息 */
-	message: string;
-	/** 状态码 */
-	status: number;
-	
-}
+				/** 规格型号 */
+				spec: string;
+				/** 数量 */
+				number: number;
+				/** 价格 */
+				price: string;
+				/** 生产厂家 */
+				manufacturer: string;
+				/** 品牌 */
+				brand: string;
+				/** 效期状态 */
+				expiryStatus: string;
+				/** 近效期天数 */
+				nearExpiryDays: number;
+				/** 创建时间 */
+				createdAt: string;
+				/** 更新时间 */
+				updatedAt: string;
+				/** 所在货柜信息 */
+				cabinet: {
+					/** 货柜名称 */
+					name: string;
+				};
+			}[];
+		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
 
-// 获取取用未归还预警列表查询参数
-export interface TimeoutUnreturnedConsumablesSearchParams {
-    /**
-     * 货柜ID
-     */
-    cabinetID: number| null;
-    /**
-     * 取用时间
-     */
-    date: string[];
-    /**
-     * 耗材名称，名称
-     */
-    name: string| null;
-    /**
-     * 唯一码
-     */
-	rfid: string| null;
-    /**
-     * 当前页码
-     */
-    page: number;
-    /**
-     * 分页大小
-     */
-    pagesize: number;
-    /**
-     * 用户ID
-     */
-    userID: number| null;
-}
+	}
 
-// 获取取用未归还预警列表查询的响应
-export interface TimeoutUnreturnedConsumablesResponse {
-	/** 
-	 * 响应体
-	 */
-	data: {
-		/** 当前页码 */
+	// 获取取用未归还预警列表查询参数
+	export interface TimeoutUnreturnedConsumablesSearchParams {
+		/**
+		 * 货柜ID
+		 */
+		cabinetID: number | null;
+		/**
+		 * 取用时间
+		 */
+		date: string[];
+		/**
+		 * 耗材名称，名称
+		 */
+		name: string | null;
+		/**
+		 * 唯一码
+		 */
+		rfid: string | null;
+		/**
+		 * 当前页码
+		 */
 		page: number;
-		/** 分页大小 */
+		/**
+		 * 分页大小
+		 */
 		pagesize: number;
-		/** 总条数 */
-		total: number;
-		/** 预警项列表 */
-		items: {
-            /** 主键ID */
-            id: number;
-            /** 耗材名称 */
-            name: string;
-            /** 耗材子编码 */
-            code: string;
-            /** 规格型号 */
-            spec: string;
-            /** 生产厂家 */
-            manufacturer: string;
-            /** 唯一码 */
-            rfid: string;
-            /** 批号 */
-            batch: string;
-            /** 取用时间 */
-            time: string;
-            /** 所在货柜名称 */
-            cabinetName: string;
-            /** 数量 */
-            number: number;
-            /** 用户信息 */
-            user: {
-                /** 用户姓名 */
-                name: string;
-            };
-		}[];
-	};
-	/** 响应消息 */
-	message: string;
-	/** 状态码 */
-	status: number;
-	
-}
+		/**
+		 * 用户ID
+		 */
+		userID: number | null;
+	}
+
+	// 获取取用未归还预警列表查询的响应
+	export interface TimeoutUnreturnedConsumablesResponse {
+		/** 
+		 * 响应体
+		 */
+		data: {
+			/** 当前页码 */
+			page: number;
+			/** 分页大小 */
+			pagesize: number;
+			/** 总条数 */
+			total: number;
+			/** 预警项列表 */
+			items: {
+				/** 主键ID */
+				id: number;
+				/** 耗材名称 */
+				name: string;
+				/** 耗材子编码 */
+				code: string;
+				/** 规格型号 */
+				spec: string;
+				/** 生产厂家 */
+				manufacturer: string;
+				/** 唯一码 */
+				rfid: string;
+				/** 批号 */
+				batch: string;
+				/** 取用时间 */
+				time: string;
+				/** 所在货柜名称 */
+				cabinetName: string;
+				/** 数量 */
+				number: number;
+				/** 用户信息 */
+				user: {
+					/** 用户姓名 */
+					name: string;
+				};
+			}[];
+		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
+
+	}
 
 
-// 获取库存预警列表查询参数
-export interface InventoryWarningListSearchParams {
+	// 获取库存预警列表查询参数
+	export interface InventoryWarningListSearchParams {
+		/**
+		 * 当前页码
+		 */
+		page?: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize?: number;
+	}
+
+	// 获取库存预警列表查询的响应
+	export interface InventoryWarningListResponse {
+		/** 
+		 * 响应体
+		 */
+		data: {
+			/** 已申领数量 */
+			appliedNum: number;
+			/** 未申领数量 */
+			unappliedNum: number;
+			/** 当前页码 */
+			page: number;
+			/** 分页大小 */
+			pagesize: number;
+			/** 总条数 */
+			total: number;
+			/** 预警项列表 */
+			items: {
+				/** 主键ID */
+				id: number;
+				/** 耗材名称 */
+				name: string;
+				/** 耗材子编码 */
+				code: string;
+				/** 规格型号 */
+				spec: string;
+				/** 品牌 */
+				brand: string;
+				/** 生产厂家 */
+				manufacturer: string;
+				/** 状态 applied-已申领 unapplied-未申领 */
+				status: Status;
+				/** 创建时间 */
+				createAt: string;
+				/** 更新时间 */
+				updateAt: string;
+				/** 数量 */
+				number: number;
+				/** 安全库存数量 */
+				safeStockQuantity: number;
+			}[];
+		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
+
+	}
+
 	/**
-	 * 当前页码
+	 * 申领状态，unapplied-缺货未申领；applied-缺货已申领；normal - 库存正常
 	 */
-	page?: number;
+	export enum Status {
+		Applied = "applied",
+		Normal = "normal",
+		Unapplied = "unapplied",
+	}
+
+	// 获取越权取用预警列表查询参数
+	export interface OvertakeListSearchParams {
+		/**
+		 * 当前页码
+		 */
+		page?: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize?: number;
+	}
+
+	// 获取越权取用预警列表查询的响应
+	export interface OvertakeListResponse {
+		/** 
+		 * 响应体
+		 */
+		data: {
+			page: number;
+			/** 分页大小 */
+			pagesize: number;
+			/** 总条数 */
+			total: number;
+			/** 预警项列表 */
+			items: {
+				/** 主键ID */
+				id: number;
+				/** 耗材名称 */
+				name: string;
+				/** 耗材子编码 */
+				code: string;
+				/** 规格型号 */
+				spec: string;
+				/** 品牌 */
+				brand: string;
+				/** 单位 */
+				unit: string;
+				/** 唯一码 */
+				rfid: string;
+				/** 批号 */
+				batch: string;
+				/** 越权类型 */
+				overtakeType: string;
+				/** 用户ID */
+				userID: number;
+				/** 处理方式 */
+				handlingMethod: HandlingMethod;
+				/** 用户信息 */
+				user: {
+					/** 用户姓名 */
+					name: string;
+				};
+			}[];
+		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
+
+	}
 	/**
-	 * 分页大小
+	 * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
 	 */
-	pagesize?: number;	
-}
+	export enum HandlingMethod {
+		NegotiateReturn = "negotiateReturn",
+		AllowThisTime = "thisTimeAllowed ",
+	}
 
-// 获取库存预警列表查询的响应
-export interface InventoryWarningListResponse {
-    /** 
-     * 响应体
-     */
-    data: {
-        /** 已申领数量 */
-        appliedNum: number;
-        /** 未申领数量 */
-        unappliedNum: number;
-        /** 当前页码 */
-        page: number;
-        /** 分页大小 */
-        pagesize: number;
-        /** 总条数 */
-        total: number;
-        /** 预警项列表 */
-        items: {
-            /** 主键ID */
-            id: number;
-            /** 耗材名称 */
-            name: string;
-            /** 耗材子编码 */
-            code: string;
-            /** 规格型号 */
-            spec: string;
-            /** 品牌 */
-            brand: string;
-            /** 生产厂家 */
-            manufacturer: string;
-            /** 状态 applied-已申领 unapplied-未申领 */
-            status: Status;
-            /** 创建时间 */
-            createAt: string;
-            /** 更新时间 */
-            updateAt: string;
-            /** 数量 */
-            number: number;
-            /** 安全库存数量 */
-			safeStockQuantity: number;
-        }[];
-    };
-    /** 响应消息 */
-    message: string;
-    /** 状态码 */
-    status: number;
-    
-}
+	// 越权取用预警处理提交参数
+	export interface OvertakeListHandleParams {
+		/**
+		 * thisTimeAllowed-本次允许；negotiateReturn- 协商退回
+		 */
+		handlingMethod: string;
+		/**
+		 * ID，ID 编号
+		 */
+		id: number;
+	}
 
-/**
- * 申领状态，unapplied-缺货未申领；applied-缺货已申领；normal - 库存正常
- */
-export enum Status {
-    Applied = "applied",
-    Normal = "normal",
-    Unapplied = "unapplied",
-}
+	// 越权取用预警处理提交的响应
+	export interface OvertakeListHandleResponse {
+		/** 
+		 * 响应体
+		 */
+		data: null | string;
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
 
-// 获取越权取用预警列表查询参数
-export interface OvertakeListSearchParams {
-	/**
-	 * 当前页码
-	 */
-	page?: number;
-	/**
-	 * 分页大小
-	 */
-	pagesize?: number;	
-}
-
-// 获取越权取用预警列表查询的响应
-export interface OvertakeListResponse {
-    /** 
-     * 响应体
-     */
-    data: {
-		page: number;
-        /** 分页大小 */
-        pagesize: number;
-        /** 总条数 */
-        total: number;
-        /** 预警项列表 */
-        items: {
-            /** 主键ID */
-            id: number;
-            /** 耗材名称 */
-			name: string;
-            /** 耗材子编码 */
-            code: string;
-			/** 规格型号 */
-            spec: string;
-            /** 品牌 */
-            brand: string;
-            /** 单位 */
-            unit: string;
-            /** 唯一码 */
-            rfid: string;
-            /** 批号 */
-            batch: string;
-            /** 越权类型 */
-            overtakeType: string;
-            /** 用户ID */
-            userID: number;
-            /** 处理方式 */
-            handlingMethod: HandlingMethod;
-            /** 用户信息 */
-            user: {
-                /** 用户姓名 */
-                name: string;
-            };
-        }[];
-    };
-    /** 响应消息 */
-    message: string;
-    /** 状态码 */
-    status: number;
-    
-}
-/**
- * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
- */
-export enum HandlingMethod { 
-    NegotiateReturn = "negotiateReturn", 
-    AllowThisTime = "thisTimeAllowed ", 
-}
-
-// 越权取用预警处理提交参数
-export interface OvertakeListHandleParams {
-    /**
-     * thisTimeAllowed-本次允许；negotiateReturn- 协商退回
-     */
-    handlingMethod: string;
-    /**
-     * ID，ID 编号
-     */
-    id: number;
-}
-
-// 越权取用预警处理提交的响应
-export interface OvertakeListHandleResponse {
-    /** 
-     * 响应体
-     */
-    data: null | string;
-    /** 响应消息 */
-    message: string;
-    /** 状态码 */
-    status: number;
-    
-}
+	}
 
 
 

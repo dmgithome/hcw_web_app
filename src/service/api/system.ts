@@ -48,6 +48,15 @@ export const startOrStopInterfaceManagementList = (data:SystemManagement.enableI
   return request.post<SystemManagement.enableInterfaceInfo>('/api/interface/enableOrDisableInterface',data);
 }
 
+// 获取用户角色下拉列表
+export const fetchUserRoleList = () => {
+  return request.get<SystemManagement.UserRoleList[]>('/api/user/getUserRoleSelectData');
+}
+
+// 获取用户科室下拉列表
+export const fetchUserDepartmentList = () => {
+  return request.get<SystemManagement.UserRoleList[]>('/api/user/getAllDepartmentSelectData');
+}
 
 //获取用户信息列表
 export const fetchUserInfoList = async (data: SystemManagement.UserInfoListParams) => {
@@ -81,7 +90,7 @@ export const resetPassword = (data: SystemManagement.ResetPasswordRequest) => {
 //获取用户数据（下拉选择）
 export const fetchUserSelectData = () => {
   return request.get<{
-    data: SystemManagement.UserSelectData[] | null;
+    data: SystemManagement.UserSelectData[] | [];
     message: string;
     status: number;
   }>('/api/user/getUserSelectData');

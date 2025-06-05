@@ -15,16 +15,17 @@
           <n-input disabled :value="defaultPassword" placeholder="A123456p+" />
         </n-form-item>
         <n-form-item label="所属科室" required>
-          <n-select v-model:value="formData.dept" :options="deptOptions" />
+          <n-select v-model:value="formData.deptID" :options="deptOptions" />
         </n-form-item>
 
         <!-- 耗材管理权限 -->
         <n-divider class="!mb-6">耗材管理权限</n-divider>
         <n-form-item label="用户权限" required>
-          <n-select v-model:value="formData.dictionaryManagementPermission" :options="dictionaryManagementPermissionOptions" />
+          <n-select v-model:value="formData.dictionaryManagementPermission"
+            :options="dictionaryManagementPermissionOptions" />
         </n-form-item>
-        <n-form-item label="指定货柜" v-if="formData.dictionaryManagementPermission === '指定货柜'">
-          <n-select v-model:value="formData.cabinets" :options="cabinetOptions" multiple />
+        <n-form-item label="指定货柜" v-if="formData.dictionaryManagementPermission === 'specifyCabinet'">
+          <n-select v-model:value="formData.specifyCabinetID" :options="cabinetOptions" multiple />
         </n-form-item>
 
         <!-- 生物信息录入 -->
@@ -50,11 +51,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-// 引入 message 组件，假设从 naive-ui 引入
-import  message from 'naive-ui';
+import { ref, onMounted, watch } from 'vue'
 import { useMessage } from 'naive-ui';
-import { addOrEditUserInfoList } from '@/service/api/system'; // 新增API引入
+import { addOrEditUserInfoList, fetchUserRoleList, fetchUserDepartmentList, fetchCabinetSelectData } from '@/service/api'; // 新增API引入
+import { number } from 'echarts/core';
+
 
 const props = defineProps<{
   currentUser?: any
@@ -63,45 +64,41 @@ const props = defineProps<{
 const showModal = ref(false)
 const defaultPassword = 'A123456p+'
 const isEditMode = ref(false)
-
+const message = useMessage();
 
 // 表单数据
-const formData = ref({
+const formData = ref<{
+  id?: number
+  name: string
+  role: string
+  deptID: number | null
+  dictionaryManagementPermission: string
+  specifyCabinetID: number[]
+}>({
   name: '',
   role: '',
-  dept: '',
+  deptID: null,
   dictionaryManagementPermission: '',
-  cabinets: [],
-  biometrics: {
-    face: false,
-    fingerprint: false,
-    nfc: false
-  }
+  specifyCabinetID: [],
+  // biometrics: {
+  //   face: false,
+  //   fingerprint: false,
+  //   nfc: false
+  // }
 })
 
 // 模拟选项数据
-const roleOptions = [
-  { label: '管理员', value: 'admin' },
-  { label: '医生', value: 'doctor' },
-  { label: '护士', value: 'nurse' }
-]
+const roleOptions = ref<SystemManagement.UserRoleList[]>([])
 
-const deptOptions = [
-  { label: '信息科', value: 'IT' },
-  { label: '外科', value: 'surgery' },
-  { label: '护理部', value: 'nursing' }
-]
+const deptOptions = ref<SystemManagement.UserRoleList[]>([])
 
 const dictionaryManagementPermissionOptions = [
-  { label: '货柜组', value: '货柜组' },
-  { label: '指定货柜', value: '指定货柜' },
-  { label: '按出库单', value: '按出库单' }
+  { label: '货柜组', value: 'cabinetGroup' },
+  { label: '指定货柜', value: 'specifyCabinet' },
+  { label: '按出库单', value: 'byOutboundOrder' }
 ]
 
-const cabinetOptions = [
-  { label: '手术室货柜1', value: 'cabinet1' },
-  { label: '药房货柜2', value: 'cabinet2' }
-]
+const cabinetOptions = ref<SystemManagement.UserRoleList[]>([])
 
 // 操作方法
 const handleFaceRecord = () => console.log('人脸录入')
@@ -112,9 +109,9 @@ const resetForm = () => {
   formData.value = {
     name: '',
     role: '',
-    dept: '',
+    deptID: null,
     dictionaryManagementPermission: '',
-    cabinets: [],
+    specifyCabinetID: [],
     biometrics: {
       face: false,
       fingerprint: false,
@@ -124,39 +121,68 @@ const resetForm = () => {
 }
 
 const handleSubmit = async () => {
+  // 增强校验逻辑
+  const requiredFields = [
+    { field: 'name', label: '用户名', type: 'string' },
+    { field: 'role', label: '用户角色', type: 'number' }, // 假设角色值为数字类型
+    { field: 'deptID', label: '所属科室', type: 'number' }, // 假设科室值为数字类型
+    { field: 'dictionaryManagementPermission', label: '用户权限', type: 'string' }
+  ];
+
+  // 条件校验：当选择指定货柜时必须选择货柜
+  if (formData.value.dictionaryManagementPermission === 'specifyCabinet' && formData.value.specifyCabinetID.length === 0) {
+    message.error('当选择"指定货柜"权限时，必须选择至少一个货柜');
+    return;
+  }
+
+  // 增强类型校验
+  for (const { field, label, type } of requiredFields) {
+    const value = formData.value[field];
+    if (!value || (typeof value !== type && type !== 'array')) {
+      message.error(`请正确填写${label}`);
+      return;
+    }
+  }
+
   try {
     // 添加API调用
-    const response = await addOrEditUserInfoList({
+    const { data, error } = await addOrEditUserInfoList({
       ...formData.value,
       dictionaryManagementPermission: formData.value.dictionaryManagementPermission,
-      biometrics: formData.value.biometrics
     });
-    
-    if (response.code === 200) {
-      const message = useMessage(); // 将message移到条件判断内部
-      message.success(isEditMode.value ? '用户修改成功' : '用户添加成功');
-      emit('submit', formData.value);
-      showModal.value = false;  // 确保这行在emit之后
+
+    if (error) {
+      // message.error(isEditMode.value ? '用户修改失败' : '用户添加失败');
+      return;
     }
+
+    message.success(isEditMode.value ? '用户修改成功' : '用户添加成功');
+    emit('submit', formData.value);
+    emit('refresh');
+    showModal.value = false;  // 确保这行在emit之后
   } catch (error) {
     console.error('操作失败:', error);
     const message = useMessage(); // 将message移到catch内部
     message.error(isEditMode.value ? '用户修改失败' : '用户添加失败');
   }
 }
-function open(rowData?: any) {
-  console.log("data:", isEditMode.value);
-
+function open(rowData?: any) { 
+  console.log("rowData:", rowData);
+  
   if (rowData) {
     isEditMode.value = true
     formData.value = {
-      ...rowData,
+      id: rowData.id,
+      name: rowData.name,
+      deptID: rowData.deptID, // 修正字段名称
+      specifyCabinetID: rowData.specifyCabinetID, // 修正字段名称
+      role: rowData.role.id, // 修正字段名称
       dictionaryManagementPermission: rowData.dictionaryManagementPermission, // 修正字段名称
-      biometrics: {  // 添加生物信息字段映射
-        face: rowData.face,
-        fingerprint: rowData.vein, // 根据字段对应关系调整
-        nfc: rowData.nfc
-      }
+      // biometrics: {  // 添加生物信息字段映射
+      //   face: rowData.face,
+      //   fingerprint: rowData.vein, // 根据字段对应关系调整
+      //   nfc: rowData.nfc
+      // }
     }
   } else {
     isEditMode.value = false
@@ -170,7 +196,64 @@ function close() {
   resetForm()
 }
 
-const emit = defineEmits(['submit'])
+// 获取用户角色列表
+const fetchRoleList = async () => {
+  try {
+    const { data, error } = await fetchUserRoleList();
+    console.log("data:", data);
+
+    if (error) {
+      console.error('获取用户角色列表失败:', error);
+      return;
+    }
+    roleOptions.value = data || []
+  } catch (error) {
+    console.error('获取用户角色列表失败:', error);
+  }
+}
+
+// 获取用户部门列表
+const fetchDepartmentList = async () => {
+  try {
+    const { data, error } = await fetchUserDepartmentList();
+    if (error) {
+      console.error('获取用户部门列表失败:', error);
+      return;
+    }
+    deptOptions.value = data || []
+  } catch (error) {
+    console.error('获取用户部门列表失败:', error);
+  }
+}
+
+// 获取货柜列表
+const fetchCabinetSelectDataFun = async () => {
+  try {
+    const { data, error } = await fetchCabinetSelectData();
+
+    if (error) {
+      console.error('获取货柜列表失败:', error);
+      return;
+    }
+    if(data&& Array.isArray(data))
+    cabinetOptions.value = data || [];
+  } catch (error) {
+    console.error('获取用货柜列表失败:', error);
+  }
+}
+
+watch(() => formData.value.dictionaryManagementPermission, (newUser: string) => {
+  if (newUser === "specifyCabinet") {
+    fetchCabinetSelectDataFun()
+  }
+})
+
+onMounted(() => {
+  fetchRoleList()
+  fetchDepartmentList()
+})
+
+const emit = defineEmits(['submit',"refresh"])
 defineExpose({
   open, close
 })

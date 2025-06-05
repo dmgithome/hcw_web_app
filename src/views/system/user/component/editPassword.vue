@@ -7,13 +7,16 @@
                     <n-input :value="currentUser?.username" disabled />
                 </n-form-item>
                 <n-form-item label="旧密码" required>
-                    <n-input v-model:value="formData.originalPassword" type="password" placeholder="请输入当前密码" />
+                    <n-input v-model:value="formData.originalPassword" type="password" placeholder="请输入当前密码"
+                        show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="新密码" required>
-                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-20位字母数字组合" />
+                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-20位字母数字组合"
+                        show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="确认密码" required>
-                    <n-input v-model:value="formData.confirmNewPassword" type="password" placeholder="请再次输入新密码" />
+                    <n-input v-model:value="formData.confirmNewPassword" type="password" placeholder="请再次输入新密码"
+                        show-password-on="click" />
                 </n-form-item>
             </n-form>
 
@@ -35,10 +38,10 @@ import { changePassword } from '@/service/api/system';
 const showModal = ref(false);
 // 添加显式的打开/关闭方法
 const open = (visible: boolean) => {
-  showModal.value = visible;
-  if (!visible) {
-    // 重置表单的逻辑...
-  }
+    showModal.value = visible;
+    if (!visible) {
+        // 重置表单的逻辑...
+    }
 };
 const currentUser = ref<any>(null)
 const message = useMessage()
@@ -56,24 +59,27 @@ const handleSubmit = async () => {
         message.error('两次输入的新密码不一致')
         return
     }
-    
+
     try {
         // 调用密码修改API
-        await changePassword({
+        let { data, error } = await changePassword({
             userID: currentUser.value.id,
             originalPassword: formData.value.originalPassword,
             newPassword: formData.value.newPassword,
             confirmNewPassword: formData.value.confirmNewPassword
         });
+        if (error) {
+            return
+        }
         message.success('密码修改成功');
         showModal.value = false;
     } catch (error) {
         console.error('密码修改失败:', error);
-if (error instanceof Error) {
-    message.error('密码修改失败: ' + error.message);
-} else {
-    message.error('密码修改失败: 未知错误');
-}
+        if (error instanceof Error) {
+            message.error('密码修改失败: ' + error.message);
+        } else {
+            message.error('密码修改失败: 未知错误');
+        }
     }
 }
 

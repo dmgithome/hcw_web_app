@@ -6,18 +6,14 @@
                 <n-grid :cols="24" :x-gap="24">
                     <n-gi :span="6">
                         <n-form-item label="用户名">
-                            <n-select 
-                                v-model:value="queryParams.name"
-                                :options="userOptions"
-                                filterable
-                                placeholder="请选择用户"
-                                clearable
-                            />
+                            <n-select v-model:value="queryParams.name" :options="userOptions" filterable
+                                placeholder="请选择用户" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
                         <n-form-item label="耗材权限">
-                            <n-select v-model:value="queryParams.dictionaryManagementPermission" :options="dictionaryManagementPermissionOptions" />
+                            <n-select v-model:value="queryParams.dictionaryManagementPermission"
+                                :options="dictionaryManagementPermissionOptions" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
@@ -34,14 +30,14 @@
         <!-- 操作工具栏 -->
         <div class="mb-4 flex justify-end gap-2">
             <n-button @click="handleRefresh">刷新</n-button>
-            <n-button type="warning" @click="handleClear">清空用户</n-button>
             <n-button type="primary" @click="handleAdd">添加用户</n-button>
             <n-button type="info" @click="handleSync">同步SPD人员信息</n-button>
+            <n-button type="warning" @click="handleClear">清空用户</n-button>
         </div>
 
         <!-- 数据表格 -->
         <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" />
-        <EditAccountDialog ref="createDialog" @submit="handleSubmit" />
+        <EditAccountDialog ref="createDialog" @submit="handleSubmit" @refresh="handleRefresh" />
         <!-- 在模板底部添加密码修改对话框 -->
         <EditPassword ref="passwordDialog" @submit="handlePasswordSubmit" />
     </div>
@@ -61,10 +57,17 @@ import {
     useDialog, // 添加对话框hook引入
     useMessage
 } from 'naive-ui'
+import type { DataTableColumns } from 'naive-ui'
+import EditAccountDialog from './component/editAccountDialog.vue'
+import EditPassword from './component/editPassword.vue'
+import { fetchUserInfoList, clearUserInfo, deleteUserAccount, resetPassword, fetchUserSelectData } from '@/service/api/system';
+import { useAuthStore } from '~/src/store'
+
 
 // 在setup上下文中添加对话框实例
 const dialog = useDialog()
 const message = useMessage()
+const authStore = useAuthStore()
 
 // 修改现有的重置密码方法
 function handleResetPwd(row: any) {
@@ -74,27 +77,27 @@ function handleResetPwd(row: any) {
         positiveText: '确认重置',
         negativeText: '取消',
         onPositiveClick: async () => {
-            console.log("重置密码",'targetUserId',row.id)
+            console.log("重置密码", 'targetUserId', row.id)
             try {
-                const response = await resetPassword({
-                    // operatorUserId: currentUserId, // 当前登录用户ID
+                const { data, error } = await resetPassword({
+                    operatorUserId: Number(authStore.userInfo.userId), // 当前登录用户ID
                     targetUserId: row.id          // 目标用户ID
-                    
+
                 });
-                if (response.status === 200) {
-                    message.success(response.data?.message || '密码重置成功');
+                if (error) {
+                    // message.error(error.msg || '密码重置失败');
+                    return;
                 }
+                message.success('密码重置成功');
             } catch (error) {
-                console.error('密码重置失败:', error);
                 message.error('密码重置失败: ' + (error instanceof Error ? error.message : '未知错误'));
             }
         }
     })
+    // 刷新
+
 }
-import type { DataTableColumns } from 'naive-ui'
-import EditAccountDialog from './component/editAccountDialog.vue'
-import EditPassword from './component/editPassword.vue'
-import { fetchUserInfoList,clearUserInfo,deleteUserAccount,resetPassword,fetchUserSelectData} from '@/service/api/system';
+
 
 // 查询参数
 const queryParams = ref({
@@ -119,7 +122,13 @@ const columns: DataTableColumns<any> = [
         render: (_, index) => index + 1
     },
     { title: '用户名', key: 'name' },
-    { title: '用户角色', key: 'role' },
+    {
+        title: '用户角色', key: 'role', render: (row) => {
+
+            //    显示role.name
+            return row.role.name
+        }
+    },
     { title: '所属科室', key: 'dept' },
     {
         title: '耗材权限',
@@ -127,14 +136,14 @@ const columns: DataTableColumns<any> = [
         render: row => {
             const permissionMap = {
                 'byOutboundOrder': '按出库单',
-                'cabinetGroup': '货柜组', 
+                'cabinetGroup': '货柜组',
                 'specifyCabinet': '指定货柜'
             };
-// 为了避免隐式的 'any' 类型错误，先对 row.dictionaryManagementPermission 进行类型检查
-const knownPermissions: Array<keyof typeof permissionMap> = ['byOutboundOrder', 'cabinetGroup', 'specifyCabinet'];
-const permissionText = knownPermissions.includes(row.dictionaryManagementPermission as keyof typeof permissionMap) 
-  ? permissionMap[row.dictionaryManagementPermission as keyof typeof permissionMap] 
-  : '未授权';
+            // 为了避免隐式的 'any' 类型错误，先对 row.dictionaryManagementPermission 进行类型检查
+            const knownPermissions: Array<keyof typeof permissionMap> = ['byOutboundOrder', 'cabinetGroup', 'specifyCabinet'];
+            const permissionText = knownPermissions.includes(row.dictionaryManagementPermission as keyof typeof permissionMap)
+                ? permissionMap[row.dictionaryManagementPermission as keyof typeof permissionMap]
+                : '未授权';
             return h(
                 'span',  // 改为使用普通span元素
                 {},  // 移除所有样式属性
@@ -182,11 +191,11 @@ const permissionText = knownPermissions.includes(row.dictionaryManagementPermiss
 
 // 添加用户信息接口类型
 interface UserInfoItem {
-  id: number
-  name: string
-  role: string
-  dept: string
-  dictionaryManagementPermission: string
+    id: number
+    name: string
+    role: string
+    dept: string
+    dictionaryManagementPermission: string
 }
 
 // 修正表格数据类型
@@ -195,48 +204,57 @@ const tableData = ref<UserInfoItem[]>([]);
 
 // 修改后的数据加载方法
 const loadUserData = async () => {
-  try {
-    const response = await fetchUserInfoList(queryParams.value);
-    tableData.value = (response.data?.items || []).map((item: any) => ({
-        id: item.id,
-        name: item.name,
-        mobile: item.mobile, // 新增手机号字段
-        status: item.status === 'disabled' ? '已禁用' : '正常',
-        role: item.role?.name || '',
-        dept: item.dept?.name || '',
-        dictionaryManagementPermission: item.dictionaryManagementPermission,
-        specifyCabinetID: item.specifyCabinetID, // 新增指定货柜ID
-        vein: item.vein?.id !== null,
-        face: item.face?.id !== null,
-        nfc: item.nfc?.id !== null
-    }));
-    message.success('用户数据加载成功');
-  } catch (error) {
-    console.error('用户数据加载失败:', error);
-    message.error('用户数据加载失败');
-  }
+    try {
+        const response = await fetchUserInfoList(queryParams.value);
+        if (response.error) {
+            // message.error("用户数据加载失败,错误原因：" + response.error + ";" + response.data)
+            return;
+        }
+        tableData.value = (response.data?.items || []).map((item: any) => ({
+            id: item.id,
+            name: item.name,
+            mobile: item.mobile, // 新增手机号字段
+            status: item.status === 'disabled' ? '已禁用' : '正常',
+            role: item.role,
+            dept: item.dept?.name || '',
+            deptID: item.deptID || '',
+            dictionaryManagementPermission: item.dictionaryManagementPermission,
+            specifyCabinetID: item.specifyCabinetID, // 新增指定货柜ID
+            vein: item.vein?.id !== null,
+            face: item.face?.id !== null,
+            nfc: item.nfc?.id !== null
+        }));
+
+    } catch (error) {
+        console.error('用户数据加载失败:', error);
+        message.error('用户数据加载失败');
+    }
 };
 
 // 修改生命周期钩子
 onMounted(() => {
-  loadUserData();
+    loadUserData();
 });
 
-const userOptions = ref<Array<{label: string, value: string}>>([]);
+const userOptions = ref<Array<{ label: string, value: string }>>([]);
 
 // 获取用户下拉数据
 const loadUserOptions = async () => {
     try {
-        const response = await fetchUserSelectData();
-        if (response.status === 200 && response.data) {
-// 定义 user 类型，假设 user 对象有 label 和 value 属性
-interface UserOption {
-  label: string;
-  value: any;
-}
-userOptions.value = response.data.map((user: UserOption) => ({
+        const { error, data } = await fetchUserSelectData();
+        if (error) {
+            // message.error(error.msg || '获取用户下拉数据失败');
+            return;
+        }
+        interface UserOption {
+            label: string;
+            value: any;
+        }
+        // 检查 response.data 是否为数组且长度大于 0
+        if (Array.isArray(data) && data.length > 0) {
+            userOptions.value = data.map((user: UserOption) => ({
                 label: user.label,
-                value: user.value.toString()
+                value: user.label
             }));
         }
     } catch (error) {
@@ -252,27 +270,31 @@ onMounted(() => {
 });
 
 async function handleDelete(row: any) {
-  dialog.error({
-    title: '删除用户确认',
-    content: `确定要删除用户「${row.name}」吗？此操作不可恢复！`,
-    positiveText: '确认删除',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        const response = await deleteUserAccount({ id: row.id });
-        if (response.status === 200) {
-          await loadUserData();
-          message.success(response.data?.message || '用户删除成功');
+    dialog.error({
+        title: '删除用户确认',
+        content: `确定要删除用户「${row.name}」吗？此操作不可恢复！`,
+        positiveText: '确认删除',
+        negativeText: '取消',
+        onPositiveClick: async () => {
+            try {
+                const { error, data } = await deleteUserAccount({ id: row.id });
+                if (error) {
+                    // message.error(error.msg || '用户删除失败');
+                    return;
+                }
+                await loadUserData();
+                message.success(data?.message || '用户删除成功');
+            } catch (error) {
+                console.error('删除失败:', error);
+                message.error('用户删除失败: ' + (error instanceof Error ? error.message : '未知错误'));
+            }
         }
-      } catch (error) {
-        console.error('删除失败:', error);
-        message.error('用户删除失败: ' + (error instanceof Error ? error.message : '未知错误'));
-      }
-    }
-  });
+    });
 }
 
 function handleSearch() {
+    console.log('查询参数:', queryParams.value);
+
     loadUserData(); // 直接调用现有的数据加载方法
 }
 
@@ -283,6 +305,7 @@ function handleReset() {
         page: 1,          // 添加分页参数
         pagesize: 10       // 添加分页参数
     }
+    loadUserData()
 }
 
 // 在setup顶部声明对话框引用 (约第50行)
@@ -322,6 +345,9 @@ const handleSubmit = (formData: any) => {
 const handleSync = () => console.log('同步SPD人员信息')
 const handleEdit = (row: any) => {
     // 删除方法内部的重复声明，直接使用顶部声明的createDialog引用
+
+    console.log("变价", row);
+
     createDialog.value?.open(row)
 }
 
@@ -345,44 +371,47 @@ const handlePasswordSubmit = (formData: any) => {
 
 // 在现有方法中添加刷新功能
 const handleRefresh = async () => {
-  try {
-    const loadingReactive = message.loading('正在刷新数据...', { duration: 0 });
-    await loadUserData();
-    await loadUserOptions();
-    loadingReactive.destroy();
-    message.success('数据刷新成功');
-  } catch (error) {
-    console.error('刷新失败:', error);
-    message.error('数据刷新失败');
-  }
+    try {
+        const loadingReactive = message.loading('正在刷新数据...', { duration: 0 });
+        await loadUserData();
+        await loadUserOptions();
+        loadingReactive.destroy();
+        message.success('数据刷新成功');
+    } catch (error) {
+        console.error('刷新失败:', error);
+        message.error('数据刷新失败');
+    }
 };
 
 const handleClear = () => {
-  dialog.warning({
-    title: '清空用户确认',
-    content: '确定要清空所有用户数据吗？此操作不可恢复！',
-    positiveText: '确认清空',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        const response = await clearUserInfo();
-        console.log('清空响应:', response.data);
-        if (response.data && response.status === 200) {
-          // 清空后重新加载数据
-          await loadUserData();  // 新增数据加载
-          const successMessage = response.data.data || '用户数据清空成功';
-          message.success(successMessage);
+    dialog.warning({
+        title: '清空用户确认',
+        content: '确定要清空所有用户数据吗？此操作不可恢复！',
+        positiveText: '确认清空',
+        negativeText: '取消',
+        onPositiveClick: async () => {
+            try {
+                const { data, error } = await clearUserInfo();
+                if (error) {
+                    // message.error(error.msg || '用户数据清空失败');
+                    return;
+                }
+                // 清空后重新加载数据
+                await loadUserData();  // 新增数据加载
+                const successMessage = data.data || '用户数据清空成功';
+                message.success(successMessage);
+
+
+            } catch (error) {
+                console.error('清空失败:', error);
+                let errorMessage = '用户数据清空失败: 未知错误';
+                if (error instanceof Error) {
+                    errorMessage = '用户数据清空失败: ' + error.message;
+                }
+                message.error(errorMessage);
+            }
         }
-      } catch (error) {
-        console.error('清空失败:', error);
-        let errorMessage = '用户数据清空失败: 未知错误';
-        if (error instanceof Error) {
-            errorMessage = '用户数据清空失败: ' + error.message;
-        }
-        message.error(errorMessage);
-      }
-    }
-  });
+    });
 };
 </script>
 
