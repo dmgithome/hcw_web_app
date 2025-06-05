@@ -99,8 +99,23 @@ watch(
 const handleCancel = () => {
     emit("update:visible", false);
     emit("cancel");
-    resetForm();
+    // 移除 resetForm() 调用，保留表单数据
 };
+
+// 修改 watch 监听逻辑
+watch(
+    () => props.visible,
+    (newVal) => {
+        if (newVal && props.rowData) {
+            formData.value = {
+                name: props.rowData.name || '',
+                type: props.rowData.type || '',
+                ipAddress: props.rowData.ipAddress || '',
+                macAddress: props.rowData.macAddress || ''
+            };
+        }
+    }
+);
 
 const handleSubmit = async () => {
     try {
