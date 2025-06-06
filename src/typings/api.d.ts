@@ -476,6 +476,94 @@ export interface getInventoryConsumablesTableColumn {
 }
 
 
+
+
+
+
+
+
+
+
+	/**
+	 * 自动申领设置API响应接口
+	 */
+	export interface AutoApplySettingResponse {
+		/**
+		 * 响应体
+		 */
+		data: null | AutoApplySetting;
+		/**
+		 * 响应提示信息
+		 */
+		message: string;
+		/**
+		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
+		 */
+		status: number;	
+	}
+
+	/**
+	 * AutoApplySetting 自动审批设置
+	 */
+	export interface AutoApplySetting {
+		/**
+		 * 固定时间申领定时周期，周一-周日
+		 */
+		fixedWeek: FixedWeek[];
+		/**
+		 * 固定时间申领定时规则
+		 */
+		fixtime: string;
+		/**
+		 * ID，ID 编号
+		 */
+		id: string;
+		/**
+		 * 是否再订货点触发，1-触发，0-不触发
+		 */
+		isTriggerAtLowStock: IsTriggerAtLowStock;
+		/**
+		 * 是否固定时间触发，1-触发，0-不触发
+		 */
+		isTriggerByFixtime: string;
+		/**
+		 * 最后一次修改人ID
+		 */
+		lastModifiedBy: string;
+		/**
+		 * 最后一次修改人名字，名称
+		 */
+		lastModifiedName: string;
+		/**
+		 * 再订货触发订货时间
+		 */
+		lowStockTime: string;
+		/**
+		 * 自动申领方式，1-定量补货，0-最大库存补货
+		 */
+		triggerType: IsTriggerAtLowStock;
+		[property: string]: any;
+	}
+
+	export enum FixedWeek {
+		Friday = "Friday",
+		Monday = "Monday",
+		Saturday = "Saturday",
+		Sunday = "Sunday",
+		Thursday = "Thursday",
+		Tuesday = "Tuesday",
+		Wednesday = "Wednesday",
+	}
+
+	/**
+	 * 是否再订货点触发，1-触发，0-不触发
+	 * 自动申领方式，1-定量补货，0-最大库存补货
+	 */
+	export enum IsTriggerAtLowStock {
+		The0 = "0",
+		The1 = "1",
+	}
+
 	/**
  * 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
  */

@@ -1,6 +1,6 @@
 import { adapter } from "~/src/utils";
 import { request } from "../request";
-import { adapterOfFetchExceptionRecordList, adapterOfFetchUserInfoList } from "./system.adapter";
+import { adapterOfFetchExceptionRecordList, adapterOfFetchUserInfoList, adapterOfFetchAutoApplyRule } from "./system.adapter";
 
 type responseType = { items: Array<any>, page: number, pagesize: number, total: number }
 
@@ -47,6 +47,12 @@ export const deleteInterfaceManagementList = (data: SystemManagement.deleteInter
 export const startOrStopInterfaceManagementList = (data: SystemManagement.enableInterfaceInfo) => {
   return request.post<SystemManagement.enableInterfaceInfo>('/api/interface/enableOrDisableInterface', data);
 }
+
+//获取自动申领规则
+export const fetchAutoApplyRule = async () => {
+  const response = await request.get<CabinetManagement.AutoApplySetting | null>('/api/apply/getAutoRule');
+  return adapter(adapterOfFetchAutoApplyRule, response);
+};
 
 // 获取用户角色下拉列表
 export const fetchUserRoleList = () => {

@@ -45,7 +45,7 @@
                     <div class="ml-5 flex" v-if="selectedTriggers.includes('reorderPoint')"
                         style="width: 100%;height: 50px;display: flex; align-items: center;">
                         <label style="font-size: 16px;">时间：</label>
-                        <n-time-picker v-model:formatted-value="triggerTime" format="HH:mm" value-format="HH:mm"
+                        <n-time-picker v-model:formatted-value="reorderPointTime" format="HH:mm" value-format="HH:mm"
                             placeholder="选择触发时间" class="w-40" />
                         <label style="font-size: 14px;color: #797979;margin-left: 2px;">
                             请设置再订货点触发的时间，
@@ -102,7 +102,7 @@
                             <label style="font-size: 16px;margin-right: 5px;">
                                 时间：
                             </label>
-                            <n-time-picker v-model:formatted-value="triggerTime" format="HH:mm" value-format="HH:mm"
+                            <n-time-picker v-model:formatted-value="fixedTriggerTime" format="HH:mm" value-format="HH:mm"
                                 placeholder="选择触发时间" class="w-40" />
                             <label style="font-size: 14px;color: #797979;margin-left: 2px;">
                                 请设置每日固定时间自动检查库存，
@@ -123,7 +123,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import {
     NFormItem,
     NRadioGroup,
@@ -132,23 +132,102 @@ import {
     NCheckbox,
     NTimePicker,
     NText,
-    NSpace
+    NSpace,
+    useMessage
 } from 'naive-ui'
 import { Settings } from '@vicons/ionicons5'
+import { fetchAutoApplyRule } from '@/service/api/system'
+
+// 消息提示
+const message = useMessage()
 
 // 补货方式选择
 const selectedMethod = ref<'fixed' | 'maxStock'>('fixed')
 // 日期多选
 const selectedDays = ref<string[]>([])
 
-// 触发规则选择
-const selectedTriggers = ref<string[]>(['reorderPoint'])
-const triggerTime = ref('08:00')
+// 触发规则选择 - 默认不选中任何选项
+const selectedTriggers = ref<string[]>([])
+    const reorderPointTime = ref('08:00')  // 再订货点触发时间
+    const fixedTriggerTime = ref('08:00')   // 固定时间触发时间
 
+// 星期映射
+const weekMapping = {
+    'Monday': 'monday',
+    'Tuesday': 'tuesday', 
+    'Wednesday': 'wednesday',
+    'Thursday': 'thursday',
+    'Friday': 'friday',
+    'Saturday': 'saturday',
+    'Sunday': 'sunday'
+}
+
+/**
+ * 加载自动申领规则数据
+ */
+async function loadAutoApplyRule() {
+    try {
+        // 注意：result 的实际类型是 RequestResult<CabinetManagement.AutoApplySetting | null>
+        // 而不是直接的 CabinetManagement.AutoApplySettingResponse
+        // RequestResult 是一个联合类型：SuccessResult<T> | FailedResult
+        // 当请求成功时，result.data 包含实际的业务数据
+        // 当请求失败时，result.error 包含错误信息
+        const result = await fetchAutoApplyRule()
+        if (result.data) {
+            const data = result.data // 这里的 data 才是 CabinetManagement.AutoApplySetting 类型
+            // 设置补货方式：1-定量补货，0-最大库存补货
+            selectedMethod.value = data.triggerType === '1' ? 'fixed' : 'maxStock'
+            
+            // 设置触发规则
+            const triggers: string[] = []
+            // 处理再订货点触发规则
+            // 当 isTriggerAtLowStock === '1' 时，勾选"再订货点触发"复选框
+            if (data.isTriggerAtLowStock === '1') {
+                triggers.push('reorderPoint')
+                // 设置再订货点触发时间
+                // 修复：确保时间格式为 HH:mm，如果API返回包含秒数的格式，需要截取前5位
+                if (data.lowStockTime) {
+                    // 如果时间格式是 HH:mm:ss，截取为 HH:mm
+                    reorderPointTime.value = data.lowStockTime.length > 5 ? data.lowStockTime.substring(0, 5) : data.lowStockTime
+                }
+            }
+            
+            // 处理固定时间触发规则
+            // 当 isTriggerByFixtime === '1' 时，勾选"固定时间触发"复选框
+            if (data.isTriggerByFixtime === '1') {
+                triggers.push('fixedTime')
+                // 设置固定时间触发时间
+                // 修复：确保时间格式为 HH:mm，如果API返回包含秒数的格式，需要截取前5位
+                if (data.fixtime) {
+                    // 如果时间格式是 HH:mm:ss，截取为 HH:mm
+                    fixedTriggerTime.value = data.fixtime.length > 5 ? data.fixtime.substring(0, 5) : data.fixtime
+                }
+                // 设置固定时间触发的星期
+                if (data.fixedWeek && data.fixedWeek.length > 0) {
+                    selectedDays.value = data.fixedWeek.map((week: string) => weekMapping[week as keyof typeof weekMapping] || week.toLowerCase())
+                }
+            }
+            selectedTriggers.value = triggers
+        }
+    } catch (error) {
+        console.error('加载自动申领规则失败:', error)
+        message.error('加载自动申领规则失败')
+    }
+}
+
+// 组件挂载时加载数据
+onMounted(() => {
+    loadAutoApplyRule()
+})
 
 function handleConfirm() {
     // 处理逻辑...
     console.log('自动申领补货设置已保存')
+    console.log('补货方式:', selectedMethod.value)
+    console.log('触发规则:', selectedTriggers.value)
+    console.log('再订货点触发时间:', reorderPointTime.value)
+    console.log('固定时间触发时间:', fixedTriggerTime.value)
+    console.log('选择的日期:', selectedDays.value)
 }
 
 </script>
