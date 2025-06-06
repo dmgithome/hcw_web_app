@@ -1,6 +1,6 @@
 const locale: I18nType.Schema = {
 	system: {
-		title: "高值柜管理系统",
+		title: "智能柜管理系统",
 	},
 	common: {
 		add: "添加",
