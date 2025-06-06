@@ -484,6 +484,10 @@ export enum DictionaryStatus {
     Stop = "stop",
 }
 
+
+
+
+
 	export interface Response {
 		data: null | string;//响应替
 		message: string;//响应信息
@@ -493,6 +497,47 @@ export enum DictionaryStatus {
 	//从本地耗材字典中删除耗材信息
 	export interface Request {
 		idList: number[];//目标ID列表
+	}
+
+	// 创建申领单相关接口定义
+	export interface CreateApplyOrderRequest {
+		/**
+		 * 申领数量
+		 */
+		number: number;
+		/**
+		 * 申领耗材
+		 */
+		suppliesList: SuppliesList[];
+		/**
+		 * 申领类型，manual -手动申领；auto - 自动申领
+		 */
+		type: ApplyType;
+		/**
+		 * 申领人ID
+		 */
+		userID: number;
+		[property: string]: any;
+	}
+
+	export interface SuppliesList {
+		/**
+		 * 耗材子编码
+		 */
+		code?: null | string;
+		/**
+		 * 申领数量
+		 */
+		num: number;
+		[property: string]: any;
+	}
+
+	/**
+	 * 申领类型，manual -手动申领；auto - 自动申领
+	 */
+	export enum ApplyType {
+		Auto = "auto",
+		Manual = "manual",
 	}
 	export interface IdList {
 		code: string;//耗材子编码

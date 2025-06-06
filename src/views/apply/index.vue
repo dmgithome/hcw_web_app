@@ -47,7 +47,7 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import Dialog from './component/dialog.vue'; // 导入对话框组件
 import { NInputNumber } from 'naive-ui';
-import { fetchInventoryConsumables } from '@/service/api/apply';
+import { fetchInventoryConsumables, createApplyOrder } from '@/service/api/apply';
 
 // 新增代码（假设使用Pinia）
 import { useAuthStore } from '@/store';
@@ -93,6 +93,8 @@ const columns = ref([
         value: row.applyQuantity,
         'onUpdate:value': (value) => {
           row.applyQuantity = value;
+          // 当申领数量发生变化时，同步更新总申领数统计
+          updateConsumablesSummary();
         },
         controlsPosition: 'both', // 将按钮放在两侧
         style: 'width: 100px;' // 设置组件宽度，可根据需求调整
@@ -206,9 +208,53 @@ function handleApplyStock(row: Record<string, any>) {
 }
 
 // 提交申领单方法
-const submitApplication = () => {
+const submitApplication = async () => {
   console.log('执行提交申领单逻辑，表格数据:', tableData.value);
-  // 这里可以添加实际的提交申领单逻辑，例如发送 API 请求
+  
+  // 检查是否有申领数据
+  if (tableData.value.length === 0) {
+    window.$message?.warning('请先添加申领耗材');
+    return;
+  }
+  
+  // 检查用户ID是否存在
+  if (!userId.value) {
+    window.$message?.error('用户信息获取失败，请重新登录');
+    return;
+  }
+  
+  try {
+    // 构造申领单数据
+    const applyOrderData: CabinetManagement.CreateApplyOrderRequest = {
+      number: consumablesSummary.value.totalQuantity, // 总申领数量
+      suppliesList: tableData.value.map(item => ({
+        code: item.subCode || item.code, // 耗材子编码
+        num: Number(item.applyQuantity) || 0 // 申领数量
+      })),
+      type: 'manual' as CabinetManagement.ApplyType, // 手动申领
+      userID: Number(userId.value) // 申领人ID
+    };
+    
+    console.log('准备提交的申领单数据:', applyOrderData);
+    
+    // 调用API创建申领单
+    const response = await createApplyOrder(applyOrderData);
+    
+    console.log('API响应:', response);
+    
+    // 检查响应状态
+    // 根据实际API响应结构：{"status":200,"message":"请求成功","data":"申领单提交成功"}
+    // 使用类型断言解决 TypeScript 类型检查问题
+    const apiResponse = response as any as CabinetManagement.Response;
+    if (apiResponse?.status === 200) {
+      window.$message?.success('提交成功');
+      // 清空申领单
+      clearApplication();
+    } 
+  } catch (error) {
+    console.error('提交申领单失败:', error);
+    window.$message?.error('提交失败，请稍后重试');
+  }
 };
 
 // 处理添加耗材

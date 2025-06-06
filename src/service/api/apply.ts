@@ -15,3 +15,16 @@ export const fetchInventoryConsumables = async () => {
     }>('/api/apply/getInventoryConsumables');
   return adapter(adapterOfFetchInventoryConsumables, response);
 };
+
+/**
+ * 创建申领单
+ * @param data 申领单数据
+ * @returns 处理后的响应数据
+ */
+export const createApplyOrder = async (data: CabinetManagement.CreateApplyOrderRequest) => {
+  const response = await request.post<CabinetManagement.Response>('/api/apply/createApplyOrder', data);
+  return response;
+};
+
+
+
