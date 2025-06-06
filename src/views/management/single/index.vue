@@ -45,7 +45,7 @@
                 <n-collapse-item v-for="(child, childIndex) in order.children" :key="childIndex" :title="child.name"
                   :name="childIndex">
                   <template #header>
-                  {{ child.name }}
+                    {{ child.name }}
                   </template>
                   <template #header-extra>
                     <div class="flex flex-col items-end">
@@ -57,7 +57,7 @@
                   <n-collapse accordion>
                     <n-collapse-item v-for="(item, itemIndex) in child.children" :key="itemIndex" :title="item.rfid">
                       <template #header-extra>
-                        <span class="text-blue-600">{{ item.quantity }}</span>
+                        <span class="text-blue-600">{{ item.isShelfed === true ? item.number : '' }}</span>
                       </template>
                       <div class="grid grid-cols-4 gap-4 p-2">
                         <div><strong>名称:</strong> {{ item.name }}</div>
@@ -79,6 +79,8 @@
         </div>
       </div>
     </div>
+    <!-- 添加弹窗组件 -->
+    <warning-dialog :error-tags="errorTags" @confirm="handleErrorConfirm" />
   </div>
 </template>
 
@@ -90,6 +92,7 @@ import type { ApiWarehousingOrder } from "@/typings/stock"; // 新增类型导�
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { ManagementSingle } from '@/typings/stock.d';
+import WarningDialog from './components/warningDialog.vue'; // 新增导入
 
 
 const deviceStore = useDeviceStore();
@@ -136,26 +139,29 @@ async function confirmShelving() {
     message.error('获取用户信息失败，请先登录');
     return
   }
-  const { data, error } = await hasOrderInboundApi({
+  const { data, error, message:msg } = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
     type: "hasOrder",
     items: inboundData.value
   })
   if (error) {
-    message.error('有单入库上架失败!');
     return
   }
   if (data) {
-    message.success(data);
+    message.success(msg+'');
     inboundData.value = [];
     cabinet.value.number = 0;
     cabinet.value.cabinetlist = [];
     orders.value = [];
     EPCList.value = [];
   }
+  // 重新调用获取订单数据
+  await fetchOrders();
 }
 
-
+function handleErrorConfirm() {
+  errorTags.value = [];
+}
 
 // 获取待上架订单数据
 async function fetchOrders() {
@@ -181,7 +187,10 @@ async function fetchOrders() {
 function handleTagData(tagData: any) {
 
   const matched = rfidMap.value.get(tagData.EPC);
+
   if (matched) {
+    console.log('收到标签数据:', tagData.EPC);
+
     const { order, child, item } = matched;
 
     // 原子操作更新各级数量
@@ -212,6 +221,8 @@ function handleTagData(tagData: any) {
     inboundData.value.push(consumable);
   } else {
     errorTags.value.push({ RFID: tagData.EPC, CabinetName: cabinetList.value[tagData.IP]?.name });
+
+
   }
 
   // 更新货柜计数
@@ -223,13 +234,17 @@ function handleTagData(tagData: any) {
 }
 
 onMounted(async () => {
+  console.log('组件卸载');
   systemStore.updateInventoryType("inbound")
   await fetchOrders()
   // 订阅主题
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
+    // 将“20 24 12 20 10 32 11 01 21 00”转换成“202412201032110121”这种格式并去掉前后的0和空格
+    payload.EPC = payload.EPC.replace(/\s/g, '').replace(/^0+|0+$/g, '');
     try {
       if (payload.EPC && !EPCList.value.includes(payload.EPC)) {
         EPCList.value.push(payload.EPC);
+
         handleTagData(payload); // 改为调用封装后的方法
       }
     } catch (e) {
@@ -239,6 +254,8 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  console.log('组件卸载');
+  
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   systemStore.updateInventoryType("other")
 })
