@@ -6,7 +6,8 @@ export interface ConsumableWarningSettingParams   {
     pagesize?: number;//分页大小
 }
 //耗材库存预警设置响应信息
-export interface ConsumableWarningSettingList {brand: string;//品牌
+export interface ConsumableWarningSettingList {
+    brand: string;//品牌
     code: string;//耗材子编码
     id: number;
     manufacturer: string;//生产厂家

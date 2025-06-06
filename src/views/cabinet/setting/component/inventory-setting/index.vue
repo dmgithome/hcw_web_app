@@ -70,10 +70,13 @@ import { Settings } from "@vicons/ionicons5"
 import EditorDialog from './component/editor.vue'
 import type { DataTableColumns } from 'naive-ui'
 import { getStockWarningSettingList ,importMaterialFromLocalDict} from '@/service/api/parameter'
+import { paginateSize } from '@/settings/table-paginate';
 
-const paginate = ref<{ totalItems: number, pageSize: number, currentPage: number }>(
-    { totalItems: 0, pageSize: 10, currentPage: 1 }
-)
+const paginate = ref({ 
+    totalItems: 100, 
+    pageSize: paginateSize, 
+    currentPage: 1
+})
 
 // 移除模拟数据
 const tableData = ref<InventoryItem[]>([]);
@@ -85,12 +88,18 @@ onMounted(async () => {
             page: paginate.value.currentPage,
             pagesize: paginate.value.pageSize
         });
-        if (response.data?.items) {
+        if (response.data) {
             tableData.value = response.data.items.map(item => ({
                 ...item,
                 enableApply: item.participateInApplication === "1",
                 maxStockQuantityQuantity: item.maxStockQuantity
             }));
+            // 更新分页数据
+            paginate.value = {
+                totalItems: response.data.total,
+                pageSize: response.data.pagesize,
+                currentPage: response.data.page
+            };
         }
     } catch (error) {
         console.error('获取数据失败:', error);
@@ -292,10 +301,12 @@ const handleBatchEdit = () => {
 }
 
 // 分页处理
-const handlePageChange = (page: number) => {
-    paginate.value.currentPage = page
-    console.log('切换到第', page, '页')
-}
+const handlePageChange = (newPage: number) => {
+  
+  paginate.value.currentPage = newPage;
+  paginate.value.pageSize = newPage
+  paginate.value.totalItems = newPage
+};
 
 // 刷新表格数据
 const refreshTableData = () => {
