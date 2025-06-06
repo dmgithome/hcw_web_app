@@ -42,7 +42,10 @@
         </div>
 
         <!-- 数据表格 -->
-        <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
+        <n-data-table 
+            :columns="columns" 
+            :data="tableData" 
+            :row-key="row => row.id"
             @update:checked-row-keys="handleCheck" />
 
         <!-- 分页 -->
@@ -55,7 +58,7 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h } from 'vue'
+import { ref, h ,onMounted} from 'vue'
 import {
     NButton, NTag, useMessage, useDialog
 } from 'naive-ui'
@@ -66,77 +69,93 @@ import AddConsumableDialog from '../add-consumable-dialog.vue'
 import { Settings } from "@vicons/ionicons5"
 import EditorDialog from './component/editor.vue'
 import type { DataTableColumns } from 'naive-ui'
+import { getStockWarningSettingList ,importMaterialFromLocalDict} from '@/service/api/parameter'
 
 const paginate = ref<{ totalItems: number, pageSize: number, currentPage: number }>(
-    { totalItems: 100, pageSize: 10, currentPage: 1 }
+    { totalItems: 0, pageSize: 10, currentPage: 1 }
 )
-const editorDialog = ref<InstanceType<typeof EditorDialog>>()
-const message = useMessage()
-const dialog = useDialog()
+
+// 移除模拟数据
+const tableData = ref<InventoryItem[]>([]);
+
+// 获取库存预警设置列表
+onMounted(async () => {
+    try {
+        const response = await getStockWarningSettingList({
+            page: paginate.value.currentPage,
+            pagesize: paginate.value.pageSize
+        });
+        if (response.data?.items) {
+            tableData.value = response.data.items.map(item => ({
+                ...item,
+                enableApply: item.participateInApplication === "1",
+                maxStockQuantityQuantity: item.maxStockQuantity
+            }));
+        }
+    } catch (error) {
+        console.error('获取数据失败:', error);
+        message.error('获取数据失败');
+    }
+});
+
 
 // 新增类型定义
 interface InventoryItem {
     id: number
-    subCode: string
+    code: string
     name: string
     spec: string
     manufacturer: string
     brand: string
     unit: string
     batch: string
-    packageSpec: string
-    packageContent: number
-    packageUnit: string
-    replenishQty: number
-    safetyStock: number
-    maxStock: number
-    reorderPoint: number
+    sellPkgSpec: string
+    sellPkgUnitNum: number
+    sellPkgUnit: string
+    quantityReplenishment: number
+    safeStockQuantity: number
+    maxStockQuantityQuantity: number
+    reorderPointQuantity: number
     enableApply: boolean
 }
 
-// 生成假数据
-const tableData = ref([
-    {
-        id: 1,
-        subCode: 'HC-001',
-        name: '医用外科口罩',
-        spec: '50片/盒',
-        manufacturer: '3M中国',
-        brand: '3M',
-        unit: '盒',
-        batch: '202307A',
-        packageSpec: '10盒/箱',
-        packageContent: 10,
-        packageUnit: '片',
-        replenishQty: 20,
-        safetyStock: 100,
-        maxStock: 500,
-        reorderPoint: 50,
-        enableApply: true
-    },
-    {
-        id: 2,
-        subCode: 'HC-002',
-        name: '一次性医用手套',
-        spec: 'L号',
-        manufacturer: '蓝帆医疗',
-        brand: '蓝帆',
-        unit: '双',
-        batch: '202308B',
-        packageSpec: '100双/箱',
-        packageContent: 100,
-        packageUnit: '双',
-        replenishQty: 50,
-        safetyStock: 200,
-        maxStock: 1000,
-        reorderPoint: 100,
-        enableApply: false
-    }
-])
 
-// 工具栏操作
-// 工具栏按钮图标修改
-const handleImport = () => console.log('导入操作')
+
+const editorDialog = ref<InstanceType<typeof EditorDialog>>()
+const message = useMessage()
+const dialog = useDialog()
+
+
+
+
+
+// 从本地导入耗材字典
+const handleImport = async () => {
+  try {
+    const { data, error } = await importMaterialFromLocalDict({
+        targetModel: 'stock'
+    });
+    
+    if (error) {
+        message.error('导入失败: ' + error);
+        return;
+    }
+    
+    if (data) {
+        message.success('导入成功');
+        // 刷新表格数据
+        refreshTableData();
+    }
+  } catch (error) {
+    console.error('导入耗材字典失败:', error);
+    message.error('导入耗材字典失败');
+  }
+};
+
+
+
+
+
 const handleAdd = () => {
     addDialog.value?.open()
 }
@@ -158,19 +177,19 @@ function createColumns(): DataTableColumns<InventoryItem> {
             key: 'index',
             render: (row: any, index: number) => index + 1
         },
-        { title: '耗材子编码', key: 'subCode' },
+        { title: '耗材子编码', key: 'code' },
         { title: '耗材名称', key: 'name' },
         { title: '规格型号', key: 'spec' },
         { title: '生产厂家', key: 'manufacturer' },
         { title: '品牌', key: 'brand' },
         { title: '单位', key: 'unit' },
-        { title: '销售包装规格', key: 'packageSpec' },
-        { title: '销售包装含量', key: 'packageContent' },
-        { title: '销售包装单位', key: 'packageUnit' },
-        { title: '定量补货数', key: 'replenishQty' },
-        { title: '安全库存', key: 'safetyStock' },
-        { title: '最大库存量', key: 'maxStock' },
-        { title: '再订货点', key: 'reorderPoint' },
+        { title: '销售包装规格', key: 'sellPkgSpec' },
+        { title: '销售包装含量', key: 'sellPkgUnitNum' },
+        { title: '销售包装单位', key: 'sellPkgUnit' },
+        { title: '定量补货数', key: 'quantityReplenishment' },
+        { title: '安全库存', key: 'safeStockQuantity' },
+        { title: '最大库存量', key: 'maxStockQuantity' },
+        { title: '再订货点', key: 'reorderPointQuantity' },
         {
             title: '是否参与申领',
             key: 'enableApply',
@@ -194,16 +213,16 @@ function createColumns(): DataTableColumns<InventoryItem> {
                 ]
             )
         }
-    ]
+    ];
 }
 
 const handleAddConsumables = (selected: any[]) => {
     tableData.value = [...tableData.value, ...selected.map(item => ({
         ...item,
-        replenishQty: 0,  // 初始化数值型字段
-        safetyStock: 0,
-        maxStock: 0,
-        reorderPoint: 0,
+        quantityReplenishment: 0,  // 初始化数值型字段
+        safeStockQuantity: 0,
+        maxStockQuantity: 0,
+        reorderPointQuantity: 0,
         enableApply: true
     }))]
 }
@@ -250,8 +269,8 @@ const handleDelete = (row: InventoryItem) => {
 const selectedRows = ref<InventoryItem[]>([])
 
 // 修改勾选处理函数
-const handleCheck = (keys: (string | number)[], rows: InventoryItem[]) => {
-    selectedRows.value = rows
+const handleCheck = (keys: (string | number)[], rows: any[]) => {
+    selectedRows.value = rows as InventoryItem[];
     console.log('选中行数据:', rows)
 }
 
@@ -263,8 +282,8 @@ const handleBatchEdit = () => {
     }
 
     // 验证选中耗材是否具有相同包装含量
-    const packageContents = new Set(selectedRows.value.map(item => item.packageContent))
-    if (packageContents.size > 1) {
+    const sellPkgUnitNums = new Set(selectedRows.value.map(item => item.sellPkgUnitNum))
+    if (sellPkgUnitNums.size > 1) {
         message.error('批量编辑耗材的销售包装含量必须相同！')
         return
     }
