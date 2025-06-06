@@ -36,6 +36,7 @@ declare namespace Service {
 		error: null;
 		/** 请求数据 */
 		data: T;
+		message?: string;
 	}
 
 	/** 自定义的请求失败结果 */
@@ -44,6 +45,7 @@ declare namespace Service {
 		error: RequestError;
 		/** 请求数据 */
 		data: null;
+		message?: string;
 	}
 
 	/** 自定义的请求结果 */

@@ -4,23 +4,7 @@ import { consumeOrReturnConsumablesApi } from '@/service/api'; // 假设已存�
 
 // 由于不能将命名空间“CabinetManagement”用作值，这里假设 CabinettParams 是一个全局可用的类型，直接引用该类型名
 
-interface CabinetParams {
-  cabinetGroupID: number;
-  // ID，ID 编号
-  id: number;
-  // IP地址
-  ipAddress: string;
-  // Mac地址
-  macAddress: string;
-  // 货柜名称
-  name: string;
-  // 状态，online-在线，offline-离线
-  status: "online" | "offline";
-  // 类型，main-主柜，secondary-副柜
-  type: "main" | "secondary";
-}
-
-interface ApiDevice extends CabinetParams {
+interface ApiDevice extends CabinetManagement.CabinetParams {
 
   offlineCount: number; // 离线次数
 }
@@ -51,9 +35,8 @@ export const useDeviceStore = defineStore('device', {
       try {
         const { data } = await fetchDevicesApi(1);
         if (data?.length === 0) throw new Error('获取设备信息列表失败')
-        this.devices = data!.map((d: CabinetParams) => ({
-          ...d, // 复制其他属性
-
+        this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
+          ...d,
           offlineCount: 0
         }));
         this.convertArrayToObject(); // 转换数组为对象
@@ -62,8 +45,8 @@ export const useDeviceStore = defineStore('device', {
       }
     },
 
-    updateDevice(updated: Partial<ApiDevice> & { ip: string }) {
-      const index = this.devices.findIndex(d => d.ipAddress === updated.ip);
+    updateDevice(updated: Partial<ApiDevice> & { mac: string }) {
+      const index = this.devices.findIndex(d => d.macAddress === updated.mac);
       if (index === -1) throw new Error('设备不存在');
 
       this.devices[index] = {
@@ -71,20 +54,20 @@ export const useDeviceStore = defineStore('device', {
         ...updated
       };
     },
-    // 将数组转换为对象，ipAddress作为键
+    // 将数组转换为对象，macAddress作为键
     convertArrayToObject() {
       this.devicesObj = this.devices.reduce((obj, device) => {
-        obj[device.ipAddress] = device;
+        obj[device.macAddress] = device;
         return obj;
       }, {} as Record<string, ApiDevice>);
     },
     // 新消息写入cabinetLoginInfo
-    updateCabinetLoginInfo(ip: string, info: CabinetLoginInfo) {
-      // 判断是否存在该ip地址
-      if (this.cabinetLoginInfo[ip]) {
+    updateCabinetLoginInfo(mac: string, info: CabinetLoginInfo) {
+      // 判断是否存在该mac地址
+      if (this.cabinetLoginInfo[mac]) {
         // 如果存在，更新信息
-        // this.cabinetLoginInfo[ip] = {
-        //   ...this.cabinetLoginInfo[ip],
+        // this.cabinetLoginInfo[mac] = {
+        //   ...this.cabinetLoginInfo[mac],
         //   ...info
         // };
 
@@ -93,29 +76,29 @@ export const useDeviceStore = defineStore('device', {
         consumeOrReturnConsumablesApi({
           list: [
             {
-              cabinetID: Number(this.cabinetLoginInfo[ip].MAC),
-              closeDoorTime: this.cabinetLoginInfo[ip].closeDoorTime,
-              openDoorTime: this.cabinetLoginInfo[ip].openDoorTime,
-              dataList: this.cabinetLoginInfo[ip].RFID,
-              userID: this.cabinetLoginInfo[ip].userID,
+              cabinetID: Number(this.cabinetLoginInfo[mac].MAC),
+              closeDoorTime: this.cabinetLoginInfo[mac].closeDoorTime,
+              openDoorTime: this.cabinetLoginInfo[mac].openDoorTime,
+              dataList: this.cabinetLoginInfo[mac].RFID,
+              userID: this.cabinetLoginInfo[mac].userID,
             }
           ]
         })
 
-        this.cabinetLoginInfo[ip] = {
-          ...this.cabinetLoginInfo[ip],
+        this.cabinetLoginInfo[mac] = {
+          ...this.cabinetLoginInfo[mac],
           ...info
         }
       } else {
         // 如果不存在，添加信息
-        this.cabinetLoginInfo[ip] = info;
+        this.cabinetLoginInfo[mac] = info;
       }
     }
   },
 
   getters: {
-    getDeviceByIP: (state) => (ip: string) => {
-      const device = state.devices.find(d => d.ipAddress === ip);
+    getDeviceBymac: (state) => (mac: string) => {
+      const device = state.devices.find(d => d.macAddress === mac);
       return {
         ...device
       };
@@ -125,8 +108,8 @@ export const useDeviceStore = defineStore('device', {
       return state.devicesObj;
     },
     // 
-    getCabinetLoginInfo: (state) => (ip: string) => {
-      return state.cabinetLoginInfo[ip];
+    getCabinetLoginInfo: (state) => (mac: string) => {
+      return state.cabinetLoginInfo[mac];
     }
   }
 });

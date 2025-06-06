@@ -23,7 +23,7 @@ class MQTTClient {
   private reconnectAttempts = 0
   private config: MQTTConfig
   private emitter = new EventEmitter();
-  
+
   constructor(config: MQTTConfig) {
     this.config = {
       port: 1883,
@@ -51,7 +51,7 @@ class MQTTClient {
     this.client.on('connect', () => {
       this.reconnectAttempts = 0
       console.log('MQTT Connected')
-      
+
       // 自动订阅已注册主题
       this.topics.forEach((callback, topic) => {
         this.client?.subscribe(topic)
@@ -60,15 +60,7 @@ class MQTTClient {
 
     // 消息处理
     this.client.on('message', (topic, payload) => {
-      const callback = this.topics.get(topic)
-      if (callback) {
-        try {
-          const data = JSON.parse(payload.toString())
-          callback(data)
-        } catch (e) {
-          console.error('Message parse error:', e)
-        }
-      }
+      this.handleMessage(topic, payload)
     })
 
     // 连接断开
@@ -92,22 +84,16 @@ class MQTTClient {
   onClose(callback: () => void) {
     this.emitter.on('close', callback);
   }
-  
-  // 在连接成功时触发
-  private handleConnect() {
-    this.emitter.emit('connect');
-  }
-  
-  // 在连接关闭时触发
-  private handleClose() {
-    this.emitter.emit('close');
-  }
+
 
   // 订阅主题
+  // 订阅主题时添加qos配置
   subscribe(topic: string, callback: (payload: any) => void) {
     this.topics.set(topic, callback)
     if (this.client?.connected) {
-      this.client.subscribe(topic)
+      console.log("订阅主题:", topic);
+
+      this.client.subscribe(topic, { qos: 1 }) // 添加qos配置确保通配符生效
     }
   }
 
@@ -134,6 +120,38 @@ class MQTTClient {
         this.connect()
       }, this.config.reconnectInterval)
     }
+  }
+
+  // 消息处理
+  private handleMessage(topic: string, payload: Buffer) {
+    this.topics.forEach((callback, subscribedTopic) => {
+      if (this.matchTopic(topic, subscribedTopic)) { // 新增通配符匹配判断
+        try {
+          const data = JSON.parse(payload.toString())
+          callback(data)
+        } catch (e) {
+          console.error('Message parse error:', e)
+        }
+      }
+    })
+  }
+
+  // 新增通配符匹配方法 <mcreference link="https://blog.csdn.net/weixin_42028153/article/details/146984847" index="0">0</mcreference>
+  private matchTopic(topic: string, pattern: string): boolean {
+    const patternSegments = pattern.split('/');
+    const topicSegments = topic.split('/');
+
+    for (let i = 0; i < patternSegments.length; i++) {
+      const patternSegment = patternSegments[i];
+      if (patternSegment === '#') {
+        return true;
+      }
+      if (patternSegment !== '+' && patternSegment !== topicSegments[i]) {
+        return false;
+      }
+    }
+
+    return patternSegments.length === topicSegments.length;
   }
 }
 

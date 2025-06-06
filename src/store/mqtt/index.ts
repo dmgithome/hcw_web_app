@@ -1,11 +1,16 @@
 import { defineStore } from 'pinia';
 import MQTTClient from '@/utils/mqtt/mqttClient';
 import { EventEmitter } from 'events';  // 新增导入
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { inventoryApiByIP } from '@/service/api';
+import { useMessage } from 'naive-ui';
 
 interface Subscription {
   topic: string;
   callback: (payload: any) => void;
 }
+
+const message = useMessage();
 
 export const useMqttStore = defineStore('mqtt', {
   state: () => ({
@@ -19,9 +24,10 @@ export const useMqttStore = defineStore('mqtt', {
       this.client = new MQTTClient(config);
       this.client.connect();
 
-      // 修改事件监听方式
+      // 全局订阅柜门状态主题
       this.client.onConnect(() => {
         this.isConnected = true;
+        this.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, this.handleDoorStatus);
       });
 
       this.client.onClose(() => {
@@ -30,9 +36,14 @@ export const useMqttStore = defineStore('mqtt', {
     },
     subscribe(topic: string, callback: (payload: any) => void) {
       if (!this.client) return;
-      console.log('订阅主题：', topic);
       
-
+      // 添加通配符订阅验证
+      if (topic.includes('#') || topic.includes('+')) {
+        this.client.subscribe(topic, callback, { qos: 1 })
+      } else {
+        this.client.subscribe(topic, callback)
+      }
+      
       // 避免重复订阅
       if (!this.subscriptions.some(sub => sub.topic === topic)) {
         this.client.subscribe(topic, callback);
@@ -44,6 +55,37 @@ export const useMqttStore = defineStore('mqtt', {
 
       this.client.unsubscribe(topic);
       this.subscriptions = this.subscriptions.filter(sub => sub.topic !== topic);
+    },
+    // 柜门状态处理方法
+    async handleDoorStatus(payload: { IP: string; Status: 'opened' | 'closed'; Timestamp: string }) {
+      console.log('handleDoorStatus', payload);
+
+      const { IP, Status, Timestamp } = payload;
+      // 记录该货柜关门时间
+
+      // 处理柜门关闭事件
+      if (Status === 'closed') {
+        // 调用盘点接口
+        if (!IP) {
+          message.error('IP地址不存在');
+        }
+        // 监听到关门时间调用盘点接口
+        const { data, error } = await inventoryApiByIP({
+          cabinetIPList: [IP]
+        })
+        if (error) {
+          message.error(IP + "盘点启动失败失败，接口返回错误如下：" + error + ";" + data);
+          return;
+        }
+      }
+
+      // 处理柜门打开事件
+      if (Status === 'opened') {
+        // 记录该货柜开门时间
+      }
+
     }
+
   }
 });
+
