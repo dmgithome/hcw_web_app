@@ -38,7 +38,7 @@
                   type="daterange"
                   placeholder="请选择日期范围"
                   :disabled-date="disableFutureDate"
-                  style="width: 220px;"
+                  style="width: 265px;"
                 />
               </div>
               <!-- 今日和昨日按钮容器 -->

@@ -1,5 +1,5 @@
 <template>
-	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: fit-content;">
+	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: 80%;height: 45rem; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<h2 class="text-xl font-bold">申领详情</h2>

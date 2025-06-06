@@ -37,7 +37,7 @@
               <label class="mr-2" style="width: 4rem">退库日期</label>
               <!-- 修改 type 为 daterange -->
               <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate" style="width: 220px;" />
+                :disabled-date="disableFutureDate" style="width: 265px;" />
             </div>
             <!-- 今日和昨日按钮容器 -->
             <div class="flex items-center ml-4">

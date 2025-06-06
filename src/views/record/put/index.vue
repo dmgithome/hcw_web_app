@@ -3,31 +3,38 @@
     <!-- 搜索框区域 -->
     <div class="query-area">
       <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <div class="grid grid-cols-3 gap-4">
-          <n-form-item class="flex items-center gap-2">
-            <template #label>
-              <div class="w-20 text-right">耗材名称</div>
-            </template>
-            <n-input v-model:value="searchParams.name" placeholder="请输入耗材名称" />
-          </n-form-item>
-          
-          <n-form-item class="flex items-center gap-2">
-            <template #label>
-              <div class="w-20 text-right">耗材子编码</div>
-            </template>
-            <n-input v-model:value="searchParams.code" placeholder="请输入耗材子编码" />
-          </n-form-item>
-          
-          <n-form-item class="flex items-center gap-2">
-            <template #label>
-              <div class="w-20 text-right">入库上架人</div>
-            </template>
+        <!-- 将 grid-cols-3 改为 grid-cols-5，gap-4 改为 gap-3 -->
+        <div class="grid grid-cols-5 gap-3">
+          <div class="flex items-center">
+            <div class="mr-2" style="width: 5.5rem">耗材名称</div> 
+            <n-input 
+              v-model:value="searchParams.name" 
+              placeholder="请输入耗材名称"
+              style="width: 170px;"
+            />
+          </div>                  
+
+          <div class="flex items-center">
+            <div class="mr-2" style="width: 5.5rem">耗材子编码</div>
+            <n-input 
+              v-model:value="searchParams.code" 
+              placeholder="请输入耗材子编码"
+              style="width: 170px;"
+            />
+          </div>
+                    
+          <div class="flex items-center">
+            <div class="mr-2" style="width: 5.5rem">入库上架人</div>
             <n-select
               v-model:value="searchParams.userID"
               :options="userOptions"
               placeholder="请选择入库上架人"
+              virtual-scroll
+              style="width: 170px;"
+              :dropdown-style="{ maxHeight: '300px', width: '200px' }"
             />
-          </n-form-item>
+          </div>
+
           <div class="flex items-center">
             <label class="mr-2" style="width: 5.5rem">入库上架货柜</label>
             <!-- 设置下拉框宽度 -->
@@ -47,10 +54,10 @@
           <div class="flex items-center">
             <!-- 入库上架日期标签和日期选择器容器 -->
             <div class="flex items-center">
-              <label class="mr-2" style="width: 6rem">入库上架日期</label>
+              <label class="mr-2" style="width: 5.5rem">入库上架日期</label>
               <!-- 修改 type 为 daterange -->
               <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate" style="width: 220px;" />
+                :disabled-date="disableFutureDate" style="width: 265px;" />
             </div>
             <!-- 今日和昨日按钮容器 -->
             <div class="flex items-center ml-4">
@@ -348,4 +355,9 @@ const refreshTable = () => {
 .query-area {
   margin-bottom: 20px;
 }
+
+/* .n-form-item-label {
+  align-items: flex-start !important;
+  padding-top: 4px;
+} */
 </style>
