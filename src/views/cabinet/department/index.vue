@@ -19,12 +19,7 @@
         </div>
         <div v-else class="inline-flex items-center">
           <span class="mr-2">货柜组名称:</span>
-          <n-input
-            v-model:value="cabinetGroupInfo.name"
-            :disabled="isSaving"
-            size="small"
-            style="width: 200px"
-          />
+          <n-input v-model:value="cabinetGroupInfo.name" :disabled="isSaving" size="small" style="width: 200px" />
         </div>
         <div>
           <span>绑定SPD仓库名称: {{ cabinetGroupInfo.rpName }}</span>
@@ -42,12 +37,7 @@
         </div>
         <div v-else class="inline-flex items-center">
           <span class="mr-2">科室名称:</span>
-          <n-input
-            v-model:value="cabinetGroupInfo.dept.name"
-            :disabled="isSaving"
-            size="small"
-            style="width: 200px"
-          />
+          <n-input v-model:value="cabinetGroupInfo.dept.name" :disabled="isSaving" size="small" style="width: 200px" />
         </div>
         <div v-if="!isEditingDepartmentLocation">
           <span>科室位置: {{ cabinetGroupInfo.dept?.address }}</span>
@@ -55,12 +45,8 @@
         </div>
         <div v-else class="inline-flex items-center">
           <span class="mr-2">科室位置:</span>
-          <n-input
-            v-model:value="cabinetGroupInfo.dept.address"
-            :disabled="isSaving"
-            size="small"
-            style="width: 200px"
-          />
+          <n-input v-model:value="cabinetGroupInfo.dept.address" :disabled="isSaving" size="small"
+            style="width: 200px" />
         </div>
       </n-card>
     </div>
@@ -71,35 +57,23 @@
   </div>
   <!-- 货柜表格 -->
   <div class="mt-4">
-    <n-data-table
-      :columns="columns"
-      :data="tableData"
-      :row-key="(row) => row.id"
-    />
+    <n-data-table :columns="columns" :data="tableData" :row-key="(row) => row.id" />
   </div>
   <!-- 添加对话框组件 -->
-  <HandleDialog 
-    v-model:visible="showSpdEditDialog" 
-    :rowData="{}"
-    @bind-success="handleBindSuccess"
-  />
+  <HandleDialog v-model:visible="showSpdEditDialog" :rowData="{}" @bind-success="handleBindSuccess" />
   <!-- 添加编辑货柜对话框组件 -->
-  <EditCabinetDialog 
-    v-model:visible="showEditCabinetDialog" 
-    :rowData="editCabinetCabinetParams"
-    @submit="handleSubmitCabinetEdit"
-    @refresh="refreshTableData"
-  />
+  <EditCabinetDialog v-model:visible="showEditCabinetDialog" :rowData="editCabinetCabinetParams"
+    @submit="handleSubmitCabinetEdit" @refresh="refreshTableData" />
   <!-- 添加设置主柜对话框组件 -->
   <SetAsMainCabinetDialog v-model:visible="showSetAsMainCabinetDialog" :rowData="selectedCabinetParams" />
-  
-  <BatchAddContainersDialog 
-    v-model:visible="showBatchAddContainersDialog"
+
+  <BatchAddContainersDialog :existing-cabinets="tableData" v-model:visible="showBatchAddContainersDialog"  :cabinet-group-id="cabinetGroupInfo.id" 
+  @refresh="refreshTableData"
   />
 </template>
 
 <script setup lang="ts">
-import { ref, h ,onMounted} from 'vue';
+import { ref, h, onMounted } from 'vue';
 import { NDataTable, NButton, NIcon, NInput } from 'naive-ui';
 import { EditOutlined } from '@vicons/antd'; // 导入编辑图标
 import HandleDialog from "./edit-warehouse-name/dialog.vue"; // 导入对话框组件
@@ -115,6 +89,8 @@ import BatchAddContainersDialog from "./batch-add-containers/dialog.vue";
 import { useDialog } from 'naive-ui';
 import { deleteCabinetByID } from '@/service/api/deptcabinetgroup';
 import { setAsMainCabinet } from '@/service/api/deptcabinetgroup';
+// 从 vue 中导入 computed
+import { computed } from 'vue';
 
 
 // 新增控制编辑货柜对话框显示状态的响应式变量
@@ -165,35 +141,35 @@ interface cabinetGroupInfo {
 
 // 更新columns定义
 const columns = ref<DataTableColumns<CabinetParams>>([
-  { 
+  {
     type: 'selection'
     // 移除key属性
   },
-  { 
-    title: '货柜组名称', 
-    key: 'cabinetGroup.name' 
+  {
+    title: '货柜组名称',
+    key: 'cabinetGroup.name'
   },
-  { 
-    title: '货柜名称', 
-    key: 'name' 
+  {
+    title: '货柜名称',
+    key: 'name'
   },
-  { 
-    title: '货柜类型', 
+  {
+    title: '货柜类型',
     key: 'type',
     render: (row) => {
       return row.type === 'main' ? '主柜' : '副柜';
     }
   },
-  { 
-    title: 'IP地址', 
-    key: 'ipAddress' 
+  {
+    title: 'IP地址',
+    key: 'ipAddress'
   },
-  { 
-    title: 'Mac地址', 
-    key: 'macAddress' 
+  {
+    title: 'Mac地址',
+    key: 'macAddress'
   },
-  { 
-    title: '状态', 
+  {
+    title: '状态',
     key: 'status',
     render: (row) => {
       return h('span', {
@@ -203,36 +179,38 @@ const columns = ref<DataTableColumns<CabinetParams>>([
       }, row.status === 'online' ? '在线' : '离线');
     }
   },
-  { 
-    title: '操作', 
-    key: 'actions', 
+  {
+    title: '操作',
+    key: 'actions',
     render: (row: CabinetParams) => {
       const buttons = [];
 
-      if (row.type !== 'main') { 
+      if (row.type !== 'main') {
         buttons.push(h(NButton, { type: 'primary', onClick: () => handleSetMainCabinet(row), size: 'medium', class: 'mr-2' }, '设置为主柜'));
       }
 
       buttons.push(
-        h(NButton, { type: 'primary', onClick: () => { 
-          console.log('当前行数据:', row); 
-          showEditCabinetDialog.value = true; 
-          editCabinetCabinetParams.value = row; 
-        }, size: 'medium', class: 'mr-2' }, '编辑'),
-        h(NButton, { type: 'error', onClick: () => handleDelete(row), size: 'medium' }, '删除') 
-      ); 
+        h(NButton, {
+          type: 'primary', onClick: () => {
+            console.log('当前行数据:', row);
+            showEditCabinetDialog.value = true;
+            editCabinetCabinetParams.value = row;
+          }, size: 'medium', class: 'mr-2'
+        }, '编辑'),
+        h(NButton, { type: 'error', onClick: () => handleDelete(row), size: 'medium' }, '删除')
+      );
 
-      if (row.type === 'main') { 
-          buttons.unshift(h(NButton, { 
-              type: 'default', 
-              disabled: true, 
-              size: 'medium', 
-              class: 'mr-2' 
-          }, '已绑定')); 
+      if (row.type === 'main') {
+        buttons.unshift(h(NButton, {
+          type: 'default',
+          disabled: true,
+          size: 'medium',
+          class: 'mr-2'
+        }, '已绑定'));
       }
 
-      return buttons; 
-  } 
+      return buttons;
+    }
   }
 ]);
 
@@ -254,7 +232,7 @@ onMounted(async () => {
     // 获取货柜列表
     const devicesResponse = await fetchDevicesApi(1);
     tableData.value = devicesResponse.data || [];
-    
+
     // 获取货柜组和科室信息
     const cabinetGroupResponse = await getCabinetGroupAndDepartment();
     if (cabinetGroupResponse.data) {
@@ -275,12 +253,18 @@ const showSetAsMainCabinetDialog = ref(false);
 // 选中行的数据
 const selectedCabinetParams = ref({});
 
+
+const mainCabinet = computed(() => tableData.value.find(item => item.type === 'main'));
+
+const mainCabinetName = computed(() => mainCabinet.value?.name);
+
+
 // 设置为主柜的处理函数
 const handleSetMainCabinet = async (row: any) => {
   try {
     dialog.warning({ // 直接使用顶部已初始化的dialog
       title: '确认设置',
-      content: `是否确认将货柜${row.name}设置为主柜?`,
+      content: `当前主柜为${mainCabinetName.value},是否解绑${mainCabinetName.value},并设置${row.name}设置为主柜?`,
       positiveText: '确定',
       negativeText: '取消',
       onPositiveClick: async () => {
@@ -304,7 +288,7 @@ const handleSetMainCabinet = async (row: any) => {
 
 // 删除的处理函数
 const handleDelete = async (row: any) => {
-  try {    
+  try {
     dialog.warning({ // 直接使用已初始化的dialog
       title: '确认删除',
       content: `是否确认删除货柜${row.name}?`,
@@ -312,11 +296,11 @@ const handleDelete = async (row: any) => {
       negativeText: '取消',
       onPositiveClick: async () => {
         try {
-          const {data,error} = await deleteCabinetByID({ ID: row.id });
-          if(error){
+          const { data, error } = await deleteCabinetByID({ ID: row.id });
+          if (error) {
             return;
           }
-          message.success(data+"");
+          message.success(data + "");
           refreshTableData();
         } catch (error) {
           console.error('删除货柜失败:', error);
@@ -387,17 +371,18 @@ const handleSaveAllChanges = async () => {
       rpId: cabinetGroupInfo.value.rpId,
       rpName: cabinetGroupInfo.value.rpName
     };
-    
-    const {data,error} = await updateCabinetGroup(params);
+
+    const { data, error } = await updateCabinetGroup(params);
     if (error) {
-     
+
       return
     }
     message.success("保存成功");
-      // 新增：重置所有编辑状态
-      isEditingGroupName.value = false;
-      isEditingDepartmentName.value = false;
-      isEditingDepartmentLocation.value = false;
+    // 新增：重置所有编辑状态
+    isEditingGroupName.value = false;
+    isEditingDepartmentName.value = false;
+    isEditingDepartmentLocation.value = false;
+    refreshTableData(); 
   } catch (error) {
     console.error('保存失败:', error);
     message.error('保存失败');
@@ -418,7 +403,7 @@ const showBatchAddContainersDialog = ref(false);
 
 <style scoped>
 .mr-2 {
-  margin-right: 0.5rem; /* 可以根据需要调整间距大小 */
+  margin-right: 0.5rem;
+  /* 可以根据需要调整间距大小 */
 }
 </style>
-

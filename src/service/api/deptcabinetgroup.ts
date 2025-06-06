@@ -15,6 +15,13 @@ export const updateCabinetGroup = (data: DeptCabinetGroup.UpdateCabinetGroupPara
   return request.post<DeptCabinetGroup.UpdateCabinetGroupResponse>('/api/cabinet/updateCabinetGroup', data);
 };
 
+// 批量添加货柜
+export const batchAddCabinetInfoAPI = (data: {
+  cabinetList:CabinetManagement.CabinetList
+}) => {
+  return request.post<{data:{count:number,data:number[]},message:string}>("/api/cabinet/batchAddCabinetInfo", data);
+}
+
 
 
 

@@ -1,5 +1,6 @@
 <template>
-    <n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: fit-content;">
+    <n-modal :show="visible" @update:show="handleCancel" preset="card" closable
+        style="width: fit-content;width: 47%;height: 30rem;">
         <template #header>
             <div class="flex justify-between items-center w-full">
                 <h2 class="text-xl font-bold">批量添加货柜</h2>
@@ -16,34 +17,39 @@
 </template>
 
 <script setup lang="ts">
-import { ref, h } from "vue";
+import { ref, h, onMounted } from "vue";
 import { useMessage } from 'naive-ui';
 import { watch } from 'vue';
 import { NDataTable, NButton, NCheckbox } from 'naive-ui';
-import { fetchDevicesApi} from '@/service/api/cabinet';
-
+import { useMqttStore } from '@/store/mqtt';
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { batchAddCabinetInfoAPI } from '@/service/api';
 // 定义table数据类型
 interface CabinetParams {
-  id: string | number;
-  name: string;
-  ipAddress: string;
-  macAddress: string;
-  status: string;
-  selected: boolean;
-  type?: string;          // 改为可选属性
-  cabinetGroupInfo?: {    // 改为可选属性
     id: string | number;
     name: string;
-  }
+    ipAddress: string;
+    macAddress: string;
+    status: string;
+    selected: boolean;
+    type?: string;          // 改为可选属性
+    cabinetGroupInfo?: {    // 改为可选属性
+        id: string | number;
+        name: string;
+    }
+    cabinetGroupID: number;
 }
 
 const props = defineProps<{
     visible: boolean;
+    existingCabinets?: any[];  // 新增props接收已有货柜数据
+    cabinetGroupId: number;
 }>();
 
 const emit = defineEmits<{
     (e: "update:visible", value: boolean): void;
     (e: "cancel"): void;
+    (e: "refresh"): void
 }>();
 
 const message = useMessage();
@@ -61,7 +67,7 @@ const columns = [
             }
         }),
         key: 'selected',
-        render: (row:CabinetParams) => {
+        render: (row: CabinetParams) => {
             return h(NCheckbox, {
                 checked: row.selected,
                 onUpdateChecked: (value) => {
@@ -69,10 +75,6 @@ const columns = [
                 }
             });
         }
-    },
-    {
-        title: '货柜组名称',
-        key: 'cabinetGroup.name'
     },
     {
         title: '货柜名称',
@@ -86,43 +88,63 @@ const columns = [
         title: 'MAC地址',
         key: 'macAddress'
     },
-    { 
-    title: '状态', 
-    key: 'status',
-    render: (row:CabinetParams) => {
-      return h('span', {
-        style: {
-          color: row.status === 'offline' ? 'red' : 'inherit'
+    {
+        title: '状态',
+        key: 'status',
+        render: (row: CabinetParams) => {
+            return h('span', {
+                style: {
+                    color: row.status === 'offline' ? 'red' : 'inherit'
+                }
+            }, row.status === 'online' ? '在线' : '离线');
         }
-      }, row.status === 'online' ? '在线' : '离线');
     }
-  }
 ];
 
 
+onMounted(() => {
+    mqttStore.subscribe(MQTT_TOPICS.CABINET_HEARTBEAT, (payload) => handleHeartbeatMessage(payload))
+})
 
-const fetchCabinetData = async () => {
+
+const mqttStore = useMqttStore();
+const heartbeatMessages = ref<Set<string>>(new Set());
+
+const handleHeartbeatMessage = (payload: any) => {
     try {
-        const response = await fetchDevicesApi(1);
-        tableData.value = response.data ? response.data.map(item => ({
-            id: item.id,
-            name: item.name,
-            ipAddress: item.ipAddress,
-            macAddress: item.macAddress,
-            status: item.status,
-            selected: false,
-            cabinetGroup: item.cabinetGroup,
-            type: item.type,
-        })) : [];
+        // 直接使用payload对象
+        const { IP, MAC } = payload;
+        const uniqueKey = `${IP}-${MAC || ''}`;
+      
+        // 检查是否已存在（包括父组件传递的和当前表格中的）
+        const isExisting = props.existingCabinets?.some(c => c.ipAddress === IP) ||
+            tableData.value.some(c => c.ipAddress === IP);
+
+        if (!isExisting && !heartbeatMessages.value.has(uniqueKey)) {
+            heartbeatMessages.value.add(uniqueKey);
+            tableData.value.push({
+                cabinetGroupID: props.cabinetGroupId,
+                id: uniqueKey,
+                name: `货柜-${tableData.value.length + 1}`,
+                ipAddress: IP,
+                macAddress: MAC || '',
+                status: 'online',
+                selected: false
+            });
+        }
+
     } catch (error) {
-        console.error('获取货柜数据失败:', error);
-        message.error('获取货柜数据失败');
+        console.error('处理心跳消息失败:', error, payload);
     }
 };
 
 watch(() => props.visible, (newVal) => {
     if (newVal) {
-        fetchCabinetData();
+
+
+    } else {
+        mqttStore.unsubscribe(MQTT_TOPICS.CABINET_HEARTBEAT);
+        heartbeatMessages.value.clear();
     }
 });
 
@@ -131,22 +153,41 @@ const handleCancel = () => {
     emit("cancel");
 };
 
-const handleConfirm = () => {
+const handleConfirm = async () => {
     const selectedCabinets = tableData.value.filter(item => item.selected);
     if (selectedCabinets.length === 0) {
         message.warning('请至少选择一个货柜');
         return;
     }
+
+    // 按照CabinetList接口规范转换数据
+    const cabinetList = selectedCabinets.map(cabinet => ({
+        cabinetGroupID: props.cabinetGroupId,
+        ipAddress: cabinet.ipAddress,
+        macAddress: cabinet.macAddress,
+        name: cabinet.name,
+        status: cabinet.status as CabinetManagement.Status
+    }));
+
+    // 批量接口调用
+    let { data, error } = await batchAddCabinetInfoAPI(cabinetList);
+
+    if (error) {
+        return;
+    }
+
     message.success(`已成功添加${selectedCabinets.length}个货柜`);
     emit("update:visible", false);
+    // 刷新父组件
+    emit("refresh");
 };
 </script>
 
 <style>
 .n-modal__close {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  z-index: 1000 !important;
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    z-index: 1000 !important;
 }
 </style>

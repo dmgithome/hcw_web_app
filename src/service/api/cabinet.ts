@@ -15,3 +15,9 @@ export const fetchCabinetSelectData = () => {
     status: number;
   }>("/api/cabinet/getSelectCabinetData");
 }
+
+
+// 批量添加货柜
+export const batchAddCabinetInfoAPI = (data: CabinetManagement.CabinetList[]) => {
+  return request.post("/api/cabinet/batchAddCabinetInfo", {cabinetList:data});
+}
