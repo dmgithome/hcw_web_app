@@ -143,8 +143,8 @@ onMounted(async () => {
 
 // 退库类型选项
 const typeOptions = ref([
-{ label: "有单入库", value: "hasOrder" },
-  { label: "无单入库", value: "noOrder" },
+{ label: "有单退库", value: "hasOrder" },
+  { label: "无单退库", value: "noOrder" },
   // 可根据实际情况添加更多选项
 ]);
 // 退库原因选项
@@ -191,7 +191,7 @@ const columns = ref([
     key: 'orderType',
     render: (row) => {
       // 根据orderType的值显示对应的文本
-      return row.orderType === 'hasOrder' ? '有单入库' : '无单入库';
+      return row.orderType === 'hasOrder' ? '有单退库' : '无单退库';
     }
   },
   {
