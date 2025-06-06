@@ -329,7 +329,7 @@ const handleConfirm = () => {
         // 确保数据字段与 index.vue 表格所需字段一致
         const formattedItem = {
             id: item.id,
-            subCode: item.subCode,
+            code: item.subCode,
             name: item.name,
             spec: item.specifiacation,
             manufacturer: item.manufacturer,

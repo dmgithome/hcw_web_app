@@ -438,6 +438,44 @@ export enum Type {
 				
 	}
 
+//获取库存缺货未申领耗材列表（不分页）响应信息
+export interface getInventoryConsumablesTableColumn {
+	/** 响应数据 */
+	data: {
+		/** 记录列表 */
+		items: {
+			    /**
+     * 申领数量
+     */
+				applyNumber: number;
+				/**
+				 * 耗材子编码
+				 */
+				code: string;
+				/**
+				 * 耗材名称，名称
+				 */
+				name: string;
+				/**
+				 * 规格型号
+				 */
+				spec: string;
+				/**
+				 * 当前货柜耗材库存数量
+				 */
+				stockNumber: number;
+				/**
+				 * 单位
+				 */
+				unit: string;
+			}[];			
+
+	};	
+
+			
+}
+
+
 	/**
  * 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
  */

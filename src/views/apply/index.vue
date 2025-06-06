@@ -8,7 +8,7 @@
     <!-- 表格区域 -->
     <div class="table-container mt-4 relative">
       <!-- 添加提示文字 -->
-      <div class="mb-4">申领耗材种类：2种，总申领数： 100</div>
+      <div class="mb-4">申领耗材种类：{{ consumablesSummary.totalTypes }}种，总申领数： {{ consumablesSummary.totalQuantity }}</div>
       <!-- 将按钮移至表格右上方 -->
       <div class="button-container absolute top-0 right-0">
         <n-button type="primary" @click="addOutOfStockMaterial">添加缺货耗材</n-button>
@@ -40,37 +40,37 @@
 </template>
 
 <script setup lang="ts">
-import { ref,h } from 'vue';
+import { ref, h, onMounted, computed } from 'vue';
 import { NButton, NDataTable, NIcon } from 'naive-ui';
 import { ShoppingOutlined } from '@vicons/antd'; // 导入图标
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import Dialog from './component/dialog.vue'; // 导入对话框组件
 import { NInputNumber } from 'naive-ui';
+import { fetchInventoryConsumables } from '@/service/api/apply';
+
+// 新增代码（假设使用Pinia）
+import { useAuthStore } from '@/store';
+const authStore = useAuthStore();
+const userId = computed(() => authStore.userInfo?.userId);
 
 // 定义对话框显示状态
 const dialogVisible = ref(false);
 // 定义传递给对话框的行数据
 const selectedRowData = ref({});
 
-// 定义一个渲染操作按钮的函数
-const renderActionButton = (row, h) => {
-  return h(NButton, {
-    type: 'primary',
-    onClick: () => handleAction(row)
-  }, '操作');
-};
+
 
 // 表格列配置
 const columns = ref([
   {
     title: '序号',
     key: 'index',
-    render: (row, index) => index + 1
+    render: (row: any, index: number) => index + 1
   },
   {
     title: '耗材子编码',
-    key: 'subCode'
+    key: 'code'
   },
   {
     title: '耗材名称',
@@ -84,10 +84,7 @@ const columns = ref([
     title: '单位',
     key: 'unit'
   },
-  {
-    title: '货柜库存',
-    key: 'stock'
-  },
+
   {
     title: '申领数量',
     key: 'applyQuantity',
@@ -119,33 +116,19 @@ const columns = ref([
 ]);
 
 // 表格数据
-// 添加模拟数据
-const tableData = ref([
-  {
-    subCode: 'HC-001',
-    name: '医用外科口罩',
-    spec: '50片/盒',
-    unit: '盒',
-    stock: 200,
-    applyQuantity: 50
-  },
-  {
-    subCode: 'HC-002',
-    name: '医用酒精棉球',
-    spec: '100粒/瓶',
-    unit: '瓶',
-    stock: 150,
-    applyQuantity: 30
-  },
-  {
-    subCode: 'HC-003',
-    name: '一次性注射器',
-    spec: '5ml',
-    unit: '支',
-    stock: 300,
-    applyQuantity: 20
-  }
-]);
+const tableData = ref<any[]>([]);
+
+
+// 耗材统计信息
+const consumablesSummary = ref({
+  totalTypes: 0,
+  totalQuantity: 0
+});
+
+// 初始化统计信息
+onMounted(() => {
+  updateConsumablesSummary();
+});
 
 // 分页配置
 const pagination = ref({
@@ -162,9 +145,26 @@ const handlePageChange = (newPage: number) => {
 };
 
 // 添加缺货耗材方法
-const addOutOfStockMaterial = () => {
+const addOutOfStockMaterial = async () => {
   console.log('执行添加缺货耗材逻辑');
-  // 这里可以添加实际的添加缺货耗材逻辑
+  try {
+    const response = await fetchInventoryConsumables();
+    console.log('fetchInventoryConsumables返回的完整响应:', response);
+    
+    // 修正：按照成功案例，应该访问 response.data.items
+    if (response && response.data && response.data.items && Array.isArray(response.data.items)) {
+      console.log('准备处理的items数据:', response.data.items);
+      
+      // 使用handleAddConsumables处理数据，合并重复项
+      handleAddConsumables(response.data.items);
+    } else {
+      console.log('响应数据格式不正确或items为空:', response);
+      console.log('response.data:', response?.data);
+      console.log('response.data.items:', response?.data?.items);
+    }
+  } catch (error) {
+    console.error('获取货柜数据失败:', error);
+  }
 };
 
 // 添加其他耗材方法
@@ -174,18 +174,36 @@ const addOtherMaterial = () => {
   dialogVisible.value = true; // 显示对话框
 };
 
-// 操作按钮点击方法
-const handleAction = (row) => {
-  console.log('操作按钮点击，当前行数据:', row);
-  // 这里可以添加实际的操作逻辑
+
+
+// 更新申领耗材种类和总申领数统计
+const updateConsumablesSummary = () => {
+    const totalTypes = tableData.value.length;
+    const totalQuantity = tableData.value.reduce((sum, item) => sum + Number(item.applyQuantity || 0), 0);
+    
+    // 更新页面上的统计信息
+    consumablesSummary.value.totalTypes = totalTypes;
+    consumablesSummary.value.totalQuantity = totalQuantity;
+    
+    console.log(`申领耗材种类：${totalTypes}种，总申领数：${totalQuantity}`);
 };
 
 // 清空申领单方法
 const clearApplication = () => {
-  console.log('执行清空申领单逻辑');
-  tableData.value = [];
-  // 这里可以添加实际的清空申领单逻辑
+    console.log('执行清空申领单逻辑');
+    tableData.value = [];
+    // 更新统计信息
+    updateConsumablesSummary();
 };
+
+// 修改 handleApplyStock 函数
+function handleApplyStock(row: Record<string, any>) {
+    // 过滤掉当前行的数据
+    tableData.value = tableData.value.filter(item => item.subCode !== row.subCode);
+    console.log("已移除行数据:", row);
+    // 更新统计信息
+    updateConsumablesSummary();
+}
 
 // 提交申领单方法
 const submitApplication = () => {
@@ -193,16 +211,53 @@ const submitApplication = () => {
   // 这里可以添加实际的提交申领单逻辑，例如发送 API 请求
 };
 
-// 修改 handleApplyStock 函数
-function handleApplyStock(row: Record<string, any>) {
-  // 过滤掉当前行的数据
-  tableData.value = tableData.value.filter(item => item.subCode !== row.subCode);
-  console.log("已移除行数据:", row);
-}
-
 // 处理添加耗材
+// 适配器函数：处理表格数据的更新和合并
+// 如果新添加的耗材与已有耗材的子编码、名称、规格型号、单位相同，则合并数据并累加申领数量
+// 否则直接添加新行
 const handleAddConsumables = (selected: any[]) => {
-    tableData.value.push(...selected);
+    // 对每个选中的耗材进行处理
+    selected.forEach(newItem => {
+        // 查找表格中是否已存在相同的耗材
+        const existingItemIndex = tableData.value.findIndex(item => 
+            item.subCode === newItem.subCode && 
+            item.name === newItem.name && 
+            item.spec === newItem.spec && 
+            item.unit === newItem.unit
+        );
+        
+        // 如果找到相同的耗材，则合并数据并累加申领数量
+        if (existingItemIndex !== -1) {
+            // 获取已存在的耗材
+            const existingItem = tableData.value[existingItemIndex];
+            
+            // 累加申领数量（确保申领数量是数字类型）
+            const currentQuantity = Number(existingItem.applyQuantity) || 0;
+            const newQuantity = Number(newItem.applyQuantity) || 0;
+            existingItem.applyQuantity = currentQuantity + newQuantity;
+            
+            // 更新其他可能需要更新的字段
+            // 货柜库存直接显示（如果新数据中有更新的库存信息）
+            if (newItem.stock !== undefined) {
+                existingItem.stock = newItem.stock;
+            }
+            
+            console.log(`合并耗材: ${newItem.name}, 累计申领数量: ${existingItem.applyQuantity}`);
+        } else {
+            // 如果不存在相同的耗材，则直接添加新行
+            // 确保新添加的耗材有申领数量字段，如果没有则默认为1
+            if (newItem.applyQuantity === undefined) {
+                newItem.applyQuantity = 1;
+            }
+            
+            // 添加到表格数据中
+            tableData.value.push(newItem);
+            console.log(`添加新耗材: ${newItem.name}, 申领数量: ${newItem.applyQuantity}`);
+        }
+    });
+    
+    // 更新申领耗材种类和总申领数统计
+    updateConsumablesSummary();
 };
 </script>
 
