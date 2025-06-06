@@ -521,7 +521,7 @@ export interface getInventoryConsumablesTableColumn {
 		/**
 		 * 是否再订货点触发，1-触发，0-不触发
 		 */
-		isTriggerAtLowStock: IsTriggerAtLowStock;
+		isTriggerAtLowStock: string |null;
 		/**
 		 * 是否固定时间触发，1-触发，0-不触发
 		 */
@@ -541,8 +541,8 @@ export interface getInventoryConsumablesTableColumn {
 		/**
 		 * 自动申领方式，1-定量补货，0-最大库存补货
 		 */
-		triggerType: IsTriggerAtLowStock;
-		[property: string]: any;
+		triggerType: string | null;
+
 	}
 
 	export enum FixedWeek {
@@ -605,7 +605,6 @@ export enum DictionaryStatus {
 		 * 申领人ID
 		 */
 		userID: number;
-		[property: string]: any;
 	}
 
 	export interface SuppliesList {
@@ -617,7 +616,6 @@ export enum DictionaryStatus {
 		 * 申领数量
 		 */
 		num: number;
-		[property: string]: any;
 	}
 
 	/**

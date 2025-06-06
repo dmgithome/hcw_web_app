@@ -123,7 +123,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import {
     NFormItem,
     NRadioGroup,
@@ -136,7 +136,14 @@ import {
     useMessage
 } from 'naive-ui'
 import { Settings } from '@vicons/ionicons5'
-import { fetchAutoApplyRule } from '@/service/api/system'
+import { fetchAutoApplyRule, setAutoApplyRule } from '@/service/api/system'
+// 新增代码（假设使用Pinia）
+import { useAuthStore } from '@/store';
+const authStore = useAuthStore();
+const userId = computed(() => authStore.userInfo?.userId);
+const userName = computed(() => authStore.userInfo?.userName);
+
+
 
 // 消息提示
 const message = useMessage()
@@ -220,14 +227,57 @@ onMounted(() => {
     loadAutoApplyRule()
 })
 
-function handleConfirm() {
-    // 处理逻辑...
-    console.log('自动申领补货设置已保存')
-    console.log('补货方式:', selectedMethod.value)
-    console.log('触发规则:', selectedTriggers.value)
-    console.log('再订货点触发时间:', reorderPointTime.value)
-    console.log('固定时间触发时间:', fixedTriggerTime.value)
-    console.log('选择的日期:', selectedDays.value)
+async function handleConfirm() {
+    try {
+        // 构造请求体数据
+        const requestData: CabinetManagement.AutoApplySetting = {
+            // 补货方式：1-定量补货，0-最大库存补货
+            triggerType: selectedMethod.value === 'fixed' ? '1' : '0',
+            // 再订货点触发：根据selectedTriggers是否包含'reorderPoint'来判断
+            isTriggerAtLowStock: selectedTriggers.value.includes('reorderPoint') ? '1' : '0',
+            // 再订货点触发时间
+            lowStockTime: reorderPointTime.value,
+            // 固定时间触发：根据selectedTriggers是否包含'fixedTime'来判断
+            isTriggerByFixtime: selectedTriggers.value.includes('fixedTime') ? '1' : '0',
+            // 固定时间触发时间
+            fixtime: fixedTriggerTime.value,
+            // 固定时间触发的星期：需要将中文星期转换为英文
+            fixedWeek: selectedDays.value.map(day => {
+                const reverseMapping: { [key: string]: string } = {
+                    'monday': 'Monday',
+                    'tuesday': 'Tuesday',
+                    'wednesday': 'Wednesday',
+                    'thursday': 'Thursday',
+                    'friday': 'Friday',
+                    'saturday': 'Saturday',
+                    'sunday': 'Sunday'
+                }
+                return reverseMapping[day] || day
+            }) as CabinetManagement.FixedWeek[],
+            // 最后修改人信息
+            lastModifiedBy: userId.value || '',
+            lastModifiedName: userName.value || '',
+            // 其他必需字段（如果API需要的话）
+            id: '', // 新建时可能为空
+        }
+
+        // 调用API设置自动申领规则
+        await setAutoApplyRule(requestData)
+        
+        message.success('自动申领补货设置保存成功！')
+        
+        console.log('自动申领补货设置已保存')
+        console.log('补货方式:', selectedMethod.value)
+        console.log('触发规则:', selectedTriggers.value)
+        console.log('再订货点触发时间:', reorderPointTime.value)
+        console.log('固定时间触发时间:', fixedTriggerTime.value)
+        console.log('选择的日期:', selectedDays.value)
+        console.log('请求数据:', requestData)
+        
+    } catch (error) {
+        console.error('保存自动申领规则失败:', error)
+        message.error('保存自动申领规则失败，请重试')
+    }
 }
 
 </script>

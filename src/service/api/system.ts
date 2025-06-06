@@ -54,6 +54,11 @@ export const fetchAutoApplyRule = async () => {
   return adapter(adapterOfFetchAutoApplyRule, response);
 };
 
+//设置自动申领规则
+export const setAutoApplyRule = async (data: CabinetManagement.AutoApplySetting) => {
+  return request.post<CabinetManagement.AutoApplySetting>('/api/apply/setAutoRule', data);
+};
+
 // 获取用户角色下拉列表
 export const fetchUserRoleList = () => {
   return request.get<SystemManagement.UserRoleList[]>('/api/user/getUserRoleSelectData');
