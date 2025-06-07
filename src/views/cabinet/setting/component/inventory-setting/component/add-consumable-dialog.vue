@@ -136,6 +136,7 @@ const handleConfirm = async () => {
         const selected = consumableList.value.filter(item =>
             selectedKeys.value.includes(item.id)
         )
+        console.log('选中的耗材:', selected)
         
         if (selected.length === 0) {
             message.error('请至少选择一项耗材')
@@ -143,11 +144,11 @@ const handleConfirm = async () => {
         }
 
         // 调用API添加库存预警耗材
-        const { data, error } = await addStockWarningConsumable({
+        const { error } = await addStockWarningConsumable({
             list: selected.map(item => ({
-                code: item.code,
+                code: item.subCode,
                 name: item.name,
-                spec: item.spec,
+                spec: item.specifiacation,
                 manufacturer: item.manufacturer,
                 brand: item.brand,
                 unit: item.unit,
@@ -158,7 +159,7 @@ const handleConfirm = async () => {
         });
 
         if (error) {
-            message.error('添加库存预警耗材失败: ' + (error.message || error));
+            message.error('添加库存预警耗材失败: ' + error);
             return;
         }
 
@@ -176,9 +177,9 @@ const handleConfirm = async () => {
 // 添加类型定义
 interface ConsumableItem {
     id: string
-    code: string
+    subCode: string
     name: string
-    spec: string
+    specifiacation: string
     manufacturer: string
     brand: string
     unit: string

@@ -65,7 +65,7 @@ import {
 import { DeleteOutlined } from '@vicons/antd'
 import { DocumentAttachOutline, AddOutline, CreateOutline } from '@vicons/ionicons5'
 import TablePaginate from '@/components/common/table-paginate.vue'
-import AddConsumableDialog from '../add-consumable-dialog.vue'
+import AddConsumableDialog from './component/add-consumable-dialog.vue'
 import { Settings } from "@vicons/ionicons5"
 import EditorDialog from './component/editor.vue'
 import type { DataTableColumns } from 'naive-ui'
@@ -91,8 +91,7 @@ onMounted(async () => {
         if (response.data) {
             tableData.value = response.data.items.map(item => ({
                 ...item,
-                enableApply: item.participateInApplication === "1",
-                maxStockQuantityQuantity: item.maxStockQuantity
+                maxStockQuantity: item.maxStockQuantity,
             }));
             // 更新分页数据
             paginate.value = {
@@ -110,7 +109,7 @@ onMounted(async () => {
 
 // 新增类型定义
 interface InventoryItem {
-    id: number
+    id: number    
     code: string
     name: string
     spec: string
@@ -123,9 +122,9 @@ interface InventoryItem {
     sellPkgUnit: string
     quantityReplenishment: number
     safeStockQuantity: number
-    maxStockQuantityQuantity: number
+    maxStockQuantity: number
     reorderPointQuantity: number
-    enableApply: boolean
+    participateInApplication: boolean
 }
 
 
@@ -201,8 +200,8 @@ function createColumns(): DataTableColumns<InventoryItem> {
         { title: '再订货点', key: 'reorderPointQuantity' },
         {
             title: '是否参与申领',
-            key: 'enableApply',
-            render: (row: InventoryItem) => row.enableApply ?
+            key: ' participateInApplication',
+            render: (row: InventoryItem) => row. participateInApplication ?
                 h(NTag, { type: "success" }, { default: () => '是' }) :
                 h(NTag, { type: "error" }, { default: () => '否' })
         },
@@ -227,23 +226,20 @@ function createColumns(): DataTableColumns<InventoryItem> {
 
 const handleAddConsumables = async (selected: any[]) => {
     try {
-        // 刷新表格数据
-        const response = await getStockWarningSettingList({
-            page: paginate.value.currentPage,
-            pagesize: paginate.value.pageSize
-        });
-        console.log('刷新表格数据:', response); // 检查返回数据结构和内容，确保正确解析
-        if (response.data) {
-            tableData.value = response.data.items.map(item => ({
+        // 直接使用传入的数据更新表格
+        tableData.value = [
+            ...tableData.value,
+            ...selected.map(item => ({
                 ...item,
-                enableApply: item.participateInApplication === "1",
-                maxStockQuantityQuantity: item.maxStockQuantity
-            }));
-            message.success('添加耗材成功');
-        }
+                maxStockQuantity: 0, // 默认最大库存量为0
+                code: item.subCode || item.code, // 耗材子编码
+                spec: item.specifiacation, // 规格型号
+            }))
+        ];
+        message.success('添加耗材成功');
     } catch (error) {
-        console.error('刷新表格数据失败:', error);
-        message.error('刷新表格数据失败');
+        console.error('添加耗材失败:', error);
+        message.error('添加耗材失败');
     }
 }
 
