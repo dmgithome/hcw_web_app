@@ -39,10 +39,12 @@
             <!-- 数据表格 -->
             <!-- 显示已选中的耗材数量，使用 selectedRows 的长度而不是 selectedKeys -->
             <n-p class="mb-4">已选中 {{ selectedRows.length }} 项耗材</n-p>
+            <!-- 添加checked-row-keys绑定，确保表格选中状态与checkedRowKeys同步 -->
             <n-data-table 
                 :columns="columns" 
                 :data="consumableList" 
                 :row-key="row => String(row.id)"
+                :checked-row-keys="checkedRowKeys"
                 @update:checked-row-keys="handleCheck" 
                 :default-checked-row-keys="checkedRowKeys"
                 :loading="loading" 
@@ -308,37 +310,16 @@ async function handlePageChange(page: number) {
     // 因为我们在 handleCheck 中保留了所有页面的选中状态
 }
 
-// 定义行属性函数，用于设置表格行的样式和事件处理
+// 定义行属性函数，用于设置表格行的样式
+// 移除onClick事件，避免与表格内置选中机制冲突
+// 表格的选中状态完全由 :checked-row-keys 和 @update:checked-row-keys 管理
 const rowProps = (row: ConsumableItem) => {
     return {
         style: {
             cursor: 'pointer' // 鼠标悬停时显示指针
-        },
-        onClick: () => {
-            // 点击行时切换选中状态
-            const rowId = String(row.id);
-            const index = checkedRowKeys.value.indexOf(rowId);
-            
-            if (index === -1) {
-                // 如果行未选中，则添加到选中列表
-                checkedRowKeys.value.push(rowId);
-                // 更新 selectedRows
-                if (!selectedRows.value.some(item => String(item.id) === rowId)) {
-                    selectedRows.value.push(row);
-                }
-            } else {
-                // 如果行已选中，则从选中列表中移除
-                checkedRowKeys.value.splice(index, 1);
-                // 更新 selectedRows
-                const selectedIndex = selectedRows.value.findIndex(item => String(item.id) === rowId);
-                if (selectedIndex !== -1) {
-                    selectedRows.value.splice(selectedIndex, 1);
-                }
-            }
-            
-            console.log('行点击，当前选中的行键:', checkedRowKeys.value);
-            console.log('行点击，当前选中的行数据:', selectedRows.value);
         }
+        // 注释：移除了onClick事件，因为它与表格内置的选中机制产生冲突
+        // 现在选中状态完全由表格的 :checked-row-keys 绑定和 handleCheck 函数管理
     };
 };
 
