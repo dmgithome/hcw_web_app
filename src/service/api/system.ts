@@ -58,6 +58,32 @@ export const fetchAutoApplyRule = async () => {
 export const setAutoApplyRule = async (data: CabinetManagement.AutoApplySetting) => {
   return request.post<CabinetManagement.AutoApplySetting>('/api/apply/setAutoRule', data);
 };
+//定义ExpiryResponseType
+type ExpiryResponseType = { items: Array<CabinetManagement.ConsumableExpiryWarningSettingList>, page: number, pagesize: number, total: number }
+
+//获取效期预警值设置列表
+export const getExpiryWarningSettingList = async (data: CabinetManagement.ConsumableExpiryWarningSettingParams) => {
+  const response = await request.get<ExpiryResponseType>('/api/expire/getExpiryWarningSettingList', { params: data });
+
+  return response;
+};
+
+/**
+ * 耗材字典使用状态，stop-停用；enable - 使用中
+ */
+export enum Type {
+  Enable = "enable",
+  Stop = "stop",
+}
+// 添加效期预警耗材
+export const addExpiryWarningConsumable = async (data: {list:CabinetManagement.AddConsumableExpiryWarningSettingParams[]})=> {
+  return request.post<Response>(
+    "/api/expire/addExpirationWarningConsumables",
+    data
+  );
+};
+
+
 
 // 获取用户角色下拉列表
 export const fetchUserRoleList = () => {

@@ -564,6 +564,39 @@ export interface getInventoryConsumablesTableColumn {
 		The1 = "1",
 	}
 
+
+
+//耗材效期预警设置
+	export interface ConsumableExpiryWarningSettingParams   {
+		page?: number;//当前页码
+		pagesize?: number;//分页大小
+	}
+
+//耗材效期预警设置响应信息
+export interface ConsumableExpiryWarningSettingList {
+    brand: string;//品牌
+    code: string;//耗材子编码
+    id: number;
+    manufacturer: string;//生产厂家
+    name: string;//耗材名称
+    spec: string;//规格型号
+    unit: string;//单位
+	expiryWarningTime: number | null;//效期预警时间
+}
+
+//添加效期预警耗材参数
+export interface AddConsumableExpiryWarningSettingParams {
+    brand: string;//品牌
+    code: string;//耗材子编码
+    manufacturer: string;//生产厂家
+    name: string;//耗材名称
+    spec: string;//规格型号
+    unit: string;//单位
+	expiryWarningTime: number | null;//效期预警时间
+}
+
+
+
 	/**
  * 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
  */

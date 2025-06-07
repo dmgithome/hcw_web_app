@@ -63,22 +63,34 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h } from 'vue'
+import { ref, h, onMounted } from 'vue'
 import {
     NButton, NTag, useMessage, useDialog
 } from 'naive-ui'
 import { DeleteOutlined } from '@vicons/antd'
 import { DocumentAttachOutline, AddOutline, CreateOutline } from '@vicons/ionicons5'
 import TablePaginate from '@/components/common/table-paginate.vue'
-import AddConsumableDialog from '../add-consumable-dialog.vue'
+import AddConsumableDialog from './component/add-consumable-dialog.vue'
 import { Settings } from "@vicons/ionicons5"
 import EditorDialog from './component/editorDialog.vue'
 import type { DataTableColumns } from 'naive-ui'
 import { NFormItem, NSelect } from 'naive-ui'
+// 导入API函数：从本地耗材字典导入和获取效期预警设置列表
+import { importMaterialFromLocalDict  } from '@/service/api/parameter'
+import { getExpiryWarningSettingList  } from '@/service/api/system'
 
-const paginate = ref<{ totalItems: number, pageSize: number, currentPage: number }>(
-    { totalItems: 100, pageSize: 10, currentPage: 1 }
-)
+
+
+// 导入分页配置
+import { paginateSize } from '@/settings/table-paginate'
+
+
+// 分页配置：使用统一的分页大小设置
+const paginate = ref({ 
+    totalItems: 100, 
+    pageSize: paginateSize, 
+    currentPage: 1
+})
 const editorDialog = ref<InstanceType<typeof EditorDialog>>()
 const message = useMessage()
 const dialog = useDialog()
@@ -86,14 +98,13 @@ const dialog = useDialog()
 // 新增类型定义
 interface InventoryItem {
     id: number
-    subCode: string
+    code: string
     name: string
     spec: string
     manufacturer: string
     brand: string
     unit: string
-    batch: string
-    expiryAlertDays: number  // 新增效期预警时间字段
+    expiryWarningTime: number  // 新增效期预警时间字段
 }
 
 // 缺省预警时间设置
@@ -124,31 +135,42 @@ function handleConfirmDefault() {
     showConfirmButton.value = false; // 确认后隐藏确认按钮
 }
 
-// 生成更新后的假数据
-const tableData = ref([
-    {
-        id: 1,
-        subCode: 'HC-001',
-        name: '医用外科口罩',
-        spec: '50片/盒',
-        manufacturer: '3M中国',
-        brand: '3M',
-        unit: '盒',
-        batch: '202307A',
-        expiryAlertDays: 30
-    },
-    {
-        id: 2,
-        subCode: 'HC-002',
-        name: '一次性医用手套',
-        spec: 'L号',
-        manufacturer: '蓝帆医疗',
-        brand: '蓝帆',
-        unit: '双',
-        batch: '202308B',
-        expiryAlertDays: 45
+// 移除模拟数据，改为从API获取
+const tableData = ref<InventoryItem[]>([]);
+
+// 组件挂载时获取效期预警设置列表
+// 这个实现模仿了库存预警设置页面的数据加载逻辑
+onMounted(async () => {
+    try {
+        // 调用API获取效期预警设置列表数据
+        const response = await getExpiryWarningSettingList({
+            page: paginate.value.currentPage,
+            pagesize: paginate.value.pageSize
+        });
+        
+        if (response.data) {
+            // 处理API返回的数据，确保每个耗材都有效期预警天数设置
+            tableData.value = response.data.items.map(item => ({
+                ...item,
+                // 如果API返回的数据中没有效期预警天数，使用默认设置
+                expiryWarningTime: item.expiryWarningTime || selectedDefaultDays.value
+            }));
+            
+            // 更新分页配置信息
+            paginate.value = {
+                totalItems: response.data.total,
+                pageSize: response.data.pagesize,
+                currentPage: response.data.page
+            };
+        }
+    } catch (error) {
+        // 处理数据加载失败的情况
+        console.error('获取数据失败:', error);
+        message.error('获取数据失败');
     }
-])
+});
+
+
 
 // 修改后的列定义
 function createColumns(): DataTableColumns<InventoryItem> {
@@ -159,14 +181,13 @@ function createColumns(): DataTableColumns<InventoryItem> {
             key: 'index',
             render: (row: any, index: number) => index + 1
         },
-        { title: '耗材子编码', key: 'subCode' },
+        { title: '耗材子编码', key: 'code' },
         { title: '耗材名称', key: 'name' },
         { title: '规格型号', key: 'spec' },
         { title: '生产厂家', key: 'manufacturer' },
         { title: '品牌', key: 'brand' },
         { title: '单位', key: 'unit' },
-        { title: '批号', key: 'batch' },
-        { title: '效期预警时间（天）', key: 'expiryAlertDays' },
+        { title: '效期预警时间（天）', key: 'expiryWarningTime' },
         {
             title: '操作',
             key: 'actions',
@@ -191,9 +212,35 @@ function createColumns(): DataTableColumns<InventoryItem> {
 }
 
 
-// 工具栏操作
-// 工具栏按钮图标修改
-const handleImport = () => console.log('导入操作')
+// 从本地导入耗材字典
+// 从本地导入耗材字典功能实现
+// 这个功能模仿了库存预警设置页面的导入功能
+// 主要区别是使用了不同的targetModel参数('expiry'而不是'stock')
+const handleImport = async () => {
+  try {
+    // 调用API导入本地耗材字典，指定目标模型为效期预警
+    const { data, error } = await importMaterialFromLocalDict({
+        targetModel: 'expiry'  // 效期预警使用不同的目标模型
+    });
+    
+    // 处理导入错误
+    if (error) {
+        message.error('导入失败: ' + error);
+        return;
+    }
+    
+    // 导入成功后的处理
+    if (data) {
+        message.success('导入成功');
+        // 刷新表格数据以显示新导入的耗材
+        refreshTableData();
+    }
+  } catch (error) {
+    // 捕获并处理异常
+    console.error('导入耗材字典失败:', error);
+    message.error('导入耗材字典失败');
+  }
+};
 const handleAdd = () => {
     addDialog.value?.open()
 }
@@ -272,16 +319,47 @@ const handleBatchEdit = () => {
     editorDialog.value?.open('batch', selectedRows.value)
 }
 
-// 分页处理
-const handlePageChange = (page: number) => {
-    paginate.value.currentPage = page
-    console.log('切换到第', page, '页')
+// 分页处理函数
+// 当用户切换页码时，重新从服务器获取对应页面的数据
+// 这个实现确保了分页数据的实时性和准确性
+const handlePageChange = async (newPage: number) => {
+    // 更新当前页码
+    paginate.value.currentPage = newPage;
+    // 重新获取数据，显示新页面的内容
+    await refreshTableData();
 }
 
 // 刷新表格数据
-const refreshTableData = () => {
-    // 这里可以添加刷新逻辑，例如重新获取数据并更新tableData
-}
+// 从服务器重新获取效期预警设置列表数据
+const refreshTableData = async () => {
+    try {
+        // 调用API获取效期预警设置列表
+        const response = await getExpiryWarningSettingList({
+            page: paginate.value.currentPage,
+            pagesize: paginate.value.pageSize
+        });
+        
+        if (response.data) {
+            // 处理返回的数据，确保每个项目都有效期预警天数
+            tableData.value = response.data.items.map(item => ({
+                ...item,
+                // 如果没有设置效期预警天数，使用默认值
+                expiryWarningTime: item.expiryWarningTime || selectedDefaultDays.value
+            }));
+            
+            // 更新分页信息
+            paginate.value = {
+                totalItems: response.data.total,
+                pageSize: response.data.pagesize,
+                currentPage: response.data.page
+            };
+        }
+    } catch (error) {
+        // 处理获取数据失败的情况
+        console.error('获取数据失败:', error);
+        message.error('获取数据失败');
+    }
+};
 
 </script>
 
