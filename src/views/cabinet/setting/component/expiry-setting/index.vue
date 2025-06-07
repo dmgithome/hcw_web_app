@@ -272,12 +272,12 @@ function createColumns(): DataTableColumns<InventoryItem> {
 // 从本地导入耗材字典
 // 从本地导入耗材字典功能实现
 // 这个功能模仿了库存预警设置页面的导入功能
-// 主要区别是使用了不同的targetModel参数('expiry'而不是'stock')
+// 主要区别是使用了不同的targetModel参数('expire'而不是'stock')
 const handleImport = async () => {
   try {
     // 调用API导入本地耗材字典，指定目标模型为效期预警
     const { data, error } = await importMaterialFromLocalDict({
-        targetModel: 'expiry'  // 效期预警使用不同的目标模型
+        targetModel: 'expire'  // 效期预警使用不同的目标模型
     });
     
     // 处理导入错误

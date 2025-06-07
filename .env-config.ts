@@ -4,7 +4,7 @@ type ServiceEnv = Record<ServiceEnvType, ServiceEnvConfig>;
 /** 不同请求服务的环境配置 */
 const serviceEnv: ServiceEnv = {
 	dev: {
-		url: "http://127.0.0.1:4523/m1/6260569-5954606-default",
+		url: "https://wqhv.healthsource.top",
 	},
 	test: {
 		url: "http://localhost:8080",
