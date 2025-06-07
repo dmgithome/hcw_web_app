@@ -159,9 +159,9 @@ const handleCheck = (keys: (string | number)[]) => {
     console.log('更新后的 selectedRows 内容:', JSON.stringify(selectedRows.value));
 }
 
-// 数据传递机制：确认选择并进行字段映射转换
-// 当用户点击确定按钮时，将选中的数据进行字段映射后传递给父组件
-// API字段映射：subCode -> code, specifiacation -> spec
+// 简化的确认处理：直接调用API添加耗材，不再传递数据给父组件
+// 当用户点击确定按钮时，直接调用API保存数据，然后关闭对话框
+// 父组件会自动刷新数据以显示最新状态
 const handleConfirm = async () => {
     try {
         console.log('确认按钮点击，当前选中的行键数量:', checkedRowKeys.value.length);
@@ -172,7 +172,7 @@ const handleConfirm = async () => {
             return
         }
 
-        // 字段映射：将API返回的字段映射为父组件需要的字段格式
+        // 字段映射：将API返回的字段映射为API需要的字段格式
         // subCode -> code, specifiacation -> spec
         // 添加 expiryWarningTime 字段以满足 API 类型要求
         const selected = selectedRows.value.map(item => ({
@@ -186,8 +186,8 @@ const handleConfirm = async () => {
             expiryWarningTime: null as number | null,  // 添加必需的 expiryWarningTime 字段，初始值为 null
         }));
 
-        // 调用API添加效期预警耗材
-        // 注意：expiryWarningTime 字段在这里设置为 null，后续由父组件的编辑功能进行设置
+        // 直接调用API添加效期预警耗材
+        // 后端会处理数据保存，前端不需要再传递给父组件
         const { data, error } = await addExpiryWarningConsumable({
             list: selected
         });
@@ -197,13 +197,16 @@ const handleConfirm = async () => {
             return;
         }
 
-        // 数据传递：通过 emit('confirm', selected) 将格式化后的数据传递给父组件
-        emit('confirm', selected)
+        // 成功后直接关闭对话框，不再向父组件传递数据
+        // 父组件会通过自动刷新机制获取最新数据
+        message.success('添加成功')
         visible.value = false
         // 清空选中状态
         checkedRowKeys.value = []
         selectedRows.value = []
-        message.success('添加成功')
+        
+        // 通知父组件刷新数据（不传递具体数据）
+        emit('confirm')
     } catch (error) {
         console.error('添加效期预警耗材失败:', error)
         message.error('添加效期预警耗材失败: ' + (error instanceof Error ? error.message : '未知错误'))

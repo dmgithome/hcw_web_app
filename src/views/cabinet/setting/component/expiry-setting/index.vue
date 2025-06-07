@@ -31,7 +31,9 @@
                 </template>
                 添加
             </n-button>
-            <n-button @click="handleBatchEdit" type="primary">
+            <!-- 暂时隐藏批量编辑按钮：API接口目前只支持单个ID传递，不支持批量操作 -->
+            <!-- 使用 v-if="false" 隐藏按钮，保留原有代码以便后续启用 -->
+            <n-button @click="handleBatchEdit" type="primary" v-if="false">
                 <template #icon>
                     <n-icon>
                         <CreateOutline />
@@ -57,7 +59,10 @@
         <TablePaginate :total="paginate.totalItems" :page-size="paginate.pageSize" :current-page="paginate.currentPage"
             @page-change="handlePageChange" />
         <add-consumable-dialog ref="addDialog" @confirm="handleAddConsumables" />
-        <EditorDialog ref="editorDialog" />
+        <!-- EditorDialog组件：效期预警编辑对话框 -->
+        <!-- ref="editorDialog" 创建组件引用，允许父组件调用子组件的open方法 -->
+        <!-- @confirm="handleEditorConfirm" 监听子组件的确认事件，处理编辑后的数据 -->
+        <EditorDialog ref="editorDialog" @confirm="handleEditorConfirm" />
 
     </div>
 </template>
@@ -91,6 +96,9 @@ const paginate = ref({
     pageSize: paginateSize, 
     currentPage: 1
 })
+// editorDialog组件的引用：用于调用子组件的方法
+// 通过ref可以访问子组件暴露的open方法
+// 父组件通过 editorDialog.value?.open(type, data) 来打开编辑对话框
 const editorDialog = ref<InstanceType<typeof EditorDialog>>()
 const message = useMessage()
 const dialog = useDialog()
@@ -195,6 +203,9 @@ function createColumns(): DataTableColumns<InventoryItem> {
                 'div',
                 { class: 'flex gap-2' },
                 [
+                    // 单个编辑按钮：点击时调用editorDialog的open方法
+                    // 传递'edit'类型和当前行数据row给子组件
+                    // 这是父子组件数据流的起点：父组件 -> 子组件
                     h(NButton, {
                         text: true,
                         type: 'primary',
@@ -254,11 +265,11 @@ const columns = createColumns()
 
 
 
-const handleAddConsumables = (selected: any[]) => {
-    tableData.value = [...tableData.value, ...selected.map(item => ({
-        ...item,
-        expiryAlertDays: 30  // 默认预警时间30天
-    }))]
+// 简化的添加耗材处理：子组件已直接调用API保存数据
+// 父组件只需要刷新表格数据以显示最新状态
+const handleAddConsumables = async () => {
+    // 刷新表格数据，从服务器获取最新的耗材列表
+    await refreshTableData();
 }
 
 // 在文件底部添加模板引用
@@ -300,23 +311,40 @@ const handleDelete = (row: InventoryItem) => {
 
 
 // 在组件顶部添加选中行数据的ref
+// 存储用户在表格中选中的行ID数组，用于批量操作
 const selectedRows = ref<number[]>([])
 
 // 修改勾选处理函数
+// 当用户在表格中勾选/取消勾选行时触发
+// 更新selectedRows数组，为批量编辑做准备
 const handleCheck = (keys: (string | number)[]) => {
     selectedRows.value = keys as number[] // 根据实际id类型进行断言
     console.log('选中行数据:', keys)
 }
 
 // 完善批量编辑处理函数
+// 这是批量编辑的入口点，检查选中状态后调用editorDialog
 const handleBatchEdit = () => {
+    // 验证是否有选中的记录
     if (selectedRows.value.length === 0) {
         message.warning('请先选择要编辑的记录')
         return
     }
 
-
+    // 调用editorDialog的open方法，传递批量编辑类型和选中的ID数组
+    // 这是父子组件数据流的另一个起点：父组件 -> 子组件（批量模式）
     editorDialog.value?.open('batch', selectedRows.value)
+}
+
+// 处理EditorDialog组件的确认事件
+// 当用户在编辑对话框中点击确定按钮时触发
+// 子组件会自行处理API调用，父组件只需要刷新数据即可
+const handleEditorConfirm = async () => {
+    // 编辑成功后刷新表格数据，显示最新的设置
+    await refreshTableData();
+    
+    // 清空选中状态（批量编辑后）
+    selectedRows.value = [];
 }
 
 // 分页处理函数

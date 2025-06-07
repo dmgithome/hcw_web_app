@@ -83,6 +83,16 @@ export const addExpiryWarningConsumable = async (data: {list:CabinetManagement.A
   );
 };
 
+// 设置耗材效期预警值
+export const setExpirationWarningValue = async (data: CabinetManagement.setExpirationWarningValueSettingParams)=> {
+  return request.post<Response>(
+    "/api/expire/setExpirationWarningValue",
+    data
+  );
+};
+
+
+
 
 
 // 获取用户角色下拉列表
