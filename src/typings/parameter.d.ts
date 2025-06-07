@@ -65,7 +65,16 @@ export interface AddConsumableWarningSettingParams {
     spec: string;//规格型号
     unit: string;//单位
 }
-
+//设置或批量设置耗材库存预警值参数
+export interface SetConsumableWarningValueParams {
+    code: string;//耗材子编码
+    id: number;
+    maxStockQuantity: number | null;//最大库存数量
+    participateInApplication: boolean;//是否参与申领，true- 参与自动申领，false-不参与
+    quantityReplenishment: number | null;//定量补货数量
+    reorderPointQuantity: number | null;//再订货点数量
+    safeStockQuantity: number | null;//安全库存数量
+}
 
 
 

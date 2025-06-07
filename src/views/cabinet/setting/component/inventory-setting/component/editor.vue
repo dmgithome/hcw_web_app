@@ -4,7 +4,7 @@
             <!-- 耗材信息展示 -->
             <n-descriptions v-if="dialogType === 'edit'" label-placement="left" :column="2" class="mb-4 pl-10">
                 <n-descriptions-item label="耗材名称">{{ currentItem.name }}</n-descriptions-item>
-                <n-descriptions-item label="耗材子编码">{{ currentItem.subCode }}</n-descriptions-item>
+                <n-descriptions-item label="耗材子编码">{{ currentItem.code }}</n-descriptions-item>
                 <n-descriptions-item label="规格型号">{{ currentItem.spec }}</n-descriptions-item>
                 <n-descriptions-item label="品牌">{{ currentItem.brand }}</n-descriptions-item>
             </n-descriptions>
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 import { ref, } from 'vue'
+import { setStockWarningValues } from '@/service/api/parameter';
 
 const emit = defineEmits(['confirm'])
 const dialogType = ref<string>()
@@ -84,7 +85,7 @@ const open = (type: string, data?: any) => {
         formParams.value = { ...data }
         currentItem.value = { ...data }
     } else if (data && type === 'batch') {
-        currentItem.value.packageContent = data[0].packageContent;
+        currentItem.value.sellPkgUnitNum = data[0].sellPkgUnitNum;
         formParams.value.idList = data.map((item: any) => item.id)
         formParams.value.safetyStock = data[0].safetyStock || 0; // 假设所有耗材的安全库存相同
         formParams.value.replenishQty = data[0].replenishQty || 0; // 假设所有耗材的定量补货数相同
@@ -95,9 +96,9 @@ const open = (type: string, data?: any) => {
     visible.value = true
 }
 
-const handleConfirm = () => {
+const handleConfirm = async () => {
     // 验证逻辑
-    const packageContent = currentItem.value.packageContent;
+    const sellPkgUnitNum = currentItem.value.sellPkgUnitNum;
     const invalidFields = [];
 
     // 检查需要验证的字段
@@ -111,9 +112,8 @@ const handleConfirm = () => {
     for (const field of fieldsToValidate) {
         const keyName = field.key as keyof typeof formParams.value;
         const value = formParams.value[keyName];
-        // 确保 value 和 packageContent 为数字类型，避免类型错误
         const numValue = Number(value);
-        const numPackageContent = Number(packageContent);
+        const numPackageContent = Number(sellPkgUnitNum);
         if (numValue % numPackageContent !== 0) {
             invalidFields.push(field.label);
             formParams.value[keyName] = Math.ceil(numValue / numPackageContent) * numPackageContent;
@@ -122,13 +122,45 @@ const handleConfirm = () => {
 
     if (invalidFields.length > 0) {
         window.$message?.warning(
-            `${invalidFields.join('、')}需要是销售包装含量(${packageContent})的整倍数，已自动调整`
+            `${invalidFields.join('、')}需要是销售包装含量(${sellPkgUnitNum})的整倍数，已自动调整`
         );
-        return; // 阻止提交表单
+        return;
     }
 
-    emit('confirm', formParams.value)
-    visible.value = false
+    try {
+        const requestData = {
+            list: [{
+                id: currentItem.value.id,
+                code: currentItem.value.code,
+                maxStockQuantity: formParams.value.maxStock,
+                participateInApplication: formParams.value.enableApply,
+                quantityReplenishment: formParams.value.replenishQty,
+                reorderPointQuantity: formParams.value.reorderPoint,
+                safeStockQuantity: formParams.value.safetyStock
+            }]
+        };
+        
+        const response = await setStockWarningValues(requestData);
+        if (response.data) {
+            window.$message?.success('设置成功');
+            // 传递完整的更新数据给父组件
+            emit('confirm', {
+                id: currentItem.value.id,
+                ...formParams.value,
+                // 确保字段名与父组件一致
+                code: currentItem.value.code,
+                maxStockQuantity: formParams.value.maxStock,
+                quantityReplenishment: formParams.value.replenishQty,
+                reorderPointQuantity: formParams.value.reorderPoint,
+                safeStockQuantity: formParams.value.safetyStock,
+                participateInApplication: formParams.value.enableApply
+            });
+            visible.value = false;
+        }
+    } catch (error) {
+        console.error('设置库存预警值失败:', error);
+        window.$message?.error('设置库存预警值失败');
+    }
 }
 
 defineExpose({ open })

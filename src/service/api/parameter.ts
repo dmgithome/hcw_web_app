@@ -25,3 +25,11 @@ export const addStockWarningConsumable = async (data: {list:Parameter.AddConsuma
     data
   );
 };
+
+//设置或批量设置耗材库存预警值
+export const setStockWarningValues = async (data: {list:Parameter.SetConsumableWarningValueParams[]}) => {
+  return request.post<Response>(
+      "/api/stock/setWarningValue",
+      data
+  );
+};

@@ -52,7 +52,7 @@
         <TablePaginate :total="paginate.totalItems" :page-size="paginate.pageSize" :current-page="paginate.currentPage"
             @page-change="handlePageChange" />
         <add-consumable-dialog ref="addDialog" @confirm="handleAddConsumables" />
-        <EditorDialog ref="editorDialog" />
+        <EditorDialog ref="editorDialog" @confirm="handleEditorConfirm" />
 
     </div>
 </template>
@@ -241,6 +241,7 @@ const handleAddConsumables = async (selected: any[]) => {
         console.error('添加耗材失败:', error);
         message.error('添加耗材失败');
     }
+    
 }
 
 // 在文件底部添加模板引用
@@ -315,15 +316,67 @@ const handlePageChange = (newPage: number) => {
   paginate.value.totalItems = newPage
 };
 
-// 刷新表格数据
-const refreshTableData = () => {
-    // 这里可以添加刷新逻辑，例如重新获取数据并更新
-    getStockWarningSettingList({
-        page: paginate.value.currentPage,
-        pagesize: paginate.value.pageSize
-    })
-}
 
+
+const refreshTableData = async () => {
+    try {
+        // 调用API获取效期预警设置列表
+        const response = await getStockWarningSettingList({
+            page: paginate.value.currentPage,
+            pagesize: paginate.value.pageSize
+        });
+        
+        // 处理API响应数据
+        if (response.data && response.data.items) {
+            // 处理返回的数据，确保每个项目都有效期预警天数
+            tableData.value = response.data.items.map(item => ({
+                ...item,
+                maxStockQuantity: item.maxStockQuantity,
+                quantityReplenishment: item.quantityReplenishment,
+                safeStockQuantity: item.safeStockQuantity,
+                reorderPointQuantity: item.reorderPointQuantity,
+                participateInApplication: item.participateInApplication
+            }));
+            
+            // 更新分页信息
+            paginate.value = {
+                totalItems: response.data.total,
+                pageSize: response.data.pagesize,
+                currentPage: response.data.page
+            };
+        } else {
+            // 当API返回null或空数据时，清空表格数据
+            tableData.value = [];
+            // 重置分页信息
+            paginate.value = {
+                totalItems: 0,
+                pageSize: paginate.value.pageSize,
+                currentPage: 1
+            };
+        }
+    } catch (error) {
+        // 处理获取数据失败的情况
+        console.error('获取数据失败:', error);
+        message.error('获取数据失败');
+        // 发生错误时也要清空表格数据
+        tableData.value = [];
+    }
+};
+
+
+
+const handleEditorConfirm = (updatedData: any) => {
+    // 更新表格数据
+    const index = tableData.value.findIndex(item => item.id === updatedData.id);
+    if (index !== -1) {
+        tableData.value[index] = {
+            ...tableData.value[index],
+            ...updatedData
+        };
+    }
+    // 刷新表格
+    refreshTableData();
+}
 </script>
 
 <style scoped>
