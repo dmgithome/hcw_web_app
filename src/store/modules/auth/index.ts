@@ -7,9 +7,10 @@ import {
 	fetchUserInfo,
 	fetchSettings,
 	fetchLoginByFace,
+	nfcLogin
 } from "@/service";
 import type { XgenResLogin } from "@/store";
-import { xgenAfterLogin, useAppStore, useThemeStore } from "@/store";
+import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore } from "@/store";
 import { useRouterPush } from "@/composables";
 import { localStg, settings } from "@/utils";
 import { $t, setLocale } from "@/locales";
@@ -63,13 +64,16 @@ export const useAuthStore = defineStore("auth-store", {
 		 * 处理登录后成功或失败的逻辑
 		 * @param backendToken - 返回的token
 		 */
-		async handleActionAfterLogin(backendToken: ApiAuth.Token) {
+		async handleActionAfterLogin(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
 			const route = useRouteStore();
 			const { toLoginRedirect } = useRouterPush(false);
 
-			const loginSuccess = await this.loginByToken(backendToken);
+			const loginSuccess = await this.loginByToken(backendToken, type, loginMac);
 
 			if (loginSuccess) {
+				// 新增：确保用户信息已同步到库存模块
+				await nextTick();
+
 				await route.initAuthRoute();
 
 				// 跳转登录后的地址
@@ -95,8 +99,10 @@ export const useAuthStore = defineStore("auth-store", {
 		/**
 		 * 根据token进行登录
 		 * @param backendToken - 返回的token
+		 * @param type - 登录类型，可选值为：face、nfc、vein、password 用于区分不同的登录方式
+		 * @param loginMac - 登录设备的MAC地址，仅在type为nfc.vein时有效
 		 */
-		async loginByToken(backendToken: ApiAuth.Token) {
+		async loginByToken(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
 			let successFlag = false;
 
 			// 先把token存储到缓存中(后面接口的请求头需要token)
@@ -140,7 +146,35 @@ export const useAuthStore = defineStore("auth-store", {
 				this.userInfo = data;
 				this.token = token;
 
+				// 新增：调用库存模块记录用户信息
+				const inventoryStore = useInventoryStore();
+				const deviceStore = useDeviceStore();
+
+				// 如果type 存在且password 或 face
+				if (type && (type === "password" || type === "face")) {
+					// 调用库存模块记录用户信息
+					const currentDevice = deviceStore.getMainCabinet;
+					if (currentDevice?.macAddress) {
+						inventoryStore.addUserInfo(
+							data.userId.toString(),
+							data.userName,
+							currentDevice.macAddress
+						);
+					}
+
+				} else if (type && (type === "nfc" || type === "vein")) {
+					if (loginMac) {
+						inventoryStore.addUserInfo(
+							data.userId.toString(),
+							data.userName,
+							loginMac!
+						);
+					}
+				}
 				successFlag = true;
+				// 输出登录信息
+				console.log("当前登录的用户信息和货柜信息：", inventoryStore.getAllInventoryInfo);
+
 			}
 
 			return successFlag;
@@ -183,7 +217,7 @@ export const useAuthStore = defineStore("auth-store", {
 
 			if (data) {
 				xgenAfterLogin(data as unknown as XgenResLogin);
-				await this.handleActionAfterLogin(data);
+				await this.handleActionAfterLogin(data,"password");
 			}
 			this.loginLoading = false;
 		},
@@ -248,5 +282,30 @@ export const useAuthStore = defineStore("auth-store", {
 				initAuthRoute();
 			}
 		},
+		// 
+		/**
+	 * NFC登录
+	 * @param IP - 货柜IP地址
+	 * @param nfcNumber - NFC卡号
+	 */
+		async loginByNFC(IP: string, nfcNumber: string) {
+			this.loginLoading = true;
+			try {
+				const { data } = await nfcLogin({ IP, nfcNumber });
+
+				if (data) {
+					xgenAfterLogin(data as unknown as XgenResLogin);
+					await this.handleActionAfterLogin(data);
+					this.loginLoading = false;
+					return true;
+				}
+			} catch (e) {
+				console.error("NFC登录失败:", e);
+				window.$message?.error("NFC登录失败，请检查设备连接");
+			}
+			this.loginLoading = false;
+			return false;
+		},
 	},
+
 });

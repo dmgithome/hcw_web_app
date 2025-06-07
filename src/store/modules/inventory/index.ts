@@ -1,0 +1,208 @@
+import { defineStore } from 'pinia';
+import { useAuthStore } from '../auth';
+import { useDeviceStore } from '../cabinet';
+import { consumeOrReturnConsumablesApi, batchInventoryAPI } from "@/service/api";
+import { ManagementTakeOrReturn } from "@/typings/stock.d";
+
+
+interface InventoryInfo {
+    MAC: string; // 设备MAC地址
+    userId: string | number; // 用户ID
+    cabinetId?: string | number; // 柜子ID
+    userName: string; // 用户姓名
+    openDoorTime?: string; // 开门时间
+    closeDoorTime?: string; // 关门时间
+    loginTime?: string; // 登录时间
+    RFID?: string[]; // RFID 卡号列表
+    consumables?: ManagementTakeOrReturn.TakeAndReturnResponse; // 盘点结果
+    // 接口返回时间戳-用于定时自定确认
+    timestamp?: string;
+    // 是否启动盘点
+    isInventory: boolean;
+
+}
+
+// 记录盘点信息
+export const useInventoryStore = defineStore('inventory', {
+
+    state: () => ({
+        inventoryInfo: {} as Record<string, InventoryInfo> //mac地址作为key
+    }),
+    getters: {
+        // 根据mac地址获取盘点信息
+        getInventoryInfoByMAC: (state) => (MAC: string) => {
+            return state.inventoryInfo[MAC];
+        },
+        // 获取所有盘点信息
+        getAllInventoryInfo: (state) => {
+            return state.inventoryInfo;
+        }
+
+    },
+    actions: {
+        addCloseTime(closeDoorTime: string, MAC: string) {
+            const authStore = useAuthStore();
+            //   先判断是否存在该mac地址
+            if (this.inventoryInfo[MAC]) {
+                // 如果存在，更新信息
+                this.inventoryInfo[MAC] = {
+                    ...this.inventoryInfo[MAC],
+                    closeDoorTime: closeDoorTime,
+                }
+            } else {
+                this.inventoryInfo[MAC] = {
+                    MAC: MAC,
+                    userName: authStore.userInfo?.userName || '未知',
+                    userId: authStore.userInfo?.userId || '未知',
+                    closeDoorTime: closeDoorTime,
+                    isInventory: false,
+                };
+            }
+        },
+        // 添加开门时间
+        addOpenTime(openDoorTime: string, MAC: string) {
+            const authStore = useAuthStore();
+            //   先判断是否存在该mac地址
+            if (this.inventoryInfo[MAC]) {
+                // 如果存在，更新信息
+                this.inventoryInfo[MAC] = {
+                    ...this.inventoryInfo[MAC],
+                    openDoorTime: openDoorTime,
+                }
+            } else {
+                this.inventoryInfo[MAC] = {
+                    MAC: MAC,
+                    userName: authStore.userInfo?.userName || '未知',
+                    userId: authStore.userInfo?.userId || '未知',
+                    openDoorTime: openDoorTime,
+                    isInventory: false,
+                };
+            }
+
+            console.log("添加开门时间", this.inventoryInfo[MAC]);
+
+        },
+        // 添加用户信息
+        addUserInfo(userId: string, userName: string, MAC: string) {
+            //   先判断是否存在该mac地址
+            if (this.inventoryInfo[MAC]) {
+                // 如果存在，更新信息
+                this.inventoryInfo[MAC] = {
+                    ...this.inventoryInfo[MAC],
+                    userId: userId,
+                    userName: userName,
+                    loginTime: new Date().toISOString(),
+                }
+            } else {
+                this.inventoryInfo[MAC] = {
+                    MAC: MAC,
+                    userId: userId,
+                    userName: userName,
+                    loginTime: new Date().toISOString(),
+                    isInventory: false,
+                };
+            }
+        },
+        // 根据mac地址修改盘点信息
+        updateInventoryInfo(MAC: string, info: Partial<InventoryInfo>) {
+            //   先判断是否存在该mac地址
+            if (this.inventoryInfo[MAC]) {
+                // 如果存在，更新信息
+                this.inventoryInfo[MAC].RFID = info.RFID;
+            } else {
+                console.log("该mac地址不存在");
+
+            }
+        },
+        // 根据mac清空盘点信息
+        clearInventoryInfo(MAC: string) {
+            //   先判断是否存在该mac地址
+            if (this.inventoryInfo[MAC]) {
+                // 如果存在，更新信息
+                // 新增清除consumables数据
+                delete this.inventoryInfo[MAC].consumables;
+                delete this.inventoryInfo[MAC].RFID;
+                delete this.inventoryInfo[MAC];
+            }
+            else {
+                console.log("该mac地址不存在");
+            }
+        },
+        // 清空所有盘点信息
+        clearAllInventoryInfo() {
+            this.inventoryInfo = {};
+        },
+        // 调用根据耗材信息获取盘点结果
+        async getInventoryResultByRFID(MAC: string, RFID: string[]) {
+            const deviceStore = useDeviceStore();
+            if (!RFID || RFID.length === 0) {
+                console.log("RFID数组为空");
+
+                return false;
+            }
+
+            // 先判断是否存在该mac地址 this.inventoryInfo[MAC]
+            if (true) {
+                // 如果存在，获取货柜IP地址
+                let _cabinet = deviceStore.getDeviceBymac(MAC);
+                if (_cabinet && _cabinet.id) {
+                    // 调用接口
+                    let { error, data } = await consumeOrReturnConsumablesApi({
+                        cabinetID: _cabinet.id!,
+                        dataList: RFID
+                    })
+                    if (error) {
+                        return false;
+                    }
+                    // 处理数据
+                    if (data) {
+                        this.inventoryInfo[MAC] = {
+                            ...this.inventoryInfo[MAC],
+                            consumables: data,
+                        }; // 保存盘点结果到inventoryInfo中，key为mac地址，value为盘点结果
+                    }
+                    return true;
+                }
+                // 获取盘点信息
+            }
+            return false;
+
+        },
+        // 调用盘点接口
+        async startInventory(MAC: string) {
+            const deviceStore = useDeviceStore();
+            const device = deviceStore.getDeviceBymac(MAC);
+            if (!device) return false;
+
+            // 新增初始化逻辑
+            if (!this.inventoryInfo[MAC]) {
+                const authStore = useAuthStore();
+                this.inventoryInfo[MAC] = {
+                    MAC: MAC,
+                    userId: authStore.userInfo?.userId || '未知',
+                    userName: authStore.userInfo?.userName || '未知',
+                    isInventory: false,
+                    // 其他必要字段初始化
+                };
+            }
+
+            if (this.inventoryInfo[MAC].isInventory) {
+                console.log("盘点已经启动");
+                return false;
+            }
+            this.inventoryInfo[MAC].isInventory = true;
+
+            try {
+                let response = await batchInventoryAPI(device.ipAddress as string);
+                console.log("启动盘点接口返回结果", response);
+                return true;
+            } catch (e) {
+                console.error("启动盘点失败:", e);
+                return false;
+            } finally {
+                this.inventoryInfo[MAC].isInventory = false;
+            }
+        }
+
+    }
+})

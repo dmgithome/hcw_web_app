@@ -35,10 +35,14 @@ export const useDeviceStore = defineStore('device', {
       try {
         const { data } = await fetchDevicesApi(1);
         if (data?.length === 0) throw new Error('获取设备信息列表失败')
+          console.log('获取设备信息列表成功:', data);
+          
         this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
           ...d,
           offlineCount: 0
         }));
+        console.log('转换后的设备信息列表:', this.devices);
+        
         this.convertArrayToObject(); // 转换数组为对象
       } catch (error) {
         console.error('获取设备信息失败:', error);
@@ -62,43 +66,25 @@ export const useDeviceStore = defineStore('device', {
       }, {} as Record<string, ApiDevice>);
     },
     // 新消息写入cabinetLoginInfo
-    updateCabinetLoginInfo(mac: string, info: CabinetLoginInfo) {
-      // 判断是否存在该mac地址
-      if (this.cabinetLoginInfo[mac]) {
-        // 如果存在，更新信息
-        // this.cabinetLoginInfo[mac] = {
-        //   ...this.cabinetLoginInfo[mac],
-        //   ...info
-        // };
-
-        // 如果地址存在先调用接口，再更新信息
-        // 调用接口
-        consumeOrReturnConsumablesApi({
-          list: [
-            {
-              cabinetID: Number(this.cabinetLoginInfo[mac].MAC),
-              closeDoorTime: this.cabinetLoginInfo[mac].closeDoorTime,
-              openDoorTime: this.cabinetLoginInfo[mac].openDoorTime,
-              dataList: this.cabinetLoginInfo[mac].RFID,
-              userID: this.cabinetLoginInfo[mac].userID,
-            }
-          ]
-        })
-
-        this.cabinetLoginInfo[mac] = {
-          ...this.cabinetLoginInfo[mac],
-          ...info
-        }
-      } else {
-        // 如果不存在，添加信息
-        this.cabinetLoginInfo[mac] = info;
-      }
-    }
+  
   },
 
   getters: {
+    // 新增主柜获取方法
+    getMainCabinet: (state) => {
+     let _device= state.devices.find(device => device.type==="main");
+     return{
+      ipAddress: _device?.ipAddress,
+      macAddress: _device?.macAddress,
+      name: _device?.name,
+      type: _device?.type,
+      id: _device?.id,
+     }
+    },
     getDeviceBymac: (state) => (mac: string) => {
       const device = state.devices.find(d => d.macAddress === mac);
+      console.log('获取设备信息*:', device);
+      
       return {
         ...device
       };

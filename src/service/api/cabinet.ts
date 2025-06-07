@@ -21,3 +21,10 @@ export const fetchCabinetSelectData = () => {
 export const batchAddCabinetInfoAPI = (data: CabinetManagement.CabinetList[]) => {
   return request.post("/api/cabinet/batchAddCabinetInfo", {cabinetList:data});
 }
+
+// 与货柜相关的硬件接口
+
+// 盘点程序
+export const batchInventoryAPI = (IP:string) => {
+  return request.get("/api/inventory/callInventory", {params:{IP}});
+}

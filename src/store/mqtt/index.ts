@@ -7,7 +7,7 @@ import { useMessage } from 'naive-ui';
 
 interface Subscription {
   topic: string;
-  callback: (payload: any) => void;
+  callback: (payload: any, topic: string) => void;  // 添加topic参数
 }
 
 const message = useMessage();
@@ -34,19 +34,19 @@ export const useMqttStore = defineStore('mqtt', {
         this.isConnected = false;
       });
     },
-    subscribe(topic: string, callback: (payload: any) => void) {
+    subscribe(topic: string, callback: (payload: any, topic: string) => void) {  // 修改回调参数
       if (!this.client) return;
       
       // 添加通配符订阅验证
       if (topic.includes('#') || topic.includes('+')) {
-        this.client.subscribe(topic, callback, { qos: 1 })
+        this.client.subscribe(topic, (payload, topic) => callback(payload, topic), { qos: 1 })  // 传递topic
       } else {
-        this.client.subscribe(topic, callback)
+        this.client.subscribe(topic, (payload, topic) => callback(payload, topic))  // 传递topic
       }
       
       // 避免重复订阅
       if (!this.subscriptions.some(sub => sub.topic === topic)) {
-        this.client.subscribe(topic, callback);
+        this.client.subscribe(topic, (payload, topic) => callback(payload, topic));
         this.subscriptions.push({ topic, callback });
       }
     },

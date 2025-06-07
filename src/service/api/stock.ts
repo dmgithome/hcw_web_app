@@ -38,10 +38,8 @@ export const handleInventoryApi = async (params: { userID: number, rfid: string,
 
 
 // 取用归还接口
-export const consumeOrReturnConsumablesApi = async (params: {
-     list: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams[]
-}) => {
-     const data = await request.post("/api/stock/consumeOrReturnConsumables", params);
+export const consumeOrReturnConsumablesApi = async (params: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams) => {
+     const data = await request.post<ManagementTakeOrReturn.TakeAndReturnResponse>("/api/stock/consumeOrReturnConsumables", params);
      return data;
 }
 

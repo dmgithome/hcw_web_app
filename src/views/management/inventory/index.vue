@@ -222,7 +222,7 @@ onMounted(() => {
             }
           } else {
             // 从deviceStore获取货柜信息（假设有对应方法）
-            const cabinetInfo = deviceStore.getDeviceByIP(payload.IP);
+            const cabinetInfo = deviceStore.getDeviceBymac(payload.IP);
             if (cabinetInfo && cabinetInfo.id && cabinetInfo.name) {
               cabinetRFIDMap.value[payload.IP] = {
                 cabinetID: cabinetInfo.id,

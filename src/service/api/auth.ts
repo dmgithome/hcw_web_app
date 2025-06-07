@@ -65,3 +65,9 @@ export function fetchUpdateToken(refreshToken: string) {
 export function faceLogin(image: string) {
 	return request.post("/api/face-login", { image });
 }
+
+
+// nfc登录
+export function nfcLogin(params: { IP: string, nfcNumber: string ,MAC:string}) {
+	return request.post("/api/nfc/loginByNFC", params);
+}

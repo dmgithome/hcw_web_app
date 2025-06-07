@@ -161,16 +161,17 @@ export namespace ManagementInventory {
 export namespace ManagementTakeOrReturn {
     // 取用归还耗材信息接口参数定义
     export type consumeOrReturnConsumablesRequestParams = {
+        // 用户ID
+        userID?: number;
         // 货柜ID
         cabinetID: number;
         // 关门时间
-        closeDoorTime: string;
+        closeDoorTime?: string;
         // 盘点院内码
         dataList: string[];
         // 开门时间
-        openDoorTime: string;
-        // 用户ID
-        userID: number;
+        openDoorTime?: string;
+
     }
     interface CommonConsumable {
         // 批号
@@ -195,14 +196,14 @@ export namespace ManagementTakeOrReturn {
     }
     // 取用归还耗材信息接口返回数据定义
     export type consumeOrReturnConsumablesResponseData = {
-       // 取用货柜ID
-       cabinetID: number
-       // 异常数据（已消耗/已退库）
-       errorData: CommonConsumable[]
-       // 未入库耗材信息
-       notInStockData: string[]
-       returnList: CommonConsumable[]
-       takeList: CommonConsumable[]
+        // 取用货柜ID
+        cabinetID: number
+        // 异常数据（已消耗/已退库）
+        errorData: CommonConsumable[]
+        // 未入库耗材信息
+        notInStockData: string[]
+        returnList: CommonConsumable[]
+        takeList: CommonConsumable[]
     }
 
     // 创建取用归还日志接口参数定义
@@ -266,5 +267,27 @@ export namespace ManagementTakeOrReturn {
         // 规格型号
         spec: string;
     }
+
+    interface Consumable {
+        id: number,
+        rfid: string,
+        batch: string,
+        expiryDate: string,
+        productionDate: string,
+        code: string,
+        name: string,
+        spec: string,
+        manufacturer: string,
+        brand: string
+    }
+
+    interface TakeAndReturnResponse {
+        cabinetID: number; // 取用货柜ID
+        errorData: Consumable[]; // 异常数据（已消耗/已退库）
+        notInStockData: string[]; // 未入库耗材信息
+        returnList: Consumable[]; // 归还耗材列表
+        takeList: Consumable[]; // 取用耗材列表
+    }
+
 
 }

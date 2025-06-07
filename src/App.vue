@@ -29,7 +29,8 @@ const deviceStore = useDeviceStore();
 
 subscribeStore();
 useGlobalEvents();
-
+// 获取设备列表
+deviceStore.fetchDevices();
 // 获取设置
 // if (getToken()) {
 //   fetchSettings().then((res: any) => {

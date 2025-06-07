@@ -19,7 +19,7 @@ declare interface MQTTClient {
 
 class MQTTClient {
   private client: MqttClient | null = null
-  private topics = new Map<string, (payload: any) => void>()
+  private topics = new Map<string, (payload: any, topic: string) => void>() // 添加topic参数
   private reconnectAttempts = 0
   private config: MQTTConfig
   private emitter = new EventEmitter();
@@ -88,12 +88,11 @@ class MQTTClient {
 
   // 订阅主题
   // 订阅主题时添加qos配置
-  subscribe(topic: string, callback: (payload: any) => void) {
+  subscribe(topic: string, callback: (payload: any, topic: string) => void) { // 修改参数定义
     this.topics.set(topic, callback)
     if (this.client?.connected) {
       console.log("订阅主题:", topic);
-
-      this.client.subscribe(topic, { qos: 1 }) // 添加qos配置确保通配符生效
+      this.client.subscribe(topic, { qos: 1 }) 
     }
   }
 
@@ -124,16 +123,20 @@ class MQTTClient {
 
   // 消息处理
   private handleMessage(topic: string, payload: Buffer) {
-    this.topics.forEach((callback, subscribedTopic) => {
-      if (this.matchTopic(topic, subscribedTopic)) { // 新增通配符匹配判断
-        try {
-          const data = JSON.parse(payload.toString())
-          callback(data)
-        } catch (e) {
-          console.error('Message parse error:', e)
+    try {
+      this.topics.forEach((callback, subscribedTopic) => {
+        if (this.matchTopic(topic, subscribedTopic)) {
+          try {
+            const data = JSON.parse(payload.toString())
+            callback(data, topic);  // 添加topic参数传递
+          } catch (e) {
+            console.error('Message parse error:', e)
+          }
         }
-      }
-    })
+      })
+    } catch (e) {
+      console.error('消息处理流程异常:', e);
+    }
   }
 
   // 新增通配符匹配方法 <mcreference link="https://blog.csdn.net/weixin_42028153/article/details/146984847" index="0">0</mcreference>
