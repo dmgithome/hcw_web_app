@@ -83,6 +83,21 @@ export const addExpiryWarningConsumable = async (data: {list:CabinetManagement.A
   );
 };
 
+// 更新耗材效期预警默认缺省预警时间
+export const updateDefaultWarningTime = async (data: CabinetManagement.DefaultWarningTimeSettingList)=> {
+  return request.post<Response>(
+    "/api/system/updateDefaultWarningTime",
+    data
+  );
+};
+
+//获取效期预警值设置列表
+export const getDefaultWarningTime = async () => {
+  const response = await request.get<CabinetManagement.DefaultWarningTimeSettingList>('/api/system/getDefaultWarningTime');
+  return response;
+};
+
+
 // 设置耗材效期预警值
 export const setExpirationWarningValue = async (data: CabinetManagement.setExpirationWarningValueSettingParams)=> {
   return request.post<Response>(
@@ -90,8 +105,6 @@ export const setExpirationWarningValue = async (data: CabinetManagement.setExpir
     data
   );
 };
-
-
 
 
 

@@ -584,7 +584,7 @@ export interface ConsumableExpiryWarningSettingList {
 	expiryWarningTime: number | null;//效期预警时间
 }
 
-//添加效期预警耗材参数
+//添加效期预警耗材请求参数
 export interface AddConsumableExpiryWarningSettingParams {
     brand: string;//品牌
     code: string;//耗材子编码
@@ -597,10 +597,16 @@ export interface AddConsumableExpiryWarningSettingParams {
 
 //设置耗材效期预警值请求参数
 export interface setExpirationWarningValueSettingParams {
-    id: string;//品牌
+    id: string;//耗材id
     code: string;//耗材子编码
 	expiryWarningTime: string | null;//效期预警时间
 }
+
+//更新/获取耗材效期预警默认缺省预警时间的请求/响应信息
+export interface DefaultWarningTimeSettingList {
+    expiryWarningDefaultValue: number;
+}
+
 
 
 

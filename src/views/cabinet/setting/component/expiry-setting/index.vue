@@ -82,7 +82,7 @@ import type { DataTableColumns } from 'naive-ui'
 import { NFormItem, NSelect } from 'naive-ui'
 // 导入API函数：从本地耗材字典导入和获取效期预警设置列表
 import { importMaterialFromLocalDict  } from '@/service/api/parameter'
-import { getExpiryWarningSettingList  } from '@/service/api/system'
+import { getExpiryWarningSettingList, getDefaultWarningTime, updateDefaultWarningTime  } from '@/service/api/system'
 
 
 
@@ -133,30 +133,60 @@ const selectedDefaultDays = ref(60) // 默认选中的天数
 const showConfirmButton = ref(false) // 是否显示确认按钮
 
 
+// 原始默认预警时间值，用于比较是否发生变化
+const originalDefaultDays = ref(60)
+
 function handleDaysChange(value: number) {
     selectedDefaultDays.value = value;
-    showConfirmButton.value = value !== 60; // 只有当选择的天数不是60天时才显示确认按钮
+    // 只有当选择的天数与原始值不同时才显示确认按钮
+    showConfirmButton.value = value !== originalDefaultDays.value;
 }
-function handleConfirmDefault() {
-    // 处理确认逻辑，例如发送请求到后端
-    console.log('确认设置为:', selectedDefaultDays.value);
-    showConfirmButton.value = false; // 确认后隐藏确认按钮
+
+// 处理确认默认预警时间设置
+async function handleConfirmDefault() {
+    try {
+        // 调用API更新默认预警时间
+        const response = await updateDefaultWarningTime({
+            expiryWarningDefaultValue: selectedDefaultDays.value
+        });
+        
+        // 更新成功后的处理
+        if (response) {
+            message.success('默认预警时间设置成功');
+            // 更新原始值，避免重复显示确认按钮
+            originalDefaultDays.value = selectedDefaultDays.value;
+            showConfirmButton.value = false;
+        }
+    } catch (error) {
+        // 处理更新失败的情况
+        console.error('更新默认预警时间失败:', error);
+        message.error('更新默认预警时间失败');
+    }
 }
 
 // 移除模拟数据，改为从API获取
 const tableData = ref<InventoryItem[]>([]);
 
-// 组件挂载时获取效期预警设置列表
-// 这个实现模仿了库存预警设置页面的数据加载逻辑
+// 组件挂载时获取默认预警时间和效期预警设置列表
+// 首先获取默认预警时间设置，然后获取列表数据
 onMounted(async () => {
     try {
-        // 调用API获取效期预警设置列表数据
+        // 1. 首先获取默认预警时间设置
+        const defaultTimeResponse = await getDefaultWarningTime();
+        if (defaultTimeResponse.data && defaultTimeResponse.data.expiryWarningDefaultValue) {
+            // 将获取到的默认预警时间赋值给selectedDefaultDays
+            selectedDefaultDays.value = defaultTimeResponse.data.expiryWarningDefaultValue;
+            originalDefaultDays.value = defaultTimeResponse.data.expiryWarningDefaultValue;
+        }
+        
+        // 2. 然后获取效期预警设置列表数据
         const response = await getExpiryWarningSettingList({
             page: paginate.value.currentPage,
             pagesize: paginate.value.pageSize
         });
         
-        if (response.data) {
+        // 处理API响应数据
+        if (response.data && response.data.items) {
             // 处理API返回的数据，确保每个耗材都有效期预警天数设置
             tableData.value = response.data.items.map(item => ({
                 ...item,
@@ -170,11 +200,22 @@ onMounted(async () => {
                 pageSize: response.data.pagesize,
                 currentPage: response.data.page
             };
+        } else {
+            // 当API返回null或空数据时，清空表格数据
+            tableData.value = [];
+            // 重置分页信息
+            paginate.value = {
+                totalItems: 0,
+                pageSize: paginate.value.pageSize,
+                currentPage: 1
+            };
         }
     } catch (error) {
         // 处理数据加载失败的情况
         console.error('获取数据失败:', error);
         message.error('获取数据失败');
+        // 发生错误时也要清空表格数据
+        tableData.value = [];
     }
 });
 
@@ -367,7 +408,8 @@ const refreshTableData = async () => {
             pagesize: paginate.value.pageSize
         });
         
-        if (response.data) {
+        // 处理API响应数据
+        if (response.data && response.data.items) {
             // 处理返回的数据，确保每个项目都有效期预警天数
             tableData.value = response.data.items.map(item => ({
                 ...item,
@@ -381,11 +423,22 @@ const refreshTableData = async () => {
                 pageSize: response.data.pagesize,
                 currentPage: response.data.page
             };
+        } else {
+            // 当API返回null或空数据时，清空表格数据
+            tableData.value = [];
+            // 重置分页信息
+            paginate.value = {
+                totalItems: 0,
+                pageSize: paginate.value.pageSize,
+                currentPage: 1
+            };
         }
     } catch (error) {
         // 处理获取数据失败的情况
         console.error('获取数据失败:', error);
         message.error('获取数据失败');
+        // 发生错误时也要清空表格数据
+        tableData.value = [];
     }
 };
 
