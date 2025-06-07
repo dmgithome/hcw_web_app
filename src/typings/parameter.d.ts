@@ -75,9 +75,12 @@ export interface SetConsumableWarningValueParams {
     reorderPointQuantity: number | null;//再订货点数量
     safeStockQuantity: number | null;//安全库存数量
 }
-
-
-
-
-
+//根据ID删除耗材库存预警值参数
+export interface DeleteConsumableWarningValueParams {
+    ID: number;//目标ID
+}
+//根据ID批量删除库存预警值参数
+export interface BatchDeleteConsumableWarningValueParams {
+    IDList: number[];//目标ID
+}
 }

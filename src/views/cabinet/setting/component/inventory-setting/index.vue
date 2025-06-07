@@ -46,6 +46,7 @@
             :columns="columns" 
             :data="tableData" 
             :row-key="row => row.id"
+            :checked-row-keys="selectedRows" 
             @update:checked-row-keys="handleCheck" />
 
         <!-- 分页 -->
@@ -69,7 +70,7 @@ import AddConsumableDialog from './component/add-consumable-dialog.vue'
 import { Settings } from "@vicons/ionicons5"
 import EditorDialog from './component/editor.vue'
 import type { DataTableColumns } from 'naive-ui'
-import { getStockWarningSettingList ,importMaterialFromLocalDict} from '@/service/api/parameter'
+import { getStockWarningSettingList ,importMaterialFromLocalDict,deleteStockWarningValue,batchdeleteStockWarningValues} from '@/service/api/parameter'
 import { paginateSize } from '@/settings/table-paginate';
 
 const paginate = ref({ 
@@ -246,16 +247,35 @@ const handleAddConsumables = async (selected: any[]) => {
 
 // 在文件底部添加模板引用
 const handleBatchDelete = () => {
-    console.log('批量删除操作');
-    //  selectedRows.value
+   // 验证是否有选中的记录
+   if (selectedRows.value.length === 0) {
+        message.warning('请先选择要删除的记录');
+        return;
+    }
+    console.log('批量删除操作，选中的ID:', selectedRows.value);
+
     // 弹出提示框，dialogType 为 'batch'
     dialog.warning({
         title: '警告',
-        content: '是否确认不再监测这些耗材？',
+        content: `是否确认不再监测 ${selectedRows.value.map(id => tableData.value.find(item => item.id === id)?.name).join(', ')} 这些耗材?
+        `,
         positiveText: '确定',
         negativeText: '取消',
-        onPositiveClick: () => {
-            message.success('批量删除成功！')
+        onPositiveClick: async () => {
+            try {
+                // 调用批量删除API，传递选中的ID数组
+                await batchdeleteStockWarningValues(selectedRows.value);
+                message.success('批量删除成功！');
+                
+                // 删除成功后刷新表格数据
+                await refreshTableData();
+                
+                // 清空选中状态
+                selectedRows.value = [];
+            } catch (error) {
+                console.error('批量删除失败:', error);
+                message.error('批量删除失败');
+            }
         },
         onNegativeClick: () => {
             // message.error('取消')
@@ -264,7 +284,7 @@ const handleBatchDelete = () => {
 
 }
 
-// 删除操作
+// 单个删除操作
 const handleDelete = (row: InventoryItem) => {
     console.log('删除操作', row)
     dialog.warning({
@@ -272,9 +292,18 @@ const handleDelete = (row: InventoryItem) => {
         content: `是否确认不再监测 ${row.name} 耗材？`,
         positiveText: '确定',
         negativeText: '取消',
-        onPositiveClick: () => {
-            message.success('删除成功！')
-        },
+        onPositiveClick: async () => {
+            try {
+                // 调用单个删除API，传递耗材ID
+                await deleteStockWarningValue({ ID: row.id });
+                message.success('删除成功！');
+                
+                // 删除成功后刷新表格数据
+                await refreshTableData();
+            } catch (error) {
+                console.error('删除失败:', error);
+                message.error('删除失败');
+            }},
         onNegativeClick: () => {
             // message.error('取消')
         }
@@ -283,12 +312,12 @@ const handleDelete = (row: InventoryItem) => {
 
 
 // 在组件顶部添加选中行数据的ref
-const selectedRows = ref<InventoryItem[]>([])
+const selectedRows = ref<number[]>([])
 
 // 修改勾选处理函数
-const handleCheck = (keys: (string | number)[], rows: any[]) => {
-    selectedRows.value = rows as InventoryItem[];
-    console.log('选中行数据:', rows)
+const handleCheck = (keys: (string | number)[]) => {
+    selectedRows.value = keys as number[];
+    console.log('选中行数据:', keys)
 }
 
 // 完善批量编辑处理函数
@@ -299,7 +328,9 @@ const handleBatchEdit = () => {
     }
 
     // 验证选中耗材是否具有相同包装含量
-    const sellPkgUnitNums = new Set(selectedRows.value.map(item => item.sellPkgUnitNum))
+    const sellPkgUnitNums = new Set(selectedRows.value.map(id => 
+        tableData.value.find(item => item.id === id)?.sellPkgUnitNum
+    ));
     if (sellPkgUnitNums.size > 1) {
         message.error('批量编辑耗材的销售包装含量必须相同！')
         return
@@ -320,6 +351,7 @@ const handlePageChange = (newPage: number) => {
 
 const refreshTableData = async () => {
     try {
+        selectedRows.value = [];
         // 调用API获取效期预警设置列表
         const response = await getStockWarningSettingList({
             page: paginate.value.currentPage,
@@ -376,6 +408,9 @@ const handleEditorConfirm = (updatedData: any) => {
     }
     // 刷新表格
     refreshTableData();
+
+    // 清空选中状态（批量编辑后）
+    selectedRows.value = [];
 }
 </script>
 

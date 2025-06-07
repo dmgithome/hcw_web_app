@@ -33,3 +33,22 @@ export const setStockWarningValues = async (data: {list:Parameter.SetConsumableW
       data
   );
 };
+
+//根据ID删除耗材库存预警值
+export const deleteStockWarningValue = async (data: Parameter.DeleteConsumableWarningValueParams) => {
+  return request.delete<Response>(
+      "/api/stock/deleteStockWarningValueByID",
+      { params: data }
+  );
+};
+
+//根据ID批量删除耗材库存预警值
+export const batchdeleteStockWarningValues = async ( idList: number[]) => {
+  const requestData = {
+    IDList: idList.map(id => ({ id }))
+  };
+  return request.post<Response>(
+      "/api/stock/batchDeleteStockWarningValueByID",
+      requestData
+  );
+};
