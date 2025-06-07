@@ -6,7 +6,7 @@
                 <n-grid :cols="24" :x-gap="24">
                     <n-gi :span="8">
                         <n-form-item label="耗材子编码">
-                            <n-input v-model:value="queryParams.subCode" />
+                            <n-input v-model:value="queryParams.code" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="8">
@@ -61,19 +61,23 @@
 import { ref, defineEmits, onMounted, onUnmounted } from 'vue'
 import TablePaginate from '@/components/common/table-paginate.vue'
 import type { DataTableColumns } from 'naive-ui'
+import { fetchConsumableDictionaryList } from '@/service/api/dictionary'
+import { paginateSize } from '@/settings/table-paginate';
+import { NButton, NTag, useMessage, useDialog } from 'naive-ui'
+import { addStockWarningConsumable } from '@/service/api/parameter'
 
 const visible = ref(false)
 const selectedKeys = ref<string[]>([])
-const paginate = ref<{ totalItems: number, pageSize: number, currentPage: number }>(
-    { totalItems: 100, pageSize: 10, currentPage: 1 }
-)
-const loading = ref(false)
+    const paginate = ref({ 
+    totalItems: 100, 
+    pageSize: paginateSize, 
+    currentPage: 1
+})
 
-// 模拟数据
-const consumableList = ref([
-    { id: '1', subCode: 'HC-0011', name: '医用外科口罩', spec: '50片/盒', manufacturer: '3M中国', brand: '3M', unit: '盒', batch: 'B001', packageSpec: '100片/盒', packageContent: 100, packageUnit: '盒' },
-    { id: '2', subCode: 'HC-002', name: '医用外科手套', spec: 'L号', manufacturer: '蓝帆医疗', brand: '蓝帆', unit: '双', batch: '202308B', packageSpec: '100双/箱', packageContent: 100, packageUnit: '双' }
-]) // 结构需与父组件表格数据一致
+const loading = ref(false)
+const message = useMessage()
+// 删除模拟数据
+const consumableList = ref<ConsumableItem[]>([])
 
 // 修改后的列定义
 function createColumns(): DataTableColumns<ConsumableItem> {
@@ -84,14 +88,13 @@ function createColumns(): DataTableColumns<ConsumableItem> {
         },
         { title: '耗材子编码', key: 'subCode' },
         { title: '耗材名称', key: 'name' },
-        { title: '规格型号', key: 'spec' },
+        { title: '规格型号', key: 'specifiacation' },
         { title: '生产厂家', key: 'manufacturer' },
         { title: '品牌', key: 'brand' },
         { title: '单位', key: 'unit' },
-        { title: '批号', key: 'batch' },
-        { title: '销售包装规格', key: 'packageSpec' },
-        { title: '销售包装含量', key: 'packageContent' },
-        { title: '销售包装单位', key: 'packageUnit' }
+        { title: '销售包装规格', key: 'sellPkgSpec' },
+        { title: '销售包装含量', key: 'sellPkgUnitNum' },
+        { title: '销售包装单位', key: 'sellPkgUnit' }
     ]
 }
 
@@ -99,13 +102,19 @@ function createColumns(): DataTableColumns<ConsumableItem> {
 const columns = createColumns()
 const open = () => {
     visible.value = true
+    loadConsumableData()  // 在打开弹窗时加载数据
 }
+
+// 移除onMounted钩子中的loadConsumableData调用
+onMounted(() => {
+    // 这里不再需要加载数据
+})
 
 const emit = defineEmits(['confirm'])
 
 // 初始化查询参数
 const queryParams = ref({
-    subCode: '',
+    code: '',
     name: '',
     spec: '',
     brand: '',
@@ -122,66 +131,120 @@ const handleCheck = (keys: (string | number)[]) => {
 }
 
 // 确认选择
-const handleConfirm = () => {
-    // 发送请求
+const handleConfirm = async () => {
+    try {
+        const selected = consumableList.value.filter(item =>
+            selectedKeys.value.includes(item.id)
+        )
+        
+        if (selected.length === 0) {
+            message.error('请至少选择一项耗材')
+            return
+        }
 
-    const selected = consumableList.value.filter(item =>
-        selectedKeys.value.includes(item.id)
-    )
-    emit('confirm', selected)
-    visible.value = false
-    selectedKeys.value = [] // 清空选中
+        // 调用API添加库存预警耗材
+        const { data, error } = await addStockWarningConsumable({
+            list: selected.map(item => ({
+                code: item.code,
+                name: item.name,
+                spec: item.spec,
+                manufacturer: item.manufacturer,
+                brand: item.brand,
+                unit: item.unit,
+                sellPkgSpec: item.sellPkgSpec,
+                sellPkgUnit: item.sellPkgUnit,
+                sellPkgUnitNum: item.sellPkgUnitNum
+            }))
+        });
+
+        if (error) {
+            message.error('添加库存预警耗材失败: ' + (error.message || error));
+            return;
+        }
+
+        emit('confirm', selected)
+        visible.value = false
+        selectedKeys.value = [] // 清空选中
+        message.success('添加成功')
+    } catch (error) {
+        console.error('添加库存预警耗材失败:', error)
+        message.error('添加库存预警耗材失败: ' + (error instanceof Error ? error.message : '未知错误'))
+    }
 }
 
 
 // 添加类型定义
 interface ConsumableItem {
     id: string
-    subCode: string
+    code: string
     name: string
     spec: string
     manufacturer: string
     brand: string
     unit: string
-    batch: string
-    packageSpec: string
-    packageContent: number
-    packageUnit: string
+    sellPkgSpec: string
+    sellPkgUnitNum: number
+    sellPkgUnit: string
 }
 
-// 查询和重置方法
-const handleSearch = () => {
-    // 实际应调用API，此处模拟过滤
-    console.log('执行查询:', queryParams.value)
-}
 
 const resetSearch = () => {
     queryParams.value = {
-        subCode: '',
+        code: '',
         name: '',
         spec: '',
         brand: '',
         manufacturer: ''
     }
+    loadConsumableData()
 }
 
 
-function handlePageChange(page: number) {
-    paginate.value.currentPage = page;
-    console.log('当前页码:', page);
+
+// 获取所有耗材字典数据的方法
+const loadConsumableData = async () => {
+    try {
+        const { data, error } = await fetchConsumableDictionaryList({
+        ...queryParams.value,
+        page: paginate.value.currentPage,
+        pagesize: paginate.value.pageSize
+    });
+    
+    if (error) {
+        message.error('获取所有耗材字典列表失败: ' + error);
+        return;
+    }
+    
+    if (data) {
+        consumableList.value = data.items; // 将返回的数据项赋值给consumableList
+        paginate.value.totalItems = data.total; // 更新总条数
+        // message.success('获取所有耗材字典列表成功');
+    }
+    } catch (error) {
+        console.error('加载耗材数据失败:', error)
+        message.error('加载耗材数据失败')
+    } finally {
+        loading.value = false
+    }
 }
 
-onMounted(() => {
-    // 初始化查询
-    // 请求数据
+// 修改handleSearch方法
+const handleSearch = async () => {
+    paginate.value.currentPage = 1
+    await loadConsumableData()
+}
 
-})
+// 修改handlePageChange方法
+async function handlePageChange(page: number) {
+    paginate.value.currentPage = page
+    await loadConsumableData()
+}
 
 onUnmounted(() => {
     // 清空缓存
     selectedKeys.value = [];
     queryParams.value = {
-        subCode: '',
+        code: '',
         name: '',
         spec: '',
         brand: '',

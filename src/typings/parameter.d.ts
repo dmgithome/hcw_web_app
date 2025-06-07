@@ -53,5 +53,22 @@ export interface Response {
      */
     status: number;
 }
+//添加库存预警耗材参数
+export interface AddConsumableWarningSettingParams {
+    brand: string;//品牌
+    code: string;//耗材子编码
+    manufacturer: string;//生产厂家
+    name: string;//耗材名称
+    sellPkgSpec: string;//销售包装规格
+    sellPkgUnit: string;//销售包装单位
+    sellPkgUnitNum: number;//销售包装含量
+    spec: string;//规格型号
+    unit: string;//单位
+}
+
+
+
+
+
 
 }

@@ -17,3 +17,11 @@ export const importMaterialFromLocalDict = async (data: Parameter.ImportLocalCon
   });
   return response;
 };
+
+// 添加库存预警耗材
+export const addStockWarningConsumable = async (data: {list:Parameter.AddConsumableWarningSettingParams[]})=> {
+  return request.post<Response>(
+    "/api/stock/addStockWarningConsumables",
+    data
+  );
+};

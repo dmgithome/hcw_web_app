@@ -225,15 +225,26 @@ function createColumns(): DataTableColumns<InventoryItem> {
     ];
 }
 
-const handleAddConsumables = (selected: any[]) => {
-    tableData.value = [...tableData.value, ...selected.map(item => ({
-        ...item,
-        quantityReplenishment: 0,  // 初始化数值型字段
-        safeStockQuantity: 0,
-        maxStockQuantity: 0,
-        reorderPointQuantity: 0,
-        enableApply: true
-    }))]
+const handleAddConsumables = async (selected: any[]) => {
+    try {
+        // 刷新表格数据
+        const response = await getStockWarningSettingList({
+            page: paginate.value.currentPage,
+            pagesize: paginate.value.pageSize
+        });
+        console.log('刷新表格数据:', response); // 检查返回数据结构和内容，确保正确解析
+        if (response.data) {
+            tableData.value = response.data.items.map(item => ({
+                ...item,
+                enableApply: item.participateInApplication === "1",
+                maxStockQuantityQuantity: item.maxStockQuantity
+            }));
+            message.success('添加耗材成功');
+        }
+    } catch (error) {
+        console.error('刷新表格数据失败:', error);
+        message.error('刷新表格数据失败');
+    }
 }
 
 // 在文件底部添加模板引用
@@ -310,7 +321,11 @@ const handlePageChange = (newPage: number) => {
 
 // 刷新表格数据
 const refreshTableData = () => {
-    // 这里可以添加刷新逻辑，例如重新获取数据并更新tableData
+    // 这里可以添加刷新逻辑，例如重新获取数据并更新
+    getStockWarningSettingList({
+        page: paginate.value.currentPage,
+        pagesize: paginate.value.pageSize
+    })
 }
 
 </script>
