@@ -97,6 +97,28 @@ export const getDefaultWarningTime = async () => {
   return response;
 };
 
+// 根据ID删除耗材效期预警值
+export const deleteExpirationWarningValueByID = async (data: CabinetManagement.deleteExpirationWarningValueByIDSettingParams) => {
+  return request.delete<Response>(
+    "/api/expire/deleteExpirationWarningValueByID",
+    { params: data }
+  );
+};
+
+// 根据ID批量删除耗材效期预警值
+// 接收简化的number[]数组，在函数内部包装为API要求的格式
+export const batchDeleteNearExpiryWarningValue = async (idList: number[]) => {
+  // 将简单的number数组包装为API要求的格式
+  const requestData = {
+    IDList: idList.map(id => ({ id }))
+  };
+  
+  return request.post<Response>(
+    "/api/expire/batchDeleteNearExpiryWarningValue",
+    requestData
+  );
+};
+
 
 // 设置耗材效期预警值
 export const setExpirationWarningValue = async (data: CabinetManagement.setExpirationWarningValueSettingParams)=> {

@@ -607,6 +607,15 @@ export interface DefaultWarningTimeSettingList {
     expiryWarningDefaultValue: number;
 }
 
+//根据ID删除耗材效期预警值的请求参数
+export interface deleteExpirationWarningValueByIDSettingParams {
+    ID: number;
+}
+
+//根据ID批量删除耗材效期预警值的请求参数（简化版本，在API调用时进行包装）
+export interface batchDeleteNearExpiryWarningValueSettingList {
+    IDList: number[];
+}
 
 
 

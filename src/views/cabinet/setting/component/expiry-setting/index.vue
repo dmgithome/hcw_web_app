@@ -52,8 +52,9 @@
         </div>
 
         <!-- 数据表格 -->
+        <!-- 添加checked-row-keys绑定，确保表格选中状态与selectedRows同步 -->
         <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
-            @update:checked-row-keys="handleCheck" />
+            :checked-row-keys="selectedRows" @update:checked-row-keys="handleCheck" />
 
         <!-- 分页 -->
         <TablePaginate :total="paginate.totalItems" :page-size="paginate.pageSize" :current-page="paginate.currentPage"
@@ -82,7 +83,7 @@ import type { DataTableColumns } from 'naive-ui'
 import { NFormItem, NSelect } from 'naive-ui'
 // 导入API函数：从本地耗材字典导入和获取效期预警设置列表
 import { importMaterialFromLocalDict  } from '@/service/api/parameter'
-import { getExpiryWarningSettingList, getDefaultWarningTime, updateDefaultWarningTime  } from '@/service/api/system'
+import { getExpiryWarningSettingList, getDefaultWarningTime, updateDefaultWarningTime, deleteExpirationWarningValueByID, batchDeleteNearExpiryWarningValue  } from '@/service/api/system'
 
 
 
@@ -166,6 +167,10 @@ async function handleConfirmDefault() {
 
 // 移除模拟数据，改为从API获取
 const tableData = ref<InventoryItem[]>([]);
+
+// 存储用户在表格中选中的行ID数组，用于批量操作
+// 定义在这里确保在所有使用它的函数之前就已经声明
+const selectedRows = ref<number[]>([])
 
 // 组件挂载时获取默认预警时间和效期预警设置列表
 // 首先获取默认预警时间设置，然后获取列表数据
@@ -313,47 +318,76 @@ const handleAddConsumables = async () => {
     await refreshTableData();
 }
 
-// 在文件底部添加模板引用
+// 批量删除操作
+// 检查选中状态后调用批量删除API
 const handleBatchDelete = () => {
-    console.log('批量删除操作');
-    //  selectedRows.value
-    // 弹出提示框，dialogType 为 'batch'
+    // 验证是否有选中的记录
+    if (selectedRows.value.length === 0) {
+        message.warning('请先选择要删除的记录');
+        return;
+    }
+    
+    console.log('批量删除操作，选中的ID:', selectedRows.value);
+    
+    // 弹出确认对话框
     dialog.warning({
         title: '警告',
-        content: '是否确认不再监测这些耗材？',
+        content: `是否确认不再监测这 ${selectedRows.value.length} 个耗材？`,
         positiveText: '确定',
         negativeText: '取消',
-        onPositiveClick: () => {
-            message.success('批量删除成功！')
+        onPositiveClick: async () => {
+            try {
+                // 调用批量删除API，传递选中的ID数组
+                await batchDeleteNearExpiryWarningValue(selectedRows.value);
+                message.success('批量删除成功！');
+                
+                // 删除成功后刷新表格数据
+                await refreshTableData();
+                
+                // 清空选中状态
+                selectedRows.value = [];
+            } catch (error) {
+                console.error('批量删除失败:', error);
+                message.error('批量删除失败');
+            }
         },
         onNegativeClick: () => {
-            // message.error('取消')
+            // 用户取消操作，不需要额外处理
         }
-    })
-
+    });
 }
 
-// 删除操作
+// 单个删除操作
+// 调用单个删除API删除指定的耗材效期预警设置
 const handleDelete = (row: InventoryItem) => {
-    console.log('删除操作', row)
+    console.log('删除操作', row);
+    
     dialog.warning({
         title: '警告',
         content: `是否确认不再监测 ${row.name} 耗材？`,
         positiveText: '确定',
         negativeText: '取消',
-        onPositiveClick: () => {
-            message.success('删除成功！')
+        onPositiveClick: async () => {
+            try {
+                // 调用单个删除API，传递耗材ID
+                await deleteExpirationWarningValueByID({ ID: row.id });
+                message.success('删除成功！');
+                
+                // 删除成功后刷新表格数据
+                await refreshTableData();
+            } catch (error) {
+                console.error('删除失败:', error);
+                message.error('删除失败');
+            }
         },
         onNegativeClick: () => {
-            // message.error('取消')
+            // 用户取消操作，不需要额外处理
         }
-    })
+    });
 }
 
 
-// 在组件顶部添加选中行数据的ref
-// 存储用户在表格中选中的行ID数组，用于批量操作
-const selectedRows = ref<number[]>([])
+// selectedRows已在文件前面定义，这里移除重复定义
 
 // 修改勾选处理函数
 // 当用户在表格中勾选/取消勾选行时触发
@@ -400,8 +434,13 @@ const handlePageChange = async (newPage: number) => {
 
 // 刷新表格数据
 // 从服务器重新获取效期预警设置列表数据
+// 每次刷新都会清空选中状态，确保数据的一致性
 const refreshTableData = async () => {
     try {
+        // 清空选中状态，确保刷新后不保留之前的选中记录
+        // 这样可以避免页面刷新后selectedRows.value仍然保留旧数据的问题
+        selectedRows.value = [];
+        
         // 调用API获取效期预警设置列表
         const response = await getExpiryWarningSettingList({
             page: paginate.value.currentPage,
