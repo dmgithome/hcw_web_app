@@ -237,7 +237,7 @@ const handleAddConsumables = async (selected: any[]) => {
                 spec: item.specifiacation, // 规格型号
             }))
         ];
-        message.success('添加耗材成功');
+        // message.success('添加耗材成功');
     } catch (error) {
         console.error('添加耗材失败:', error);
         message.error('添加耗材失败');
@@ -336,7 +336,9 @@ const handleBatchEdit = () => {
         return
     }
 
-    editorDialog.value?.open('batch', selectedRows.value)
+    editorDialog.value?.open('batch', selectedRows.value.map(id => 
+        tableData.value.find(item => item.id === id)
+    ))
 }
 
 // 分页处理

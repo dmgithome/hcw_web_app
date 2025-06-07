@@ -14,27 +14,27 @@
                 <n-grid :cols="2" :x-gap="24" :item-responsive="true">
                     <n-gi :span="1">
                         <n-form-item label="安全库存">
-                            <n-input-number v-model:value="formParams.safetyStock" clearable />
+                            <n-input-number v-model:value="formParams.safeStockQuantity" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="定量补货数">
-                            <n-input-number v-model:value="formParams.replenishQty" clearable />
+                            <n-input-number v-model:value="formParams.quantityReplenishment" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="最大库存量">
-                            <n-input-number v-model:value="formParams.maxStock" clearable />
+                            <n-input-number v-model:value="formParams.maxStockQuantity" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="再订货点">
-                            <n-input-number v-model:value="formParams.reorderPoint" clearable />
+                            <n-input-number v-model:value="formParams.reorderPointQuantity" clearable />
                         </n-form-item>
                     </n-gi>
                 </n-grid>
                 <n-form-item label="是否参与申领">
-                    <n-radio-group v-model:value="formParams.enableApply">
+                    <n-radio-group v-model:value="formParams.participateInApplication">
                         <n-space>
                             <n-radio :value="true" label="是" />
                             <n-radio :value="false" label="否" />
@@ -61,21 +61,34 @@ const emit = defineEmits(['confirm'])
 const dialogType = ref<string>()
 
 const visible = ref(false)
-const formParams = ref<{ safetyStock: number; replenishQty: number; maxStock: number; reorderPoint: number; enableApply: boolean; idList: Array<number> | number }>({
+const formParams = ref<{
+    safeStockQuantity: number;
+    quantityReplenishment: number;
+    maxStockQuantity: number;
+    reorderPointQuantity: number;
+    participateInApplication: boolean;
+    idList: Array<number> | number
+    [key: string]: any;
+}>({
     // 耗材列表
     idList: 0,
-    safetyStock: 0,
-    replenishQty: 0,
-    maxStock: 0,
-    reorderPoint: 0,
-    enableApply: true
+    safeStockQuantity: 0,
+    quantityReplenishment: 0,
+    maxStockQuantity: 0,
+    reorderPointQuantity: 0,
+    participateInApplication: true
 })
 
 const currentItem = ref<any>({})
 const dialogTitle = ref('')
+const batchData = ref<any[]>([]) // 用于存储批量编辑的原始data
 
 
 const open = (type: string, data?: any) => {
+    if (!['edit', 'batch'].includes(type)) {
+        console.error('Invalid dialog type:', type);
+        return;
+    }
     dialogTitle.value = type === 'batch' ? ' 耗材库存批量编辑' : '耗材库存设置'
     dialogType.value = type
     console.log("dialog", data);
@@ -85,13 +98,21 @@ const open = (type: string, data?: any) => {
         formParams.value = { ...data }
         currentItem.value = { ...data }
     } else if (data && type === 'batch') {
+        if (!Array.isArray(data)) {
+            console.error('Batch data must be an array');
+            return;
+        }
+        batchData.value = data;
         currentItem.value.sellPkgUnitNum = data[0].sellPkgUnitNum;
+
+        console.log("currentItem", currentItem.value.sellPkgUnitNum);
+
         formParams.value.idList = data.map((item: any) => item.id)
-        formParams.value.safetyStock = data[0].safetyStock || 0; // 假设所有耗材的安全库存相同
-        formParams.value.replenishQty = data[0].replenishQty || 0; // 假设所有耗材的定量补货数相同
-        formParams.value.maxStock = data[0].maxStock || 0; // 假设所有耗材的最大库存量相同
-        formParams.value.reorderPoint = data[0].reorderPoint || 0; // 假设所有耗材的再订货点相同
-        formParams.value.enableApply = data[0].enableApply || true; // 假设所有耗材的是否参与申领相同
+        formParams.value.safeStockQuantity = data[0].safeStockQuantity || 0; // 假设所有耗材的安全库存相同
+        formParams.value.quantityReplenishment = data[0].quantityReplenishment || 0; // 假设所有耗材的定量补货数相同
+        formParams.value.maxStockQuantity = data[0].maxStockQuantity || 0; // 假设所有耗材的最大库存量相同
+        formParams.value.reorderPointQuantity = data[0].reorderPointQuantity || 0; // 假设所有耗材的再订货点相同
+        formParams.value.participateInApplication = data[0].participateInApplication || true; // 假设所有耗材的是否参与申领相同
     }
     visible.value = true
 }
@@ -99,14 +120,15 @@ const open = (type: string, data?: any) => {
 const handleConfirm = async () => {
     // 验证逻辑
     const sellPkgUnitNum = currentItem.value.sellPkgUnitNum;
+    console.log("sellPkgUnitNum", sellPkgUnitNum);
     const invalidFields = [];
 
     // 检查需要验证的字段
     const fieldsToValidate = [
-        // { key: 'safetyStock', label: '安全库存' },
-        { key: 'replenishQty', label: '定量补货数' },
-        { key: 'maxStock', label: '最大库存量' },
-        { key: 'reorderPoint', label: '再订货点' }
+        // { key: 'safeStockQuantity', label: '安全库存' },
+        { key: 'quantityReplenishment', label: '定量补货数' },
+        { key: 'maxStockQuantity', label: '最大库存量' },
+        { key: 'reorderPointQuantity', label: '再订货点' }
     ];
 
     for (const field of fieldsToValidate) {
@@ -128,18 +150,39 @@ const handleConfirm = async () => {
     }
 
     try {
-        const requestData = {
-            list: [{
+        let requestData: { list: Array<{
+            id: number;
+            code: string;
+            maxStockQuantity: number;
+            participateInApplication: boolean;
+            quantityReplenishment: number;
+            reorderPointQuantity: number;
+            safeStockQuantity: number;
+        }> } = { list: [] };
+
+        if (dialogType.value === 'batch') {
+            requestData.list = batchData.value.map(item => ({
+                id: item.id,
+                code: item.code,
+                maxStockQuantity: formParams.value.maxStockQuantity,
+                participateInApplication: formParams.value.participateInApplication,
+                quantityReplenishment: formParams.value.quantityReplenishment,
+                reorderPointQuantity: formParams.value.reorderPointQuantity,
+                safeStockQuantity: formParams.value.safeStockQuantity
+            }));
+        } else {
+            requestData.list = [{
                 id: currentItem.value.id,
                 code: currentItem.value.code,
-                maxStockQuantity: formParams.value.maxStock,
-                participateInApplication: formParams.value.enableApply,
-                quantityReplenishment: formParams.value.replenishQty,
-                reorderPointQuantity: formParams.value.reorderPoint,
-                safeStockQuantity: formParams.value.safetyStock
-            }]
-        };
-        
+                maxStockQuantity: formParams.value.maxStockQuantity,
+                participateInApplication: formParams.value.participateInApplication,
+                quantityReplenishment: formParams.value.quantityReplenishment,
+                reorderPointQuantity: formParams.value.reorderPointQuantity,
+                safeStockQuantity: formParams.value.safeStockQuantity
+            }];
+        }
+      
+
         const response = await setStockWarningValues(requestData);
         if (response.data) {
             window.$message?.success('设置成功');
@@ -149,11 +192,11 @@ const handleConfirm = async () => {
                 ...formParams.value,
                 // 确保字段名与父组件一致
                 code: currentItem.value.code,
-                maxStockQuantity: formParams.value.maxStock,
-                quantityReplenishment: formParams.value.replenishQty,
-                reorderPointQuantity: formParams.value.reorderPoint,
-                safeStockQuantity: formParams.value.safetyStock,
-                participateInApplication: formParams.value.enableApply
+                maxStockQuantity: formParams.value.maxStockQuantity,
+                quantityReplenishment: formParams.value.quantityReplenishment,
+                reorderPointQuantity: formParams.value.reorderPointQuantity,
+                safeStockQuantity: formParams.value.safeStockQuantity,
+                participateInApplication: formParams.value.participateInApplication
             });
             visible.value = false;
         }
