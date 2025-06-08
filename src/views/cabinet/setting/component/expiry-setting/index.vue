@@ -59,7 +59,7 @@
         <!-- 分页 -->
         <TablePaginate :total="paginate.totalItems" :page-size="paginate.pageSize" :current-page="paginate.currentPage"
             @page-change="handlePageChange" />
-        <add-consumable-dialog ref="addDialog" @confirm="handleAddConsumables" />
+        <add-consumable-dialog ref="addDialog" :parentTableData="tableData" @confirm="handleAddConsumables" />
         <!-- EditorDialog组件：效期预警编辑对话框 -->
         <!-- ref="editorDialog" 创建组件引用，允许父组件调用子组件的open方法 -->
         <!-- @confirm="handleEditorConfirm" 监听子组件的确认事件，处理编辑后的数据 -->

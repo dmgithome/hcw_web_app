@@ -352,33 +352,34 @@ const handleConfirm = () => {
     console.log('确认按钮点击，当前选中的行键:', checkedRowKeys.value);
     console.log('确认按钮点击，已选中的所有行数据数量:', selectedRows.value.length);
     
-    if (selectedRows.value.length === 0) {
-        console.warn('警告：没有选中任何数据！');
-        return;
-    }
+    // 修改：即使没有选中任何数据，也允许用户点击确定返回父组件
+    // 如果没有选中数据，传递空数组给父组件
+    let selected: any[] = [];
     
-    // 直接使用 selectedRows 中的数据，确保包含所有页面的选中数据
-    const selected = selectedRows.value.map(item => {
-        // 确保数据字段与 index.vue 表格所需字段一致
-        const formattedItem = {
-            id: item.id,
-            code: item.subCode,
-            name: item.name,
-            spec: item.specifiacation,
-            manufacturer: item.manufacturer,
-            brand: item.brand,
-            unit: item.unit,
-            stock: item.stock || 0, // 默认库存为0
-            applyQuantity: 1 // 默认申领数量为1
-        };
-        console.log('格式化后的行数据:', formattedItem);
-        return formattedItem;
-    });
+    if (selectedRows.value.length > 0) {
+        // 直接使用 selectedRows 中的数据，确保包含所有页面的选中数据
+        selected = selectedRows.value.map(item => {
+            // 确保数据字段与 index.vue 表格所需字段一致
+            const formattedItem = {
+                id: item.id,
+                code: item.subCode,
+                name: item.name,
+                spec: item.specifiacation,
+                manufacturer: item.manufacturer,
+                brand: item.brand,
+                unit: item.unit,
+                stock: item.stock || 0, // 默认库存为0
+                applyQuantity: 1 // 默认申领数量为1
+            };
+            console.log('格式化后的行数据:', formattedItem);
+            return formattedItem;
+        });
+    }
     
     console.log('选中行的数据数量:', selected.length);
     console.log('选中行的数据:', selected);
     
-    // 传递数据给父组件
+    // 传递数据给父组件（可能是空数组）
     emit('confirm', selected as unknown as ConsumablesItem[]);
     emit('update:visible', false);
     
