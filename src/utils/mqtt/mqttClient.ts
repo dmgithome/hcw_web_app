@@ -1,5 +1,6 @@
 import mqtt, { MqttClient } from 'mqtt'
 import { EventEmitter } from 'events';  // 新增导入
+import { initMqttConnection } from '~/src/mqtt';
 
 interface MQTTConfig {
   host: string
@@ -56,6 +57,9 @@ class MQTTClient {
       this.topics.forEach((callback, topic) => {
         this.client?.subscribe(topic)
       })
+
+      // 立即添加全局连接监听
+      initMqttConnection();
     })
 
     // 消息处理
@@ -92,7 +96,7 @@ class MQTTClient {
     this.topics.set(topic, callback)
     if (this.client?.connected) {
       console.log("订阅主题:", topic);
-      this.client.subscribe(topic, { qos: 1 }) 
+      this.client.subscribe(topic, { qos: 1 })
     }
   }
 

@@ -217,7 +217,7 @@ export const useAuthStore = defineStore("auth-store", {
 
 			if (data) {
 				xgenAfterLogin(data as unknown as XgenResLogin);
-				await this.handleActionAfterLogin(data,"password");
+				await this.handleActionAfterLogin(data, "password");
 			}
 			this.loginLoading = false;
 		},
@@ -288,14 +288,20 @@ export const useAuthStore = defineStore("auth-store", {
 	 * @param IP - 货柜IP地址
 	 * @param nfcNumber - NFC卡号
 	 */
-		async loginByNFC(IP: string, nfcNumber: string) {
+		async loginByNFC(IP: string, nfcNumber: string, MAC: string) {
 			this.loginLoading = true;
+			// const inventoryStore = useInventoryStore();
+			// inventoryStore.addUserInfo(
+			// 	this.userInfo.userId.toString(),
+			// 	this.userInfo.userName,
+			// 	MAC
+			// );
 			try {
 				const { data } = await nfcLogin({ IP, nfcNumber });
 
 				if (data) {
 					xgenAfterLogin(data as unknown as XgenResLogin);
-					await this.handleActionAfterLogin(data);
+					await this.handleActionAfterLogin(data, "nfc", MAC);
 					this.loginLoading = false;
 					return true;
 				}

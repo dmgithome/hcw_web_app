@@ -15,7 +15,7 @@ export const MQTT_TOPICS = {
   // 指静脉注册进度 finger_vein/register
   FINGER_VEIN_REGISTER: 'finger_vein/register',
   // nfc读卡器 dk25_nfc/card
-  NFC_CARD: 'dk25_nfc/card',
+  NFC_CARD: 'dk25_nfc/card/#',
 
 } as const;
 

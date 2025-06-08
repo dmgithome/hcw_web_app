@@ -27,9 +27,9 @@ export const useMqttStore = defineStore('mqtt', {
       // 全局订阅柜门状态主题
       this.client.onConnect(() => {
         this.isConnected = true;
-        this.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, this.handleDoorStatus);
-      });
+        console.log('MQTT连接已建立'); // 增加日志
 
+      });
       this.client.onClose(() => {
         this.isConnected = false;
       });

@@ -1,0 +1,125 @@
+import { ref } from 'vue';
+import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
+import { useMqttStore, useAuthStore, useDeviceStore, useInventoryStore, useSystemStore } from '~/src/store';
+import { useMessage } from 'naive-ui';
+import { nfcLogin } from './service/api';
+
+
+// 新增全局连接监听
+export const initMqttConnection = () => {
+    console.log('初始化MQTT连接');
+    initNFCListener();
+    initCabinetDoorStatus();
+    initCabinetAlarm();
+}
+
+// Move store initializations inside functions
+export const initNFCListener = () => {
+    const mqttStore = useMqttStore();
+    const systemStore = useSystemStore();
+    const deviceStore = useDeviceStore();
+    // 删除 useMessage 相关代码
+    console.log("初始化nfc监听");
+
+
+    return mqttStore.subscribe(MQTT_TOPICS.NFC_CARD, async (payload, topic) => {
+        console.log("收到nfc消息：", payload);
+        const systemStore = useSystemStore();
+
+        if (systemStore.getNfcAuthStatus === 'registering') {
+            // 假设卡号在 payload 中，根据实际情况修改为您的卡号字段名称或路径
+            const { Value: cardNumber } = payload;
+            if (cardNumber) {
+                systemStore.setNfcCardNumber(cardNumber);
+                // if (typeof window.$message !== 'undefined') {
+                //     // window.$message.success(`检测到新卡号: ${cardNumber}`);
+                // }
+            }
+        } else if (systemStore.getNfcAuthStatus === 'logging') {
+            console.log("登录中。。。",);
+            const { ReaderId: MAC, Value: cardNumber } = payload;
+            let device = deviceStore.getDeviceBymac(MAC)
+            if (!device.ipAddress) {
+                if (typeof window.$message !== 'undefined') {
+                    window.$message.error("未找到改地址对应的设备信息，请先将设备添加到系统中");
+                }
+            }
+            if (cardNumber) {
+                let _rs = await nfcLogin({
+                    cardNumber: cardNumber,
+                    IP: device.ipAddress!
+                })
+                if (_rs) {
+                    if (typeof window.$message !== 'undefined') {
+                        window.$message.success("登录成功");
+                    }
+                }
+            } else {
+                if (typeof window.$message !== 'undefined') {
+                    window.$message.error("未获取到卡号信息");
+                }
+            }
+        }
+    });
+}
+// 卸载
+export const uninitNFCListener = () => {
+    const mqttStore = useMqttStore();
+    mqttStore.unsubscribe(MQTT_TOPICS.NFC_CARD);
+}
+
+export const initCabinetAlarm = () => {
+    const mqttStore = useMqttStore();
+    return mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload, topic) => {
+        console.log("收到货柜报警消息：", payload);
+        if (typeof window.$message !== 'undefined') {
+            window.$message.error("货柜报警");
+        }
+    });
+}
+// 卸载
+export const uninitCabinetAlarm = () => {
+    const mqttStore = useMqttStore();
+    mqttStore.unsubscribe(MQTT_TOPICS.CABINET_ALARM);
+}
+
+
+// 监听柜门状态
+export function initCabinetDoorStatus() {
+    // 监听柜门消息
+    // 由于订阅函数期望的参数类型为 (payload: any) => void，这里只传入 payload 参数=> {
+    const mqttStore = useMqttStore();
+    const inventoryStore = useInventoryStore();
+    console.log("初始化柜门监听");
+
+    return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, (payload: any, topic: string) => {
+        console.log("收到柜门消息：", payload, topic);
+        const topicParts = topic.split('/');
+        const deviceAddress = topicParts[2]; // 假设地址在主题第三层级
+        let MAC = deviceAddress
+        let { Status, Timestamp } = payload;
+        if (Status === "opened") {
+            // 监听到柜门打开消息-记录开门时间-打开用户信息
+            // inStockCabinet.value[MAC].MAC = MAC;
+            inventoryStore.addOpenTime(Timestamp, MAC,);
+            // 输出
+        }
+        else if (Status === "closed") {
+            // 监听到柜门关闭消息-调用盘点接口
+            inventoryStore.addCloseTime(MAC, Timestamp);
+            // 调用盘点接口
+            setTimeout(async () => {
+                let _rs = await inventoryStore.startInventory(MAC)
+            }, 100);
+            // 监听到关闭消息后 200ms 结束盘点
+        }
+
+
+    })
+}
+
+// 卸载
+export const uninitCabinetDoorStatus = () => {
+    const mqttStore = useMqttStore();
+    mqttStore.unsubscribe(MQTT_TOPICS.CABINET_DOOR_STATUS);
+}

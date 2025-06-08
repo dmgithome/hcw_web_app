@@ -1,52 +1,61 @@
 <template>
   <n-modal v-model:show="showModal">
-    <n-card style="width: 600px" :title="isEditMode ? '编辑用户信息' : '添加新用户'" :header-style="{ padding: '20px 24px' }"
-      :content-style="{ padding: '0 24px 20px' }">
-      <n-form :model="formData" label-placement="left" label-width="120">
-        <!-- 用户基本信息 -->
-        <n-divider class="!mb-6">用户基本信息</n-divider>
-        <n-form-item label="用户名" required>
-          <n-input v-model:value="formData.name" />
-        </n-form-item>
-        <n-form-item label="用户角色" required>
-          <n-select v-model:value="formData.role" :options="roleOptions" />
-        </n-form-item>
-        <n-form-item label="初始密码" v-if="!isEditMode">
-          <n-input disabled :value="defaultPassword" placeholder="A123456p+" />
-        </n-form-item>
-        <n-form-item label="所属科室" required>
-          <n-select v-model:value="formData.deptID" :options="deptOptions" />
-        </n-form-item>
+    <div> <!-- 添加包裹层 -->
+      <n-card style="width: 600px" :title="isEditMode ? '编辑用户信息' : '添加新用户'" :header-style="{ padding: '20px 24px' }"
+        :content-style="{ padding: '0 24px 20px' }">
+        <n-form :model="formData" label-placement="left" label-width="120">
+          <!-- 用户基本信息 -->
+          <n-divider class="!mb-6">用户基本信息</n-divider>
+          <n-form-item label="用户名" required>
+            <n-input v-model:value="formData.name" />
+          </n-form-item>
+          <n-form-item label="用户角色" required>
+            <n-select v-model:value="formData.role" :options="roleOptions" />
+          </n-form-item>
+          <n-form-item label="初始密码" v-if="!isEditMode">
+            <n-input disabled :value="defaultPassword" placeholder="A123456p+" />
+          </n-form-item>
+          <n-form-item label="所属科室" required>
+            <n-select v-model:value="formData.deptID" :options="deptOptions" />
+          </n-form-item>
 
-        <!-- 耗材管理权限 -->
-        <n-divider class="!mb-6">耗材管理权限</n-divider>
-        <n-form-item label="用户权限" required>
-          <n-select v-model:value="formData.dictionaryManagementPermission"
-            :options="dictionaryManagementPermissionOptions" />
-        </n-form-item>
-        <n-form-item label="指定货柜" v-if="formData.dictionaryManagementPermission === 'specifyCabinet'">
-          <n-select v-model:value="formData.specifyCabinetID" :options="cabinetOptions" multiple />
-        </n-form-item>
+          <!-- 耗材管理权限 -->
+          <n-divider class="!mb-6">耗材管理权限</n-divider>
+          <n-form-item label="用户权限" required>
+            <n-select v-model:value="formData.dictionaryManagementPermission"
+              :options="dictionaryManagementPermissionOptions" />
+          </n-form-item>
+          <n-form-item label="指定货柜" v-if="formData.dictionaryManagementPermission === 'specifyCabinet'">
+            <n-select v-model:value="formData.specifyCabinetID" :options="cabinetOptions" multiple />
+          </n-form-item>
 
-        <!-- 生物信息录入 -->
-        <n-divider class="!mb-6">生物信息录入</n-divider>
-        <div class="flex gap-4 justify-center mb-6">
-          <n-button type="primary" ghost @click="handleFaceRecord">人脸录入</n-button>
-          <n-button type="primary" ghost @click="handleFingerprintRecord">指静脉录入</n-button>
-          <n-button type="primary" ghost @click="handleNfcRecord">NFC卡录入</n-button>
-        </div>
-      </n-form>
+          <!-- 生物信息录入 -->
+          <n-divider class="!mb-6">生物信息录入</n-divider>
+          <div class="flex gap-4 justify-center mb-6">
+            <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
+              @click="handleFaceRecord">人脸录入</n-button>
+            <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
+              @click="handleFingerprintRecord">指静脉录入</n-button>
+            <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'"
+              :ghost="!currentUserInfo?.nfc?.cardNumber" @click="handleNfcRecord">
+              <!-- {{ currentUserInfo?.nfc?.cardNumber ? '已绑定' :  }} -->
+              NFC卡录入
+            </n-button>
+          </div>
+        </n-form>
 
-      <!-- 对话框底部 -->
-      <template #footer>
-        <div class="flex justify-end gap-3 px-4 py-3 border-t">
-          <n-button size="medium" @click="showModal = false">取消</n-button>
-          <n-button size="medium" type="primary" @click="handleSubmit">
-            {{ isEditMode ? '确认修改' : '确认添加' }}
-          </n-button>
-        </div>
-      </template>
-    </n-card>
+        <!-- 对话框底部 -->
+        <template #footer>
+          <div class="flex justify-end gap-3 px-4 py-3 border-t">
+            <n-button size="medium" @click="handleCancel">返回</n-button>
+            <n-button size="medium" type="primary" @click="handleSubmit">
+              {{ isEditMode ? '确认修改' : '确认添加' }}
+            </n-button>
+          </div>
+        </template>
+      </n-card>
+      <nfc-dialog ref="nfcDialogRef" @save-success="handleNfcUpdate" />
+    </div>
   </n-modal>
 </template>
 
@@ -55,7 +64,9 @@ import { ref, onMounted, watch } from 'vue'
 import { useMessage } from 'naive-ui';
 import { addOrEditUserInfoList, fetchUserRoleList, fetchUserDepartmentList, fetchCabinetSelectData } from '@/service/api'; // 新增API引入
 import { number } from 'echarts/core';
-
+// 新增引入
+import NfcDialog from './nfcDialog.vue'
+const nfcDialogRef = ref<InstanceType<typeof NfcDialog>>()
 
 const props = defineProps<{
   currentUser?: any
@@ -65,6 +76,7 @@ const showModal = ref(false)
 const defaultPassword = 'A123456p+'
 const isEditMode = ref(false)
 const message = useMessage();
+const currentUserInfo = ref<any>({})
 
 // 表单数据
 const formData = ref<{
@@ -103,7 +115,15 @@ const cabinetOptions = ref<SystemManagement.UserRoleList[]>([])
 // 操作方法
 const handleFaceRecord = () => console.log('人脸录入')
 const handleFingerprintRecord = () => console.log('指静脉录入')
-const handleNfcRecord = () => console.log('NFC卡录入')
+const handleNfcRecord = () => {
+  const nfcData = currentUserInfo.value
+  // 如果currentUserInfo是空对象，说明是新增用户，无需传入nfcCard
+  if (Object.keys(currentUserInfo.value).length === 0) {
+    message.warning('请先保存用户信息');
+    return;
+  }
+  nfcDialogRef.value?.open(nfcData, 'registering');
+}
 
 const resetForm = () => {
   formData.value = {
@@ -112,11 +132,6 @@ const resetForm = () => {
     deptID: null,
     dictionaryManagementPermission: '',
     specifyCabinetID: [],
-    biometrics: {
-      face: false,
-      fingerprint: false,
-      nfc: false
-    }
   }
 }
 
@@ -166,10 +181,11 @@ const handleSubmit = async () => {
     message.error(isEditMode.value ? '用户修改失败' : '用户添加失败');
   }
 }
-function open(rowData?: any) { 
+function open(rowData?: any) {
   console.log("rowData:", rowData);
-  
+
   if (rowData) {
+    currentUserInfo.value = rowData
     isEditMode.value = true
     formData.value = {
       id: rowData.id,
@@ -235,8 +251,8 @@ const fetchCabinetSelectDataFun = async () => {
       console.error('获取货柜列表失败:', error);
       return;
     }
-    if(data&& Array.isArray(data))
-    cabinetOptions.value = data || [];
+    if (data && Array.isArray(data))
+      cabinetOptions.value = data || [];
   } catch (error) {
     console.error('获取用货柜列表失败:', error);
   }
@@ -253,8 +269,28 @@ onMounted(() => {
   fetchDepartmentList()
 })
 
-const emit = defineEmits(['submit',"refresh"])
+const emit = defineEmits(['submit', "refresh"])
 defineExpose({
   open, close
 })
+
+const handleNfcUpdate = (newCard: string) => {
+  if (currentUserInfo.value) {
+    currentUserInfo.value.nfc = newCard
+    if (newCard === '') {
+      currentUserInfo.value.nfc = {}
+      
+      return
+    }
+    currentUserInfo.value.nfc = {
+      id: currentUserInfo.value.nfc?.id,
+      cardNumber: newCard,
+      userId: currentUserInfo.value.id
+    }
+  }
+}
+const handleCancel = () => {
+  showModal.value = false
+  emit('refresh') // 添加刷新事件触发
+}
 </script>

@@ -154,20 +154,20 @@ const columns: DataTableColumns<any> = [
     {
         title: '指静脉',
         key: 'vein',
-        render: row => h(NTag, { type: row.vein ? 'success' : 'default' },
+        render: row => h(NTag, { type: row.vein.id !== null ? 'success' : 'default' },
             { default: () => row.vein ? '已录入' : '未录入' })
     },
     {
         title: '人脸',
         key: 'face',
-        render: row => h(NTag, { type: row.face ? 'success' : 'default' },
+        render: row => h(NTag, { type: row.face.id !== null ? 'success' : 'default' },
             { default: () => row.face ? '已录入' : '未录入' })
     },
     {
         title: 'NFC',
         key: 'nfc',
-        render: row => h(NTag, { type: row.nfc ? 'success' : 'default' },
-            { default: () => row.nfc ? '已录入' : '未录入' })
+        render: row => h(NTag, { type: row.nfc.id ? 'success' : 'default' },
+            { default: () => row.nfc !== null ? '已录入' : '未录入' })
     },
     {
         title: '操作',
@@ -220,9 +220,11 @@ const loadUserData = async () => {
             deptID: item.deptID || '',
             dictionaryManagementPermission: item.dictionaryManagementPermission,
             specifyCabinetID: item.specifyCabinetID, // 新增指定货柜ID
-            vein: item.vein?.id !== null,
-            face: item.face?.id !== null,
-            nfc: item.nfc?.id !== null
+            vein: item.vein,
+            face: item.face,
+            nfc: item.nfc,
+
+
         }));
 
     } catch (error) {

@@ -40,6 +40,7 @@ export const useInventoryStore = defineStore('inventory', {
 
     },
     actions: {
+        // 添加关门时间
         addCloseTime(closeDoorTime: string, MAC: string) {
             const authStore = useAuthStore();
             //   先判断是否存在该mac地址

@@ -253,32 +253,7 @@ function handleMqttMessage() {
   });
 
 
-  // 监听柜门消息
-  // 由于订阅函数期望的参数类型为 (payload: any) => void，这里只传入 payload 参数
-  mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, (payload: any, topic: string) => {
-    console.log("收到柜门消息：", payload, topic);
-    const topicParts = topic.split('/');
-    const deviceAddress = topicParts[2]; // 假设地址在主题第三层级
-    let MAC = deviceAddress
-    let { Status, Timestamp } = payload;
-    if (Status === "opened") {
-      // 监听到柜门打开消息-记录开门时间-打开用户信息
-      // inStockCabinet.value[MAC].MAC = MAC;
-      inventoryStore.addOpenTime(Timestamp, MAC,);
-      // 输出
-    }
-    else if (Status === "closed") {
-      // 监听到柜门关闭消息-调用盘点接口
-      inventoryStore.addCloseTime(MAC, Timestamp);
-      // 调用盘点接口
-      setTimeout(async () => {
-        let _rs = await inventoryStore.startInventory(MAC)
-      }, 100);
-      // 监听到关闭消息后 200ms 结束盘点
-    }
-
-
-  })
+ 
 
 
   // 监听设备心跳
@@ -291,35 +266,7 @@ function handleMqttMessage() {
 
   })
 
-  // 监听NFC 读卡器
-  mqttStore.subscribe(MQTT_TOPICS.NFC_CARD, (payload) => { // 添加topic参数
 
-    // 同时从payload获取MAC地址
-    const { ReaderId: MAC, Value: cardNumber } = payload;
-
-    let device = deviceStore.getDeviceBymac(MAC)
-    if (!device.ipAddress) {
-      message.error("未找到改地址对应的设备信息，请先将设备添加到系统中")
-    }
-    if (cardNumber) {
-      // 调用接口nfc 登录接口
-      // let _rs = nfcLogin({
-      //   nfcNumber: cardNumber,
-      //   IP: device.ipAddress!
-      // })
-      // if (_rs) {
-      //   message.success("登录成功")
-      // }
-
-    }
-
-
-  })
-
-  // 监听货柜报警消息
-  mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload) => {
-
-  })
 
 
 };
@@ -338,8 +285,6 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  console.log("卸载mqtt消息");
-  console.log("卸载mqtt消息");
   // 将 timer 显式转换为 number 类型
   clearInterval(timer as unknown as number);
   if (testTimer) {
@@ -347,57 +292,7 @@ onBeforeUnmount(() => {
   }
 });
 
-// // 新增处理方法
-// async function handleInventoryResult(MAC: string) {
-//   const cabinet = deviceStore.getDeviceBymac(MAC);
 
-//   if (!cabinet) {
-//     message.error(`未找到MAC地址: ${MAC}对应的设备`);
-//     return;
-//   }
-
-//   try {
-//     let params = {
-//       userID: Number(authStore.userInfo.userId),
-//       cabinetName: cabinet.name || '未知',
-//       cabinetID: Number(cabinet.id),
-//       openDoorTime: inStockCabinet.value?.[MAC]?.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
-//       closeDoorTime: inStockCabinet.value?.[MAC]?.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
-//       dataList: inStockCabinet.value?.[MAC]?.RFID || [],
-//       // 移除重复的 dataList 属性，保留之前的逻辑
-//     }
-//     const { data, error } = await consumeOrReturnConsumablesApi({
-//       list: [params]
-//     });
-//     if (error) {
-//       message.error("操作提交失败");
-//       return;
-//     }
-//     // 更新对话框状态
-//     const cabinetName = cabinet.name || '未知';
-
-//     // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
-//     if (!inventoryResult.value) {
-//       inventoryResult.value = {};
-//     }
-//     if (showInventory.value === false) {
-//       showInventory.value = true;
-//     }
-//     inventoryResult.value[MAC] = {
-//       MAC,
-//       cabinetName,
-//       cabinetID: Number(cabinet.id),
-//       openDoorTime: params.openDoorTime,
-//       closeDoorTime: params.closeDoorTime,
-//       userID: Number(authStore.userInfo.userId),
-//       RFID: data as ManagementTakeOrReturn.consumeOrReturnConsumablesResponseData
-//     };
-
-//   } catch (e) {
-//     message.error("请求处理异常");
-//     console.error("handleInventoryResult error:", e);
-//   }
-// }
 
 </script>
 

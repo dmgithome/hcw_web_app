@@ -68,6 +68,17 @@ export function faceLogin(image: string) {
 
 
 // nfc登录
-export function nfcLogin(params: { IP: string, nfcNumber: string ,MAC:string}) {
+export function nfcLogin(params: { IP: string, cardNumber: string }) {
 	return request.post("/api/nfc/loginByNFC", params);
+}
+
+// nfc 注册
+export function nfcRegister(params: { id?: number, cardNumber: string, userId: number, }) {
+	return request.post("/api/nfc/registerNFC", params);
+}
+
+// nfc 注销
+// @param targetUserId 用户id
+export function nfcLogout(params: { targetUserId: number, }) {
+	return request.delete("/api/nfc/unbindNFC?targetUserId=" + params.targetUserId);
 }
