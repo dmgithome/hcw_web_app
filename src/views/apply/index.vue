@@ -32,6 +32,7 @@
     <Dialog 
       :visible="dialogVisible" 
       :rowData="selectedRowData" 
+      :parentTableData="tableData"
       @update:visible="dialogVisible = $event"
       @cancel="dialogVisible = false"
       @confirm="handleAddConsumables" 
@@ -201,8 +202,11 @@ const clearApplication = () => {
 
 // 修改 handleApplyStock 函数
 function handleApplyStock(row: Record<string, any>) {
-    // 过滤掉当前行的数据
-    tableData.value = tableData.value.filter(item => item.subCode !== row.subCode);
+    // 过滤掉当前行的数据，使用正确的字段名进行比较
+    // 根据表格列配置，耗材子编码字段显示为'code'，但数据中可能是'subCode'或'code'
+    tableData.value = tableData.value.filter(item => 
+        (item.subCode || item.code) !== (row.subCode || row.code)
+    );
     console.log("已移除行数据:", row);
     // 更新统计信息
     updateConsumablesSummary();
@@ -273,23 +277,10 @@ const handleAddConsumables = (selected: any[]) => {
             item.unit === newItem.unit
         );
         
-        // 如果找到相同的耗材，则合并数据并累加申领数量
+        // 如果找到相同的耗材，则跳过不添加（避免重复添加和累加申领数量）
         if (existingItemIndex !== -1) {
-            // 获取已存在的耗材
-            const existingItem = tableData.value[existingItemIndex];
-            
-            // 累加申领数量（确保申领数量是数字类型）
-            const currentQuantity = Number(existingItem.applyQuantity) || 0;
-            const newQuantity = Number(newItem.applyQuantity) || 0;
-            existingItem.applyQuantity = currentQuantity + newQuantity;
-            
-            // 更新其他可能需要更新的字段
-            // 货柜库存直接显示（如果新数据中有更新的库存信息）
-            if (newItem.stock !== undefined) {
-                existingItem.stock = newItem.stock;
-            }
-            
-            console.log(`合并耗材: ${newItem.name}, 累计申领数量: ${existingItem.applyQuantity}`);
+            console.log(`耗材已存在，跳过添加: ${newItem.name}`);
+            // 不进行任何操作，直接跳过
         } else {
             // 如果不存在相同的耗材，则直接添加新行
             // 确保新添加的耗材有申领数量字段，如果没有则默认为1

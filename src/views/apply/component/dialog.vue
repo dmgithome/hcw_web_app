@@ -66,7 +66,7 @@ import { ref, watch, h, onMounted } from "vue";
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import type { DataTableColumns } from 'naive-ui'
-import { fetchConsumableDictionaryList, Type } from '@/service/api/dictionary';
+import { fetchLocalConsumableDictionaryList, Type } from '@/service/api/dictionary';
 
 
 
@@ -121,6 +121,7 @@ interface FormData {
 const props = defineProps<{
 	visible: boolean;
 	rowData: Record<string, any>;
+	parentTableData?: any[]; // 新增：父组件的表格数据，用于对比耗材子编码
 }>();
 
 const emit = defineEmits<{
@@ -252,7 +253,7 @@ const tableData = ref<any[]>([]);
 const search = async () => {
   console.log('执行查询操作，查询参数：', searchParams.value);
   try {
-    const response = await fetchConsumableDictionaryList({
+    const response = await fetchLocalConsumableDictionaryList({
       //左侧的变量名需要和api.d.ts中定义的一样
       code: searchParams.value.code,
       name: searchParams.value.name,
@@ -297,6 +298,37 @@ const search = async () => {
         selectedRows.value.push(rowData);
       }
     });
+    
+    // 新增：对比父组件表格数据，自动选中已存在的耗材子编码
+    if (props.parentTableData && props.parentTableData.length > 0) {
+      console.log('开始对比父组件表格数据，自动选中已存在的耗材子编码...');
+      
+      // 获取父组件中已存在的耗材子编码列表
+      const parentSubCodes = props.parentTableData.map(item => item.subCode || item.code).filter(Boolean);
+      console.log('父组件中的耗材子编码列表:', parentSubCodes);
+      
+      // 遍历当前页面的表格数据，检查是否存在于父组件中
+      tableData.value.forEach(item => {
+        const itemSubCode = item.subCode;
+        if (itemSubCode && parentSubCodes.includes(itemSubCode)) {
+          const itemId = String(item.id);
+          
+          // 如果该项目的耗材子编码在父组件中存在，且当前未被选中，则自动选中
+          if (!checkedRowKeys.value.includes(itemId)) {
+            console.log(`自动选中耗材子编码: ${itemSubCode}, 耗材名称: ${item.name}`);
+            checkedRowKeys.value.push(itemId);
+            
+            // 同时添加到 selectedRows 中
+            if (!selectedRows.value.some(selectedItem => String(selectedItem.id) === itemId)) {
+              selectedRows.value.push(item);
+            }
+          }
+        }
+      });
+      
+      console.log('自动选中完成，当前选中的行键:', checkedRowKeys.value);
+      console.log('自动选中完成，当前选中的行数据数量:', selectedRows.value.length);
+    }
     
     console.log('更新后的 selectedRows 长度:', selectedRows.value.length);
   } 
