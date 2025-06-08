@@ -185,6 +185,10 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
     key: 'expiryDate'
   },
   {
+    title: '数量',
+    key: 'number'
+  },
+  {
     title: '状态',
     key: 'type',
     render: (row:any) => {

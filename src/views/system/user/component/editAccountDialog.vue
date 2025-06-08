@@ -13,7 +13,7 @@
             <n-select v-model:value="formData.role" :options="roleOptions" />
           </n-form-item>
           <n-form-item label="初始密码" v-if="!isEditMode">
-            <n-input disabled :value="defaultPassword" placeholder="A123456p+" />
+            <n-input disabled :value="password" placeholder="A123456p+" />
           </n-form-item>
           <n-form-item label="所属科室" required>
             <n-select v-model:value="formData.deptID" :options="deptOptions" />
@@ -33,8 +33,12 @@
           <template v-if="isEditMode">
             <n-divider class="!mb-6">生物信息录入</n-divider>
             <div class="flex gap-4 justify-center mb-6">
-              <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
-                @click="handleFaceRecord">人脸录入</n-button>
+              <n-button 
+                :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" 
+                ghost
+                @click="handleFaceRecord">
+                人脸录入
+              </n-button>
               <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
                 @click="handleFingerprintRecord">指静脉录入</n-button>
               <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'"
@@ -56,6 +60,8 @@
         </template>
       </n-card>
       <nfc-dialog ref="nfcDialogRef" @save-success="handleNfcUpdate" />
+      <face-dialog ref="faceDialogRef" @save-success="handleFaceUpdate" />
+      <fingerprint-dialog ref="fingerprintDialogRef" @save-success="handleFingerprintUpdate" />
     </div>
   </n-modal>
 </template>
@@ -67,14 +73,18 @@ import { addOrEditUserInfoList, fetchUserRoleList, fetchUserDepartmentList, fetc
 import { number } from 'echarts/core';
 // 新增引入
 import NfcDialog from './nfcDialog.vue'
+import FaceDialog from './faceDialog.vue'
+import FingerprintDialog from './fingerprintDialog.vue'
+const fingerprintDialogRef = ref<InstanceType<typeof FingerprintDialog>>()
 const nfcDialogRef = ref<InstanceType<typeof NfcDialog>>()
+const faceDialogRef = ref<InstanceType<typeof FaceDialog>>()
 
 const props = defineProps<{
   currentUser?: any
 }>()
 
 const showModal = ref(false)
-const defaultPassword = 'A123456p+'
+const password = 'A123456p+'
 const isEditMode = ref(false)
 const message = useMessage();
 const currentUserInfo = ref<any>({})
@@ -84,6 +94,7 @@ const formData = ref<{
   id?: number
   name: string
   role: string
+  password?: string
   deptID: number | null
   dictionaryManagementPermission: string
   specifyCabinetID: number[]
@@ -91,6 +102,7 @@ const formData = ref<{
   name: '',
   role: '',
   deptID: null,
+  password: '',
   dictionaryManagementPermission: '',
   specifyCabinetID: [],
   // biometrics: {
@@ -114,8 +126,25 @@ const dictionaryManagementPermissionOptions = [
 const cabinetOptions = ref<SystemManagement.UserRoleList[]>([])
 
 // 操作方法
-const handleFaceRecord = () => console.log('人脸录入')
-const handleFingerprintRecord = () => console.log('指静脉录入')
+const handleFaceRecord = () => {
+  console.log('点击人脸录入按钮', {
+    currentUserInfo: currentUserInfo.value,
+    faceDialogRef: faceDialogRef.value
+  })
+  if (Object.keys(currentUserInfo.value).length === 0) {
+    message.warning('请先保存用户信息');
+    return;
+  }
+  faceDialogRef?.value?.open(currentUserInfo.value);
+}
+
+const handleFingerprintRecord = () => {
+  if (Object.keys(currentUserInfo.value).length === 0) {
+    message.warning('请先保存用户信息');
+    return;
+  }
+  fingerprintDialogRef?.value?.open(currentUserInfo.value);
+}
 const handleNfcRecord = () => {
   const nfcData = currentUserInfo.value
   // 如果currentUserInfo是空对象，说明是新增用户，无需传入nfcCard
@@ -131,6 +160,7 @@ const resetForm = () => {
     name: '',
     role: '',
     deptID: null,
+    password: 'A123456p+',
     dictionaryManagementPermission: '',
     specifyCabinetID: [],
   }
@@ -191,6 +221,7 @@ function open(rowData?: any) {
     formData.value = {
       id: rowData.id,
       name: rowData.name,
+      password: rowData.password,
       deptID: rowData.deptID, // 修正字段名称
       specifyCabinetID: rowData.specifyCabinetID, // 修正字段名称
       role: rowData.role.id, // 修正字段名称
@@ -288,6 +319,17 @@ const handleNfcUpdate = (newCard: string) => {
       cardNumber: newCard,
       userId: currentUserInfo.value.id
     }
+  }
+}
+
+const handleFaceUpdate = (faceData: string) => {
+  if (currentUserInfo.value) {
+    currentUserInfo.value.face = faceData
+  }
+}
+const handleFingerprintUpdate = (fingerprintData: string) => {
+  if (currentUserInfo.value) {
+    currentUserInfo.value.fingerprint = fingerprintData
   }
 }
 const handleCancel = () => {
