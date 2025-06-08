@@ -12,7 +12,7 @@ export const getWarehousingOrderApi = async () => {
 }
 
 // 有单上架入库api接口
-export const hasOrderInboundApi = async (params: { "userID": number, "type": "hasOrder", "items": ManagementSingle.Consumable[] }) => {
+export const hasOrderInboundApi = async (params: { "userID": number, "type": string, "items": ManagementSingle.Consumable[] }) => {
      const data = await request.post<string>("/api/stock/hasOrderInbound", params);
      return data;
 }
@@ -37,14 +37,35 @@ export const handleInventoryApi = async (params: { userID: number, rfid: string,
 }
 
 
-// 取用归还接口
+// 取用归还耗材信息接口
 export const consumeOrReturnConsumablesApi = async (params: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams) => {
      const data = await request.post<ManagementTakeOrReturn.TakeAndReturnResponse>("/api/stock/consumeOrReturnConsumables", params);
      return data;
 }
 
 // 实现取用或归还操作接口
-export const createTakeAndReturnLogApi = async (params: ManagementTakeOrReturn.createTakeAndReturnLogRequestParams) => {
-     const data = await request.post("/api/stock/createTakeAndReturnLog", params);
+export const createTakeAndReturnLogApi = async (rfid: string) => {
+     const data = await request.get("/api/stock/getStockByRfid?rfid=" + rfid);
+     return data;
+}
+
+//根据院内码获取耗材信息（spd 接口）
+export const queryStock = async (rfids: string) => {
+     const data = await request.post("/api/spd/queryStock", rfids);
+     return data;
+}
+
+// 无单上架入库api接口
+export type NoOrderInboundParams = {
+     userID: number;
+     type: string;
+     items: Array<{
+          cabinetID: number;
+          codeList: string[];
+     }>;
+};
+
+export const noOrderInboundApi = async (params: NoOrderInboundParams) => {
+     const data = await request.post<string>("/api/stock/noOrderInbound", params);
      return data;
 }

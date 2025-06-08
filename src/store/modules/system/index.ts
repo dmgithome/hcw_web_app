@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 
 interface SystemState {
-    inventoryType: 'inbound' | 'outbound' | 'other' | 'validate';
+    inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | "home";
     nfcAuthStatus: 'logging' | 'registering';
     nfcCardNumber: string; // 新增卡号字段
 }

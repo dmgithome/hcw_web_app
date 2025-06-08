@@ -1,44 +1,73 @@
 <template>
-    <div>
-      <!-- 添加上架入库图标、文字和无单入库标题 -->
-      <div class="center-title">
-        <div class="stock-in">
-          <h1 class="text-2xl font-bold mb-4">上架入库</h1>
-        </div>
-      </div>
-      <!-- 添加显示数量的文字 -->
-      <div class="mt-2">
-        入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
-      </div>
-      <n-data-table :columns="columns" :data="tableData" />
-      <!-- 添加分页组件 -->
-      <TablePaginate
-        :total="pagination.totalItems"
-        :page-size="pagination.pageSize"
-        :current-page="pagination.currentPage"
-        @page-change="handlePageChange"
-      />
-      <div class="flex justify-center mt-4">
-        <n-button type="primary" @click="handleConfirm">确定上架</n-button>
+  <div>
+    <!-- 添加上架入库图标、文字和无单入库标题 -->
+    <div class="center-title">
+      <div class="stock-in">
+        <h1 class="text-2xl font-bold mb-4">上架入库</h1>
       </div>
     </div>
+    <!-- 添加显示数量的文字 -->
+    <div class="mt-2">
+      入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
+    </div>
+    <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
+    <!-- 添加分页组件 -->
+    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <div class="flex justify-center mt-4">
+      <n-button type="primary" @click="handleConfirm">确定上架</n-button>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h } from 'vue';
-import { NDataTable, NButton, NIcon } from 'naive-ui';
+import { ref, computed, h, onMounted, onUnmounted, watch } from 'vue';
+import { NDataTable, NButton, NIcon, useMessage } from 'naive-ui';
 import { ArrowUpCircle } from '@vicons/ionicons5';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
+import { useMqttStore } from '@/store';
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { consumeOrReturnConsumablesApi, hasOrderInboundApi, noOrderInboundApi, queryStock } from '~/src/service/api';
+import { useSystemStore, useDeviceStore, useAuthStore } from '~/src/store';
 
-// 定义确定上架方法
-const handleConfirm = () => {
-  console.log('执行确定上架操作');
+type TableDataItem = {
+  batch: string;
+  brand: string;
+  code: string;
+  expiryDate: string;
+  id: string;
+  manufacturer: string;
+  name: string;
+  num: string;
+  price: string;
+  productionDate: string;
+  rfid: string;
+  serialNumber: string;
+  sn: string;
+  spec: string;
+  sphCode: string;
+  sphId: number;
+  spsId: number;
+  unit: string;
+  cabinetName: string;
 };
+
+const mqttStore = useMqttStore();
+const EPCList = ref<string[]>([]);
+const message = useMessage();
+const authStore = useAuthStore();
+const deviceStore = useDeviceStore();
+const systemStore = useSystemStore();
 
 // 定义取消方法
 const handleCancel = (row: any) => {
-  console.log('执行取消操作，当前行数据:', row);
+  const index = tableData.value.findIndex(item => item.rfid === row.rfid);
+  if (index > -1) {
+    tableData.value.splice(index, 1);
+    updatePaginationTotal(); // 更新分页总数
+    message.success('已取消该耗材入库');
+  }
 };
 
 // 表格列配置
@@ -50,7 +79,7 @@ const columns = [
   },
   {
     title: '耗材子编码',
-    key: 'subCode'
+    key: 'code'
   },
   {
     title: '耗材名称',
@@ -74,15 +103,15 @@ const columns = [
   },
   {
     title: '唯一码',
-    key: 'uniqueCode'
+    key: 'rfid'
   },
   {
     title: '批号',
-    key: 'batchNumber'
+    key: 'batch'
   },
   {
     title: '入库货柜',
-    key: 'storageCabinet'
+    key: 'cabinetName'
   },
   {
     title: '操作',
@@ -94,40 +123,7 @@ const columns = [
 ];
 
 // 表格数据，这里使用模拟数据
-const tableData = ref([
-  {
-    subCode: '001',
-    name: '示例耗材1',
-    spec: '规格1',
-    manufacturer: '厂家1',
-    brand: '品牌1',
-    unit: '个',
-    uniqueCode: 'U001',
-    batchNumber: 'B001',
-    storageCabinet: '货柜A'
-  },
-  {
-    subCode: '002',
-    name: '示例耗材2',
-    spec: '规格2',
-    manufacturer: '厂家2',
-    brand: '品牌2',
-    unit: '盒',
-    uniqueCode: 'U002',
-    batchNumber: 'B002',
-    storageCabinet: '货柜B'
-  }
-]);
-
-// 计算入库货柜数量
-const storageCabinetCount = computed(() => {
-  const cabinets = new Set(tableData.value.map(item => item.storageCabinet));
-  return cabinets.size;
-});
-
-// 计算入库耗材数量
-const consumableCount = computed(() => tableData.value.length);
-
+const tableData = ref<Array<TableDataItem>>([]);
 // 分页配置
 const pagination = ref({
   totalItems: 100,
@@ -135,12 +131,206 @@ const pagination = ref({
   currentPage: 1
 });
 
+const inStockCabinet = ref<Record<string, {
+  MAC: string; //货柜MAC地址
+  RFID: string[]; // RFID 卡号列表
+  isStopInventory: boolean; //是否已经停止盘点
+}>>({}); //key-userID： 货柜MAC地址-userID
+
+// 计算入库货柜数量
+const storageCabinetCount = computed(() => {
+  return Object.keys(inStockCabinet.value).length; // 假设 inStockCabinet 是一个对象，计算其键的数量
+});
+
+// 计算入库耗材数量
+const consumableCount = computed(() => {
+  // inStockCabinet.
+  return tableData.value.length;
+});
+
+
 // 处理分页变化
-const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
-  pagination.value.currentPage = newPage;
-  // 这里执行数据加载逻辑
+// 修改后的分页数据计算
+const paginatedData = computed(() => {
+  const start = (pagination.value.currentPage - 1) * pagination.value.pageSize;
+  const end = start + pagination.value.pageSize;
+  return tableData.value.slice(start, end);
+});
+
+// 更新分页总数
+const updatePaginationTotal = () => {
+  pagination.value.totalItems = tableData.value.length;
 };
+
+// 修改后的分页变化处理
+const handlePageChange = (newPage: number) => {
+  pagination.value = {
+    ...pagination.value,
+    currentPage: newPage
+  }
+  updatePaginationTotal(); // 确保总条目数同步更新
+};
+
+// 添加watch监听tableData变化
+watch(() => tableData.value.length, () => {
+  updatePaginationTotal();
+  // 当数据变化时自动重置到第一页
+  if (pagination.value.currentPage !== 1) {
+    pagination.value.currentPage = 1
+  }
+}, {
+
+})
+
+
+function handletMqttMessage() {
+
+  // 在这里处理接收到的 MQTT 消息
+  // 监听盘点结果消息
+  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
+    console.log("收到盘点消息：", payload);
+    if (systemStore.inventoryType === 'inbound') {
+      const { EPC: rawEPC, IP: MAC } = payload;
+      // 新增数据处理逻辑
+      const EPC = rawEPC
+        .replace(/\s+/g, '')  // 去除所有空格
+        .replace(/^0+|0+$/g, '') // 去除前后导零
+        .padStart(16, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+
+      if (EPCList.value.includes(EPC)) {
+        return
+      }
+      EPCList.value.push(EPC)
+      // 将信息保存到inStockCabinet
+      if (inStockCabinet.value && inStockCabinet.value[MAC]) {
+        if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
+          inStockCabinet.value[MAC].RFID.push(EPC);
+        }
+      }
+      else {
+        // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
+        if (!inStockCabinet.value[MAC]) {
+          inStockCabinet.value[MAC] = {
+            MAC,
+            RFID: [],
+            isStopInventory: false,
+          };
+        }
+      }
+    }
+
+  })
+
+  // 监听停止盘点消息
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+    const { ReaderId: MAC } = payload;
+
+    // 增加存在性检查
+    if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID && inStockCabinet.value[MAC].isStopInventory === false) {
+      // 添加100ms延迟
+      inStockCabinet.value[MAC].isStopInventory = true;
+      setTimeout(async () => {
+        try {
+          // 调用库存store方法
+          let cabinetID = 1 // deviceStore.getDeviceBymac(MAC)?.id
+          if (!cabinetID) {
+            message.error(`未找到对应的货柜ID`);
+            return
+          }
+          const { data, error } = await consumeOrReturnConsumablesApi({
+            cabinetID,
+            dataList: inStockCabinet.value[MAC].RFID,
+          })
+          if (error) {
+            return
+          }
+          let { notInStockData } = data
+          // 这些数据需要获取耗材信息
+          if (notInStockData.length > 0) {
+            // 将数组转换成字符串，用逗号分隔
+            const RFIDString = notInStockData.join(',');
+
+            let { data: stockData } = await queryStock(RFIDString) as { data: { items: any[] } };
+            //  若果items 不存在则返回，且不是数组
+            if (stockData && Array.isArray(stockData.items)) {
+              tableData.value.push(...stockData.items!.map((item: TableDataItem) => ({
+                ...item,
+                cabinetName: deviceStore.getDeviceBymac(MAC)?.name || ""
+
+              })))
+              return
+            }
+            message.error(`未找到对应的库存数据`);
+            return
+          }
+
+        } catch (e) {
+          message.error(`盘点数据处理失败: ${e}`);
+        }
+      }, 100);
+    } else {
+
+      message.warning("未找到对应的盘点数据");
+    }
+  })
+
+}
+
+// 确认上架
+const handleConfirm = async () => {
+  try {
+    // 转换数据格式并调用hasOrderInboundApi
+    const params = {
+      userID: Number(authStore.userInfo.userId),
+      type: "noOrder",
+      items: tableData.value.map(item => ({
+        code: item.code,
+        name: item.name,
+        spec: item.spec,
+        manufacturer: item.manufacturer,
+        brand: item.brand,
+        unit: item.unit,
+        rfid: item.rfid,
+        batch: item.batch,
+        productionDate: item.productionDate,
+        expiryDate: item.expiryDate,
+        number: Number(item.num),
+        price: item.price,
+        cabinetID: deviceStore.getDeviceBymac(
+          Object.keys(inStockCabinet.value).find(mac =>
+            inStockCabinet.value[mac].MAC === item.cabinetName
+          ) || ""
+        )?.id || 0
+      }))
+    };
+
+    const { data, error } = await hasOrderInboundApi(params);
+    if (error) {
+      return
+    }
+    message.success("" + data);
+    // 清空数据
+    tableData.value = [];
+    inStockCabinet.value = {};
+    pagination.value.currentPage = 1;
+
+  } catch (e: any) {
+    message.error("上架失败：" + e.message);
+  }
+};
+
+onMounted(() => {
+  // 初始化时加载第一页数据
+  systemStore.updateInventoryType("inbound");
+  EPCList.value = [];
+  inStockCabinet.value = {};
+  handletMqttMessage()
+  handlePageChange(pagination.value.currentPage);
+});
+
+onUnmounted(() => {
+  systemStore.updateInventoryType("other");
+})
 </script>
 
 <style scoped>
@@ -160,9 +350,12 @@ const handlePageChange = (newPage: number) => {
 }
 
 .special-title {
-  text-align: center; /* 文字居中对齐 */
-  font-size: 1.5em; /* 字体调大 */
-  flex-grow: 1; /* 让标题占据剩余空间 */
+  text-align: center;
+  /* 文字居中对齐 */
+  font-size: 1.5em;
+  /* 字体调大 */
+  flex-grow: 1;
+  /* 让标题占据剩余空间 */
 }
 
 /* 可以根据需要添加样式 */
