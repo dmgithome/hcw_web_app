@@ -74,11 +74,11 @@ const columns = ref([
 	{
 		title: "效期状态",
 		key: "expiryStatus",
-		render: (row: { expiryStatus: 'nearExpire' | 'expired ' | 'normal ' }) => {
+		render: (row: { expiryStatus: 'nearExpire' | 'expired' | 'normal' }) => {
             const statusMap = {
                 'nearExpire': '近效期',
-                'expired ': '已过期',//这里有个空格，如果之后调整了返回值，需要注意调整
-                'normal ': '正常'//这里有个空格，如果之后调整了返回值，需要注意调整
+                'expired': '已过期',
+                'normal': '正常'
             }as const;  // 添加类型断言
             return h("span", statusMap[row.expiryStatus] );
         },
