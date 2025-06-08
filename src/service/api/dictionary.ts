@@ -12,7 +12,7 @@ export const fetchConsumableDictionaryList = async (data: CabinetManagement.Cons
 /**
  * 耗材字典使用状态，stop-停用；enable - 使用中
  */
-export enum Type {
+export enum DictionaryUseType {
   Enable = "enable",
   Stop = "stop",
 }

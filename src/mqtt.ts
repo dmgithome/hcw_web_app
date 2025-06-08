@@ -3,17 +3,19 @@ import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { useMqttStore, useAuthStore, useDeviceStore, useInventoryStore, useSystemStore } from '~/src/store';
 import { useMessage } from 'naive-ui';
 import { nfcLogin } from './service/api';
+import { speakText } from './utils/speechUtils';
 
 
 // 新增全局连接监听
 export const initMqttConnection = () => {
-    console.log('初始化MQTT连接');
     initNFCListener();
     initCabinetDoorStatus();
     initCabinetAlarm();
+    initInventoryEvent();// 盘点时间
+    uninitInventoryEvent();
 }
 
-// Move store initializations inside functions
+// Move store initializations inside functions NFC
 export const initNFCListener = () => {
     const mqttStore = useMqttStore();
     const systemStore = useSystemStore();
@@ -45,15 +47,20 @@ export const initNFCListener = () => {
                 }
             }
             if (cardNumber) {
-                let _rs = await nfcLogin({
+                let { data, error } = await nfcLogin({
                     cardNumber: cardNumber,
                     IP: device.ipAddress!
                 })
-                if (_rs) {
-                    if (typeof window.$message !== 'undefined') {
-                        window.$message.success("登录成功");
-                    }
+                if (error) {
+                    speakText('用户不存在');
+                    return;
                 }
+
+                // if (_rs) {
+                //     if (typeof window.$message !== 'undefined') {
+
+                //     }
+                // }
             } else {
                 if (typeof window.$message !== 'undefined') {
                     window.$message.error("未获取到卡号信息");
@@ -67,7 +74,7 @@ export const uninitNFCListener = () => {
     const mqttStore = useMqttStore();
     mqttStore.unsubscribe(MQTT_TOPICS.NFC_CARD);
 }
-
+// 监听货柜报警
 export const initCabinetAlarm = () => {
     const mqttStore = useMqttStore();
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload, topic) => {
@@ -90,7 +97,6 @@ export function initCabinetDoorStatus() {
     // 由于订阅函数期望的参数类型为 (payload: any) => void，这里只传入 payload 参数=> {
     const mqttStore = useMqttStore();
     const inventoryStore = useInventoryStore();
-    console.log("初始化柜门监听");
 
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, (payload: any, topic: string) => {
         console.log("收到柜门消息：", payload, topic);
@@ -121,5 +127,21 @@ export function initCabinetDoorStatus() {
 // 卸载
 export const uninitCabinetDoorStatus = () => {
     const mqttStore = useMqttStore();
-    mqttStore.unsubscribe(MQTT_TOPICS.CABINET_DOOR_STATUS);
+    return mqttStore.unsubscribe(MQTT_TOPICS.CABINET_DOOR_STATUS);
+}
+
+// 订阅盘点事件
+export function initInventoryEvent() {
+    const mqttStore = useMqttStore();
+    return mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
+        console.log("收到盘点消息：", payload, topic);
+    })
+}
+
+// 订阅盘点停止事件
+export function uninitInventoryEvent() {
+    const mqttStore = useMqttStore();
+    return mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+        console.log("收到盘点停止消息：", payload);
+    })
 }

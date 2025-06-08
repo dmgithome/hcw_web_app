@@ -8,4 +8,5 @@ export * from "./dictionary";
 export * from "./stock";
 export * from "./record"
 export * from "./parameter"
+export * from "./door";
 

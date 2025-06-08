@@ -206,20 +206,20 @@ function handleMqttMessage() {
   // 监听停止盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
     const { ReaderId: MAC } = payload;
-    console.log("收到停止盘点消息：", payload, MAC);
+    // console.log("收到停止盘点消息：", payload, MAC);
 
-    // 测试- 假设有数据
-    inStockCabinet.value[MAC] = {
-      MAC,
-      userID: Number(authStore.userInfo.userId),
-      RFID: [
-        "202405212327250001",
-        "202405212327250002",
-        "202405212327250003",
-        "202405212327250004",
-        "202405212327250005",
-      ]
-    }
+    // // 测试- 假设有数据
+    // inStockCabinet.value[MAC] = {
+    //   MAC,
+    //   userID: Number(authStore.userInfo.userId),
+    //   RFID: [
+    //     "202405212327250001",
+    //     "202405212327250002",
+    //     "202405212327250003",
+    //     "202405212327250004",
+    //     "202405212327250005",
+    //   ]
+    // }
 
     // 增加存在性检查
     if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
@@ -253,7 +253,7 @@ function handleMqttMessage() {
   });
 
 
- 
+
 
 
   // 监听设备心跳

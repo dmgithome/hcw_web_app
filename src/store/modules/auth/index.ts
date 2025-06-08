@@ -7,7 +7,8 @@ import {
 	fetchUserInfo,
 	fetchSettings,
 	fetchLoginByFace,
-	nfcLogin
+	nfcLogin,
+	openDoor
 } from "@/service";
 import type { XgenResLogin } from "@/store";
 import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore } from "@/store";
@@ -17,6 +18,7 @@ import { $t, setLocale } from "@/locales";
 import { useTabStore } from "../tab";
 import { useRouteStore } from "../route";
 import { getToken, getUserInfo, clearAuthStorage } from "./helpers";
+
 const dateLocale = ref(dateZhCN);
 // subscribeStore();
 interface AuthState {
@@ -65,9 +67,39 @@ export const useAuthStore = defineStore("auth-store", {
 		 * @param backendToken - 返回的token
 		 */
 		async handleActionAfterLogin(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
+
+			const inventoryStore = useInventoryStore();
+			const deviceStore = useDeviceStore();
+
+			// 如果type 存在且password 或 face
+			if (type && (type === "password" || type === "face")) {
+				// 调用库存模块记录用户信息
+				const currentDevice = deviceStore.getMainCabinet;
+				if (currentDevice?.ipAddress) {
+					// 调用开门接口
+					const { data,error } = await openDoor(currentDevice.ipAddress);
+					if(error){
+						// 播报开门失败
+						window.$message?.error("开门失败");
+					}
+					// 记录开门时间
+					
+				}
+			}
+			else if (type === "nfc" || type === "vein")  {
+				// 调用库存模块记录用户信息
+				const currentDevice = deviceStore.getMainCabinet;
+				if (currentDevice?.ipAddress) {
+					const { data,error } = await openDoor(currentDevice.ipAddress);
+					if(error){
+						// 播报开门失败
+						window.$message?.error("开门失败");
+					}
+				}
+			}
+
 			const route = useRouteStore();
 			const { toLoginRedirect } = useRouterPush(false);
-
 			const loginSuccess = await this.loginByToken(backendToken, type, loginMac);
 
 			if (loginSuccess) {
@@ -141,7 +173,6 @@ export const useAuthStore = defineStore("auth-store", {
 			if (data) {
 				// 成功后把用户信息存储到缓存中
 				localStg.set("userInfo", data);
-
 				// 更新状态
 				this.userInfo = data;
 				this.token = token;
@@ -203,8 +234,7 @@ export const useAuthStore = defineStore("auth-store", {
 		async login(userName: string, password: string) {
 			this.loginLoading = true;
 			const { data } = await fetchLogin(userName, password);
-			console.log("login:", data);
-
+			
 			// if (data && data.status != 0) {
 			// 	this.loginLoading = false;
 
@@ -288,7 +318,7 @@ export const useAuthStore = defineStore("auth-store", {
 	 * @param IP - 货柜IP地址
 	 * @param nfcNumber - NFC卡号
 	 */
-		async loginByNFC(IP: string, nfcNumber: string, MAC: string) {
+		async loginByNFC(IP: string, cardNumber: string, MAC: string) {
 			this.loginLoading = true;
 			// const inventoryStore = useInventoryStore();
 			// inventoryStore.addUserInfo(
@@ -297,7 +327,7 @@ export const useAuthStore = defineStore("auth-store", {
 			// 	MAC
 			// );
 			try {
-				const { data } = await nfcLogin({ IP, nfcNumber });
+				const { data } = await nfcLogin({ IP, cardNumber });
 
 				if (data) {
 					xgenAfterLogin(data as unknown as XgenResLogin);

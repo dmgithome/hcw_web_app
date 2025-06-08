@@ -10,7 +10,7 @@ import { adapterOfFetchSearchByrfidList } from "./record.adapter";
 /** 
  * 操作类型
  */ 
-export enum Type {
+export enum RecordType {
   Return = "return",
   Take = "take",
   Auto = "auto",
@@ -90,7 +90,7 @@ export interface InboundRecordRequest extends RecordManagement.InboundRecordSear
   };
 
 
-  export enum OperationType {
+  export enum OperationRecordType {
     Inbound = "inbound",
     Return = "return",
 }
