@@ -97,7 +97,7 @@ const columns = ref([
 		title: '操作',
 		key: 'actions',
 		render(row: any) {
-			return row.status === 'unapplied' || row.number <= row.safeStockQuantity//这里注意，||是为了调试申领按钮而改的，之后要改为&&
+			return row.status === 'unapplied' && row.number <= row.safeStockQuantity//这里注意，||是为了调试申领按钮而改的，之后要改为&&
 				? h(
 					NButton,
 					{
