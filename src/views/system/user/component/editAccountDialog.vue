@@ -29,19 +29,20 @@
             <n-select v-model:value="formData.specifyCabinetID" :options="cabinetOptions" multiple />
           </n-form-item>
 
-          <!-- 生物信息录入 -->
-          <n-divider class="!mb-6">生物信息录入</n-divider>
-          <div class="flex gap-4 justify-center mb-6">
-            <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
-              @click="handleFaceRecord">人脸录入</n-button>
-            <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
-              @click="handleFingerprintRecord">指静脉录入</n-button>
-            <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'"
-              :ghost="!currentUserInfo?.nfc?.cardNumber" @click="handleNfcRecord">
-              <!-- {{ currentUserInfo?.nfc?.cardNumber ? '已绑定' :  }} -->
-              NFC卡录入
-            </n-button>
-          </div>
+          <!-- 生物信息录入 - 仅在编辑模式下显示 -->
+          <template v-if="isEditMode">
+            <n-divider class="!mb-6">生物信息录入</n-divider>
+            <div class="flex gap-4 justify-center mb-6">
+              <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
+                @click="handleFaceRecord">人脸录入</n-button>
+              <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
+                @click="handleFingerprintRecord">指静脉录入</n-button>
+              <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'"
+                :ghost="!currentUserInfo?.nfc?.cardNumber" @click="handleNfcRecord">
+                NFC卡录入
+              </n-button>
+            </div>
+          </template>
         </n-form>
 
         <!-- 对话框底部 -->

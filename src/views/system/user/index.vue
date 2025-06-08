@@ -285,6 +285,7 @@ async function handleDelete(row: any) {
                     return;
                 }
                 await loadUserData();
+                await loadUserOptions();
                 message.success(data?.message || '用户删除成功');
             } catch (error) {
                 console.error('删除失败:', error);
