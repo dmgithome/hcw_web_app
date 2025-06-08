@@ -72,6 +72,11 @@ import { paginateSize } from '@/settings/table-paginate';
 import { NButton, NTag, useMessage, useDialog } from 'naive-ui'
 import { addExpiryWarningConsumable, Type } from '@/service/api/system'
 
+// 新增：接收父组件的表格数据，用于对比耗材子编码
+const props = defineProps<{
+    parentTableData?: any[]; // 父组件的表格数据，用于对比耗材子编码
+}>();
+
 const visible = ref(false)
 // 跨页选择机制：使用 checkedRowKeys 存储选中行的 id，支持跨页选择
 const checkedRowKeys = ref<string[]>([])
@@ -280,6 +285,37 @@ const loadConsumableData = async () => {
                 selectedRows.value.push(rowData);
             }
         });
+        
+        // 新增：对比父组件表格数据，自动选中已存在的耗材子编码
+        if (props.parentTableData && props.parentTableData.length > 0) {
+            console.log('开始对比父组件表格数据，自动选中已存在的耗材子编码...');
+            
+            // 获取父组件中已存在的耗材子编码列表
+            const parentSubCodes = props.parentTableData.map(item => item.code || item.subCode).filter(Boolean);
+            console.log('父组件中的耗材子编码列表:', parentSubCodes);
+            
+            // 遍历当前页面的表格数据，检查是否存在于父组件中
+            consumableList.value.forEach(item => {
+                const itemSubCode = item.subCode;
+                if (itemSubCode && parentSubCodes.includes(itemSubCode)) {
+                    const itemId = String(item.id);
+                    
+                    // 如果该项目的耗材子编码在父组件中存在，且当前未被选中，则自动选中
+                    if (!checkedRowKeys.value.includes(itemId)) {
+                        console.log(`自动选中耗材子编码: ${itemSubCode}, 耗材名称: ${item.name}`);
+                        checkedRowKeys.value.push(itemId);
+                        
+                        // 同时添加到 selectedRows 中
+                        if (!selectedRows.value.some(selectedItem => String(selectedItem.id) === itemId)) {
+                            selectedRows.value.push(item);
+                        }
+                    }
+                }
+            });
+            
+            console.log('自动选中完成，当前选中的行键:', checkedRowKeys.value);
+            console.log('自动选中完成，当前选中的行数据数量:', selectedRows.value.length);
+        }
         
         console.log('更新后的 selectedRows 长度:', selectedRows.value.length);
     }
