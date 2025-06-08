@@ -81,7 +81,7 @@ const typeOptions = [
 
 const statusOptions = [
   { label: '启用', value: 'enable' },
-  { label: '停用', value: 'disable' }
+  { label: '停用', value: 'stop' }
 ]
 
 const resetForm = () => {
