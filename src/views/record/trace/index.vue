@@ -31,8 +31,9 @@
     <div class="mt-4">
       <n-data-table :columns="columns" :data="tableData" />
     </div>
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <!-- 暂时注释掉分页组件，因为接口不返回分页信息 -->
+    <!-- <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage" @page-change="handlePageChange" /> -->
     <!-- 添加对话框组件 -->
     <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
   </div>
@@ -40,8 +41,9 @@
 
 <script setup lang="tsx">
 import { ref } from 'vue';
-import TablePaginate from '@/components/common/table-paginate.vue';
-import { paginateSize } from '@/settings/table-paginate';
+// 暂时注释掉分页相关导入，因为接口不返回分页信息
+// import TablePaginate from '@/components/common/table-paginate.vue';
+// import { paginateSize } from '@/settings/table-paginate';
 import { fetchSearchByrfidList } from '@/service/api/record';
 
 
@@ -56,18 +58,18 @@ const searchParams = ref<SearchParams>({
 });
 
 
-// 分页配置
-const pagination = ref({
-  totalItems: 100,
-  pageSize: paginateSize,
-  currentPage: 1
-});
+// 暂时注释掉分页配置，因为接口不返回分页信息
+// const pagination = ref({
+//   totalItems: 100,
+//   pageSize: paginateSize,
+//   currentPage: 1
+// });
 
-const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
-  pagination.value.currentPage = newPage;
-  search();
-};
+// const handlePageChange = (newPage: number) => {
+//   console.log('当前页码:', newPage);
+//   pagination.value.currentPage = newPage;
+//   search();
+// };
 
 // 表格列配置
 // 修改表格列配置
@@ -155,7 +157,7 @@ const search = async () => {
     if (response.error) {
       // 存在错误，清空数据
       tableData.value = [];
-      pagination.value.totalItems = 0;
+      // pagination.value.totalItems = 0; // 暂时注释掉分页相关代码
       // 清空耗材信息
       Object.keys(consumableInfo.value).forEach(key => {
         consumableInfo.value[key] = '';
@@ -182,7 +184,7 @@ const search = async () => {
   catch (error) {
     console.error('获取唯一码记录列表失败:', error);
     tableData.value = [];
-    pagination.value.totalItems = 0;
+    // pagination.value.totalItems = 0; // 暂时注释掉分页相关代码
     // 清空耗材信息
     Object.keys(consumableInfo.value).forEach(key => {
       consumableInfo.value[key] = '';
@@ -201,7 +203,7 @@ const resetSearch = () => {
   });
   // 清空表格数据
   tableData.value = [];
-  pagination.value.totalItems = 0;
+  // pagination.value.totalItems = 0; // 暂时注释掉分页相关代码
 };
 
 // 删除设置日期相关方法
