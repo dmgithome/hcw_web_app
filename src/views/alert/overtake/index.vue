@@ -155,20 +155,26 @@ const handleOpenDialog = (row: handleDialogItem) => {
 
 
 // 修改处理提交方法
+// 这个方法接收来自子组件dialog.vue的submit事件数据
+// 参数formData包含: { id: number, handlingMethod: string }
 const handleDialogSubmit = async (formData: { id: number; handlingMethod: string }) => {
   try {
-    // 添加类型断言
+    // 调用后端API接口，将处理方式更新到数据库
+    // fetchOvertakeListHandle是处理越权取用记录的API方法
     const response = await fetchOvertakeListHandle({
-      id: formData.id,
-      handlingMethod: formData.handlingMethod
-    }) as unknown as Response; // 修正为使用 Response 类型
+      id: formData.id,                    // 记录的唯一标识
+      handlingMethod: formData.handlingMethod  // 处理方式(negotiateReturn/thisTimeAllowed)
+    });
 
-    if (response.status === 200) {
+    // 检查API调用是否成功
+    // 注意：这里应该检查response.error而不是response.status
+    // 因为adapter函数返回的是 { error: null|Error, data: any } 格式
+    if (!response.error) {
       window.$message?.success('处理成功');
-      search();
+      search(); // 重新加载表格数据，显示最新的处理状态
     }
   } catch (error) {
-    // 错误处理优化
+    // 捕获异常错误（网络错误等）
     const err = error as { status?: number; message?: string };
     window.$message?.error(err.message || `请求失败 (${err.status || '无状态码'})`);
   }
