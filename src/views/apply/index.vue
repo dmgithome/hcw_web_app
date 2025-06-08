@@ -16,13 +16,13 @@
       </div>
       <n-data-table :columns="columns" :data="tableData" />
     </div>
-    <!-- 添加分页组件 -->
-    <TablePaginate
+    <!-- 添加分页组件 - 已注释掉 -->
+    <!-- <TablePaginate
       :total="pagination.totalItems"
       :page-size="pagination.pageSize"
       :current-page="pagination.currentPage"
       @page-change="handlePageChange"
-    />
+    /> -->
     <!-- 添加清空和提交按钮 -->
     <div class="button-container mt-4 flex justify-end">
       <n-button @click="clearApplication">清空申领单</n-button>
@@ -43,8 +43,9 @@
 import { ref, h, onMounted, computed } from 'vue';
 import { NButton, NDataTable, NIcon } from 'naive-ui';
 import { ShoppingOutlined } from '@vicons/antd'; // 导入图标
-import TablePaginate from '@/components/common/table-paginate.vue';
-import { paginateSize } from '@/settings/table-paginate';
+// 分页相关导入 - 已注释掉
+// import TablePaginate from '@/components/common/table-paginate.vue';
+// import { paginateSize } from '@/settings/table-paginate';
 import Dialog from './component/dialog.vue'; // 导入对话框组件
 import { NInputNumber } from 'naive-ui';
 import { fetchInventoryConsumables, createApplyOrder } from '@/service/api/apply';
@@ -132,19 +133,19 @@ onMounted(() => {
   updateConsumablesSummary();
 });
 
-// 分页配置
-const pagination = ref({
-  totalItems: 100,
-  pageSize: paginateSize,
-  currentPage: 1
-});
+// 分页配置 - 已注释掉
+// const pagination = ref({
+//   totalItems: 100,
+//   pageSize: paginateSize,
+//   currentPage: 1
+// });
 
-// 处理分页变化
-const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
-  pagination.value.currentPage = newPage;
-  // 这里执行数据加载逻辑
-};
+// 处理分页变化 - 已注释掉
+// const handlePageChange = (newPage: number) => {
+//   console.log('当前页码:', newPage);
+//   pagination.value.currentPage = newPage;
+//   // 这里执行数据加载逻辑
+// };
 
 // 添加缺货耗材方法
 const addOutOfStockMaterial = async () => {
