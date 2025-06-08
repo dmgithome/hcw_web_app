@@ -57,7 +57,7 @@
         <TablePaginate :total="pagination.totalItems" :page-size="pagination.pagesize"
             :current-page="pagination.currentPage" @page-change="handlePageChange" />
         <!-- 添加/编辑对话框 -->
-        <add-dialog ref="addDialogRef" />
+        <add-dialog ref="addDialogRef" @confirm="handleAddConfirm"/>
     </div>
 </template>
 
@@ -163,6 +163,7 @@ const tableData = ref<CabinetManagement.DictionItemsParams[]>([]); // 初始化�
 // 修改数据加载方法
 const loadData = async () => {
     try {
+        selectedRows.value = [];
         if (activeView.value === 'all') {
             const { data, error } = await fetchConsumableDictionaryList({
                 ...queryParams.value
@@ -234,6 +235,7 @@ const handleAdd = () => {
 const handleAddConfirm = async (selected: any[]) => {
     try {
         await loadData(); // 刷新本地字典数据
+        selectedRows.value = []; // 新增：清空复选框选中状态
         window.$message?.success('添加成功');
     } catch (error) {
         console.error('数据刷新失败:', error);
@@ -343,5 +345,3 @@ onMounted(() => {
 }
 </style>
 
-<!-- 在模板最后添加对话框组件 -->
-<add-dialog ref="addDialog" @confirm="handleAddConfirm" />

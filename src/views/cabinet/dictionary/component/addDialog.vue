@@ -153,7 +153,7 @@ const columns: DataTableColumns<any> = [
                 text: true,
                 onClick: () => handleSelect(row)
             },
-            { default: () => '选中' }
+            { default: () => '添加到本地' }
         )
     }
 ]
@@ -171,7 +171,6 @@ const handleSelect = async (row: any) => {
         if (error) {
             return
         }
-        window.$message?.success('添加成功');
         emit('confirm', [row]);  // 触发确认事件
         showModal.value = false;
     } catch (error) {
