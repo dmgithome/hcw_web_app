@@ -11,7 +11,7 @@
                         show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="新密码" required>
-                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-20位字母数字组合"
+                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-18位，含大小字母、数字、特殊符号"
                         show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="确认密码" required>
@@ -57,6 +57,15 @@ const emit = defineEmits(['submit'])
 const handleSubmit = async () => {
     if (formData.value.newPassword !== formData.value.confirmNewPassword) {
         message.error('两次输入的新密码不一致')
+        return
+    }
+
+    // 检查密码是否包含中文字符或非法特殊符号
+    const chineseRegex = /[\u4e00-\u9fa5]/
+    const specialCharRegex = /[^a-zA-Z0-9@#$&*!%+]/
+    
+    if (chineseRegex.test(formData.value.newPassword) || specialCharRegex.test(formData.value.newPassword)) {
+        message.error('密码不能包含非法字符，特殊符号范围是 @ # $ & * ! % +')
         return
     }
 
