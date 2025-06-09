@@ -13,7 +13,7 @@
             <n-select v-model:value="formData.role" :options="roleOptions" />
           </n-form-item>
           <n-form-item label="初始密码" v-if="!isEditMode">
-            <n-input v-model:value="formData.password" placeholder="A123456p+" disabled/>
+            <n-input v-model:value="formData.password" placeholder="A123456p+" disabled />
           </n-form-item>
           <n-form-item label="所属科室" required>
             <n-select v-model:value="formData.deptID" :options="deptOptions" />
@@ -33,11 +33,11 @@
           <template v-if="isEditMode">
             <n-divider class="!mb-6">生物信息录入</n-divider>
             <div class="flex gap-4 justify-center mb-6">
-              <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
-                @click="handleFaceRecord">
+              <n-button :type="currentUserInfo?.face?.cardNumber ? 'primary' : 'tertiary'"
+                :ghost="!currentUserInfo?.face?.cardNumber" @click="handleFaceRecord">
                 人脸录入
               </n-button>
-              <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
+              <n-button :type="currentUserInfo?.vein.id ? 'primary' : 'tertiary'" :ghost="!currentUserInfo?.vein?.id"
                 @click="handleFingerprintRecord">指静脉录入</n-button>
               <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'"
                 :ghost="!currentUserInfo?.nfc?.cardNumber" @click="handleNfcRecord">
@@ -59,7 +59,9 @@
       </n-card>
       <nfc-dialog ref="nfcDialogRef" @save-success="handleNfcUpdate" />
       <face-dialog ref="faceDialogRef" @save-success="handleFaceUpdate" />
-      <fingerprint-dialog ref="fingerprintDialogRef" @save-success="handleFingerprintUpdate" />
+      <fingerprint-dialog ref="fingerprintDialogRef" @update:vein="handleVeinUpdate"
+        @save-success="handleFingerprintUpdate" />
+
     </div>
   </n-modal>
 </template>
@@ -124,10 +126,6 @@ const cabinetOptions = ref<SystemManagement.UserRoleList[]>([])
 
 // 操作方法
 const handleFaceRecord = () => {
-  console.log('点击人脸录入按钮', {
-    currentUserInfo: currentUserInfo.value,
-    faceDialogRef: faceDialogRef.value
-  })
   if (Object.keys(currentUserInfo.value).length === 0) {
     message.warning('请先保存用户信息');
     return;
@@ -141,6 +139,13 @@ const handleFingerprintRecord = () => {
     return;
   }
   fingerprintDialogRef?.value?.open(currentUserInfo.value);
+}
+
+// 添加新的处理方法
+const handleVeinUpdate = (veinData: { id?: number }) => {
+  if (currentUserInfo.value) {
+    currentUserInfo.value.vein = veinData;
+  }
 }
 const handleNfcRecord = () => {
   const nfcData = currentUserInfo.value
@@ -204,12 +209,10 @@ const handleSubmit = async () => {
     showModal.value = false;  // 确保这行在emit之后
   } catch (error) {
     console.error('操作失败:', error);
-    const message = useMessage(); // 将message移到catch内部
     message.error(isEditMode.value ? '用户修改失败' : '用户添加失败');
   }
 }
 function open(rowData?: any) {
-  console.log("rowData:", rowData);
 
   if (rowData) {
     currentUserInfo.value = rowData
@@ -244,8 +247,6 @@ function close() {
 const fetchRoleList = async () => {
   try {
     const { data, error } = await fetchUserRoleList();
-    console.log("data:", data);
-
     if (error) {
       console.error('获取用户角色列表失败:', error);
       return;

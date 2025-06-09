@@ -16,6 +16,7 @@ export const initMqttConnection = () => {
     initInventoryEvent();// 盘点时间
     uninitInventoryEvent();
     initHeartbeatEvent();// 心跳事件
+    initVeinLoginEvent();// 指静脉登录事件
 }
 
 // Move store initializations inside functions NFC
@@ -75,12 +76,12 @@ export const initNFCListener = () => {
         }
     });
 }
-// 卸载
+// 取消订阅nfc 事件
 export const uninitNFCListener = () => {
     const mqttStore = useMqttStore();
     mqttStore.unsubscribe(MQTT_TOPICS.NFC_CARD);
 }
-// 监听货柜报警
+// 监听货柜报警信息
 export const initCabinetAlarm = () => {
     const mqttStore = useMqttStore();
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload, topic) => {
@@ -90,7 +91,7 @@ export const initCabinetAlarm = () => {
         }
     });
 }
-// 卸载
+// 取消订阅货柜报警信息
 export const uninitCabinetAlarm = () => {
     const mqttStore = useMqttStore();
     mqttStore.unsubscribe(MQTT_TOPICS.CABINET_ALARM);
@@ -130,7 +131,7 @@ export function initCabinetDoorStatus() {
     })
 }
 
-// 卸载
+// 取消订阅柜门状态
 export const uninitCabinetDoorStatus = () => {
     const mqttStore = useMqttStore();
     return mqttStore.unsubscribe(MQTT_TOPICS.CABINET_DOOR_STATUS);
@@ -180,4 +181,32 @@ export function initHeartbeatEvent() {
             });
         }
     });
+}
+
+// 订阅指静脉识别消息
+export function initVeinLoginEvent() {
+    const mqttStore = useMqttStore();
+    const authStore = useAuthStore();
+    const deviceStore = useDeviceStore();
+    const lastLoginTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
+    
+    return mqttStore.subscribe(MQTT_TOPICS.FINGER_VEIN_RECOGNITION, async (payload) => {
+        let { MAC, FID } = payload;
+        const now = Date.now();
+        
+        // 防抖检查
+        if (lastLoginTimestamps.value[MAC] && now - lastLoginTimestamps.value[MAC] < 500) {
+            console.log(`设备${MAC} 500ms内已触发过登录，本次忽略`);
+            return;
+        }
+        lastLoginTimestamps.value[MAC] = now;
+        
+        let device = deviceStore.getDeviceBymac(MAC);
+        if (device) {
+            let _rs = await authStore.loginByVein(FID, MAC);
+        } else {
+            console.log("未找到对应的设备信息,请先添加设备");
+            speakText("未找到对应的设备信息,请先添加设备",1.2);
+        }
+    })
 }

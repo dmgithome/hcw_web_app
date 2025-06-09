@@ -263,19 +263,20 @@ const mainCabinetName = computed(() => mainCabinet.value?.name);
 // 设置为主柜的处理函数
 const handleSetMainCabinet = async (row: any) => {
   try {
-    dialog.warning({ // 直接使用顶部已初始化的dialog
+    dialog.warning({
       title: '确认设置',
-      content: `当前主柜为${mainCabinetName.value},是否解绑${mainCabinetName.value},并设置${row.name}设置为主柜?`,
+      content: mainCabinetName.value 
+        ? `当前主柜为${mainCabinetName.value}，是否解绑并设置${row.name}为主柜？`
+        : `是否确定将${row.name}设置为主柜？`,
       positiveText: '确定',
       negativeText: '取消',
       onPositiveClick: async () => {
         try {
           const response = await setAsMainCabinet({ newMainCabinetId: row.id });
-          if (response.error) {
-            return
-          }
+          if (response.error) return;
           message.success('设置成功');
-          refreshTableData(); // 刷新表格数据
+          deviceStore.fetchDevices();
+          refreshTableData();
         } catch (error) {
           console.error('设置主柜失败:', error);
           message.error('设置主柜失败');

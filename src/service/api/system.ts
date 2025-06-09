@@ -36,7 +36,7 @@ export const addInterfaceManagementList = (data: SystemManagement.addInterfaceIn
   return request.post<SystemManagement.addInterfaceInfo>('/api/interface/addInterfaceInfo', data);
 }
 //编辑接口
-export const editInterfaceManagementList = (data: { list: SystemManagement.editInterfaceInfo []}) => {
+export const editInterfaceManagementList = (data: { list: SystemManagement.editInterfaceInfo[] }) => {
   return request.post<SystemManagement.editInterfaceInfo>('/api/interface/updateInterfaceInfo', data);
 }
 //删除接口
@@ -76,7 +76,7 @@ export enum Type {
   Stop = "stop",
 }
 // 添加效期预警耗材
-export const addExpiryWarningConsumable = async (data: {list:CabinetManagement.AddConsumableExpiryWarningSettingParams[]})=> {
+export const addExpiryWarningConsumable = async (data: { list: CabinetManagement.AddConsumableExpiryWarningSettingParams[] }) => {
   return request.post<Response>(
     "/api/expire/addExpirationWarningConsumables",
     data
@@ -84,7 +84,7 @@ export const addExpiryWarningConsumable = async (data: {list:CabinetManagement.A
 };
 
 // 更新耗材效期预警默认缺省预警时间
-export const updateDefaultWarningTime = async (data: CabinetManagement.DefaultWarningTimeSettingList)=> {
+export const updateDefaultWarningTime = async (data: CabinetManagement.DefaultWarningTimeSettingList) => {
   return request.post<Response>(
     "/api/system/updateDefaultWarningTime",
     data
@@ -112,7 +112,7 @@ export const batchDeleteNearExpiryWarningValue = async (idList: number[]) => {
   const requestData = {
     IDList: idList.map(id => ({ id }))
   };
-  
+
   return request.post<Response>(
     "/api/expire/batchDeleteNearExpiryWarningValue",
     requestData
@@ -121,7 +121,7 @@ export const batchDeleteNearExpiryWarningValue = async (idList: number[]) => {
 
 
 // 设置耗材效期预警值
-export const setExpirationWarningValue = async (data: CabinetManagement.setExpirationWarningValueSettingParams)=> {
+export const setExpirationWarningValue = async (data: CabinetManagement.setExpirationWarningValueSettingParams) => {
   return request.post<Response>(
     "/api/expire/setExpirationWarningValue",
     data
@@ -177,6 +177,30 @@ export const fetchUserSelectData = () => {
     status: number;
   }>('/api/user/getUserSelectData');
 };
+
+// 指静脉注册 - 使用主柜指静脉模块进行注册
+export const fingerRegisterApi = (FID: string) => {
+  return request.post<SystemManagement.Response>('/api/fingerprint/registerFingerprint', { FID });
+}
+
+// 指静脉修改
+export const fingerModifyApi = (data: { userID: number }) => {
+  return request.post<SystemManagement.Response>('/api/fingerprint/modifyFingerprint', data);
+}
+
+// 指静脉删除
+export const fingerDeleteApi = (data: { userID: number }) => {
+  return request.post<SystemManagement.Response>('/api/fingerprint/deleteFingerprintByID', data);
+}
+
+// 调用指静脉模块进行认证 - 启动硬件接口
+export const fingerVerifyApi = (ip: string) => {
+  return request.post<SystemManagement.Response>('/api/fingerprint/Register', { ip });
+}
+
+
+// 清空指静脉
+
 
 
 //获取异常记录列表

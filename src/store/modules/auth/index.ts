@@ -8,7 +8,8 @@ import {
 	fetchSettings,
 	fetchLoginByFace,
 	nfcLogin,
-	openDoor
+	openDoor,
+	fingerLogin
 } from "@/service";
 import type { XgenResLogin } from "@/store";
 import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore } from "@/store";
@@ -341,6 +342,37 @@ export const useAuthStore = defineStore("auth-store", {
 			this.loginLoading = false;
 			return false;
 		},
+		/**
+		 * 指静脉登录
+		 * @param IP - 货柜IP地址
+		 * @param cardNumber - 指静脉ID
+		 */
+		async loginByVein(userFID: number, MAC: string) {
+			this.loginLoading = true;
+			if (!MAC) {
+				window.$message?.error("未获取到IP地址");
+				return false;
+			}
+			try {
+				const { data, error } = await fingerLogin({ userFID });
+				if (error) {
+					speakText('用户不存在');
+					return;
+				}
+				if (data) {
+					xgenAfterLogin(data as unknown as XgenResLogin);
+					await this.handleActionAfterLogin(data, "vein", MAC);
+					this.loginLoading = false;
+					return true;
+				}
+			} catch (e) {
+				console.error("指静脉登录失败:", e);
+				window.$message?.error("指静脉登录失败，请重试");
+			} finally {
+				this.loginLoading = false;
+			}
+			return false;
+		}
 	},
 
 });

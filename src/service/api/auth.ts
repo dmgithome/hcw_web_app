@@ -65,7 +65,13 @@ export function fetchUpdateToken(refreshToken: string) {
 export function faceLogin(image: string) {
 	return request.post("/api/face-login", { image });
 }
-
+/**
+ * 指静脉登录
+ * @param params - 指静脉
+ */
+export function fingerLogin(params: { userFID: number }) {
+	return request.post<ApiAuth.Token>("/api/fingerprint/loginByVein", params);
+}
 
 // nfc登录
 export function nfcLogin(params: { IP: string, cardNumber: string }) {
@@ -82,3 +88,4 @@ export function nfcRegister(params: { id?: number, cardNumber: string, userId: n
 export function nfcLogout(params: { targetUserId: number, }) {
 	return request.delete("/api/nfc/unbindNFC?targetUserId=" + params.targetUserId);
 }
+
