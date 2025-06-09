@@ -13,7 +13,7 @@
             <n-select v-model:value="formData.role" :options="roleOptions" />
           </n-form-item>
           <n-form-item label="初始密码" v-if="!isEditMode">
-            <n-input disabled :value="password" placeholder="A123456p+" />
+            <n-input v-model:value="formData.password" placeholder="A123456p+" />
           </n-form-item>
           <n-form-item label="所属科室" required>
             <n-select v-model:value="formData.deptID" :options="deptOptions" />
@@ -33,9 +33,7 @@
           <template v-if="isEditMode">
             <n-divider class="!mb-6">生物信息录入</n-divider>
             <div class="flex gap-4 justify-center mb-6">
-              <n-button 
-                :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" 
-                ghost
+              <n-button :type="currentUserInfo?.nfc?.cardNumber ? 'primary' : 'tertiary'" ghost
                 @click="handleFaceRecord">
                 人脸录入
               </n-button>
@@ -84,7 +82,6 @@ const props = defineProps<{
 }>()
 
 const showModal = ref(false)
-const password = 'A123456p+'
 const isEditMode = ref(false)
 const message = useMessage();
 const currentUserInfo = ref<any>({})
@@ -102,7 +99,7 @@ const formData = ref<{
   name: '',
   role: '',
   deptID: null,
-  password: '',
+  password: 'A123456p+',
   dictionaryManagementPermission: '',
   specifyCabinetID: [],
   // biometrics: {
@@ -203,7 +200,6 @@ const handleSubmit = async () => {
     }
 
     message.success(isEditMode.value ? '用户修改成功' : '用户添加成功');
-    emit('submit', formData.value);
     emit('refresh');
     showModal.value = false;  // 确保这行在emit之后
   } catch (error) {
@@ -311,7 +307,7 @@ const handleNfcUpdate = (newCard: string) => {
     currentUserInfo.value.nfc = newCard
     if (newCard === '') {
       currentUserInfo.value.nfc = {}
-      
+
       return
     }
     currentUserInfo.value.nfc = {

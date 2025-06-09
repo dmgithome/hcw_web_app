@@ -6,6 +6,8 @@ import { nfcLogin } from './service/api';
 import { speakText } from './utils/speechUtils';
 
 
+export let checkInterval: number | null = null; // 明确类型声明
+
 // 新增全局连接监听
 export const initMqttConnection = () => {
     initNFCListener();
@@ -13,6 +15,7 @@ export const initMqttConnection = () => {
     initCabinetAlarm();
     initInventoryEvent();// 盘点时间
     uninitInventoryEvent();
+    initHeartbeatEvent();// 心跳事件
 }
 
 // Move store initializations inside functions NFC
@@ -38,7 +41,6 @@ export const initNFCListener = () => {
                 // }
             }
         } else if (systemStore.getNfcAuthStatus === 'logging') {
-            console.log("登录中。。。",);
             const { ReaderId: MAC, Value: cardNumber } = payload;
             let device = deviceStore.getDeviceBymac(MAC)
             if (!device.ipAddress) {
@@ -144,4 +146,34 @@ export function uninitInventoryEvent() {
     return mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
         console.log("收到盘点停止消息：", payload);
     })
+}
+
+// 订阅设备心跳消息 / 液压机器状态
+// 修改后的initHeartbeatEvent方法
+export function initHeartbeatEvent() {
+    const mqttStore = useMqttStore();
+    const deviceStore = useDeviceStore();
+
+    // 心跳检测定时器
+    checkInterval = window.setInterval(() => {
+        const now = Date.now();
+        deviceStore.devices.forEach(device => {
+            if (now - device.lastHeartbeat > 10000) { // 10秒未收到心跳
+                deviceStore.updateDeviceStatus(device.macAddress, 'offline');
+            }
+        });
+    }, 1000);
+
+    return mqttStore.subscribe(MQTT_TOPICS.COMPRESSOR_STATUS, (payload) => {
+        const { MacAddress } = payload;
+        const device = deviceStore.getDeviceBymac(MacAddress);
+        if (device) {
+            // 更新最后心跳时间和状态
+            deviceStore.updateDevice({
+                mac: MacAddress,
+                lastHeartbeat: Date.now(),
+                status: 'online'
+            });
+        }
+    });
 }

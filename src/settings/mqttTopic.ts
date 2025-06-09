@@ -7,15 +7,18 @@ export const MQTT_TOPICS = {
   // 检测设备心跳cabinet/heartbeat/#
   CABINET_HEARTBEAT: 'cabinet/heartbeat',
   //货柜报警信息 zk_cabinet/alarm
-  CABINET_ALARM: 'zk_cabinet/alarm',
+  CABINET_ALARM: 'zk_cabinet/alarm/#',
   // 货柜灯状态 zk_cabinet/door_light
-  CABINET_DOOR_LIGHT: 'zk_cabinet/door_light',
+  CABINET_DOOR_LIGHT: 'zk_cabinet/door_light/#',
   // 指静脉识别结果 finger_vein/recognition
-  FINGER_VEIN_RECOGNITION: 'finger_vein/recognition',
+  FINGER_VEIN_RECOGNITION: 'finger_vein/recognition/#',
   // 指静脉注册进度 finger_vein/register
-  FINGER_VEIN_REGISTER: 'finger_vein/register',
+  FINGER_VEIN_REGISTER: 'finger_vein/register/#',
   // nfc读卡器 dk25_nfc/card
   NFC_CARD: 'dk25_nfc/card/#',
+  // 压缩机信号 zk_cabinet/compressor_status
+  COMPRESSOR_STATUS: 'zk_cabinet/compressor_status/#',
+
 
 } as const;
 

@@ -17,10 +17,9 @@ import { settings } from "@/utils";
 // import { registerCustomComponent } from '@/views/amis/CustomComponent';
 import { setLocale } from "@/locales";
 import { getToken } from "@/store/modules/auth/helpers";
-import MQTTClient from '@/utils/mqtt/mqttClient'
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
-import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 
+import { checkInterval } from "./mqtt"
 
 const dateLocale = ref(dateZhCN);
 const theme = useThemeStore();
@@ -63,15 +62,14 @@ deviceStore.fetchDevices();
 const mqttStore = useMqttStore();
 
 onMounted(async () => {
-	mqttStore.subscribe('sensors/temperature', (data) => {
-		console.log('Temperature update:', data);
-	});
-	// 加载设备
 
 });
 
 onUnmounted(() => {
-	mqttStore.unsubscribe('sensors/temperature');
+	// 清除设备心跳定时器
+	if (typeof checkInterval === 'number') {
+		clearInterval(checkInterval);
+	}
 });
 </script>
 

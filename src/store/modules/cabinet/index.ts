@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia';
 import { fetchDevicesApi } from '@/service/api'; // 假设已存在设备接口
 import { consumeOrReturnConsumablesApi } from '@/service/api'; // 假设已存在设备接口
+import { updateCabinetInfoByID } from '~/src/service/api/deptcabinetgroup';
 
 // 由于不能将命名空间“CabinetManagement”用作值，这里假设 CabinettParams 是一个全局可用的类型，直接引用该类型名
 
 interface ApiDevice extends CabinetManagement.CabinetParams {
-
-  offlineCount: number; // 离线次数
+  offlineCount: number;
+  lastHeartbeat: number; // 新增最后心跳时间戳
+  status: 'online' | 'offline'; // 新增状态字段
 }
 
 interface CabinetLoginInfo {
@@ -39,9 +41,9 @@ export const useDeviceStore = defineStore('device', {
 
         this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
           ...d,
-          offlineCount: 0
+          offlineCount: 0,
+          lastHeartbeat: 0, // 初始化最后心跳时间
         }));
-        console.log('转换后的设备信息列表:', this.devices);
 
         this.convertArrayToObject(); // 转换数组为对象
       } catch (error) {
@@ -52,6 +54,23 @@ export const useDeviceStore = defineStore('device', {
     updateDevice(updated: Partial<ApiDevice> & { mac: string }) {
       const index = this.devices.findIndex(d => d.macAddress === updated.mac);
       if (index === -1) throw new Error('设备不存在');
+
+      console.log("更新设备信息：", updated, "index:", index);
+
+      // 判断之前的状态是否为离线，如果是需要调用接口更新后端状态
+      if (this.devices[index].status === 'offline' && updated.status === 'online') {
+        // 调用接口更新后端状态
+        try {
+          const device = this.devices[index];
+          updateCabinetInfoByID({
+            id: device.id,  // 确保CabinetParams接口包含id字段
+            status: 'online'
+          });
+        } catch (error) {
+          console.log("状态更新接口调用失败:", error);
+
+        }
+      }
 
       this.devices[index] = {
         ...this.devices[index],
@@ -65,8 +84,33 @@ export const useDeviceStore = defineStore('device', {
         return obj;
       }, {} as Record<string, ApiDevice>);
     },
-    // 新消息写入cabinetLoginInfo
+    // 更新设备状态（增加异步接口调用）
+    async updateDeviceStatus(mac: string, status: 'online' | 'offline') {
+      const index = this.devices.findIndex(d => d.macAddress === mac);
+      if (index === -1) return;
 
+      // 新增状态变更检查
+      const device = this.devices[index];
+      if (device.status === status) return; // 状态未改变时直接返回
+
+
+      // 调用接口更新后端状态
+      try {
+        const device = this.devices[index];
+        await updateCabinetInfoByID({
+          id: device.id,  // 确保CabinetParams接口包含id字段
+          status: status
+        });
+      } catch (error) {
+        console.error('状态更新接口调用失败:', error);
+        return; // 接口调用失败时保持原状态
+      }
+
+      // 本地状态更新
+      this.devices[index].status = status;
+      this.devices[index].offlineCount = status === 'online' ? 0 : 10;
+      this.convertArrayToObject();
+    }
 
   },
 
@@ -84,27 +128,28 @@ export const useDeviceStore = defineStore('device', {
     },
     getDeviceBymac: (state) => (mac: string) => {
       const device = state.devices.find(d => d.macAddress === mac);
-      console.log('获取设备信息*:', device);
-
       return {
         ...device
       };
     },
     // 根据ID获取货柜名称
-    getDeviceById:(state) => (id: number) => {
+    getDeviceById: (state) => (id: number) => {
       const device = state.devices.find(d => d.id === id);
       console.log('获取设备信息*:', device);
       return {
         ...device
       };
     },
-      // 获取对象devicesObj
-      getDevicesObj: (state) => {
-        return state.devicesObj;
-      },
-        // 
-        getCabinetLoginInfo: (state) => (mac: string) => {
-          return state.cabinetLoginInfo[mac];
-        }
-  }
+    // 获取对象devicesObj
+    getDevicesObj: (state) => {
+      return state.devicesObj;
+    },
+    // 
+    getCabinetLoginInfo: (state) => (mac: string) => {
+      return state.cabinetLoginInfo[mac];
+    }
+  },
+
 });
+
+
