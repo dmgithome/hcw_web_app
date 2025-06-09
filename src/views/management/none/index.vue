@@ -28,7 +28,7 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { useMqttStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { consumeOrReturnConsumablesApi, hasOrderInboundApi, noOrderInboundApi, queryStock } from '~/src/service/api';
+import { consumeOrReturnConsumablesApi, hasOrderInboundApi, queryStock } from '~/src/service/api';
 import { useSystemStore, useDeviceStore, useAuthStore } from '~/src/store';
 
 type TableDataItem = {
@@ -59,6 +59,8 @@ const message = useMessage();
 const authStore = useAuthStore();
 const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
+// 表格数据，这里使用模拟数据
+const tableData = ref<Array<TableDataItem>>([]);
 
 // 定义取消方法
 const handleCancel = (row: any) => {
@@ -122,8 +124,7 @@ const columns = [
   }
 ];
 
-// 表格数据，这里使用模拟数据
-const tableData = ref<Array<TableDataItem>>([]);
+
 // 分页配置
 const pagination = ref({
   totalItems: 100,
@@ -232,7 +233,7 @@ function handletMqttMessage() {
       setTimeout(async () => {
         try {
           // 调用库存store方法
-          let cabinetID = 1 // deviceStore.getDeviceBymac(MAC)?.id
+          let cabinetID = deviceStore.getDeviceBymac(MAC)?.id
           if (!cabinetID) {
             message.error(`未找到对应的货柜ID`);
             return

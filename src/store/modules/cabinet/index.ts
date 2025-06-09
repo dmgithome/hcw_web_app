@@ -35,14 +35,14 @@ export const useDeviceStore = defineStore('device', {
       try {
         const { data } = await fetchDevicesApi(1);
         if (data?.length === 0) throw new Error('获取设备信息列表失败')
-          console.log('获取设备信息列表成功:', data);
-          
+        console.log('获取设备信息列表成功:', data);
+
         this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
           ...d,
           offlineCount: 0
         }));
         console.log('转换后的设备信息列表:', this.devices);
-        
+
         this.convertArrayToObject(); // 转换数组为对象
       } catch (error) {
         console.error('获取设备信息失败:', error);
@@ -66,36 +66,45 @@ export const useDeviceStore = defineStore('device', {
       }, {} as Record<string, ApiDevice>);
     },
     // 新消息写入cabinetLoginInfo
-  
+
+
   },
 
   getters: {
     // 新增主柜获取方法
     getMainCabinet: (state) => {
-     let _device= state.devices.find(device => device.type==="main");
-     return{
-      ipAddress: _device?.ipAddress,
-      macAddress: _device?.macAddress,
-      name: _device?.name,
-      type: _device?.type,
-      id: _device?.id,
-     }
+      let _device = state.devices.find(device => device.type === "main");
+      return {
+        ipAddress: _device?.ipAddress,
+        macAddress: _device?.macAddress,
+        name: _device?.name,
+        type: _device?.type,
+        id: _device?.id,
+      }
     },
     getDeviceBymac: (state) => (mac: string) => {
       const device = state.devices.find(d => d.macAddress === mac);
       console.log('获取设备信息*:', device);
-      
+
       return {
         ...device
       };
     },
-    // 获取对象devicesObj
-    getDevicesObj: (state) => {
-      return state.devicesObj;
+    // 根据ID获取货柜名称
+    getDeviceById:(state) => (id: number) => {
+      const device = state.devices.find(d => d.id === id);
+      console.log('获取设备信息*:', device);
+      return {
+        ...device
+      };
     },
-    // 
-    getCabinetLoginInfo: (state) => (mac: string) => {
-      return state.cabinetLoginInfo[mac];
-    }
+      // 获取对象devicesObj
+      getDevicesObj: (state) => {
+        return state.devicesObj;
+      },
+        // 
+        getCabinetLoginInfo: (state) => (mac: string) => {
+          return state.cabinetLoginInfo[mac];
+        }
   }
 });

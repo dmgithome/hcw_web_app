@@ -1,6 +1,6 @@
 <template>
-    <div>
-      <!-- 添加标题和图标 -->
+  <div>
+    <!-- 添加标题和图标 -->
     <div class="flex items-center mb-4">
       <n-icon :component="ShoppingOutlined" class="text-2xl text-blue-600 mr-2" />
       <h2 class="text-xl font-bold">新建退库单</h2>
@@ -8,40 +8,171 @@
     <div class="table-container mt-4 relative">
       <!-- 添加提示文字 -->
       <div class="mb-4">点击【开始退库】按钮，根据提示，打开柜门，取出退库耗材。</div>
-      <n-tooltip
-      placement="bottom"
-      trigger="click"
-      @update:show="exposedData.handleUpdateShow"
-    >
-    <template #trigger>
-      <!-- 修正：将 showDialog 赋值为布尔值 true 以显示弹窗，同时可以考虑使用消息提示来显示操作说明 -->
-      <n-button type="primary" @click="showDialog = true; message.info('请打开柜门,取出要退库的耗材')">开始退库</n-button>
-    </template>
-    </n-tooltip>
+      <n-tooltip placement="bottom" trigger="click" @update:show="exposedData.handleUpdateShow">
+        <template #trigger>
+          <!-- 修正：将 showDialog 赋值为布尔值 true 以显示弹窗，同时可以考虑使用消息提示来显示操作说明 -->
+          <n-button type="primary" @click="handleStartReturn">开始退库</n-button>
+        </template>
+      </n-tooltip>
       <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
-      <Dialog :visible="showDialog" :rowData="{}" @update:visible="showDialog = $event" />
+      <Dialog :visible="showDialog" :rowData="returnData" @update:visible="showDialog = $event" />
     </div>
-    </div>
-  
-  </template>
+  </div>
 
-  <script setup lang="ts">
-  import { ShoppingOutlined } from '@vicons/antd'; // 导入图标
-  import { ref, } from 'vue';
-  import { Dialog } from '@/views/management/return/component/dialog.vue';
-  import { useMessage } from 'naive-ui'
+</template>
 
+<script setup lang="ts">
+import { ShoppingOutlined } from '@vicons/antd'; // 导入图标
+import { ref, onMounted, onUnmounted } from 'vue';
+import { Dialog } from '@/views/management/return/component/dialog.vue';
+import { useMessage } from 'naive-ui'
+import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { consumeOrReturnConsumablesApi } from '~/src/service';
+
+
+const deviceStore = useDeviceStore()
 const message = useMessage()
-
+const systemStore = useSystemStore()
+const mqttStore = useMqttStore()
+const EPCList = ref<string[]>([])
+const inventoryData = ref<Record<string, {
+  MAC: string; //货柜MAC地址
+  RFID: string[]; // RFID 卡号列表
+  isStopInventory: boolean; //是否已经停止盘点
+}>>({}); //key-userID： 货柜MAC地址-userID
+const showDialog = ref<boolean>(false)
+const returnData = ref<{ id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string }[]>([])
+  ;
 const exposedData = {
-          showPopover: ref(false),
-          handleUpdateShow(show: boolean) {
-            message.success(`${show}`)
-          }
-        }
-  // 控制弹窗显示与隐藏的变量
-  const showDialog = ref(false);
-  </script>
+  showPopover: ref(false),
+  handleUpdateShow(show: boolean) {
+    // message.success(`${show}`)
+  }
+}
 
-  <style scoped>
-  </style>
+// 开始退库按钮点击事件处理函数
+const handleStartReturn = () => {
+  // 显示弹窗
+  showDialog.value = true;
+  message.info('请打开柜门,取出要退库的耗材')
+};
+
+// 处理监听事件
+function handletMqttMessage() {
+
+  // 订阅库存盘点开始消息
+  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
+    console.log("收到盘点消息：", payload);
+    if (systemStore.inventoryType === 'inbound') {
+      const { EPC: rawEPC, IP: MAC } = payload;
+      // 新增数据处理逻辑
+      const EPC = rawEPC
+        .replace(/\s+/g, '')  // 去除所有空格
+        .replace(/^0+|0+$/g, '') // 去除前后导零
+        .padStart(16, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+
+      if (EPCList.value.includes(EPC)) {
+        return
+      }
+      EPCList.value.push(EPC)
+      // 将信息保存到inStockCabinet
+      if (inventoryData.value && inventoryData.value[MAC]) {
+        if (!inventoryData.value[MAC].RFID.includes(EPC)) {
+          inventoryData.value[MAC].RFID.push(EPC);
+        }
+      }
+      else {
+        // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
+        if (!inventoryData.value[MAC]) {
+          inventoryData.value[MAC] = {
+            MAC,
+            RFID: [],
+            isStopInventory: false,
+          };
+        }
+      }
+    }
+
+  })
+
+  // 订阅库存盘点结果消息
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+    const { ReaderId: MAC } = payload;
+
+    // 测试假数据
+    inventoryData.value[MAC] = {
+      MAC,
+      RFID: [
+        "202405212327250001",
+        "202405212327250056",
+        "202405212327250005"
+      ],
+      isStopInventory: false
+    }
+
+
+    // 增加存在性检查
+    if (inventoryData.value && inventoryData.value[MAC] && inventoryData.value[MAC].RFID && inventoryData.value[MAC].isStopInventory === false) {
+      // 添加100ms延迟
+      inventoryData.value[MAC].isStopInventory = true;
+      setTimeout(async () => {
+        try {
+          // 调用库存store方法
+          let cabinetID = 1 //deviceStore.getDeviceBymac(MAC)?.id
+          if (!cabinetID) {
+            message.error(`未找到对应的货柜ID`);
+            return
+          }
+          const { data, error } = await consumeOrReturnConsumablesApi({
+            cabinetID,
+            dataList: inventoryData.value[MAC].RFID,
+          })
+          if (error) {
+            return
+          }
+          let { takeList } = data
+          // 盘点takeList 是否是数组
+          if (Array.isArray(takeList)) {
+            // 
+            let _rs = takeList.map((item: any) => {
+              return {
+                rfid: item.rfid,
+                id: item.id,
+                number: 1,
+                name: item.name,
+                code: item.code,
+                spec: item.spec,
+                batch: item.batch,
+                manufacture: item.manufacture,
+                unit: item.unit,
+                brand: item.brand,
+                cabinetID: deviceStore.getDeviceBymac(MAC).id!
+              }
+            })
+            returnData.value.push(..._rs)
+          }
+
+        } catch (e) {
+          console.error("无单退库盘点结束，获取盘点数据失败");
+
+        }
+      })
+
+    }
+  })
+
+}
+
+
+onMounted(() => {
+  systemStore.updateInventoryType("outbound");
+  handletMqttMessage()
+});
+onUnmounted(() => {
+  systemStore.updateInventoryType("other");
+})
+
+</script>
+
+<style scoped></style>

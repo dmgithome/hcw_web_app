@@ -3,12 +3,16 @@
     <n-card title="库存操作记录" style="width: 1400px; min-width: 1200px; max-width: 95vw"
       content-style="overflow-x: auto; padding: 20px">
       <!-- 描述信息部分 -->
-      <n-descriptions v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC" :column="3" class="mb-4"
-        label-placement="left" :label-style="{ width: '100px', textAlign: 'right' }">
-        <n-descriptions-item label="操作人">{{ info.userName }}</n-descriptions-item>
-        <n-descriptions-item label="取用数量">{{ info.consumables?.takeList?.length ?? 0 }}</n-descriptions-item>
-        <n-descriptions-item label="归还数量">{{ info.consumables?.returnList?.length ?? 0 }}</n-descriptions-item>
-      </n-descriptions>
+      <div v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC">
+        <div v-if="(info.consumables && info.consumables?.takeList.length > 0 ||info.consumables?.returnList.length)">
+          <n-descriptions :column="3" class="mb-4" label-placement="left"
+            :label-style="{ width: '100px', textAlign: 'right' }">
+            <n-descriptions-item label="操作人">{{ info.userName }}</n-descriptions-item>
+            <n-descriptions-item label="取用数量">{{ info.consumables?.takeList?.length ?? 0 }}</n-descriptions-item>
+            <n-descriptions-item label="归还数量">{{ info.consumables?.returnList?.length ?? 0 }}</n-descriptions-item>
+          </n-descriptions>
+        </div>
+      </div>
 
       <!-- 数据表格部分 -->
       <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"

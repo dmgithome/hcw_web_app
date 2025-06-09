@@ -65,7 +65,23 @@ export type NoOrderInboundParams = {
      }>;
 };
 
-export const noOrderInboundApi = async (params: NoOrderInboundParams) => {
-     const data = await request.post<string>("/api/stock/noOrderInbound", params);
+// 无单退库接口参数类型定义
+export type NoOrderReturnParams = {
+     userID: number;
+     type: string;
+     reason: string;
+     list: [
+          {
+               id: number, // 库存ID
+               rfid: string, // 耗材唯一码,
+               number: string,
+               cabinetID: number
+          }
+     ]
+}
+
+// 创建退库单 - 无单退库
+export const createReturnOrderApi = async (params: NoOrderReturnParams) => {
+     const data = await request.post<string>("/api/stock/createReturnOrder", params);
      return data;
 }
