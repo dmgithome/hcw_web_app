@@ -24,7 +24,7 @@
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
             <div style="display: flex">
-              <n-button type="primary" class="mr-6 mt-5" @click="showDrawer = false">
+              <n-button type="primary" class="mr-6 mt-5" @click="backHome">
                 <n-icon>
                   <ArrowUndoSharp />
                 </n-icon>
@@ -45,12 +45,6 @@
           </div>
         </n-drawer-content>
       </n-drawer>
-      <!-- <n-button @click="toggleAutoTest" type="warning" class="fixed bottom-4 right-44 z-50">
-        {{ isTesting ? '停止测试' : '开始自动测试' }}
-      </n-button> -->
-      <!-- <n-button @click="toggleAutoTest" type="warning" class="fixed bottom-4 right-44 z-50">
-        {{ isTesting ? '停止测试' : '开始自动测试' }}
-      </n-button> -->
     </n-layout-content>
     <InventoryDialog :visible="showInventory" @update:visible="val => showInventory = val"
       @update:inventory-data="val => inStockCabinet = val" />
@@ -64,7 +58,7 @@ import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
 
-// import { useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { NIcon, NTab, NTabs, useMessage } from 'naive-ui';
 import {
   AlertFilled,
@@ -82,38 +76,23 @@ import InventoryDialog from './component/inventoryDialog.vue'
 // import { useThemeStore } from '@/store';
 import { functions } from './homeConfig';
 import Header from './component/Header.vue';
+import { openDoor } from '@/service/api/door';
 
-
-
-const isTesting = ref(false)
 let testTimer: NodeJS.Timeout | null = null
 const inventoryStore = useInventoryStore();
+const router = useRouter();
 
-// 在顶部添加MAC地址生成器
-const generateRandomMAC = () => {
-  const hexDigits = '0123456789ABCDEF';
-  return Array.from({ length: 6 }, () =>
-    `${hexDigits[Math.floor(Math.random() * 16)]}${hexDigits[Math.floor(Math.random() * 16)]}`
-  ).join(':');
+
+
+// 返回首页
+function backHome() {
+  showDrawer.value = false;
+  // 跳转到首页功能模块
+  router.push({ name: 'home' });
+
+  // const firstFunction = functions[0];
+  // handleFunctionClick(firstFunction);
 }
-
-// 修改后的自动测试方法
-// const toggleAutoTest = () => {
-//   isTesting.value = !isTesting.value
-//   if (isTesting.value) {
-//     testTimer = setInterval(() => {
-//       const randomMAC = generateRandomMAC();
-//       handleInventoryResult(randomMAC);
-//     }, 4000)
-//   } else {
-//     if (testTimer) {
-//       clearInterval(testTimer)
-//       testTimer = null
-//     }
-//   }
-// }
-
-
 
 // 抽屉控制
 const showDrawer = ref(false);
@@ -136,10 +115,38 @@ const activeComponent = computed(() => {
 
 
 const handleFunctionClick = (item: any) => {
-  activeFunction.value = item;
-  console.log('item.name: ', item.name);
+  if (item.name === 'open') {
+    // 获取设备store实例
+    const deviceStore = useDeviceStore();
+    const onlineDevices = deviceStore.devices.filter(device =>
+      device.status === "online" // 根据实际状态字段调整
+    );
 
-  activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : item.meta.component);
+    if (onlineDevices.length === 0) {
+      message.warning('货柜组中暂无货柜设备在线或货柜组中未添加设备...');
+      return;
+    }
+
+    // 批量调用开门接口
+    Promise.all(onlineDevices.map(device =>
+      openDoor(device.ipAddress)
+        .then(() => ({ success: true, device }))
+        .catch(() => ({ success: false, device }))
+    )).then(results => {
+      const successCount = results.filter(r => r.success).length;
+      const errorCount = results.length - successCount;
+
+      if (errorCount === 0) {
+        message.success(`成功发送${successCount}个设备开门指令`);
+      } else {
+        message.error(`成功${successCount}个，失败${errorCount}个设备开门指令`);
+      }
+    });
+    return;
+  }
+
+  activeFunction.value = item;
+  activeTab.value = item.redirect || (item.children?.[0]?.name || '');
   showDrawer.value = true;
 };
 
@@ -208,7 +215,7 @@ function handleMqttMessage() {
     const { ReaderId: MAC } = payload;
     console.log("收到停止盘点消息：", payload, MAC);
     console.log("systemStore.inventoryType:", systemStore.inventoryType,);
-    
+
     if (systemStore.inventoryType === 'home') {
 
       // 增加存在性检查
@@ -241,7 +248,7 @@ function handleMqttMessage() {
       }
       return
     }
-   
+
   });
 
 

@@ -140,7 +140,7 @@ export const functions = [
         meta: {
             title: '开门',
             icon: UnlockFilled,
-            component: 'OpenIndex'
+            isAction: true // 新增标识字段
         }
     }
 ]
