@@ -44,6 +44,7 @@
                     </n-form-item>
 
                     <!-- 开关设置 -->
+                    <!-- 站内信功能暂时不需要，已注释
                     <n-form-item label="是否开启站内信">
                         <div class="flex items-center gap-4">
                             <n-switch v-model:value="formData.isEnableInStationMessage">
@@ -53,6 +54,7 @@
                             <n-text class="text-gray-500">接收系统重要通知消息</n-text>
                         </div>
                     </n-form-item>
+                    -->
 
                     <n-form-item label="是否开启定时重启">
                         <div class="flex items-center gap-4">
@@ -94,7 +96,7 @@ const formData = ref<SystemManagement.getSystemSettingList>(
         stockInventoryCycle: 0,
         stockInventoryTime: 0,
         reportCabinetDataInterval: 0,
-        isEnableInStationMessage: false,
+        isEnableInStationMessage: false, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
         isEnableScheduledRestart: false,
         restartTime: ''
     }
@@ -111,7 +113,7 @@ onMounted(async () => {
                 stockInventoryCycle: response.data!.stockInventoryCycle,
                 stockInventoryTime: response.data!.stockInventoryTime,
                 reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
-                isEnableInStationMessage: response.data!.isEnableInStationMessage,
+                isEnableInStationMessage: response.data!.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
                 isEnableScheduledRestart: response.data!.isEnableScheduledRestart,
                 restartTime: response.data!.restartTime?.substring(0, 5) || '' // 截取前5位HH:mm格式
             };
@@ -128,7 +130,7 @@ const handleSave = async () => {
             stockInventoryCycle: formData.value.stockInventoryCycle,
             stockInventoryTime: formData.value.stockInventoryTime,
             reportCabinetDataInterval: formData.value.reportCabinetDataInterval,
-            isEnableInStationMessage: formData.value.isEnableInStationMessage,
+            isEnableInStationMessage: formData.value.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
             isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
             restartTime: formData.value.restartTime + ':00' // 补全秒数
         };
