@@ -119,6 +119,7 @@ declare namespace SystemManagement {
 	export interface getSystemSettingList {
 		noOperationExitLoginWaitTime: number; // 无操作退出登录等待时间
 		stockInventoryCycle: number; // 库存盘点轮次
+		stockInventoryTime:number;// 库存盘点时间
 		reportCabinetDataInterval: number; // 上报货柜数据间隔
 		isEnableInStationMessage: boolean; // 是否启用站内消息
 		isEnableScheduledRestart: boolean; // 是否启用定时重启

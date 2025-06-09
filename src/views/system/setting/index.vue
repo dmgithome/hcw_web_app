@@ -28,7 +28,13 @@
                     <n-form-item label="库存盘点轮次">
                         <n-input-number v-model:value="formData.stockInventoryCycle" :min="1" :step="1"
                             class="w-full max-w-[300px]" />
+                            <span class="text-gray-500 ml-5">设置为0则不使用轮次设置</span>
+                    </n-form-item>
 
+                    <n-form-item label="库存盘点时间设置(秒)">
+                        <n-input-number v-model:value="formData.stockInventoryTime" :min="1" :step="1"
+                            class="w-full max-w-[300px]" />
+                            <span class="text-gray-500 ml-5">设置为0则不使用时间设置</span>
                     </n-form-item>
 
                     <n-form-item label="上报货柜数据间隔（分钟）">
@@ -86,6 +92,7 @@ const formData = ref<SystemManagement.getSystemSettingList>(
     {
         noOperationExitLoginWaitTime: 0,
         stockInventoryCycle: 0,
+        stockInventoryTime: 0,
         reportCabinetDataInterval: 0,
         isEnableInStationMessage: false,
         isEnableScheduledRestart: false,
@@ -102,6 +109,7 @@ onMounted(async () => {
             formData.value = {
                 noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
                 stockInventoryCycle: response.data!.stockInventoryCycle,
+                stockInventoryTime: response.data!.stockInventoryTime,
                 reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
                 isEnableInStationMessage: response.data!.isEnableInStationMessage,
                 isEnableScheduledRestart: response.data!.isEnableScheduledRestart,
@@ -118,6 +126,7 @@ const handleSave = async () => {
         const requestData = {
             noOperationExitLoginWaitTime: formData.value.noOperationExitLoginWaitTime,
             stockInventoryCycle: formData.value.stockInventoryCycle,
+            stockInventoryTime: formData.value.stockInventoryTime,
             reportCabinetDataInterval: formData.value.reportCabinetDataInterval,
             isEnableInStationMessage: formData.value.isEnableInStationMessage,
             isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
