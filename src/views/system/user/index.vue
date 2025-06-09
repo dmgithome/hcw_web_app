@@ -101,8 +101,8 @@ function handleResetPwd(row: any) {
 
 // 查询参数
 const queryParams = ref({
-    name: '',
-    dictionaryManagementPermission: '',
+    name: null,
+    dictionaryManagementPermission: null,
     page: 1,
     pagesize: 10
 })
@@ -179,7 +179,7 @@ const columns: DataTableColumns<any> = [
                 size: 'small',
                 onClick: () => handleResetPwd(row)
             }, '重置密码'),
-            row.name !== 'admin' && h(NButton, {  // 添加条件判断
+            row.id !== 1 && h(NButton, {  // 条件判断：ID为1的用户不显示删除按钮，防止误删系统管理员账户
                 size: 'small',
                 type: 'error',
                 onClick: () => handleDelete(row)
@@ -205,7 +205,12 @@ const tableData = ref<UserInfoItem[]>([]);
 // 修改后的数据加载方法
 const loadUserData = async () => {
     try {
-        const response = await fetchUserInfoList(queryParams.value);
+        const response = await fetchUserInfoList({
+            name: queryParams.value.name || undefined,
+            dictionaryManagementPermission: queryParams.value.dictionaryManagementPermission || undefined,
+            page: queryParams.value.page,
+            pagesize: queryParams.value.pagesize
+        });
         if (response.error) {
             // message.error("用户数据加载失败,错误原因：" + response.error + ";" + response.data)
             return;
@@ -303,8 +308,8 @@ function handleSearch() {
 
 function handleReset() {
     queryParams.value = {
-        name: '',
-        dictionaryManagementPermission: '',
+        name: null,
+        dictionaryManagementPermission: null,
         page: 1,          // 添加分页参数
         pagesize: 10       // 添加分页参数
     }
