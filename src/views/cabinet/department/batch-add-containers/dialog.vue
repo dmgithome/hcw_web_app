@@ -21,9 +21,9 @@ import { ref, h, onMounted } from "vue";
 import { useMessage } from 'naive-ui';
 import { watch } from 'vue';
 import { NDataTable, NButton, NCheckbox } from 'naive-ui';
-import { useMqttStore } from '@/store/mqtt';
+import { useMqttStore,useDeviceStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { batchAddCabinetInfoAPI } from '@/service/api';
+import { batchAddCabinetInfoAPI} from '@/service/api';
 // 定义table数据类型
 interface CabinetParams {
     id: string | number;
@@ -52,6 +52,7 @@ const emit = defineEmits<{
     (e: "refresh"): void
 }>();
 
+const deviceStore = useDeviceStore();
 const message = useMessage();
 const tableData = ref<CabinetParams[]>([]);
 
@@ -103,7 +104,7 @@ const columns = [
 
 
 onMounted(() => {
-    mqttStore.subscribe(MQTT_TOPICS.CABINET_HEARTBEAT, (payload) => handleHeartbeatMessage(payload))
+    mqttStore.subscribe(MQTT_TOPICS.COMPRESSOR_STATUS, (payload) => handleHeartbeatMessage(payload))
 })
 
 
@@ -113,7 +114,7 @@ const heartbeatMessages = ref<Set<string>>(new Set());
 const handleHeartbeatMessage = (payload: any) => {
     try {
         // 直接使用payload对象
-        const { IP, MAC } = payload;
+        const { IpAddress:IP, MacAddress:MAC } = payload;
         const uniqueKey = `${IP}-${MAC || ''}`;
       
         // 检查是否已存在（包括父组件传递的和当前表格中的）
@@ -175,6 +176,8 @@ const handleConfirm = async () => {
     if (error) {
         return;
     }
+    // 需要调用
+    deviceStore.fetchDevices();
 
     message.success(`已成功添加${selectedCabinets.length}个货柜`);
     emit("update:visible", false);

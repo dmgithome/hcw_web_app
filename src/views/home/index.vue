@@ -89,9 +89,6 @@ function backHome() {
   showDrawer.value = false;
   // 跳转到首页功能模块
   router.push({ name: 'home' });
-
-  // const firstFunction = functions[0];
-  // handleFunctionClick(firstFunction);
 }
 
 // 抽屉控制
@@ -109,9 +106,6 @@ const activeComponent = computed(() => {
   }
   return activeFunction.value?.meta.component;
 });
-
-
-
 
 
 const handleFunctionClick = (item: any) => {
@@ -146,7 +140,7 @@ const handleFunctionClick = (item: any) => {
   }
 
   activeFunction.value = item;
-  activeTab.value = item.redirect || (item.children?.[0]?.name || '');
+  activeTab.value = activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : item.meta.component);
   showDrawer.value = true;
 };
 

@@ -67,9 +67,8 @@
   <!-- 添加设置主柜对话框组件 -->
   <SetAsMainCabinetDialog v-model:visible="showSetAsMainCabinetDialog" :rowData="selectedCabinetParams" />
 
-  <BatchAddContainersDialog :existing-cabinets="tableData" v-model:visible="showBatchAddContainersDialog"  :cabinet-group-id="cabinetGroupInfo.id" 
-  @refresh="refreshTableData"
-  />
+  <BatchAddContainersDialog :existing-cabinets="tableData" v-model:visible="showBatchAddContainersDialog"
+    :cabinet-group-id="cabinetGroupInfo.id" @refresh="refreshTableData" />
 </template>
 
 <script setup lang="ts">
@@ -91,6 +90,7 @@ import { deleteCabinetByID } from '@/service/api/deptcabinetgroup';
 import { setAsMainCabinet } from '@/service/api/deptcabinetgroup';
 // 从 vue 中导入 computed
 import { computed } from 'vue';
+import { useDeviceStore } from '@/store';
 
 
 // 新增控制编辑货柜对话框显示状态的响应式变量
@@ -102,6 +102,7 @@ const dialog = useDialog(); // 添加这行
 // 货柜组名称
 const isEditingGroupName = ref(false);
 const isSaving = ref(false);
+const deviceStore = useDeviceStore();
 
 // 表格列配置
 // 定义table数据类型
@@ -302,6 +303,7 @@ const handleDelete = async (row: any) => {
           }
           message.success(data + "");
           refreshTableData();
+          deviceStore.fetchDevices();
         } catch (error) {
           console.error('删除货柜失败:', error);
           message.error('删除货柜失败');
@@ -382,7 +384,7 @@ const handleSaveAllChanges = async () => {
     isEditingGroupName.value = false;
     isEditingDepartmentName.value = false;
     isEditingDepartmentLocation.value = false;
-    refreshTableData(); 
+    refreshTableData();
   } catch (error) {
     console.error('保存失败:', error);
     message.error('保存失败');

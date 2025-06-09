@@ -36,7 +36,10 @@ export const useDeviceStore = defineStore('device', {
     async fetchDevices() {
       try {
         const { data } = await fetchDevicesApi(1);
-        if (data?.length === 0) throw new Error('获取设备信息列表失败')
+        if (data?.length === 0) {
+          
+          return
+        }
         console.log('获取设备信息列表成功:', data);
 
         this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
@@ -53,9 +56,7 @@ export const useDeviceStore = defineStore('device', {
 
     updateDevice(updated: Partial<ApiDevice> & { mac: string }) {
       const index = this.devices.findIndex(d => d.macAddress === updated.mac);
-      if (index === -1) throw new Error('设备不存在');
-
-      console.log("更新设备信息：", updated, "index:", index);
+      if (index === -1) return
 
       // 判断之前的状态是否为离线，如果是需要调用接口更新后端状态
       if (this.devices[index].status === 'offline' && updated.status === 'online') {
@@ -135,7 +136,6 @@ export const useDeviceStore = defineStore('device', {
     // 根据ID获取货柜名称
     getDeviceById: (state) => (id: number) => {
       const device = state.devices.find(d => d.id === id);
-      console.log('获取设备信息*:', device);
       return {
         ...device
       };
