@@ -69,7 +69,7 @@ export function faceLogin(image: string) {
 
 // nfc登录
 export function nfcLogin(params: { IP: string, cardNumber: string }) {
-	return request.post("/api/nfc/loginByNFC", params);
+	return request.post<ApiAuth.Token>("/api/nfc/loginByNFC", params);
 }
 
 // nfc 注册

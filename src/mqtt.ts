@@ -23,13 +23,12 @@ export const initNFCListener = () => {
     const mqttStore = useMqttStore();
     const systemStore = useSystemStore();
     const deviceStore = useDeviceStore();
-    // 删除 useMessage 相关代码
-    console.log("初始化nfc监听");
-
+    const lastLoginTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
 
     return mqttStore.subscribe(MQTT_TOPICS.NFC_CARD, async (payload, topic) => {
         console.log("收到nfc消息：", payload);
         const systemStore = useSystemStore();
+        const authStore = useAuthStore();
 
         if (systemStore.getNfcAuthStatus === 'registering') {
             // 假设卡号在 payload 中，根据实际情况修改为您的卡号字段名称或路径
@@ -42,6 +41,15 @@ export const initNFCListener = () => {
             }
         } else if (systemStore.getNfcAuthStatus === 'logging') {
             const { ReaderId: MAC, Value: cardNumber } = payload;
+            const now = Date.now();
+
+            // 防抖检查
+            if (lastLoginTimestamps.value[MAC] && now - lastLoginTimestamps.value[MAC] < 500) {
+                console.log(`设备${MAC} 3秒内已触发过登录，本次忽略`);
+                return;
+            }
+            lastLoginTimestamps.value[MAC] = now;
+
             let device = deviceStore.getDeviceBymac(MAC)
             if (!device.ipAddress) {
                 if (typeof window.$message !== 'undefined') {
@@ -49,15 +57,11 @@ export const initNFCListener = () => {
                 }
             }
             if (cardNumber) {
-                let { data, error } = await nfcLogin({
-                    cardNumber: cardNumber,
-                    IP: device.ipAddress!
-                })
-                if (error) {
-                    speakText('用户不存在');
-                    return;
-                }
-
+                authStore.loginByNFC(
+                    device.ipAddress!,
+                    cardNumber,
+                    MAC
+                )
                 // if (_rs) {
                 //     if (typeof window.$message !== 'undefined') {
 
