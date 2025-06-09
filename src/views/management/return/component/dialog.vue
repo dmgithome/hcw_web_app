@@ -2,38 +2,32 @@
   <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;">
     <template #header>
       <div class="flex justify-between items-center w-full">
-        <h2 class="text-xl font-bold">基础信息</h2>
-        <!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
+        <h2 class="text-xl font-bold">退库耗材</h2>
       </div>
     </template>
     <n-card>
-      <!-- 修改为 flex 布局 -->
       <div class="grid grid-cols-3 gap-4 mb-4">
         <div class="flex items-center">
           <span class="mr-6">退库人:</span>
-          <n-input v-model:value="searchParams.returnPerson" placeholder="退库人" style="width: 120px;" />
+          <n-input v-model:value="searchParams.returnPerson" placeholder="退库人" style="width: 120px;" disabled />
         </div>
         <div class="flex items-center">
           <span class="mr-4">退库单号:</span>
-          <n-input v-model:value="searchParams.returnNumber" placeholder="退库单号" style="width: 120px;" />
+          <n-input v-model:value="searchParams.returnNumber" placeholder="自动生成" style="width: 120px;" disabled />
         </div>
         <div class="flex items-center">
-          <span class="mr-4">退库时间:</span>
-          <n-input v-model:value="searchParams.returnTime" placeholder="退库时间" style="width: 120px;" />
+          <span class="mr-4">退库原因:</span>
+          <n-select 
+            v-model:value="searchParams.reason"  :options="reasonOptions" placeholder="请选择"
+            style="width: 150px;" 
+          />
         </div>
-      </div>
-      <!-- 将查询和重置按钮移动到表格上方并右对齐 -->
-      <div class="flex justify-end mb-4">
-        <n-button @click="handleReset">重置</n-button>
-        <n-button type="primary" style="margin-left: 10px" @click="handleSearch">查询</n-button>
       </div>
       <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData"
         @update:checked-row-keys="handleCheck" />
     </n-card>
-    <!-- 添加分页组件 -->
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
-    <!-- 将按钮移到弹窗右下角 -->
     <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
       <n-button @click="handleCancel">取消</n-button>
       <n-button type="primary" @click="handleSubmit">提交退库单</n-button>
@@ -53,6 +47,13 @@ import dayjs from "dayjs";
 const message = useMessage()
 const authStore = useAuthStore()
 const deviceStore = useDeviceStore()
+
+// 退库原因选项
+const reasonOptions = ref([
+  { label: "近效期", value: "nearExpiry" },
+  { label: "已过期", value: "expired" },
+  { label: "其他", value: "other" }
+]);
 
 interface FormData {
   user: string;
@@ -76,8 +77,7 @@ interface FormData {
 const searchParams = ref({// 修改为新的查询参数
   returnPerson: authStore.userInfo.userName,
   returnNumber: '',
-  returnTime: dayjs().format('YYYY-MM-DD HH:mm:ss'), // 使用dayjs初始化当前时间
-  returnReason: ""
+  reason: ''
 });
 
 
@@ -101,8 +101,9 @@ watch(() => props.rowData, (newVal) => {
     searchParams.value = {
       returnPerson: authStore.userInfo.userName,
       returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-      returnTime: dayjs().format('YYYY-MM-DD HH:mm:ss')
+      reason: '',
     };
+    console.log('自动生成的退库单号:', searchParams.value.returnNumber); // 添加这行
   }
 }, { deep: true })
 
@@ -175,23 +176,6 @@ const handleCheck = (keys: (string | number)[]) => {
 };
 
 
-// 定义查询方法
-const handleSearch = () => {
-  console.log('执行查询操作，查询参数：', searchParams.value);
-  // 这里可以添加实际的查询逻辑
-};
-
-// 定义重置方法
-const handleReset = () => {
-  searchParams.value = {
-    returnPerson: "",
-    returnNumber: "", //退库单号
-    returnTime: "",
-    returnReason: ""
-  };
-  console.log('执行重置操作');
-  // 这里可以添加实际的重置逻辑
-};
 // 分页配置
 const pagination = ref({
   totalItems: 100,
@@ -227,7 +211,7 @@ const handleSubmit = async () => {
     const params = {
       userID: authStore.userInfo?.userId,
       type: "noOrder",
-      reason: searchParams.value.returnReason || '常规退库',
+      reason: searchParams.value.reason,
       list: checkedRowKeys.value.map(id => {
         const item = tableData.value.find(i => i.id === id);
         return {
@@ -248,10 +232,10 @@ const handleSubmit = async () => {
       searchParams.value = {
         returnPerson: authStore.userInfo.userName,
         returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-        returnTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-        returnReason: ""
+        reason: ""
       };
       emit('update:visible', false);
+      emit('confirm'); // 添加这行，通知父组件清空数据
     }
   } catch (error) {
     message.error('退库单提交失败');

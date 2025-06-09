@@ -21,7 +21,7 @@
 					<strong>入库上架时间:</strong> {{ rowData.time}}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;"  :max-height="470" />
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;"  :max-height="415" />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
 	</n-modal>

@@ -15,7 +15,12 @@
         </template>
       </n-tooltip>
       <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
-      <Dialog :visible="showDialog" :rowData="returnData" @update:visible="showDialog = $event" />
+      <Dialog 
+        :visible="showDialog" 
+        :rowData="returnData" 
+        @update:visible="showDialog = $event" 
+        @confirm="handleConfirm" 
+      />
     </div>
   </div>
 
@@ -164,6 +169,12 @@ function handletMqttMessage() {
 
 }
 
+// 添加confirm事件处理函数
+const handleConfirm = () => {
+  returnData.value = []; // 清空表格数据
+  EPCList.value = []; // 清空EPC列表
+  inventoryData.value = {}; // 清空盘点数据
+};
 
 onMounted(() => {
   systemStore.updateInventoryType("outbound");
