@@ -30,7 +30,8 @@
 		<!-- 添加返回和重新申领按钮 -->
 		<div class="flex justify-end mt-4">
 			<n-button @click="handleCancel">返回</n-button>
-			<n-button type="primary" style="margin-left: 10px" @click="handleReapply">重新申领</n-button>
+			<!-- 添加条件判断：只有当申领结果不是成功时才显示重新申领按钮 -->
+			<n-button v-if="rowData.result !== 'true'" type="primary" style="margin-left: 10px" @click="handleReapply">重新申领</n-button>
 		</div>
 	</n-modal>
 </template>
