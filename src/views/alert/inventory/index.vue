@@ -1,6 +1,6 @@
 <template>
 	<div>
-		<!-- 越权取用界面 -->
+		<!-- 库存预警界面 -->
 		<div class="table-area">
 			<div style="margin-bottom: 2px">
 				<!-- 描述 -->
@@ -97,7 +97,7 @@ const columns = ref([
 		title: '操作',
 		key: 'actions',
 		render(row: any) {
-			return row.status === 'unapplied' && row.number <= row.safeStockQuantity//这里注意，||是为了调试申领按钮而改的，之后要改为&&
+			return row.status === 'unapplied' && row.number <= row.safeStockQuantity
 				? h(
 					NButton,
 					{
