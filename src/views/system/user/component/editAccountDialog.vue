@@ -13,7 +13,7 @@
             <n-select v-model:value="formData.role" :options="roleOptions" />
           </n-form-item>
           <n-form-item label="初始密码" v-if="!isEditMode">
-            <n-input v-model:value="formData.password" placeholder="A123456p+" />
+            <n-input v-model:value="formData.password" placeholder="A123456p+" disabled/>
           </n-form-item>
           <n-form-item label="所属科室" required>
             <n-select v-model:value="formData.deptID" :options="deptOptions" />
