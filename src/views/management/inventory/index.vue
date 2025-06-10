@@ -18,7 +18,7 @@
       <div class="space-y-2">
         <n-card v-for="(cabinet, index) in cabinetOnlineStatus" :key="index"
           :footer-style="{ padding: 0, borderTop: 'none' }" class="relative rounded-lg overflow-hidden h-30"
-          @click="handleCabinetClick(cabinet)">
+          @click.stop="handleCabinetClick(cabinet)">
           <template #header>
             <div class="flex flex-col items-center gap-1 px-4 pt-2 relative">
               <n-spin v-if="cabinet.isLoading" size="medium" class="absolute -top-0 -right-0"
@@ -49,7 +49,8 @@ import Dialog from './component/dialog.vue';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { ManagementInventory } from '@/typings/stock.d';
-import { inventoryApi, inventoryApiByIP } from '@/service/api';
+import { batchInventoryAPI, stockCheckApi } from '@/service/api';
+import { debounce } from 'lodash-es';
 
 const deviceStore = useDeviceStore();
 const authStore = useAuthStore();
@@ -138,7 +139,13 @@ const columns = ref([
     title: '操作',
     key: 'actions',
     render: (row: any) => {
-      return h(NButton, { type: 'primary', onClick: () => handleReInventory(row) }, '重新盘点');
+      return h(NButton, {
+        type: 'primary',
+        onClick: (e) => {
+          e.stopPropagation(); // 阻止事件冒泡
+          handleReInventory(row)
+        }
+      }, '重新盘点');
     }
   }
 ]);
@@ -160,9 +167,7 @@ const handleFullInventory = async () => {
     for (const cabinet of cabinetOnlineStatus.value) {
       if (cabinet.status === 'online') {
         // 使用 await 会阻塞循环，形成同步执行
-        const { data, error } = await inventoryApiByIP({
-          cabinetIPList: [cabinet.ipAddress],
-        });
+        const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string);
         if (!error) {
           cabinet.isLoading = true;
         }
@@ -176,10 +181,14 @@ const handleFullInventory = async () => {
 
 // 根据单个货柜进行盘点
 const handleCabinetClick = async (cabinet: any) => {
-  if (cabinet.status === 'online') {
-    const { data, error } = await inventoryApiByIP({
-      cabinetIPList: [cabinet.ipAddress],
-    });
+  // cabinet.status === 'online'
+  if (cabinet.ipAddress === "172.0.100.131") {
+    console.log("单个货柜盘点", cabinet.ipAddress);
+
+    const { data, error } = batchInventoryAPI(cabinet.ipAddress as string);
+    console.log("单个货柜盘点", data, error);
+
+
     if (!error) {
       cabinet.isLoading = true;
     }
@@ -188,49 +197,35 @@ const handleCabinetClick = async (cabinet: any) => {
   }
 };
 
-// 调用盘点接口
-const handleInventory = async (value: ManagementInventory.InventoryApiParams) => {
-  inventoryApi(value).then((res) => {
-    if (res.error) {
-      // 错误处理
-      return;
-    }
-    // 将数据添加到表格中
-    tableData.value.push(res.data);
-    // 找到对应的货柜并更新状态
-    const index = cabinetOnlineStatus.value.findIndex((cabinet) => cabinet.name === res.data.cabinetName);
-    if (index !== -1) {
-      cabinetOnlineStatus.value[index].isLoading = false;
-    }
-  })
-}
 
 
 onMounted(() => {
   systemStore.updateInventoryType("validate")
   // 监听盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
+    let { EPC, IP } = payload;
     try {
-      payload.EPC = payload.EPC.replace(/\s+/g, '')  // 去除所有空格
-        .replace(/0{2}$/, '') // 去除最后导零
+      EPC = EPC.replace(/\s+/g, '')
+        .replace(/0{2}$/, '')
         .padStart(18, '0');
-      // 处理数据-根据IP地址分类存储
-      if (payload.EPC) {
+
+      console.log("EPC", EPC);
+      if (EPC) {
         // 检查IP地址是否存在
-        if (payload.IP) {
+        if (IP) {
           // 如果IP地址已存在，更新对应的rfidList
-          if (cabinetRFIDMap.value[payload.IP]) {
-            if (!cabinetRFIDMap.value[payload.IP].rfidList.includes(payload.EPC)) {
-              cabinetRFIDMap.value[payload.IP].rfidList.push(payload.EPC);
+          if (cabinetRFIDMap.value[IP]) {
+            if (!cabinetRFIDMap.value[IP].rfidList.includes(EPC)) {
+              cabinetRFIDMap.value[IP].rfidList.push(EPC);
             }
           } else {
             // 从deviceStore获取货柜信息（假设有对应方法）
-            const cabinetInfo = deviceStore.getDeviceBymac(payload.IP);
+            const cabinetInfo = deviceStore.getDeviceBymac(IP);
             if (cabinetInfo && cabinetInfo.id && cabinetInfo.name) {
-              cabinetRFIDMap.value[payload.IP] = {
+              cabinetRFIDMap.value[IP] = {
                 cabinetID: cabinetInfo.id,
                 cabinetName: cabinetInfo.name,
-                rfidList: [payload.EPC]
+                rfidList: [EPC]
               };
             } else {
               message.error("未找到对应的货柜信息")
@@ -241,8 +236,8 @@ onMounted(() => {
         }
 
         // 更新EPC列表（保持原有逻辑）
-        if (!EPCList.value.includes(payload.EPC)) {
-          EPCList.value.push(payload.EPC);
+        if (!EPCList.value.includes(EPC)) {
+          EPCList.value.push(EPC);
         }
       }
     } catch (e) {
@@ -253,18 +248,45 @@ onMounted(() => {
   // 监听停止盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     console.log('停止盘点消息:', payload);
-    let { IP } = payload;
-    if (cabinetRFIDMap.value[IP]) {
-      //  获取去对应的{}内容，并在cabinetRFIDMap中将这个key对应的内容删除
-      let _data = cabinetRFIDMap.value[IP];
-      delete cabinetRFIDMap.value[IP];
-      handleInventory(_data)
-    }
+    let { ReaderId: IP } = payload;
 
+    // 添加防抖处理（300ms）
+    const debounceFn = debounce(() => {
+      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
+
+      if (cabinet) {
+        cabinet.isLoading = false;
+      }
+      if (cabinetRFIDMap.value[IP]) {
+        let _data = cabinetRFIDMap.value[IP];
+        delete cabinetRFIDMap.value[IP];
+        stockCheckApi(_data).then(res => {
+            if (!res.error) {
+                // 查找现有数据的索引
+                const existingIndex = tableData.value.findIndex(
+                    item => item.cabinetName === res.data.cabinetName
+                );
+                
+                // 存在则替换，不存在则新增
+                if (existingIndex !== -1) {
+                    tableData.value.splice(existingIndex, 1, res.data);
+                } else {
+                    tableData.value.push(res.data);
+                }
+                
+                const index = cabinetOnlineStatus.value.findIndex(c => c.name === res.data.cabinetName);
+                if (index !== -1) {
+                    cabinetOnlineStatus.value[index].isLoading = false;
+                }
+            }
+        });
+      }
+    }, 1500); // 防抖时间调整为300ms
+
+    debounceFn();
   });
 })
 onUnmounted(() => {
-  mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   systemStore.updateInventoryType("other")
 })
 

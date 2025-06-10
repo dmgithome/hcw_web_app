@@ -34,6 +34,7 @@ import { useMessage } from 'naive-ui'
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { consumeOrReturnConsumablesApi } from '~/src/service';
+import { debounce } from 'lodash-es';
 
 
 const deviceStore = useDeviceStore()
@@ -74,8 +75,8 @@ function handletMqttMessage() {
       // 新增数据处理逻辑
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
-        .replace(/^0+|0+$/g, '') // 去除前后导零
-        .padStart(16, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+        .replace(/0{2}$/, '') // 去除前后导零
+        .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
 
       if (EPCList.value.includes(EPC)) {
         return
@@ -105,23 +106,11 @@ function handletMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
     const { ReaderId: MAC } = payload;
 
-    // 测试假数据
-    inventoryData.value[MAC] = {
-      MAC,
-      RFID: [
-        "202405212327250001",
-        "202405212327250056",
-        "202405212327250005"
-      ],
-      isStopInventory: false
-    }
-
-
     // 增加存在性检查
     if (inventoryData.value && inventoryData.value[MAC] && inventoryData.value[MAC].RFID && inventoryData.value[MAC].isStopInventory === false) {
-      // 添加100ms延迟
-      inventoryData.value[MAC].isStopInventory = true;
-      setTimeout(async () => {
+      // 使用lodash防抖函数（1000ms）
+      const debouncedProcess = debounce(async () => {
+        inventoryData.value[MAC].isStopInventory = true;
         try {
           // 调用库存store方法
           let cabinetID = 1 //deviceStore.getDeviceBymac(MAC)?.id
@@ -157,13 +146,12 @@ function handletMqttMessage() {
             })
             returnData.value.push(..._rs)
           }
-
         } catch (e) {
           console.error("无单退库盘点结束，获取盘点数据失败");
-
         }
-      })
+      }, 1000);
 
+      await debouncedProcess();
     }
   })
 

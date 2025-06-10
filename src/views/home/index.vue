@@ -77,6 +77,7 @@ import InventoryDialog from './component/inventoryDialog.vue'
 import { functions } from './homeConfig';
 import Header from './component/Header.vue';
 import { openDoor } from '@/service/api/door';
+import { debounce } from 'lodash-es';
 
 let testTimer: NodeJS.Timeout | null = null
 const inventoryStore = useInventoryStore();
@@ -181,8 +182,6 @@ function handleMqttMessage() {
     if (inStockCabinet.value && inStockCabinet.value[MAC]) {
       if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
         inStockCabinet.value[MAC].RFID.push(EPC);
-        console.log("盘点到的文件夹：", inStockCabinet.value[MAC].RFID.length);
-
       }
     } else {
       // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
@@ -205,17 +204,10 @@ function handleMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     const { ReaderId: MAC } = payload;
     console.log("停止盘点：", payload);
-
-    // 防抖逻辑
-    const now = Date.now();
-    if (lastProcessTimestamps.value[MAC] && now - lastProcessTimestamps.value[MAC] < 800) {
-      console.log(`设备${MAC} 500ms内已处理过，本次忽略`);
-      return;
-    }
-    lastProcessTimestamps.value[MAC] = now;
-
     if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
-      setTimeout(async () => {
+      // 使用lodash防抖函数（1000ms）
+      const debouncedProcess = debounce(async () => {
+
         try {
           const success = await inventoryStore.getInventoryResultByRFID(
             MAC,
@@ -223,12 +215,13 @@ function handleMqttMessage() {
           );
           if (success) {
             showInventory.value = true;
-            // 删除操作移至对话框关闭事件
           }
         } catch (e) {
-          console.log(`停止盘点:盘点数据处理失败: ${e}`);
+          console.log(`停止盘点处理失败: ${e}`);
         }
-      }, 300);
+
+      }, 1000);
+      debouncedProcess();
     }
   });
 

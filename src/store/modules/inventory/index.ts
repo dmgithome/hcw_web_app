@@ -219,6 +219,12 @@ export const useInventoryStore = defineStore('inventory', {
             } finally {
                 this.inventoryInfo[MAC].isInventory = false;
             }
+        },
+        // 调用盘点接口
+        async stopInventory(MAC: string) {
+            const deviceStore = useDeviceStore();
+            const device = deviceStore.getDeviceBymac(MAC);
+            if (!device) return false;
         }
 
     }

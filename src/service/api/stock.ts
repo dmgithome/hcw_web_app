@@ -18,7 +18,7 @@ export const hasOrderInboundApi = async (params: { "userID": number, "type": str
 }
 
 // 根据货柜ID校验该柜库存
-export async function inventoryApi(params: ManagementInventory.InventoryApiParams) {
+export async function stockCheckApi(params: ManagementInventory.InventoryApiParams) {
      // 由于 request.post 返回的是 Promise，需要使用 await 来获取实际结果
      return await request.post<ManagementInventory.InventoryResult>("/api/stock/stockCheck", params);
 
@@ -37,7 +37,7 @@ export const handleInventoryApi = async (params: { userID: number, rfid: string,
 }
 
 
-// 取用归还耗材信息接口
+// 获取取用归还耗材信息接口
 export const consumeOrReturnConsumablesApi = async (params: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams) => {
      const data = await request.post<ManagementTakeOrReturn.TakeAndReturnResponse>("/api/stock/consumeOrReturnConsumables", params);
      return data;

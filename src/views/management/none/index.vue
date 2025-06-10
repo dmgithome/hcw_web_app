@@ -30,6 +30,7 @@ import { useMqttStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { consumeOrReturnConsumablesApi, hasOrderInboundApi, queryStock } from '~/src/service/api';
 import { useSystemStore, useDeviceStore, useAuthStore } from '~/src/store';
+import { debounce } from 'lodash';
 
 type TableDataItem = {
   batch: string;
@@ -183,6 +184,45 @@ watch(() => tableData.value.length, () => {
 
 })
 
+// 
+const debouncedConsumeApi = debounce(async (MAC: string) => {
+  try {
+    let cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
+    if (!cabinetID) {
+      message.error(`未找到对应的货柜ID`);
+      return;
+    }
+    const { data, error } = await consumeOrReturnConsumablesApi({
+      cabinetID,
+      dataList: inStockCabinet.value[MAC].RFID,
+    })
+    if (error) {
+      return
+    }
+    let { notInStockData } = data
+    // 这些数据需要获取耗材信息
+    if (notInStockData.length > 0) {
+      // 将数组转换成字符串，用逗号分隔
+      const RFIDString = notInStockData.join(',');
+
+      let { data: stockData } = await queryStock(RFIDString) as { data: { items: any[] } };
+      //  若果items 不存在则返回，且不是数组
+      if (stockData && Array.isArray(stockData.items)) {
+        tableData.value.push(...stockData.items!.map((item: TableDataItem) => ({
+          ...item,
+          cabinetName: deviceStore.getDeviceBymac(MAC)?.name || ""
+
+        })))
+        return
+      }
+      message.error(`未找到对应的库存数据`);
+      return
+    }
+  } catch (e) {
+    message.error(`停止盘点处理失败: ${e}`);
+  }
+}, 1000);
+
 
 function handletMqttMessage() {
 
@@ -195,8 +235,8 @@ function handletMqttMessage() {
       // 新增数据处理逻辑
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
-        .replace(/^0+|0+$/g, '') // 去除前后导零
-        .padStart(16, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+        .replace(/0{2}$/, '') // 去除前后导零
+        .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
 
       if (EPCList.value.includes(EPC)) {
         return
@@ -223,57 +263,19 @@ function handletMqttMessage() {
   })
 
   // // 监听停止盘点消息
-  // mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
-  //   const { ReaderId: MAC } = payload;
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+    const { ReaderId: MAC } = payload;
 
-  //   // 增加存在性检查
-  //   if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID && inStockCabinet.value[MAC].isStopInventory === false) {
-  //     // 添加100ms延迟
-  //     inStockCabinet.value[MAC].isStopInventory = true;
-  //     setTimeout(async () => {
-  //       try {
-  //         // 调用库存store方法
-  //         let cabinetID = deviceStore.getDeviceBymac(MAC)?.id
-  //         if (!cabinetID) {
-  //           message.error(`未找到对应的货柜ID`);
-  //           return
-  //         }
-  //         const { data, error } = await consumeOrReturnConsumablesApi({
-  //           cabinetID,
-  //           dataList: inStockCabinet.value[MAC].RFID,
-  //         })
-  //         if (error) {
-  //           return
-  //         }
-  //         let { notInStockData } = data
-  //         // 这些数据需要获取耗材信息
-  //         if (notInStockData.length > 0) {
-  //           // 将数组转换成字符串，用逗号分隔
-  //           const RFIDString = notInStockData.join(',');
+    // 增加存在性检查
+    if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID && inStockCabinet.value[MAC].isStopInventory === false) {
+      // 添加100ms延迟
+      inStockCabinet.value[MAC].isStopInventory = true;
+      debouncedConsumeApi(MAC); //使用防抖函数
+    } else {
 
-  //           let { data: stockData } = await queryStock(RFIDString) as { data: { items: any[] } };
-  //           //  若果items 不存在则返回，且不是数组
-  //           if (stockData && Array.isArray(stockData.items)) {
-  //             tableData.value.push(...stockData.items!.map((item: TableDataItem) => ({
-  //               ...item,
-  //               cabinetName: deviceStore.getDeviceBymac(MAC)?.name || ""
-
-  //             })))
-  //             return
-  //           }
-  //           message.error(`未找到对应的库存数据`);
-  //           return
-  //         }
-
-  //       } catch (e) {
-  //         message.error(`停止盘点:盘点数据处理失败: ${e}`);
-  //       }
-  //     }, 100);
-  //   } else {
-
-  //     message.warning("未找到对应的盘点数据");
-  //   }
-  // })
+      message.warning("未找到对应的盘点数据");
+    }
+  })
 
 }
 
