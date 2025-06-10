@@ -35,9 +35,23 @@ import {
 } from '@vicons/antd';
 
 export const functions = [
+    // 第一行
+    {
+        name: 'inventory',
+        redirect: 'inventory_department',
+        meta: {
+            title: '库存查询',
+            icon: PieChartOutlined,
+            component: 'InventoryIndex'
+        },
+        children: [
+            { name: 'inventory_subcode', meta: { title: '按耗材子编码展示', component: SubcodeQuery } },
+            { name: 'inventory_batch', meta: { title: '按批号展示', component: BatchQuery } },
+            { name: 'inventory_unique', meta: { title: '按唯一码展示', component: UniqueQuery } }
+        ]
+    },
     {
         name: 'record',
-        // 重定向到子菜单
         redirect: 'record_take',
         meta: {
             title: '记录查询',
@@ -54,6 +68,15 @@ export const functions = [
         ]
     },
     {
+        name: 'apply',
+        meta: {
+            title: '科室申领',
+            icon: ShoppingOutlined,
+            component: ApplyIndex
+        }
+    },
+    // 第二行
+    {
         name: 'alert',
         redirect: 'alert_take',
         meta: {
@@ -68,29 +91,7 @@ export const functions = [
             { name: 'alert_overtake', meta: { title: '越权取用预警', component: OvertakeAlert } }
         ]
     },
-    {
-        name: 'apply',
-        meta: {
-            title: '科室申领',
-            icon: ShoppingOutlined,
-            component: ApplyIndex
-
-        }
-    },
-    {
-        name: 'inventory',
-        redirect: 'inventory_department',
-        meta: {
-            title: '库存查询',
-            icon: PieChartOutlined,
-            component: 'InventoryIndex'
-        },
-        children: [
-            { name: 'inventory_subcode', meta: { title: '按耗材子编码展示', component: SubcodeQuery } },
-            { name: 'inventory_batch', meta: { title: '按批号展示', component: BatchQuery } },
-            { name: 'inventory_unique', meta: { title: '按唯一码展示', component: UniqueQuery } }
-        ]
-    },
+    // 第三行
     {
         name: 'management',
         redirect: 'management_single',
@@ -104,20 +105,6 @@ export const functions = [
             { name: 'management_none', meta: { title: '无单入库', component: NonePutManagement } },
             { name: 'management_return', meta: { title: '退库', component: ReturnManagement } },
             { name: 'management_inventory', meta: { title: '库存盘点', component: InventoryManagement } }
-        ]
-    },
-    {
-        name: 'cabinet',
-        redirect: 'cabinet_business',
-        meta: {
-            title: '库柜设置',
-            icon: SettingFilled,
-            component: 'CabinetIndex'
-        },
-        children: [
-            { name: 'cabinet_business', meta: { title: '业务设置', component: BusinessSetting } },
-            { name: 'cabinet_consumable', meta: { title: '耗材字典', component: ConsumableDictionary } },
-            { name: 'cabinet_department', meta: { title: '科室与货柜组', component: DepartmentCabinet } }
         ]
     },
     {
@@ -136,11 +123,26 @@ export const functions = [
         ]
     },
     {
+        name: 'cabinet',
+        redirect: 'cabinet_business',
+        meta: {
+            title: '货柜设置',
+            icon: SettingFilled,
+            component: 'CabinetIndex'
+        },
+        children: [
+            { name: 'cabinet_business', meta: { title: '业务设置', component: BusinessSetting } },
+            { name: 'cabinet_consumable', meta: { title: '耗材字典', component: ConsumableDictionary } },
+            { name: 'cabinet_department', meta: { title: '科室与货柜组', component: DepartmentCabinet } }
+        ]
+    },
+    // 开门模块放在右下角
+    {
         name: 'open',
         meta: {
             title: '开门',
             icon: UnlockFilled,
-            isAction: true // 新增标识字段
+            component: 'OpenIndex'
         }
     }
-]
+];
