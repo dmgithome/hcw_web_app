@@ -1001,7 +1001,7 @@ declare namespace RecordManagement {
 		/**
 		 * 订单类型，hasOrder -有单；noOrder -无单
 		 */
-		type?: Type | string;
+		type?: null | string;
 		/**
 		 * 操作ID
 		 */

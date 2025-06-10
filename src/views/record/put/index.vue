@@ -267,6 +267,7 @@ const search = async () => {
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : null,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
+      type: searchParams.value.type,
       operationType: OperationType.Inbound
     });
 
