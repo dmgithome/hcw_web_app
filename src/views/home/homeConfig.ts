@@ -4,6 +4,7 @@ import PutRecord from '@/views/record/put/index.vue';
 import ReturnStockRecord from '@/views/record/returnStock/index.vue';
 import ApplyRecord from '@/views/record/apply/index.vue';
 import TraceRecord from '@/views/record/trace/index.vue';
+import overtakeHandleRecord from '@/views/record/overtakeHandle/index.vue';
 import SubcodeQuery from '@/views/inventory/subcode/index.vue';
 import BatchQuery from '@/views/inventory/batch/index.vue';
 import UniqueQuery from '@/views/inventory/unique/index.vue';
@@ -65,7 +66,9 @@ export const functions = [
             { name: 'record_put', meta: { title: '上架入库记录', component: PutRecord } },
             { name: 'record_returnStock', meta: { title: '退库记录', component: ReturnStockRecord } },
             { name: 'record_apply', meta: { title: '申领记录', component: ApplyRecord } },
-            { name: 'record_trace', meta: { title: '唯一码追溯', component: TraceRecord } }
+            { name: 'record_trace', meta: { title: '唯一码追溯', component: TraceRecord } },
+            { name: 'record_overtakeHandle', meta: { title: '越权处理记录', component: overtakeHandleRecord } }
+
         ]
     },
     {
