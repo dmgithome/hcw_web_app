@@ -18,6 +18,7 @@ import ConsumableDictionary from '@/views/cabinet/dictionary/index.vue';
 import SinglePutManagement from '@/views/management/single/index.vue';
 import NonePutManagement from '@/views/management/none/index.vue';
 import ReturnManagement from '@/views/management/return/index.vue';
+import hasOrderReturnManagement from '@/views/management/hasOrderReturn/index.vue';
 import InventoryManagement from '@/views/management/inventory/index.vue';
 import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
@@ -103,8 +104,10 @@ export const functions = [
         children: [
             { name: 'management_single', meta: { title: '有单入库', component: SinglePutManagement } },
             { name: 'management_none', meta: { title: '无单入库', component: NonePutManagement } },
-            { name: 'management_return', meta: { title: '退库', component: ReturnManagement } },
+            { name: 'management_return', meta: { title: '无单退库', component: ReturnManagement } },
+            { name: 'management_hasOrderReturn', meta: { title: '有单退库', component: hasOrderReturnManagement } },
             { name: 'management_inventory', meta: { title: '库存盘点', component: InventoryManagement } }
+
         ]
     },
     {
