@@ -86,7 +86,7 @@ const handleDialogSubmit = (validatedData: ManagementInventory.InventoryResult) 
 // 定义重新盘点方法
 const handleReInventory = (row: any) => {
   console.log(`开始对 ${row.cabinetName} 进行重新盘点`);
- 
+
   // 根据货柜名称查找对应的 货柜信息
   const cabinet = cabinetOnlineStatus.value.find((cabinet) => cabinet.name === row.cabinetName);
   handleCabinetClick(cabinet);
@@ -211,6 +211,9 @@ onMounted(() => {
   // 监听盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
     try {
+      payload.EPC = payload.EPC.replace(/\s+/g, '')  // 去除所有空格
+        .replace(/0{2}$/, '') // 去除最后导零
+        .padStart(18, '0');
       // 处理数据-根据IP地址分类存储
       if (payload.EPC) {
         // 检查IP地址是否存在

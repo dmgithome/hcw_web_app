@@ -18,7 +18,8 @@ export const MQTT_TOPICS = {
   NFC_CARD: 'dk25_nfc/card/#',
   // 压缩机信号 zk_cabinet/compressor_status
   COMPRESSOR_STATUS: 'zk_cabinet/compressor_status/#',
-
+// zk_cabinet/temperature/#
+  CABINET_TEMPERATURE: 'zk_cabinet/temperature/#',
 
 } as const;
 

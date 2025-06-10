@@ -330,6 +330,8 @@ export const useAuthStore = defineStore("auth-store", {
 					return;
 				}
 				if (data) {
+					console.log("登录成功",MAC);
+					
 					xgenAfterLogin(data as unknown as XgenResLogin);
 					await this.handleActionAfterLogin(data, "nfc", MAC);
 					this.loginLoading = false;

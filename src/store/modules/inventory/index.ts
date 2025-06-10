@@ -13,13 +13,14 @@ interface InventoryInfo {
     openDoorTime?: string; // 开门时间
     closeDoorTime?: string; // 关门时间
     loginTime?: string; // 登录时间
-    RFID?: string[]; // RFID 卡号列表
+    RFID: string[]; // RFID 卡号列表
     consumables?: ManagementTakeOrReturn.TakeAndReturnResponse; // 盘点结果
     // 接口返回时间戳-用于定时自定确认
     timestamp?: string;
     // 是否启动盘点
     isInventory: boolean;
-
+    // 新增请求锁状态
+    isProcessing?: boolean;
 }
 
 // 记录盘点信息
@@ -37,7 +38,6 @@ export const useInventoryStore = defineStore('inventory', {
         getAllInventoryInfo: (state) => {
             return state.inventoryInfo;
         }
-
     },
     actions: {
         // 添加关门时间
@@ -57,6 +57,7 @@ export const useInventoryStore = defineStore('inventory', {
                     userId: authStore.userInfo?.userId || '未知',
                     closeDoorTime: closeDoorTime,
                     isInventory: false,
+                    RFID: [],
                 };
             }
         },
@@ -77,6 +78,7 @@ export const useInventoryStore = defineStore('inventory', {
                     userId: authStore.userInfo?.userId || '未知',
                     openDoorTime: openDoorTime,
                     isInventory: false,
+                    RFID: [],
                 };
             }
 
@@ -101,20 +103,21 @@ export const useInventoryStore = defineStore('inventory', {
                     userName: userName,
                     loginTime: new Date().toISOString(),
                     isInventory: false,
+                    RFID: [],
                 };
             }
         },
         // 根据mac地址修改盘点信息
-        updateInventoryInfo(MAC: string, info: Partial<InventoryInfo>) {
-            //   先判断是否存在该mac地址
-            if (this.inventoryInfo[MAC]) {
-                // 如果存在，更新信息
-                this.inventoryInfo[MAC].RFID = info.RFID;
-            } else {
-                console.log("该mac地址不存在");
+        // updateInventoryInfo(MAC: string, info: Partial<InventoryInfo>) {
+        //     //   先判断是否存在该mac地址
+        //     if (this.inventoryInfo[MAC]) {
+        //         // 如果存在，更新信息
+        //         this.inventoryInfo[MAC].RFID = info.RFID;
+        //     } else {
+        //         console.log("该mac地址不存在");
 
-            }
-        },
+        //     }
+        // },
         // 根据mac清空盘点信息
         clearInventoryInfo(MAC: string) {
             //   先判断是否存在该mac地址
@@ -122,7 +125,7 @@ export const useInventoryStore = defineStore('inventory', {
                 // 如果存在，更新信息
                 // 新增清除consumables数据
                 delete this.inventoryInfo[MAC].consumables;
-                delete this.inventoryInfo[MAC].RFID;
+
                 delete this.inventoryInfo[MAC];
             }
             else {
@@ -135,18 +138,22 @@ export const useInventoryStore = defineStore('inventory', {
         },
         // 调用根据耗材信息获取盘点结果
         async getInventoryResultByRFID(MAC: string, RFID: string[]) {
-            const deviceStore = useDeviceStore();
-            if (!RFID || RFID.length === 0) {
-                console.log("RFID数组为空");
-
-                return false;
-            }
-
-            // 先判断是否存在该mac地址 this.inventoryInfo[MAC]
-            if (true) {
+            const deviceStore = useDeviceStore()
+            try {
+                // 新增请求锁检查
+                if (this.inventoryInfo[MAC]?.isProcessing) {
+                    console.log(`${MAC} 已有请求在处理中`);
+                    return false;
+                }
+            
                 // 如果存在，获取货柜IP地址
                 let _cabinet = deviceStore.getDeviceBymac(MAC);
                 if (_cabinet && _cabinet.id) {
+                    // 设置处理中状态
+                    this.inventoryInfo[MAC] = {
+                        ...this.inventoryInfo[MAC],
+                        isProcessing: true
+                    };
                     // 调用接口
                     let { error, data } = await consumeOrReturnConsumablesApi({
                         cabinetID: _cabinet.id!,
@@ -164,7 +171,15 @@ export const useInventoryStore = defineStore('inventory', {
                     }
                     return true;
                 }
-                // 获取盘点信息
+
+            } catch (e) {
+                console.error("获取盘点结果失败:", e);
+                return false;
+            } finally {
+                // 清除处理中状态
+                if (this.inventoryInfo[MAC]) {
+                    this.inventoryInfo[MAC].isProcessing = false;
+                }
             }
             return false;
 
@@ -183,6 +198,7 @@ export const useInventoryStore = defineStore('inventory', {
                     userId: authStore.userInfo?.userId || '未知',
                     userName: authStore.userInfo?.userName || '未知',
                     isInventory: false,
+                    RFID: [],
                     // 其他必要字段初始化
                 };
             }

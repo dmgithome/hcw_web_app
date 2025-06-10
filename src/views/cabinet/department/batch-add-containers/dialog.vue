@@ -21,9 +21,9 @@ import { ref, h, onMounted } from "vue";
 import { useMessage } from 'naive-ui';
 import { watch } from 'vue';
 import { NDataTable, NButton, NCheckbox } from 'naive-ui';
-import { useMqttStore,useDeviceStore } from '@/store';
+import { useMqttStore, useDeviceStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { batchAddCabinetInfoAPI} from '@/service/api';
+import { batchAddCabinetInfoAPI } from '@/service/api';
 // 定义table数据类型
 interface CabinetParams {
     id: string | number;
@@ -114,9 +114,9 @@ const heartbeatMessages = ref<Set<string>>(new Set());
 const handleHeartbeatMessage = (payload: any) => {
     try {
         // 直接使用payload对象
-        const { IpAddress:IP, MacAddress:MAC } = payload;
+        const { IpAddress: IP, MacAddress: MAC } = payload;
         const uniqueKey = `${IP}-${MAC || ''}`;
-      
+
         // 检查是否已存在（包括父组件传递的和当前表格中的）
         const isExisting = props.existingCabinets?.some(c => c.ipAddress === IP) ||
             tableData.value.some(c => c.ipAddress === IP);
@@ -144,7 +144,7 @@ watch(() => props.visible, (newVal) => {
 
 
     } else {
-        mqttStore.unsubscribe(MQTT_TOPICS.CABINET_HEARTBEAT);
+        mqttStore.unsubscribe(MQTT_TOPICS.CABINET_TEMPERATURE);
         heartbeatMessages.value.clear();
     }
 });

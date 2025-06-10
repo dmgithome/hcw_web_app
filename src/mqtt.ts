@@ -149,11 +149,11 @@ export function initInventoryEvent() {
 export function uninitInventoryEvent() {
     const mqttStore = useMqttStore();
     return mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
-        console.log("收到盘点停止消息：", payload);
+        // console.log("收到盘点停止消息：", payload);
     })
 }
 
-// 订阅设备心跳消息 / 液压机器状态
+// 订阅设备心跳消息 / 湿度
 // 修改后的initHeartbeatEvent方法
 export function initHeartbeatEvent() {
     const mqttStore = useMqttStore();
@@ -163,13 +163,13 @@ export function initHeartbeatEvent() {
     checkInterval = window.setInterval(() => {
         const now = Date.now();
         deviceStore.devices.forEach(device => {
-            if (now - device.lastHeartbeat > 10000) { // 10秒未收到心跳
+            if (now - device.lastHeartbeat > 30000) { // 30秒未收到心跳
                 deviceStore.updateDeviceStatus(device.macAddress, 'offline');
             }
         });
     }, 1000);
 
-    return mqttStore.subscribe(MQTT_TOPICS.COMPRESSOR_STATUS, (payload) => {
+    return mqttStore.subscribe(MQTT_TOPICS.CABINET_TEMPERATURE, (payload) => {
         const { MacAddress } = payload;
         const device = deviceStore.getDeviceBymac(MacAddress);
         if (device) {

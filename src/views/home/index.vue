@@ -154,6 +154,7 @@ const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
 const authStore = useAuthStore();
 const message = useMessage();
+const lastProcessTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
 
 
 
@@ -168,22 +169,20 @@ const inStockCabinet = ref<Record<string, {
 function handleMqttMessage() {
   // 监听盘点结果消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    console.log("收到盘点消息：", payload);
+
     const { EPC: rawEPC, IP: MAC } = payload;
     // 新增数据处理逻辑
     const EPC = rawEPC
       .replace(/\s+/g, '')  // 去除所有空格
-      .replace(/^0+|0+$/g, '') // 去除前后导零
-      .padStart(16, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
-
+      .replace(/0{2}$/, '') // 去除最后导零
+      .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+    console.log("EPC：", EPC);
 
     if (inStockCabinet.value && inStockCabinet.value[MAC]) {
       if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
         inStockCabinet.value[MAC].RFID.push(EPC);
-        console.log("盘点到的文件夹：", EPC);
+        console.log("盘点到的文件夹：", inStockCabinet.value[MAC].RFID.length);
 
-        // 打开dialog组件
-        // showInventory.value = true;
       }
     } else {
       // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
@@ -199,67 +198,39 @@ function handleMqttMessage() {
 
     }
 
-    console.log("inStockCabinet:", JSON.stringify(inStockCabinet.value[MAC].RFID));
-
   })
 
 
   // 监听停止盘点消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     const { ReaderId: MAC } = payload;
-    console.log("收到停止盘点消息：", payload, MAC);
-    console.log("systemStore.inventoryType:", systemStore.inventoryType,);
+    console.log("停止盘点：", payload);
 
-    if (systemStore.inventoryType === 'home') {
-
-      // 增加存在性检查
-      if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
-        // 添加100ms延迟
-        setTimeout(async () => {
-          try {
-            // 调用库存store方法
-            const success = await inventoryStore.getInventoryResultByRFID(
-              MAC,
-              inStockCabinet.value[MAC].RFID
-            );
-            if (success) {
-              // 判断dialog 是否已经打开，是则跳过，否则打开
-              if (!showInventory.value) {
-                showInventory.value = true;
-              }
-              // 删除已处理的盘点数据
-              if (inStockCabinet.value && inStockCabinet.value[MAC]) {
-                delete inStockCabinet.value[MAC];
-              }
-              message.success(`${MAC}盘点数据已处理`);
-            }
-          } catch (e) {
-            message.error(`盘点数据处理失败: ${e}`);
-          }
-        }, 100);
-      } else {
-        message.warning("未找到对应的盘点数据");
-      }
-      return
+    // 防抖逻辑
+    const now = Date.now();
+    if (lastProcessTimestamps.value[MAC] && now - lastProcessTimestamps.value[MAC] < 800) {
+      console.log(`设备${MAC} 500ms内已处理过，本次忽略`);
+      return;
     }
+    lastProcessTimestamps.value[MAC] = now;
 
+    if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
+      setTimeout(async () => {
+        try {
+          const success = await inventoryStore.getInventoryResultByRFID(
+            MAC,
+            inStockCabinet.value[MAC]?.RFID || [],
+          );
+          if (success) {
+            showInventory.value = true;
+            // 删除操作移至对话框关闭事件
+          }
+        } catch (e) {
+          console.log(`停止盘点:盘点数据处理失败: ${e}`);
+        }
+      }, 300);
+    }
   });
-
-
-
-
-
-  // 监听设备心跳
-  mqttStore.subscribe(MQTT_TOPICS.CABINET_HEARTBEAT, (payload) => {
-
-  })
-
-  // 监听指静脉
-  mqttStore.subscribe(MQTT_TOPICS.FINGER_VEIN_RECOGNITION, (payload) => {
-
-  })
-
-
 
 
 };
@@ -267,7 +238,6 @@ function handleMqttMessage() {
 
 onMounted(async () => {
   console.log("监听mqtt消息");
-
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');

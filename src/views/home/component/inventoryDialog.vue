@@ -207,7 +207,6 @@ function loadInventoryData(isInitialLoad = false) {
     processedMACs.value.clear();
   }
 
-  console.log('loadInventoryData', inventoryStore.inventoryInfo)
 
   Object.entries(inventoryStore.inventoryInfo).forEach(([MAC, info]) => {
     // 跳过已处理且非初次加载的MAC
@@ -249,8 +248,27 @@ function loadInventoryData(isInitialLoad = false) {
         closeDoorTime: info.closeDoorTime || '',
         RFID: { errorData }
       });
+    
+      // 新增数据更新逻辑
+      const updateOrAddItem = (newItem: InventoryItem) => {
+        const existingIndex = tableData.value.findIndex(item => 
+          item.rfid === newItem.rfid && 
+          item.cabinet === newItem.cabinet
+        );
+        
+        if (existingIndex > -1) {
+          // 更新已存在项
+          tableData.value[existingIndex] = newItem;
+        } else {
+          // 添加新项
+          tableData.value.push(newItem);
+        }
+      };
 
-      tableData.value.push(...takeItems, ...returnItems, ...errorItems);
+      // 修改数据添加方式
+      takeItems.forEach(updateOrAddItem);
+      returnItems.forEach(updateOrAddItem);
+      errorItems.forEach(updateOrAddItem);
     }
   });
 }

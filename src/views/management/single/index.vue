@@ -139,7 +139,7 @@ async function confirmShelving() {
     message.error('获取用户信息失败，请先登录');
     return
   }
-  const { data, error, message:msg } = await hasOrderInboundApi({
+  const { data, error, message: msg } = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
     type: "hasOrder",
     items: inboundData.value
@@ -148,7 +148,7 @@ async function confirmShelving() {
     return
   }
   if (data) {
-    message.success(msg+'');
+    message.success(msg + '');
     inboundData.value = [];
     cabinet.value.number = 0;
     cabinet.value.cabinetlist = [];
@@ -185,11 +185,11 @@ async function fetchOrders() {
 }
 // 处理标签数据
 function handleTagData(tagData: any) {
-
+  console.log('收到标签数据:', tagData.EPC);
   const matched = rfidMap.value.get(tagData.EPC);
 
   if (matched) {
-    console.log('收到标签数据:', tagData.EPC);
+
 
     const { order, child, item } = matched;
 
@@ -240,22 +240,22 @@ onMounted(async () => {
   // 订阅主题
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
     // 将“20 24 12 20 10 32 11 01 21 00”转换成“202412201032110121”这种格式并去掉前后的0和空格
-    payload.EPC = payload.EPC.replace(/\s/g, '').replace(/^0+|0+$/g, '');
-    try {
-      if (payload.EPC && !EPCList.value.includes(payload.EPC)) {
-        EPCList.value.push(payload.EPC);
 
-        handleTagData(payload); // 改为调用封装后的方法
-      }
-    } catch (e) {
-      console.error('数据处理异常:', e);
+    let EPC = payload.EPC.replace(/\s+/g, '')  // 去除所有空格
+      .replace(/0{2}$/, '') // 去除最后导零
+      .padStart(18, '0');
+
+    if (EPC && !EPCList.value.includes(EPC)) {
+      EPCList.value.push(EPC);
+
+      handleTagData({ ...payload, EPC }); // 改为调用封装后的方法
     }
   });
 });
 
 onUnmounted(() => {
   console.log('组件卸载');
-  
+
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   systemStore.updateInventoryType("other")
 })
