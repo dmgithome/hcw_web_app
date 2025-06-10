@@ -11,7 +11,7 @@
                         show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="新密码" required>
-                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-18位，含大小字母、数字、特殊符号"
+                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-18位，含大小字母数字特殊符号[@#$&*\\+]+"
                         show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="确认密码" required>
