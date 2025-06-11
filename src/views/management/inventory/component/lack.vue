@@ -62,6 +62,7 @@ import { ManagementInventory } from "@/typings/stock.d";
 
 const props = defineProps<{
   visible: boolean;
+  cabinetID: number;
   rowData: ManagementInventory.DetailDatum; // 使用明确类型
 }>();
 const message = useMessage();
@@ -175,6 +176,7 @@ const handleSubmit = async () => {
     rfid: props.rowData.rfid,
     type: searchParams.value.method,
     remark: correctionDescription.value,
+    cabinetID: props.cabinetID,
   })
   if (error) {
     return

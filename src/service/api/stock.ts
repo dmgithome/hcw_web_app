@@ -31,7 +31,7 @@ export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
 }
 
 // 根据耗材ID处理校正库存盘点结果
-export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark: string }) => {
+export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark?: string ,cabinetID:number}) => {
      const data = await request.post("/api/stock/handleInventoryCorrection", params);
      return data;
 }
@@ -43,7 +43,7 @@ export const consumeOrReturnConsumablesApi = async (params: ManagementTakeOrRetu
      return data;
 }
 
-// 实现取用或归还操作接口
+// 根据院内码获取取用或归还耗材信息接口
 export const createTakeAndReturnLogApi = async (rfid: string) => {
      const data = await request.get("/api/stock/getStockByRfid?rfid=" + rfid);
      return data;

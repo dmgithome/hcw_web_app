@@ -21,10 +21,10 @@
   </n-modal>
   <!-- 添加 lack 组件 -->
   <lack :visible="lackVisible" @update:visible="lackVisible = $event" :rowData="selectedRowData"
-    @submit="(payload) => handleSubmit(payload)" />
+    :cabinetID="props.rowData.cabinetID" @submit="(payload) => handleSubmit(payload)" />
   <!-- 添加 excess 组件 -->
   <excess :visible="excessVisible" @update:visible="excessVisible = $event" :rowData="selectedRowData"
-    @submit="(payload) => handleSubmit(payload)" />
+    :cabinetID="props.rowData.cabinetID" @submit="(payload) => handleSubmit(payload)" />
 </template>
 
 <script setup lang="ts">

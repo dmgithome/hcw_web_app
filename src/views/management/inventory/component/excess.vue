@@ -17,7 +17,7 @@
       <div>
         <!-- 修改字体大小 -->
         <p style="text-align: center; font-weight: bold; font-size: 1.2em;">耗材{{ props.rowData.name
-          }}耗材XXX不受当前智能柜管理，该耗材一码追溯记录如下： </p>
+        }}耗材XXX不受当前智能柜管理，该耗材一码追溯记录如下： </p>
         <p>当前状态：{{ props.rowData.checkStatus || '未知' }}</p>
         <n-descriptions :column="4" class=" mb-2">
           <n-descriptions-item label="耗材子编码">{{ props.rowData.code || '无' }}</n-descriptions-item>
@@ -64,6 +64,7 @@ const authStore = useAuthStore();
 
 const props = defineProps<{
   visible: boolean;
+  cabinetID: number;
   rowData: ManagementInventory.DetailDatum; // 使用明确类型
 }>();
 // 更新表格项类型
@@ -111,10 +112,8 @@ const checkedRowKeys = ref<string[]>([]);
 
 // 校正方式
 const methodOptions = ref([
-  { label: "执行入库", value: "executeIn" },
-  { label: "执行退库", value: "executeOut" },
-  { label: "执行取用", value: "executeTake" },
-  { label: "删除该耗材记录", value: "deleterecord" },
+  { label: "取走耗材", value: "takeout" },
+  { label: "修正库存记录", value: "modify" },
   // 可根据实际情况添加更多选项
 ]);
 
@@ -175,6 +174,7 @@ const handleSubmit = async () => {
     rfid: props.rowData.rfid,
     type: searchParams.value.method,
     remark: correctionDescription.value,
+    cabinetID: props.cabinetID,
   });
 
   if (error) return;
