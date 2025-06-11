@@ -86,7 +86,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: "update:visible", value: boolean): void;
     (e: "cancel"): void;
-    (e: "bind-success", payload: { rpName: string, rpId: string }): void;
+    (e: "bind-success", payload: { rpName: string, rpId: number|null }): void;
 }>();
 
 const message = useMessage();

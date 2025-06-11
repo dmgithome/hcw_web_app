@@ -132,9 +132,9 @@ interface cabinetGroupInfo {
   };
   id: number;
   name: string;
-  rpId: string;
+  rpId: number|null;
   rpName: string;
-  sdcode: string;
+  sdCode: string;
   sdIp: string;
   sdType: "main" | "secondary";
   updated_at: string;
@@ -366,7 +366,7 @@ const handleSaveAllChanges = async () => {
   try {
     isSaving.value = true;
     const params = {
-      sdCode: cabinetGroupInfo.value.sdcode,
+      sdCode: cabinetGroupInfo.value.sdCode,
       name: cabinetGroupInfo.value.name,
       deptName: cabinetGroupInfo.value.dept?.name,
       deptAddress: cabinetGroupInfo.value.dept?.address,
@@ -394,7 +394,7 @@ const handleSaveAllChanges = async () => {
   }
 };
 
-const handleBindSuccess = (payload: { rpName: string, rpId: string }) => {
+const handleBindSuccess = (payload: { rpName: string, rpId: number|null }) => {
   cabinetGroupInfo.value.rpName = payload.rpName;
   cabinetGroupInfo.value.rpId = payload.rpId;
 };
