@@ -48,6 +48,8 @@
     </n-layout-content>
     <InventoryDialog :visible="showInventory" @update:visible="val => showInventory = val"
       @update:inventory-data="val => inStockCabinet = val" />
+    <LoadingDialog :visible="loadingVisible" @update:visible="val => loadingVisible = val"
+      :rfid-count="currentRFIDCount" />
   </n-layout>
 </template>
 
@@ -78,25 +80,18 @@ import { functions } from './homeConfig';
 import Header from './component/Header.vue';
 import { openDoor } from '@/service/api/door';
 import { debounce } from 'lodash-es';
+import LoadingDialog from './component/loadingDialog.vue';  // 新增导入
 
 let testTimer: NodeJS.Timeout | null = null
 const inventoryStore = useInventoryStore();
 const router = useRouter();
-
-
-
-// 返回首页
-function backHome() {
-  showDrawer.value = false;
-  // 跳转到首页功能模块
-  router.push({ name: 'home' });
-}
-
 // 抽屉控制
-const showDrawer = ref(false);
+const showDrawer = ref<boolean>(false);
 const activeFunction = ref<any>(null);
-const activeTab = ref('');
-const showInventory = ref(false)
+const activeTab = ref<string>('');
+const showInventory = ref<boolean>(false)
+const loadingVisible = ref<boolean>(false);  // 新增加载弹窗状态
+const currentRFIDCount = ref<number>(0);
 
 const subMenus = computed(() => activeFunction.value?.children || []);
 const hasSubComponents = computed(() => subMenus.value.length > 0);
@@ -107,7 +102,27 @@ const activeComponent = computed(() => {
   }
   return activeFunction.value?.meta.component;
 });
+// 实时时间显示
+const currentTime = ref('');
+let timer: NodeJS.Timer;
 
+// 订阅mqtt 消息
+const mqttStore = useMqttStore();
+const deviceStore = useDeviceStore();
+const systemStore = useSystemStore();
+const authStore = useAuthStore();
+const message = useMessage();
+const lastProcessTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
+
+
+
+
+// 监听showInventory变化
+watch(showInventory, (newVal: boolean) => {
+  if (newVal) {
+    loadingVisible.value = false;
+  }
+});
 
 const handleFunctionClick = (item: any) => {
   if (item.name === 'open') {
@@ -145,18 +160,13 @@ const handleFunctionClick = (item: any) => {
   showDrawer.value = true;
 };
 
-// 实时时间显示
-const currentTime = ref('');
-let timer: NodeJS.Timer;
 
-// 订阅mqtt 消息
-const mqttStore = useMqttStore();
-const deviceStore = useDeviceStore();
-const systemStore = useSystemStore();
-const authStore = useAuthStore();
-const message = useMessage();
-const lastProcessTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
-
+// 返回首页
+function backHome() {
+  showDrawer.value = false;
+  // 跳转到首页功能模块
+  router.push({ name: 'home' });
+}
 
 
 // 记录所有在盘点的货柜信息
@@ -180,6 +190,14 @@ function handleMqttMessage() {
     console.log("EPC：", EPC);
 
     if (inStockCabinet.value && inStockCabinet.value[MAC]) {
+      if (!showInventory.value) {
+      // 更新计数并显示弹窗
+      currentRFIDCount.value = inStockCabinet.value[MAC]?.RFID?.length || 0;
+      if(loadingVisible.value === false){
+        loadingVisible.value = true;
+      }
+    
+    }
       if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
         inStockCabinet.value[MAC].RFID.push(EPC);
       }
@@ -204,11 +222,12 @@ function handleMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     const { ReaderId: MAC } = payload;
     console.log("停止盘点：", payload);
+ 
     if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
       // 使用lodash防抖函数（1000ms）
       const debouncedProcess = debounce(async () => {
-
         try {
+          loadingVisible.value = false;
           const success = await inventoryStore.getInventoryResultByRFID(
             MAC,
             inStockCabinet.value[MAC]?.RFID || [],
