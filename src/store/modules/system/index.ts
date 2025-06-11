@@ -20,6 +20,10 @@ export const useSystemStore = defineStore('system', {
         // 获取nfc卡号
         getNfcCardNumber(): string {
             return this.nfcCardNumber;
+        },
+        // 获取盘点状态
+        getInventoryType(): SystemState['inventoryType'] {
+            return this.inventoryType;
         }
     },
 

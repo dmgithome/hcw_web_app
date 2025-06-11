@@ -205,17 +205,36 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
       // 将数组转换成字符串，用逗号分隔
       const RFIDString = notInStockData.join(',');
 
-      let { data: stockData } = await queryStock(RFIDString) as { data: { items: any[] } };
-      //  若果items 不存在则返回，且不是数组
-      if (stockData && Array.isArray(stockData.items)) {
-        tableData.value.push(...stockData.items!.map((item: TableDataItem) => ({
-          ...item,
-          cabinetName: deviceStore.getDeviceBymac(MAC)?.name || ""
+      let { data: stockData } = await queryStock(RFIDString) as { data: { items: { data: any[] } } };
 
-        })))
-        return
+      if (stockData && Array.isArray(stockData.items.data)) {
+
+        message.success(`已获取到${stockData.items.data.length}条库存数据`);
+        stockData.items.data.forEach(newItem => {
+          const existingIndex = tableData.value.findIndex(
+            item => item.rfid === newItem.rfid
+          );
+          if (existingIndex > -1) {
+            // 更新已存在条目
+            tableData.value[existingIndex] = {
+              ...newItem,
+              cabinetName: deviceStore.getDeviceBymac(MAC)?.name || ""
+            };
+          } else {
+            // 新增条目
+            tableData.value.push({
+              ...newItem,
+              cabinetName: deviceStore.getDeviceBymac(MAC)?.name || ""
+            });
+          }
+        });
+        return;
       }
+
       message.error(`未找到对应的库存数据`);
+      return
+    } else if (notInStockData.length === 0) {
+      message.info(`暂无要上架入库的耗材信息！`);
       return
     }
   } catch (e) {
@@ -253,7 +272,7 @@ function handletMqttMessage() {
         if (!inStockCabinet.value[MAC]) {
           inStockCabinet.value[MAC] = {
             MAC,
-            RFID: [],
+            RFID: [EPC],
             isStopInventory: false,
           };
         }
@@ -265,15 +284,12 @@ function handletMqttMessage() {
   // // 监听停止盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
     const { ReaderId: MAC } = payload;
-
+    console.log("停止盘点：", payload);
     // 增加存在性检查
-    if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID && inStockCabinet.value[MAC].isStopInventory === false) {
+    if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
       // 添加100ms延迟
       inStockCabinet.value[MAC].isStopInventory = true;
       debouncedConsumeApi(MAC); //使用防抖函数
-    } else {
-
-      message.warning("未找到对应的盘点数据");
     }
   })
 
@@ -299,11 +315,9 @@ const handleConfirm = async () => {
         expiryDate: item.expiryDate,
         number: Number(item.num),
         price: item.price,
-        cabinetID: deviceStore.getDeviceBymac(
-          Object.keys(inStockCabinet.value).find(mac =>
-            inStockCabinet.value[mac].MAC === item.cabinetName
-          ) || ""
-        )?.id || 0
+        cabinetID: deviceStore.getDeviceByName(
+          item.cabinetName
+        )
       }))
     };
 
@@ -323,6 +337,7 @@ const handleConfirm = async () => {
 };
 
 onMounted(() => {
+
   // 初始化时加载第一页数据
   systemStore.updateInventoryType("inbound");
   EPCList.value = [];
@@ -333,6 +348,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   systemStore.updateInventoryType("other");
+  
+
 })
 </script>
 

@@ -7,7 +7,7 @@
         <div class="flex items-center">
           <h2 class="text-xl font-bold">校正库存</h2>
           <!-- 减小字体大小 -->
-          <p style="font-size: 0.8em; color: #666; margin-left: 10px;">库存数量多于实盘数量</p>
+          <p style="font-size: 0.8em; color: #666; margin-left: 10px;">库存数量(账面库存)少于实盘数量</p>
         </div>
         <!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
       </div>
@@ -17,7 +17,7 @@
       <div>
         <!-- 修改字体大小 -->
         <p style="text-align: center; font-weight: bold; font-size: 1.2em;">耗材{{ props.rowData.name
-        }}耗材XXX不受当前智能柜管理，该耗材一码追溯记录如下： </p>
+          }}耗材XXX不受当前智能柜管理，该耗材一码追溯记录如下： </p>
         <p>当前状态：{{ props.rowData.checkStatus || '未知' }}</p>
         <n-descriptions :column="4" class=" mb-2">
           <n-descriptions-item label="耗材子编码">{{ props.rowData.code || '无' }}</n-descriptions-item>
@@ -58,13 +58,15 @@ import type { DataTableColumns } from 'naive-ui'
 import { NButton, useMessage } from 'naive-ui';
 import { ManagementInventory } from "@/typings/stock.d";
 import { fetchSearchByrfidList, handleInventoryApi } from "@/service/api";
-import { useAuthStore } from "~/src/store";
+import { useAuthStore, useDeviceStore } from "~/src/store";
+import { speakText } from "~/src/utils";
 const message = useMessage();
 const authStore = useAuthStore();
+const deviceStore = useDeviceStore();
 
 const props = defineProps<{
   visible: boolean;
-  cabinetID: number;
+  cabinetName: string;
   rowData: ManagementInventory.DetailDatum; // 使用明确类型
 }>();
 // 更新表格项类型
@@ -169,12 +171,21 @@ const correctionDescription = ref('');
 
 // 可以在 handleSubmit 方法中使用这些数据
 const handleSubmit = async () => {
+  if (searchParams.value.method === "takeout") {
+    speakText("请取走该耗材");
+  }
+  const cabinetID = deviceStore.getDeviceByName(props.cabinetName);
+  if (!cabinetID) {
+    message.error("未找到对应的货柜信息")
+    return
+  }
+
   let { error } = await handleInventoryApi({
     userID: Number(authStore.userInfo.userId),
     rfid: props.rowData.rfid,
     type: searchParams.value.method,
     remark: correctionDescription.value,
-    cabinetID: props.cabinetID,
+    cabinetID: cabinetID
   });
 
   if (error) return;

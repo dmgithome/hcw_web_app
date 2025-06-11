@@ -152,6 +152,7 @@ const columns = ref([
 
 // 表格数据示例
 const tableData = ref<ManagementInventory.InventoryResult[]>([]);
+const debounceFnMap = ref<{ [key: string]: Function }>({});
 
 // 模拟货柜在线情况数据
 const cabinetOnlineStatus = ref(deviceStore.devices.map((device) => {
@@ -182,7 +183,7 @@ const handleFullInventory = async () => {
 // 根据单个货柜进行盘点
 const handleCabinetClick = async (cabinet: any) => {
   // cabinet.status === 'online'
-  if (cabinet.ipAddress === "172.0.100.131") {
+  if (cabinet.status === 'online') {
     console.log("单个货柜盘点", cabinet.ipAddress);
 
     const { data, error } = batchInventoryAPI(cabinet.ipAddress as string);
@@ -221,69 +222,78 @@ onMounted(() => {
           } else {
             // 从deviceStore获取货柜信息（假设有对应方法）
             const cabinetInfo = deviceStore.getDeviceBymac(IP);
-            if (cabinetInfo && cabinetInfo.id && cabinetInfo.name) {
+            if (cabinetInfo?.id && cabinetInfo?.name) {  // 添加空值检查
               cabinetRFIDMap.value[IP] = {
                 cabinetID: cabinetInfo.id,
                 cabinetName: cabinetInfo.name,
                 rfidList: [EPC]
               };
             } else {
-              message.error("未找到对应的货柜信息")
+              console.error(`未找到IP为${IP}的货柜信息`);  // 改为console.error避免阻塞流程
+              return;  // 新增return防止后续操作
             }
           }
-        } else {
-          message.error("mqtt数据中未携带IP地址，请检查消息体结构")
         }
+      } else {
+        message.error("mqtt数据中未携带IP地址，请检查消息体结构")
+      }
 
-        // 更新EPC列表（保持原有逻辑）
-        if (!EPCList.value.includes(EPC)) {
-          EPCList.value.push(EPC);
-        }
+      // 更新EPC列表（保持原有逻辑）
+      if (!EPCList.value.includes(EPC)) {
+        EPCList.value.push(EPC);
       }
     } catch (e) {
       console.error('数据处理异常:', e);
     }
   });
 
-  // 监听停止盘点消息
+  // 在防抖函数中添加空值检查
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     console.log('停止盘点消息:', payload);
     let { ReaderId: IP } = payload;
-
-    // 添加防抖处理（300ms）
-    const debounceFn = debounce(() => {
-      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
-
-      if (cabinet) {
-        cabinet.isLoading = false;
-      }
-      if (cabinetRFIDMap.value[IP]) {
-        let _data = cabinetRFIDMap.value[IP];
-        delete cabinetRFIDMap.value[IP];
-        stockCheckApi(_data).then(res => {
+  
+    if (!debounceFnMap.value[IP]) {
+      debounceFnMap.value[IP] = debounce((ip: string) => {
+        // 添加空值检查
+        if (!cabinetRFIDMap.value[ip]) {
+          console.warn(`未找到${ip}的盘点数据`);
+          return;
+        }
+        const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
+  
+        if (cabinet) {
+          cabinet.isLoading = false;
+        }
+  
+        console.log("***", cabinetRFIDMap.value[ip]);
+  
+        if (cabinetRFIDMap.value[ip]) {
+          let _data = cabinetRFIDMap.value[ip];
+          delete cabinetRFIDMap.value[ip];
+          stockCheckApi(_data).then(res => {
             if (!res.error) {
-                // 查找现有数据的索引
-                const existingIndex = tableData.value.findIndex(
-                    item => item.cabinetName === res.data.cabinetName
-                );
-                
-                // 存在则替换，不存在则新增
-                if (existingIndex !== -1) {
-                    tableData.value.splice(existingIndex, 1, res.data);
-                } else {
-                    tableData.value.push(res.data);
-                }
-                
-                const index = cabinetOnlineStatus.value.findIndex(c => c.name === res.data.cabinetName);
-                if (index !== -1) {
-                    cabinetOnlineStatus.value[index].isLoading = false;
-                }
+              // 查找现有数据的索引
+              const existingIndex = tableData.value.findIndex(
+                item => item.cabinetName === res.data.cabinetName
+              );
+  
+              // 存在则替换，不存在则新增
+              if (existingIndex !== -1) {
+                tableData.value.splice(existingIndex, 1, res.data);
+              } else {
+                tableData.value.push(res.data);
+              }
+  
+              const index = cabinetOnlineStatus.value.findIndex(c => c.name === res.data.cabinetName);
+              if (index !== -1) {
+                cabinetOnlineStatus.value[index].isLoading = false;
+              }
             }
-        });
-      }
-    }, 1500); // 防抖时间调整为300ms
-
-    debounceFn();
+          });
+        }
+      }, 3000);
+    }
+    debounceFnMap.value[IP](IP);
   });
 })
 onUnmounted(() => {

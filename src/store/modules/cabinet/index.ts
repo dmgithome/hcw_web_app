@@ -140,6 +140,11 @@ export const useDeviceStore = defineStore('device', {
         ...device
       };
     },
+     // 新增根据名称获取货柜的方法
+     getDeviceByName: (state) => (name: string) => {
+      const device = state.devices.find(d => d.name === name);
+      return device ? device.id : null;
+    },
     // 获取对象devicesObj
     getDevicesObj: (state) => {
       return state.devicesObj;

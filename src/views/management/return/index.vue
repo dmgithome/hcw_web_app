@@ -93,7 +93,7 @@ function handletMqttMessage() {
         if (!inventoryData.value[MAC]) {
           inventoryData.value[MAC] = {
             MAC,
-            RFID: [],
+            RFID: [EPC],
             isStopInventory: false,
           };
         }

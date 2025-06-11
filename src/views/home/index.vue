@@ -115,7 +115,14 @@ const message = useMessage();
 const lastProcessTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
 
 
-
+watch(showDrawer, (newVal: any) => {
+  if (!newVal) {
+    // 添加延迟确保组件完全卸载
+    setTimeout(() => {
+      handleMqttMessage();
+    }, 100);
+  }
+});
 
 // 监听showInventory变化
 watch(showInventory, (newVal: boolean) => {
@@ -187,17 +194,17 @@ function handleMqttMessage() {
       .replace(/\s+/g, '')  // 去除所有空格
       .replace(/0{2}$/, '') // 去除最后导零
       .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
-    console.log("EPC：", EPC);
+    // console.log("EPC：", EPC);
 
     if (inStockCabinet.value && inStockCabinet.value[MAC]) {
       if (!showInventory.value) {
-      // 更新计数并显示弹窗
-      currentRFIDCount.value = inStockCabinet.value[MAC]?.RFID?.length || 0;
-      if(loadingVisible.value === false){
-        loadingVisible.value = true;
+        // 更新计数并显示弹窗
+        currentRFIDCount.value = inStockCabinet.value[MAC]?.RFID?.length || 0;
+        if (loadingVisible.value === false) {
+          loadingVisible.value = true;
+        }
+
       }
-    
-    }
       if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
         inStockCabinet.value[MAC].RFID.push(EPC);
       }
@@ -208,7 +215,7 @@ function handleMqttMessage() {
         inStockCabinet.value[MAC] = {
           MAC,
           userID: Number(authStore.userInfo.userId),
-          RFID: []
+          RFID: [EPC]
         };
       }
       inStockCabinet.value[MAC].RFID.push(EPC);
@@ -222,7 +229,7 @@ function handleMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     const { ReaderId: MAC } = payload;
     console.log("停止盘点：", payload);
- 
+
     if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
       // 使用lodash防抖函数（1000ms）
       const debouncedProcess = debounce(async () => {
@@ -249,7 +256,7 @@ function handleMqttMessage() {
 
 
 onMounted(async () => {
-  console.log("监听mqtt消息");
+ 
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
@@ -260,6 +267,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+
   // 将 timer 显式转换为 number 类型
   clearInterval(timer as unknown as number);
   if (testTimer) {

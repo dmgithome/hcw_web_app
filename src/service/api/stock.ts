@@ -51,7 +51,7 @@ export const createTakeAndReturnLogApi = async (rfid: string) => {
 
 //根据院内码获取耗材信息（spd 接口）
 export const queryStock = async (rfids: string) => {
-     const data = await request.post("/api/spd/queryStock", rfids);
+     const data = await request.post("/api/spd/queryStock", {rfids});
      return data;
 }
 

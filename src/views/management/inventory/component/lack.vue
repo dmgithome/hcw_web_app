@@ -7,7 +7,7 @@
         <div class="flex items-center">
           <h2 class="text-xl font-bold">校正库存</h2>
           <!-- 减小字体大小 -->
-          <p style="font-size: 0.8em; color: #666; margin-left: 10px;">库存数量少于实盘数量</p>
+          <p style="font-size: 0.8em; color: #666; margin-left: 10px;">库存数量（账面库存）多余实盘数量</p>
         </div>
         <!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
       </div>
@@ -57,16 +57,17 @@ import { ref, watch, h } from "vue";
 import type { DataTableColumns } from 'naive-ui'
 import { NButton, useMessage } from 'naive-ui';
 import { fetchSearchByrfidList, handleInventoryApi } from "@/service/api";
-import { useAuthStore } from "~/src/store";
+import { useAuthStore,useDeviceStore } from "~/src/store";
 import { ManagementInventory } from "@/typings/stock.d";
 
 const props = defineProps<{
   visible: boolean;
-  cabinetID: number;
+  cabinetName: string;
   rowData: ManagementInventory.DetailDatum; // 使用明确类型
 }>();
 const message = useMessage();
 const authStore = useAuthStore();
+const deviceStore = useDeviceStore();
 // 添加接口调用
 const loading = ref(false);
 // 监听弹窗打开事件
@@ -96,9 +97,7 @@ const emit = defineEmits<{
 // 校正方式
 const methodOptions = ref([
   { label: "放回耗材", value: "putback" },
-  { label: "修正入库记录", value: "modifyinrecord" },
-  { label: "修正退回记录", value: "modifyreturnrecord" },
-  { label: "删除该耗材记录", value: "deleterecord" },
+  { label: "修库内记录", value: "delete" }
   // 可根据实际情况添加更多选项
 ]);
 // 定义 searchParams
@@ -171,12 +170,17 @@ const correctionDescription = ref('');
 
 // 可以在 handleSubmit 方法中使用这些数据
 const handleSubmit = async () => {
+  const cabinetID = deviceStore.getDeviceByName(props.cabinetName);
+  if (!cabinetID) {
+    message.error("未找到对应的货柜信息")
+    return
+  }
   let { error } = await handleInventoryApi({
     userID: Number(authStore.userInfo.userId),
     rfid: props.rowData.rfid,
     type: searchParams.value.method,
     remark: correctionDescription.value,
-    cabinetID: props.cabinetID,
+    cabinetID
   })
   if (error) {
     return

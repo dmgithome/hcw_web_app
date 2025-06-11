@@ -21,10 +21,10 @@
   </n-modal>
   <!-- 添加 lack 组件 -->
   <lack :visible="lackVisible" @update:visible="lackVisible = $event" :rowData="selectedRowData"
-    :cabinetID="props.rowData.cabinetID" @submit="(payload) => handleSubmit(payload)" />
+    :cabinetName="props.rowData.cabinetName" @submit="(payload) => handleSubmit(payload)" />
   <!-- 添加 excess 组件 -->
   <excess :visible="excessVisible" @update:visible="excessVisible = $event" :rowData="selectedRowData"
-    :cabinetID="props.rowData.cabinetID" @submit="(payload) => handleSubmit(payload)" />
+    :cabinetName="props.rowData.cabinetName" @submit="(payload) => handleSubmit(payload)" />
 </template>
 
 <script setup lang="ts">
@@ -93,7 +93,6 @@ const excessVisible = ref(false);
 const selectedRowData = ref<ManagementInventory.DetailDatum>(); // 添加明确类型定义
 
 const handleInventoryCorrection = (row: ManagementInventory.DetailDatum) => {
-  console.log('执行校正库存操作，耗材 ID:', row.id);
   selectedRowData.value = row; // 已正确传递行数据
   if (row.checkStatus === 'missingData') {
     lackVisible.value = true;
