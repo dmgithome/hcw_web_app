@@ -15,12 +15,11 @@ interface InventoryInfo {
     loginTime?: string; // 登录时间
     RFID: string[]; // RFID 卡号列表
     consumables?: ManagementTakeOrReturn.TakeAndReturnResponse; // 盘点结果
-    // 接口返回时间戳-用于定时自定确认
-    timestamp?: string;
     // 是否启动盘点
     isInventory: boolean;
     // 新增请求锁状态
     isProcessing?: boolean;
+    timestamp?: number; // 接口返回时间戳-用于定时自定确认
 }
 
 // 记录盘点信息
@@ -107,22 +106,30 @@ export const useInventoryStore = defineStore('inventory', {
                 };
             }
         },
-        // 根据mac地址修改盘点信息
-        // updateInventoryInfo(MAC: string, info: Partial<InventoryInfo>) {
-        //     //   先判断是否存在该mac地址
-        //     if (this.inventoryInfo[MAC]) {
-        //         // 如果存在，更新信息
-        //         this.inventoryInfo[MAC].RFID = info.RFID;
-        //     } else {
-        //         console.log("该mac地址不存在");
-
-        //     }
-        // },
         // 根据mac清空盘点信息
         clearInventoryInfo(MAC: string) {
             //   先判断是否存在该mac地址
             if (this.inventoryInfo[MAC]) {
-                // 如果存在，更新信息
+                // 检查是否超过30秒
+                if (Date.now() - (this.inventoryInfo[MAC].timestamp || 0) > 30000) {
+                    // 自动提交逻辑
+                    console.log(`自动提交${MAC}数据`);
+                    // 这里可以调用自动提交API
+                   
+                    const { cabinetId, userId, RFID, closeDoorTime } = this.inventoryInfo[MAC];
+                    if (cabinetId && RFID.length > 0) {
+                        consumeOrReturnConsumablesApi({
+                            cabinetID: Number(cabinetId),
+                            userID: Number(userId),
+                            dataList: RFID,
+                            closeDoorTime: closeDoorTime || new Date().toISOString()
+                        }).then(() => {
+                            console.log('自动提交成功');
+                        }).catch((e) => {
+                            console.error('自动提交失败:', e);
+                        });
+                    }
+                }
                 // 新增清除consumables数据
                 delete this.inventoryInfo[MAC].consumables;
 
@@ -145,7 +152,7 @@ export const useInventoryStore = defineStore('inventory', {
                     console.log(`${MAC} 已有请求在处理中`);
                     return false;
                 }
-            
+
                 // 如果存在，获取货柜IP地址
                 let _cabinet = deviceStore.getDeviceBymac(MAC);
                 if (_cabinet && _cabinet.id) {
@@ -163,14 +170,16 @@ export const useInventoryStore = defineStore('inventory', {
                         return false;
                     }
                     // 处理数据
-                    if (data) {
+                    if (data && (data.returnList.length> 0 || data.takeList.length > 0 || data.notInStockData.length > 0)) {
                         this.inventoryInfo[MAC] = {
                             ...this.inventoryInfo[MAC],
                             consumables: data,
                         }; // 保存盘点结果到inventoryInfo中，key为mac地址，value为盘点结果
+                        return true;
                     }
-                    return true;
+                 
                 }
+                return false;
 
             } catch (e) {
                 console.error("获取盘点结果失败:", e);

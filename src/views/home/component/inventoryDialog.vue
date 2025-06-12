@@ -4,7 +4,7 @@
       content-style="overflow-x: auto; padding: 20px">
       <!-- 描述信息部分 -->
       <div v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC">
-        <div v-if="(info.consumables && info.consumables?.takeList.length > 0 ||info.consumables?.returnList.length)">
+        <div v-if="(info.consumables && info.consumables?.takeList.length > 0 || info.consumables?.returnList.length)">
           <n-descriptions :column="3" class="mb-4" label-placement="left"
             :label-style="{ width: '100px', textAlign: 'right' }">
             <n-descriptions-item label="操作人">{{ info.userName }}</n-descriptions-item>
@@ -18,11 +18,16 @@
       <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
         style="width: 100%; min-width: 1200px; table-layout: fixed" :scroll-x="1400" />
       <!-- 底部操作按钮 -->
+      <!-- 修改底部操作按钮 -->
       <template #footer>
-        <div class="flex justify-end gap-4">
-          <n-button type="primary" @click="handleSubmit">
-            确认
-          </n-button>
+        <div class="flex justify-between items-center">
+          <div class="flex gap-2">
+            <n-button v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC" @click="handleSubmit(MAC)"
+              type="primary">
+              提交{{ deviceList[MAC]?.name || MAC }}
+            </n-button>
+          </div>
+          <n-button type="primary" @click="handleSubmit()">全部提交</n-button>
         </div>
       </template>
     </n-card>
@@ -36,6 +41,7 @@ import { useMessage } from 'naive-ui'
 import { useAuthStore, useInventoryStore, useDeviceStore } from "~/src/store"
 import { createTakeAndReturnLogApi } from "@/service/api"
 import { ManagementTakeOrReturn } from "@/typings/stock.d"
+import { debounce } from 'lodash-es';
 
 
 // 更新InventoryItem接口
@@ -57,6 +63,8 @@ const message = useMessage();
 const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore();
 const deviceList = ref(deviceStore.getDevicesObj);
+// 新增状态
+const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
 
 
 // 更新表格列配置
@@ -131,21 +139,32 @@ const transformItems = (
     spec: item.spec,
     brand: item.brand,
     batch: item.batch,
-    type
+    type,
+    timestamp: Date.now(), // 添加时间戳(自动提交)
   })) || []
 }
 
+// 新增自动提交方法
+const autoSubmit = debounce(async (MAC: string) => {
+  try {
+    await handleSubmit(MAC);
+    message.success(`${MAC}数据已自动提交`);
+  } catch (e) {
+    message.error(`${MAC}自动提交失败`);
+  }
+}, 30000);
 
 
-async function handleSubmit() {
+async function handleSubmit(mac?: string) {
   try {
     const processedMACs: string[] = [];
+    const targets = mac ? [[mac, inventoryStore.inventoryInfo[mac]]] : Object.entries(inventoryStore.inventoryInfo);
 
-    for (const [MAC, cabinetData] of Object.entries(inventoryStore.inventoryInfo)) {
+    for (const [MAC, cabinetData] of targets) {
       // 修正后的参数结构
       // 获取当前时间  
       const params = {
-        cabinetID: Number(cabinetData.consumables?.cabinetID),
+        cabinetID: Number(cabinetData.consumables!.cabinetID),
         userID: Number(cabinetData.userId),
         userName: cabinetData.userName,
         openDoorTime: cabinetData.openDoorTime || new Date().toISOString(),  // 确保 string 类型
@@ -156,13 +175,18 @@ async function handleSubmit() {
 
       const { error } = await createTakeAndReturnLogApi(params)
 
+      // 清除定时器并从pendingTimers中移除
+      const macStr = MAC.toString();
+      if (pendingTimers.value[macStr]) {
+        clearTimeout(pendingTimers.value[macStr]);
+        delete pendingTimers.value[macStr];
+      }
+
       if (!error) {
-        processedMACs.push(MAC); // 记录成功提交的MAC
+        processedMACs.push(macStr); // 记录成功提交的MAC
       }
     }
-
     message.success('所有操作已提交');
-
     // 清空store中对应MAC的数据
     processedMACs.forEach(MAC => {
       inventoryStore.clearInventoryInfo(MAC);
@@ -248,14 +272,14 @@ function loadInventoryData(isInitialLoad = false) {
         closeDoorTime: info.closeDoorTime || '',
         RFID: { errorData }
       });
-    
+
       // 新增数据更新逻辑
       const updateOrAddItem = (newItem: InventoryItem) => {
-        const existingIndex = tableData.value.findIndex(item => 
-          item.rfid === newItem.rfid && 
+        const existingIndex = tableData.value.findIndex(item =>
+          item.rfid === newItem.rfid &&
           item.cabinet === newItem.cabinet
         );
-        
+
         if (existingIndex > -1) {
           // 更新已存在项
           tableData.value[existingIndex] = newItem;
@@ -294,9 +318,99 @@ watch(
   { deep: true }
 );
 
+// 监听表格数据变化
+watch(tableData, (newVal) => {
+  newVal.forEach(item => {
+    const mac = item.id.split('-')[0];
+    if (!pendingTimers.value[mac]) {
+      pendingTimers.value[mac] = setTimeout(() => autoSubmit(mac), 30000);
+    }
+  });
+}, { deep: true });
+
 defineExpose({
   refreshData: () => {
     // 刷新数据的逻辑
   }
 })
 </script>
+
+<style scoped>
+/* 优化弹窗容器 */
+.n-modal {
+  max-width: 90vw;
+  min-width: 1280px;
+}
+
+/* 卡片标题样式 */
+.n-card__header {
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(224, 224, 224, 0.6);
+}
+
+/* 描述信息区块 */
+.n-descriptions {
+  margin: 16px 0;
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 12px;
+  
+  :deep(.n-descriptions-table) {
+    width: 100%;
+    
+    .n-descriptions-table-row {
+      td, th {
+        padding: 8px 12px;
+      }
+    }
+  }
+}
+
+/* 数据表格优化 */
+.n-data-table {
+  margin: 16px 0;
+  border: 1px solid #f0f0f0;
+  
+  :deep(th) {
+    background: #fafafa;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+  }
+  
+  :deep(td) {
+    vertical-align: middle;
+  }
+}
+
+/* 底部按钮组 */
+.n-card__footer {
+  padding: 16px 24px;
+  border-top: 1px solid rgba(224, 224, 224, 0.6);
+  
+  .flex {
+    gap: 12px;
+    
+    .n-button {
+      min-width: 120px;
+      transition: all 0.3s;
+      
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+    }
+  }
+}
+
+/* 响应式优化 */
+@media (max-width: 1366px) {
+  .n-modal {
+    min-width: 90vw;
+    max-width: 90vw;
+  }
+  
+  .n-data-table {
+    min-width: auto;
+  }
+}
+</style>

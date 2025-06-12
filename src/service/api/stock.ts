@@ -31,7 +31,7 @@ export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
 }
 
 // 根据耗材ID处理校正库存盘点结果
-export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark?: string ,cabinetID:number}) => {
+export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark?: string, cabinetID: number }) => {
      const data = await request.post("/api/stock/handleInventoryCorrection", params);
      return data;
 }
@@ -43,15 +43,23 @@ export const consumeOrReturnConsumablesApi = async (params: ManagementTakeOrRetu
      return data;
 }
 
-// 根据院内码获取取用或归还耗材信息接口
-export const createTakeAndReturnLogApi = async (rfid: string) => {
-     const data = await request.get("/api/stock/getStockByRfid?rfid=" + rfid);
+// 根据院内码获取取用或归还耗材信息接口 /api/stock/createTakeAndReturnLog
+export const createTakeAndReturnLogApi = async (params: {
+     cabinetID: number;
+     userID: number;
+     userName: any;
+     openDoorTime: any;
+     closeDoorTime: any;
+     takeList: any;
+     returnList: any;
+}) => {
+     const data = await request.post("/api/stock/createTakeAndReturnLog", params);
      return data;
 }
 
 //根据院内码获取耗材信息（spd 接口）
 export const queryStock = async (rfids: string) => {
-     const data = await request.post("/api/spd/queryStock", {rfids});
+     const data = await request.post("/api/spd/queryStock", { rfids });
      return data;
 }
 
