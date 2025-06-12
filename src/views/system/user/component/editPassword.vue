@@ -11,7 +11,7 @@
                         show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="新密码" required>
-                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-18位，含大小字母数字特殊符号[@#$&*\\+]+"
+                    <n-input v-model:value="formData.newPassword" type="password" placeholder="6-18位，含大小字母、数字、特殊符号!@#$&*+"
                         show-password-on="click" />
                 </n-form-item>
                 <n-form-item label="确认密码" required>
@@ -62,10 +62,12 @@ const handleSubmit = async () => {
 
     // 检查密码是否包含中文字符或非法特殊符号
     const chineseRegex = /[\u4e00-\u9fa5]/
-    const specialCharRegex = /[^a-zA-Z0-9@#$&*!%+]/
+    // 修改正则表达式：检测不在允许字符集[a-zA-Z0-9@#$&*\+]中的字符
+    // 注意：在字符类中，反斜杠需要转义，加号放在末尾避免被解释为量词
+    const specialCharRegex = /[^a-zA-Z0-9!@#$&*\\+]/
     
     if (chineseRegex.test(formData.value.newPassword) || specialCharRegex.test(formData.value.newPassword)) {
-        message.error('密码不能包含非法字符，特殊符号范围是 @ # $ & * ! % +')
+        message.error('密码不能包含非法字符，特殊符号范围是 ! @ # $ & * +')
         return
     }
 
