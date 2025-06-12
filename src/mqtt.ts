@@ -1,9 +1,11 @@
-import { ref } from 'vue';
+import { Ref, ref } from 'vue';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { useMqttStore, useAuthStore, useDeviceStore, useInventoryStore, useSystemStore } from '~/src/store';
 import { useMessage } from 'naive-ui';
 import { nfcLogin } from './service/api';
 import { speakText } from './utils/speechUtils';
+import { debounce } from 'lodash-es';
+
 
 
 export let checkInterval: number | null = null; // 明确类型声明
@@ -13,10 +15,21 @@ export const initMqttConnection = () => {
     initNFCListener();
     initCabinetDoorStatus();
     initCabinetAlarm();
-    initInventoryEvent();// 盘点时间
-    uninitInventoryEvent();
+    // initInventoryEvent();// 盘点时间
+    // uninitInventoryEvent();
     initHeartbeatEvent();// 心跳事件
     initVeinLoginEvent();// 指静脉登录事件
+
+    const inventoryStore = useInventoryStore();
+    const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
+
+    const mqttStore = useMqttStore();
+
+    // 订阅RFID标签
+    mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
+    // 订阅盘点结果
+    mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, handleInventoryResult);
+
 }
 
 // Move store initializations inside functions NFC
@@ -119,7 +132,7 @@ export function initCabinetDoorStatus() {
         }
         else if (Status === "closed") {
             // 监听到柜门关闭消息-调用盘点接口
-            inventoryStore.addCloseTime(MAC, Timestamp);
+            inventoryStore.addCloseTime(Timestamp, MAC);
             // 调用盘点接口
             setTimeout(async () => {
                 let _rs = await inventoryStore.startInventory(MAC)
@@ -137,21 +150,21 @@ export const uninitCabinetDoorStatus = () => {
     return mqttStore.unsubscribe(MQTT_TOPICS.CABINET_DOOR_STATUS);
 }
 
-// 订阅盘点事件
-export function initInventoryEvent() {
-    const mqttStore = useMqttStore();
-    return mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-        console.log("收到盘点消息：", payload, topic);
-    })
-}
+// // 订阅盘点事件
+// export function initInventoryEvent() {
+//     const mqttStore = useMqttStore();
+//     return mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
+//         console.log("收到盘点消息：", payload, topic);
+//     })
+// }
 
-// 订阅盘点停止事件
-export function uninitInventoryEvent() {
-    const mqttStore = useMqttStore();
-    return mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
-        // console.log("收到盘点停止消息：", payload);
-    })
-}
+// // 订阅盘点停止事件
+// export function uninitInventoryEvent() {
+//     const mqttStore = useMqttStore();
+//     return mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+//         // console.log("收到盘点停止消息：", payload);
+//     })
+// }
 
 // 订阅设备心跳消息 / 湿度
 // 修改后的initHeartbeatEvent方法
@@ -189,24 +202,89 @@ export function initVeinLoginEvent() {
     const authStore = useAuthStore();
     const deviceStore = useDeviceStore();
     const lastLoginTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
-    
+
     return mqttStore.subscribe(MQTT_TOPICS.FINGER_VEIN_RECOGNITION, async (payload) => {
         let { MAC, FID } = payload;
         const now = Date.now();
-        
+
         // 防抖检查
         if (lastLoginTimestamps.value[MAC] && now - lastLoginTimestamps.value[MAC] < 500) {
             console.log(`设备${MAC} 500ms内已触发过登录，本次忽略`);
             return;
         }
         lastLoginTimestamps.value[MAC] = now;
-        
+
         let device = deviceStore.getDeviceBymac(MAC);
         if (device) {
             let _rs = await authStore.loginByVein(FID, MAC);
         } else {
             console.log("未找到对应的设备信息,请先添加设备");
-            speakText("未找到对应的设备信息,请先添加设备",1.2);
+            speakText("未找到对应的设备信息,请先添加设备", 1.2);
         }
     })
+}
+
+export function initInventoryHandlers() {
+
+    const inventoryStore = useInventoryStore();
+    const systemStore = useSystemStore();
+    const authStore = useAuthStore();
+    const message = useMessage();
+
+    // 处理RFID标签消息
+    const handleRFIDTags = (payload: any, topic: string) => {
+        const { EPC: rawEPC, IP: MAC } = payload;
+        const EPC = rawEPC.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
+
+        console.log("EPC：", EPC, inventoryStore.inStockCabinet[MAC]?.RFID.length);
+
+        if (!inventoryStore.inStockCabinet[MAC]) {
+            inventoryStore.inStockCabinet[MAC] = {
+                MAC,
+                userID: Number(authStore.userInfo.userId),
+                RFID: [EPC]
+            };
+        } else if (!inventoryStore.inStockCabinet[MAC].RFID.includes(EPC)) {
+            inventoryStore.inStockCabinet[MAC].RFID.push(EPC);
+        }
+
+        // 统一根据实际数组长度更新计数
+        
+        inventoryStore.currentRFIDCount = inventoryStore.inventoryInfo[MAC]?.RFID?.length || 0;
+
+        if (!inventoryStore.showInventory && inventoryStore.currentRFIDCount > 0) {
+            inventoryStore.loadingVisible = true;
+        }
+    };
+
+    // 处理盘点结果
+    const handleInventoryResult = (payload: any) => {
+        const { ReaderId: MAC } = payload;
+        if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
+            // 将防抖函数提到外层作用域
+            if (!inventoryStore.debouncedMap[MAC]) {
+                inventoryStore.debouncedMap[MAC] = debounce(async (mac: string) => {
+                    try {
+                        inventoryStore.loadingVisible = false;
+                        const success = await inventoryStore.getInventoryResultByRFID(
+                            mac,
+                            inventoryStore.inStockCabinet[mac]?.RFID || []
+                        );
+                        success && (inventoryStore.showInventory = true);
+                    } catch (e) {
+                        message.error(`处理失败: ${e}`);
+                    }
+                }, 3000);
+            }
+
+            // 取消未完成的防抖调用并重新计时
+            inventoryStore.debouncedMap[MAC].cancel();
+            inventoryStore.debouncedMap[MAC](MAC);
+        }
+    };
+
+    return {
+        handleRFIDTags,
+        handleInventoryResult
+    };
 }

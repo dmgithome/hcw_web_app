@@ -81,6 +81,7 @@ import Header from './component/Header.vue';
 import { openDoor } from '@/service/api/door';
 import { debounce } from 'lodash-es';
 import LoadingDialog from './component/loadingDialog.vue';  // 新增导入
+import { initInventoryHandlers } from '@/mqtt';
 
 let testTimer: NodeJS.Timeout | null = null
 const inventoryStore = useInventoryStore();
@@ -89,9 +90,6 @@ const router = useRouter();
 const showDrawer = ref<boolean>(false);
 const activeFunction = ref<any>(null);
 const activeTab = ref<string>('');
-const showInventory = ref<boolean>(false)
-const loadingVisible = ref<boolean>(false);  // 新增加载弹窗状态
-const currentRFIDCount = ref<number>(0);
 
 const subMenus = computed(() => activeFunction.value?.children || []);
 const hasSubComponents = computed(() => subMenus.value.length > 0);
@@ -114,6 +112,20 @@ const authStore = useAuthStore();
 const message = useMessage();
 const lastProcessTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
 
+
+// 控制盘库弹窗显示
+const showInventory = computed({
+  get: () => inventoryStore.showInventory,
+  set: (val: boolean) => inventoryStore.setInventoryVisibility(val)
+});
+// 控制loading弹窗显示
+const loadingVisible = computed({
+  get: () => inventoryStore.loadingVisible,
+  set: (val: boolean) => inventoryStore.setLoadingVisibility(val)
+});
+const currentRFIDCount = computed({
+  get: () => inventoryStore.currentRFIDCount,
+});
 
 watch(showDrawer, (newVal: any) => {
   if (!newVal) {
@@ -184,79 +196,87 @@ const inStockCabinet = ref<Record<string, {
 }>>({}); //key-userID： 货柜MAC地址-userID
 
 
+// function handleMqttMessage() {
+//   // 监听盘点结果消息
+//   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
+
+//     const { EPC: rawEPC, IP: MAC } = payload;
+//     // 新增数据处理逻辑
+//     const EPC = rawEPC
+//       .replace(/\s+/g, '')  // 去除所有空格
+//       .replace(/0{2}$/, '') // 去除最后导零
+//       .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+//     // console.log("EPC：", EPC);
+
+//     if (inStockCabinet.value && inStockCabinet.value[MAC]) {
+//       if (!showInventory.value) {
+//         // 更新计数并显示弹窗
+//         currentRFIDCount.value = inStockCabinet.value[MAC]?.RFID?.length || 0;
+//         if (loadingVisible.value === false) {
+//           loadingVisible.value = true;
+//         }
+
+//       }
+//       if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
+//         inStockCabinet.value[MAC].RFID.push(EPC);
+//       }
+//     } else {
+//       // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
+
+//       if (!inStockCabinet.value[MAC]) {
+//         inStockCabinet.value[MAC] = {
+//           MAC,
+//           userID: Number(authStore.userInfo.userId),
+//           RFID: [EPC]
+//         };
+//       }
+//       inStockCabinet.value[MAC].RFID.push(EPC);
+
+//     }
+
+//   })
+
+
+//   // 监听停止盘点消息
+//   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
+//     const { ReaderId: MAC } = payload;
+//     console.log("停止盘点：", payload);
+
+//     if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
+//       // 使用lodash防抖函数（1000ms）
+//       const debouncedProcess = debounce(async () => {
+//         try {
+//           loadingVisible.value = false;
+//           const success = await inventoryStore.getInventoryResultByRFID(
+//             MAC,
+//             inStockCabinet.value[MAC]?.RFID || [],
+//           );
+//           if (success) {
+//             showInventory.value = true;
+//           }
+//         } catch (e) {
+//           console.log(`停止盘点处理失败: ${e}`);
+//         }
+
+//       }, 1000);
+//       debouncedProcess();
+//     }
+//   });
+
+
+// };
+// 在setup中初始化
+
+// 初始化MQTT消息处理器参数
+const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
+
 function handleMqttMessage() {
-  // 监听盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-
-    const { EPC: rawEPC, IP: MAC } = payload;
-    // 新增数据处理逻辑
-    const EPC = rawEPC
-      .replace(/\s+/g, '')  // 去除所有空格
-      .replace(/0{2}$/, '') // 去除最后导零
-      .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
-    // console.log("EPC：", EPC);
-
-    if (inStockCabinet.value && inStockCabinet.value[MAC]) {
-      if (!showInventory.value) {
-        // 更新计数并显示弹窗
-        currentRFIDCount.value = inStockCabinet.value[MAC]?.RFID?.length || 0;
-        if (loadingVisible.value === false) {
-          loadingVisible.value = true;
-        }
-
-      }
-      if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
-        inStockCabinet.value[MAC].RFID.push(EPC);
-      }
-    } else {
-      // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
-
-      if (!inStockCabinet.value[MAC]) {
-        inStockCabinet.value[MAC] = {
-          MAC,
-          userID: Number(authStore.userInfo.userId),
-          RFID: [EPC]
-        };
-      }
-      inStockCabinet.value[MAC].RFID.push(EPC);
-
-    }
-
-  })
-
-
-  // 监听停止盘点消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
-    const { ReaderId: MAC } = payload;
-    console.log("停止盘点：", payload);
-
-    if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
-      // 使用lodash防抖函数（1000ms）
-      const debouncedProcess = debounce(async () => {
-        try {
-          loadingVisible.value = false;
-          const success = await inventoryStore.getInventoryResultByRFID(
-            MAC,
-            inStockCabinet.value[MAC]?.RFID || [],
-          );
-          if (success) {
-            showInventory.value = true;
-          }
-        } catch (e) {
-          console.log(`停止盘点处理失败: ${e}`);
-        }
-
-      }, 1000);
-      debouncedProcess();
-    }
-  });
-
-
-};
-
+  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, handleInventoryResult);
+}
 
 onMounted(async () => {
- 
+
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
@@ -273,6 +293,7 @@ onBeforeUnmount(() => {
   if (testTimer) {
     clearInterval(testTimer)
   }
+
 });
 
 

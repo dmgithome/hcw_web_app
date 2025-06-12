@@ -191,6 +191,8 @@ export const useAuthStore = defineStore("auth-store", {
 					}
 
 				} else if (type && (type === "nfc" || type === "vein")) {
+					console.log("登录设备的MAC地址：", loginMac,inventoryStore);
+					
 					if (loginMac) {
 						inventoryStore.addUserInfo(
 							data.userId.toString(),
@@ -324,9 +326,9 @@ export const useAuthStore = defineStore("auth-store", {
 			try {
 				const { data, error } = await nfcLogin({ IP, cardNumber });
 				if (error) {
-					if (error) {
-						speakText('用户不存在');
-					}
+					console.log("nfc登录失败",error);
+					
+					// speakText('nfc:用户不存在');
 					return;
 				}
 				if (data) {
@@ -358,7 +360,7 @@ export const useAuthStore = defineStore("auth-store", {
 			try {
 				const { data, error } = await fingerLogin({ userFID });
 				if (error) {
-					speakText('用户不存在');
+					// speakText('vein:用户不存在');
 					return;
 				}
 				if (data) {

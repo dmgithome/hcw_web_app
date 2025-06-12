@@ -16,7 +16,7 @@
 
       <!-- 数据表格部分 -->
       <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
-        style="width: 100%; min-width: 1200px; table-layout: fixed" :scroll-x="1400" />
+        style="width: 100%; min-width: 600px; table-layout: fixed" :scroll-x="1000" />
       <!-- 底部操作按钮 -->
       <!-- 修改底部操作按钮 -->
       <template #footer>
@@ -72,7 +72,8 @@ const columns: DataTableColumns<InventoryItem> = [
   { title: '序号', key: 'index', render: (_, index) => index + 1 },
   {
     title: '操作货柜', key: 'cabinet', render: (row) => {
-      const device = deviceList.value[row.cabinet];
+      // 使用MAC地址获取设备信息
+      const device = deviceStore.getDeviceBymac(row.cabinet);
       return device ? device.name : row.cabinet;
     }
   },
@@ -184,7 +185,18 @@ async function handleSubmit(mac?: string) {
 
       if (!error) {
         processedMACs.push(macStr); // 记录成功提交的MAC
+      } else {
+        // 需要把这个信息记录到错误日志中
+        console.error(`提交${macStr}数据失败:`, error);
+
+        // 提交失败时也清除数据
+        inventoryStore.clearInventoryInfo(macStr);
       }
+
+      // 强制刷新表格数据
+      tableData.value = tableData.value.filter(item =>
+        !processedMACs.includes(item.cabinet)
+      );
     }
     message.success('所有操作已提交');
     // 清空store中对应MAC的数据
@@ -354,12 +366,14 @@ defineExpose({
   background: #f8f9fa;
   border-radius: 8px;
   padding: 12px;
-  
+
   :deep(.n-descriptions-table) {
     width: 100%;
-    
+
     .n-descriptions-table-row {
-      td, th {
+
+      td,
+      th {
         padding: 8px 12px;
       }
     }
@@ -370,13 +384,13 @@ defineExpose({
 .n-data-table {
   margin: 16px 0;
   border: 1px solid #f0f0f0;
-  
+
   :deep(th) {
     background: #fafafa;
     font-weight: 600;
     color: rgba(0, 0, 0, 0.85);
   }
-  
+
   :deep(td) {
     vertical-align: middle;
   }
@@ -386,14 +400,14 @@ defineExpose({
 .n-card__footer {
   padding: 16px 24px;
   border-top: 1px solid rgba(224, 224, 224, 0.6);
-  
+
   .flex {
     gap: 12px;
-    
+
     .n-button {
       min-width: 120px;
       transition: all 0.3s;
-      
+
       &:hover {
         transform: translateY(-2px);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -408,7 +422,7 @@ defineExpose({
     min-width: 90vw;
     max-width: 90vw;
   }
-  
+
   .n-data-table {
     min-width: auto;
   }
