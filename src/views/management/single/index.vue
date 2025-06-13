@@ -81,6 +81,7 @@
     </div>
     <!-- 添加弹窗组件 -->
     <warning-dialog :error-tags="errorTags" @confirm="handleErrorConfirm" />
+    <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
   </div>
 </template>
 
@@ -93,6 +94,7 @@ import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/st
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { ManagementSingle } from '@/typings/stock.d';
 import WarningDialog from './components/warningDialog.vue'; // 新增导入
+import InventoryLoading from '@/components/common/inventory-loading.vue';
 
 
 const deviceStore = useDeviceStore();
@@ -113,9 +115,8 @@ const cabinetList = ref(deviceStore.getDevicesObj); // 新增货柜列表
 const rfidMap = ref();
 // 异常标签
 const errorTags = ref<{ RFID: string, CabinetName: string }[]>([]);
-
-
-
+const showModal = ref(false);
+const currentCount = ref(0);
 // 修改类型定义
 const activeOrder = ref<string[]>();  // 严格使用字符串类型匹配订单号
 const activeItem = ref<number>();   // 使用数字类型匹配子项索引
@@ -189,10 +190,7 @@ function handleTagData(tagData: any) {
   const matched = rfidMap.value.get(tagData.EPC);
 
   if (matched) {
-
-
     const { order, child, item } = matched;
-
     // 原子操作更新各级数量
     order.shelfedNumber = (order.shelfedNumber || 0) + 1;
     child.shelfedNumber = (child.shelfedNumber || 0) + 1;
@@ -222,7 +220,6 @@ function handleTagData(tagData: any) {
   } else {
     errorTags.value.push({ RFID: tagData.EPC, CabinetName: cabinetList.value[tagData.IP]?.name });
 
-
   }
 
   // 更新货柜计数
@@ -234,12 +231,18 @@ function handleTagData(tagData: any) {
 }
 
 onMounted(async () => {
-  console.log('组件卸载');
+  console.log('组件挂载');
   systemStore.updateInventoryType("inbound")
+  // 清空数据
+  inboundData.value = [];
+  cabinet.value.number = 0;
+  cabinet.value.cabinetlist = [];
+  orders.value = [];
+  EPCList.value = [];
   await fetchOrders()
+  // showModal.value = false;
   // 订阅主题
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
-    // 将“20 24 12 20 10 32 11 01 21 00”转换成“202412201032110121”这种格式并去掉前后的0和空格
 
     let EPC = payload.EPC.replace(/\s+/g, '')  // 去除所有空格
       .replace(/0{2}$/, '') // 去除最后导零
@@ -247,10 +250,22 @@ onMounted(async () => {
 
     if (EPC && !EPCList.value.includes(EPC)) {
       EPCList.value.push(EPC);
-
+      currentCount.value++;
+      if (!showModal.value && EPCList.value.length > 0) {
+        showModal.value = true;
+      }
       handleTagData({ ...payload, EPC }); // 改为调用封装后的方法
     }
   });
+
+  // 停止盘点
+  // // 监听停止盘点消息
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+    console.log("停止盘点：", payload);
+    // 增加存在性检查
+    showModal.value = false;
+    currentCount.value = 0;
+  })
 });
 
 onUnmounted(() => {

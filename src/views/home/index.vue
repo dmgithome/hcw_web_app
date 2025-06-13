@@ -1,17 +1,18 @@
 <template>
   <!-- 背景色从主题中获取theme -->
-  <n-layout class="h-screen flex flex-col" style="opacity: 1; background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
+  <n-layout class="h-screen flex flex-col"
+    style="opacity: 1; background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
     <!-- Header -->
     <Header />
     <!-- Content Area -->
-    <n-layout-content class="flex-1 p-4" style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
+    <n-layout-content class="flex-1 p-4"
+      style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
 
 
       <!-- 第一行卡片 -->
       <div class="flex flex-wrap gap-4 justify-center items-center">
         <!-- 库存查询 -->
-        <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh]" 
-                style="background: transparent; border: none; box-shadow: none; 
+        <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
                 background-image: url('/src/assets/home/highvalue/inventory(x1).png'); background-size: cover;
                 ">
           <template #cover>
@@ -21,8 +22,7 @@
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[0].meta.title }}</h3>
         </n-card>
         <!-- 记录查询 -->
-        <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh]" 
-                style="background: transparent; border: none; box-shadow: none; 
+        <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh]" style="background: transparent; border: none; box-shadow: none; 
                 background-image: url('/src/assets/home/highvalue/record(x1).png'); background-size: cover;">
           <template #cover>
             <div class="p-4 text-center">
@@ -31,8 +31,7 @@
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[1].meta.title }}</h3>
         </n-card>
         <!-- 科室申领 -->
-        <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh]" 
-                style="background: transparent; border: none; box-shadow: none; 
+        <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
                 background-image: url('/src/assets/home/highvalue/apply(x1).png'); background-size: cover;">
           <template #cover>
             <div class="p-4 text-center">
@@ -45,8 +44,7 @@
       <!-- 第二行卡片（横跨） -->
       <div class="flex flex-wrap gap-4 justify-center">
         <!-- 预警 -->
-        <n-card hoverable @click="handleFunctionClick(functions[3])" class="w-[42vw] h-[11vh]" 
-                style="background: transparent; border: none; box-shadow: none; 
+        <n-card hoverable @click="handleFunctionClick(functions[3])" class="w-[42vw] h-[11vh]" style="background: transparent; border: none; box-shadow: none; 
                 background-image: url('/src/assets/home/highvalue/alert(x1).png'); 
                 background-size: 100% 100%; background-repeat: no-repeat;">
           <template #cover>
@@ -61,8 +59,7 @@
       <!-- 第三行卡片 -->
       <div class="flex flex-wrap gap-4 justify-center items-center">
         <!-- 入库退库 -->
-        <n-card hoverable @click="handleFunctionClick(functions[4])" class="w-[13vw] h-[33vh]" 
-                style="background: transparent; border: none; box-shadow: none; 
+        <n-card hoverable @click="handleFunctionClick(functions[4])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
                 background-image: url('/src/assets/home/highvalue/management(x1).png'); background-size: cover;">
           <template #cover>
             <div class="p-4 text-center">
@@ -71,8 +68,7 @@
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[4].meta.title }}</h3>
         </n-card>
         <!-- 系统管理 -->
-        <n-card hoverable @click="handleFunctionClick(functions[5])" class="w-[15vw] h-[39vh]" 
-                style="background: transparent; border: none; box-shadow: none; 
+        <n-card hoverable @click="handleFunctionClick(functions[5])" class="w-[15vw] h-[39vh]" style="background: transparent; border: none; box-shadow: none; 
                 background-image: url('/src/assets/home/highvalue/system(x1).png'); background-size: cover;">
           <template #cover>
             <div class="p-4 text-center">
@@ -81,8 +77,7 @@
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[5].meta.title }}</h3>
         </n-card>
         <!-- 货柜设置 -->
-        <n-card hoverable @click="handleFunctionClick(functions[6])" class="w-[13vw] h-[33vh]" 
-                style="background: transparent; border: none; box-shadow: none; 
+        <n-card hoverable @click="handleFunctionClick(functions[6])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
                 background-image: url('/src/assets/home/highvalue/cabinet(x1).png'); background-size: cover;">
           <template #cover>
             <div class="p-4 text-center">
@@ -94,9 +89,8 @@
 
       <!-- 开门模块（保持fixed定位） -->
       <div class="fixed bottom-8 right-8 z-10">
-        <n-card hoverable @click="handleFunctionClick(functions[7])" 
-                class="w-[8vw] h-[8vw]"
-                style="background: transparent; border: none; box-shadow: none; background-image: url('/src/assets/home/highvalue/door.png'); background-size: cover;">
+        <n-card hoverable @click="handleFunctionClick(functions[7])" class="w-[8vw] h-[8vw]"
+          style="background: transparent; border: none; box-shadow: none; background-image: url('/src/assets/home/highvalue/door.png'); background-size: cover;">
           <template #cover>
             <div class="p-4 text-center">
             </div>
@@ -132,8 +126,7 @@
         </n-drawer-content>
       </n-drawer>
     </n-layout-content>
-    <InventoryDialog :visible="showInventory" @update:visible="val => showInventory = val"
-     />
+    <InventoryDialog :visible="showInventory" @update:visible="val => showInventory = val" />
     <LoadingDialog :visible="loadingVisible" @update:visible="val => loadingVisible = val"
       :rfid-count="currentRFIDCount" />
   </n-layout>
@@ -210,9 +203,7 @@ const loadingVisible = computed({
   get: () => inventoryStore.loadingVisible,
   set: (val: boolean) => inventoryStore.setLoadingVisibility(val)
 });
-const currentRFIDCount = computed({
-  get: () => inventoryStore.currentRFIDCount,
-});
+const currentRFIDCount = computed(() => inventoryStore.currentRFIDCount)
 
 watch(showDrawer, (newVal: any) => {
   if (!newVal) {

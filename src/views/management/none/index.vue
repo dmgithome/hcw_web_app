@@ -17,6 +17,9 @@
     <div class="flex justify-center mt-4">
       <n-button type="primary" @click="handleConfirm">确定上架</n-button>
     </div>
+    
+    <!-- 替换原有n-modal为公共组件 -->
+    <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
   </div>
 </template>
 
@@ -60,12 +63,14 @@ const message = useMessage();
 const authStore = useAuthStore();
 const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
+const showModal = ref<boolean>(false); // 加载状态
+const currentCount = ref<number>(0);
 // 表格数据，这里使用模拟数据
 const tableData = ref<Array<TableDataItem>>([]);
 
 // 定义取消方法
 const handleCancel = (row: any) => {
-  const index = tableData.value.findIndex(item => item.rfid === row.rfid);
+  const index = tableData.value.findIndex((item: { rfid: any; }) => item.rfid === row.rfid);
   if (index > -1) {
     tableData.value.splice(index, 1);
     updatePaginationTotal(); // 更新分页总数
@@ -192,10 +197,14 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
       message.error(`未找到对应的货柜ID`);
       return;
     }
-    const { data, error } = await consumeOrReturnConsumablesApi({
-      cabinetID,
-      dataList: inStockCabinet.value[MAC].RFID,
-    })
+    const { data, error } = await (async () => {
+      // 添加300ms延迟
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return consumeOrReturnConsumablesApi({
+        cabinetID,
+        dataList: inStockCabinet.value[MAC].RFID,
+      });
+    })();
     if (error) {
       return
     }
@@ -212,7 +221,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
         message.success(`已获取到${stockData.items.data.length}条库存数据`);
         stockData.items.data.forEach(newItem => {
           const existingIndex = tableData.value.findIndex(
-            item => item.rfid === newItem.rfid
+            (item: { rfid: any; }) => item.rfid === newItem.rfid
           );
           if (existingIndex > -1) {
             // 更新已存在条目
@@ -239,8 +248,13 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     }
   } catch (e) {
     message.error(`停止盘点处理失败: ${e}`);
+  } finally {
+    showModal.value = false; // 无论成功失败都关闭弹窗
+    currentCount.value = 0;       // 重置计数
+    EPCList.value = [];          // 清空 EPCList
+    inStockCabinet.value[MAC].RFID = []; // 清空该货柜的 RFID 列表
   }
-}, 1000);
+}, 3000);
 
 
 function handletMqttMessage() {
@@ -248,8 +262,9 @@ function handletMqttMessage() {
   // 在这里处理接收到的 MQTT 消息
   // 监听盘点结果消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    console.log("收到盘点消息：", payload);
+
     if (systemStore.inventoryType === 'inbound') {
+     
       const { EPC: rawEPC, IP: MAC } = payload;
       // 新增数据处理逻辑
       const EPC = rawEPC
@@ -277,6 +292,12 @@ function handletMqttMessage() {
           };
         }
       }
+
+      // 实时更新计数
+      currentCount.value = EPCList.value.length;
+      if (!showModal.value && EPCList.value.length > 0) {
+        showModal.value = true;
+      }
     }
 
   })
@@ -302,7 +323,7 @@ const handleConfirm = async () => {
     const params = {
       userID: Number(authStore.userInfo.userId),
       type: "noOrder",
-      items: tableData.value.map(item => ({
+      items: tableData.value.map((item: { code: any; name: any; spec: any; manufacturer: any; brand: any; unit: any; rfid: any; batch: any; productionDate: any; expiryDate: any; num: any; price: any; cabinetName: string; }) => ({
         code: item.code,
         name: item.name,
         spec: item.spec,
@@ -329,6 +350,10 @@ const handleConfirm = async () => {
     // 清空数据
     tableData.value = [];
     inStockCabinet.value = {};
+    EPCList.value = [];
+    currentCount.value = 0;
+    showModal.value = false;
+    pagination.value.totalItems = 0;
     pagination.value.currentPage = 1;
 
   } catch (e: any) {
@@ -341,6 +366,9 @@ onMounted(() => {
   // 初始化时加载第一页数据
   systemStore.updateInventoryType("inbound");
   EPCList.value = [];
+
+  console.log("***", EPCList.value.length, showModal.value);
+
   inStockCabinet.value = {};
   handletMqttMessage()
   handlePageChange(pagination.value.currentPage);
@@ -348,7 +376,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   systemStore.updateInventoryType("other");
-  
+
 
 })
 </script>
@@ -380,3 +408,68 @@ onUnmounted(() => {
 
 /* 可以根据需要添加样式 */
 </style>
+
+<style scoped>
+/* 新增加载动画样式 */
+.inventory-loading-dialog {
+  width: 380px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.loading-content {
+  display: flex;
+  align-items: center;
+  padding: 24px;
+  gap: 16px;
+}
+
+.loading-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-bar {
+  height: 4px;
+  background: #e8e8e8;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-bar::after {
+  content: '';
+  position: absolute;
+  left: -50%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(90deg,
+      transparent 0%,
+      #409eff 50%,
+      transparent 100%);
+  animation: progress 1.5s infinite linear;
+}
+
+@keyframes progress {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+</style>
+import InventoryLoading from '@/components/common/inventory-loading.vue';

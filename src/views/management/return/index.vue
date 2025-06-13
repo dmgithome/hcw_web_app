@@ -15,12 +15,9 @@
         </template>
       </n-tooltip>
       <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
-      <Dialog 
-        :visible="showDialog" 
-        :rowData="returnData" 
-        @update:visible="showDialog = $event" 
-        @confirm="handleConfirm" 
-      />
+      <Dialog :visible="showDialog" :rowData="returnData" @update:visible="showDialog = $event"
+        @confirm="handleConfirm" />
+      <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
     </div>
   </div>
 
@@ -35,6 +32,7 @@ import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { consumeOrReturnConsumablesApi } from '~/src/service';
 import { debounce } from 'lodash-es';
+import InventoryLoading from '@/components/common/inventory-loading.vue';
 
 
 const deviceStore = useDeviceStore()
@@ -48,8 +46,10 @@ const inventoryData = ref<Record<string, {
   isStopInventory: boolean; //是否已经停止盘点
 }>>({}); //key-userID： 货柜MAC地址-userID
 const showDialog = ref<boolean>(false)
-const returnData = ref<{ id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string }[]>([])
-  ;
+const returnData = ref<{ id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string }[]>([]);
+
+const showModal = ref(false);
+const currentCount = ref(0);
 const exposedData = {
   showPopover: ref(false),
   handleUpdateShow(show: boolean) {
@@ -69,8 +69,8 @@ function handletMqttMessage() {
 
   // 订阅库存盘点开始消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    console.log("收到盘点消息：", payload);
-    if (systemStore.inventoryType === 'inbound') {
+    console.log("退库：", payload);
+    if (systemStore.inventoryType === 'outbound') {
       const { EPC: rawEPC, IP: MAC } = payload;
       // 新增数据处理逻辑
       const EPC = rawEPC
@@ -82,11 +82,14 @@ function handletMqttMessage() {
         return
       }
       EPCList.value.push(EPC)
+      currentCount.value++
+    
+      if (!showModal.value && EPCList.value.length > 0) {
+        showModal.value = true;
+      }
       // 将信息保存到inStockCabinet
-      if (inventoryData.value && inventoryData.value[MAC]) {
-        if (!inventoryData.value[MAC].RFID.includes(EPC)) {
-          inventoryData.value[MAC].RFID.push(EPC);
-        }
+      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
+        inventoryData.value[MAC].RFID.push(EPC);
       }
       else {
         // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
@@ -125,6 +128,7 @@ function handletMqttMessage() {
           if (error) {
             return
           }
+          showModal.value = false;
           let { takeList } = data
           // 盘点takeList 是否是数组
           if (Array.isArray(takeList)) {
@@ -148,6 +152,14 @@ function handletMqttMessage() {
           }
         } catch (e) {
           console.error("无单退库盘点结束，获取盘点数据失败");
+        }finally {
+          // 重置isStopInventory状态
+          inventoryData.value[MAC].isStopInventory = false;
+          showModal.value = false;
+          currentCount.value = 0;
+          // 重置EPCList
+          EPCList.value = [];
+          inventoryData.value = {}; // 清空盘点数据
         }
       }, 1000);
 
