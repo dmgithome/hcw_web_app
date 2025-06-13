@@ -6,6 +6,7 @@ import ApplyRecord from '@/views/record/apply/index.vue';
 import TraceRecord from '@/views/record/trace/index.vue';
 import overtakeHandleRecord from '@/views/record/overtakeHandle/index.vue';
 import callInventoryErrorHandleRecord from '@/views/record/callInventoryErrorHandle/index.vue';
+import takeOrReturnConfirmRecord from '@/views/record/takeOrReturnConfirmRecord/index.vue';
 import SubcodeQuery from '@/views/inventory/subcode/index.vue';
 import BatchQuery from '@/views/inventory/batch/index.vue';
 import UniqueQuery from '@/views/inventory/unique/index.vue';
@@ -70,6 +71,7 @@ export const functions = [
             { name: 'record_trace', meta: { title: '唯一码追溯', component: TraceRecord } },
             { name: 'record_overtakeHandle', meta: { title: '越权处理记录', component: overtakeHandleRecord } },
             { name: 'record_callInventoryErrorHandle', meta: { title: '盘点异常处理记录', component: callInventoryErrorHandleRecord } },
+            { name: 'record_takeOrReturnConfirm', meta: { title: '取用归还确认记录', component: takeOrReturnConfirmRecord } },
 
         ]
     },
