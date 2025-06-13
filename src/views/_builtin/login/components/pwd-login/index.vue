@@ -29,7 +29,8 @@
       </div> -->
 			<n-button
 				type="primary"
-				size="large"
+				size="medium"
+				style="min-width: 80px !important"
 				:block="true"
 				:round="true"
 				:loading="auth.loginLoading"

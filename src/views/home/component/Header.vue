@@ -3,26 +3,38 @@
 		<n-layout-header
 			bordered
 			class="h-16 px-4 flex items-center justify-between"
+			style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important"
 		>
 			<div class="flex items-center gap-4">
-				<h1
-					class="text-xl font-bold bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent"
-				>
-					智能柜管理系统
-				</h1>
-
-				<!-- <n-text class="text-gray-300 text-base">{{ userName }}</n-text> -->
 				<n-dropdown :options="options" @select="handleDropdown">
-					<hover-container class="px-12px" :inverted="theme.header.inverted">
-						<icon-local-avatar class="text-32px" />
-						<!-- 间隔 2px -->
-						<n-text class="text-base mx-2">{{ userName }}</n-text>
-						<!-- <n-tag type="info" size="medium" class="text-base">{{ userRole }}</n-tag> -->
-						<!-- <span class="pl-8px text-16px font-medium">{{ auth.userInfo.userName }}</span> -->
+					<hover-container 
+						class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
+						:inverted="theme.header.inverted"
+						style="background-image: url('/src/assets/home/highvalue/userbackground.png'); background-size: cover;"
+					>
+						<img src="/src/assets/home/highvalue/user.png" class="w-8 h-8" />
+						<n-text class="text-base mx-2 text-white">{{ userName }}</n-text>
 					</hover-container>
 				</n-dropdown>
+				<n-button text @click="handleLogout" class="p-0">
+				  <div class="relative">
+				    <img 
+				      src="/src/assets/home/highvalue/exit.png" 
+				      class="w-19 h-8" 
+				      alt="退出登录"
+				    />
+				    <span class="absolute inset-0 flex items-center justify-center text-white text-xs">退出登录</span>
+				  </div>
+				</n-button>
 			</div>
-			<n-text class="text-gray-300">{{ currentTime }}</n-text>
+			
+			<h1
+				class="text-xl font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent"
+			>
+				智能柜管理系统
+			</h1>
+			
+			<n-text class="text-gray-300 text-white">{{ currentTime }}</n-text>
 		</n-layout-header>
 	</dark-mode-container>
 </template>
@@ -67,28 +79,33 @@ const options: DropdownOption[] = [
 		type: "divider",
 		key: "divider",
 	},
-	{
-		label: "退出登录",
-		key: "logout",
-		icon: iconRender({ icon: "carbon:logout" }),
-	},
 ];
 
-type DropdownKey = "user-center" | "logout";
+type DropdownKey = "user-center";
 
 function handleDropdown(optionKey: string) {
 	const key = optionKey as DropdownKey;
-	if (key === "logout") {
-		window.$dialog?.info({
-			title: "提示",
-			content: "您确定要退出登录吗？",
-			positiveText: "确定",
-			negativeText: "取消",
-			onPositiveClick: () => {
-				auth.resetAuthStore();
-			},
-		});
+	switch (key) {
+		case "user-center":
+			window.$dialog?.info({
+				title: "用户中心",
+				content: "这是用户中心的内容",
+			});
+			break;
+		default:
+			break;
 	}
+}
+function handleLogout() {
+  window.$dialog?.info({
+    title: "提示",
+    content: "您确定要退出登录吗？",
+    positiveText: "确定",
+    negativeText: "取消",
+    onPositiveClick: () => {
+      auth.resetAuthStore();
+    },
+  });
 }
 </script>
 

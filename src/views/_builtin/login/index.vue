@@ -1,88 +1,150 @@
 <template>
 	<div
-		class="relative flex-center wh-full"
-		:style="{ backgroundColor: bgColor }"
+		class="relative flex-center wh-full flex-col"
+		:style="{ 
+			backgroundImage: 'url(/src/assets/home/highvalue/login-background.png)', 
+			backgroundSize: 'cover', 
+			backgroundPosition: 'center',
+			justifyContent: 'center' // 新增此行实现垂直居中
+		}"
 	>
 		<dark-mode-switch
 			:dark="theme.darkMode"
 			class="absolute left-48px top-24px z-3 text-20px"
 			@update:dark="theme.setDarkMode"
 		/>
-		<!-- Camera Display Component -->
-		<!-- <camera-display class="z-4 rounded-20px shadow-sm"/> -->
-		<n-card
-			:bordered="false"
-			size="large"
-			class="z-4 !w-auto rounded-20px shadow-sm"
-		>
-			<div class="w-300px sm:w-360px" style="margin: 0 auto">
-				<header class="flex-y-center justify-between">
-					<system-logo class="text-64px text-primary" />
-					<n-gradient-text type="primary" :size="28">{{
-						$t("system.title")
-					}}</n-gradient-text>
-				</header>
-				<main class="pt-24px">
-					<h3 class="text-18px text-primary font-medium">
-						{{ activeModule.label }}
-					</h3>
-					<div class="pt-24px">
-						<transition name="fade-slide" mode="out-in" appear>
-							<component :is="activeModule.component" />
-						</transition>
-					</div>
-				</main>
+		<div class="flex flex-col items-center gap-4 z-4">
+			<div class="text-center mb-[-80px]"> 
+				<n-gradient-text 
+					:gradient="{
+						from: '#CADFFF',
+						to: '#1A469A'
+					}"
+					:size="28"
+				>
+					{{ $t("system.title") }}
+				</n-gradient-text>
 			</div>
-			<div class="flex-y-center justify-between">
-				<div class="alternative-login">
-					<div class="divider">
-						<span>或使用其他方式登录</span>
-					</div>
-					<div class="login-methods">
-						<div
-							class="login-method"
-							@click="handleLoginModuleClick('pwd-login')"
-							v-show="activeModule.key !== 'pwd-login'"
-						>
-							<n-icon size="24">
-								<!-- 账号登录 -->
-								<PersonCircleOutline />
-							</n-icon>
-							<span>{{ loginModuleLabels["pwd-login"] }}</span>
+			<n-card
+				:bordered="false"
+				size="large"
+				class="!w-auto rounded-20px shadow-sm mt-30"
+				:style="{
+					backgroundImage: 'url(/src/assets/home/highvalue/login_x1.png)',
+					backgroundSize: 'cover',
+					backgroundPosition: 'center',
+					width: '90vw !important',
+					maxWidth: '780px',
+					height: 'auto',
+					minHeight: '300px',
+					backgroundColor: 'transparent',
+					boxShadow: 'none'
+				}"
+			>
+			<!-- 缩小输入框容器宽度 -->
+				<div class="w-260px sm:w-300px" style="margin: 0 auto">
+					<main class="pt-24px">
+						<h3 class="text-18px text-primary font-medium">
+							<n-gradient-text 
+								:gradient="{
+									from: '#CADFFF',
+									to: '#1A469A'
+								}"
+								:size="18"
+							>
+								{{ activeModule.label }}
+							</n-gradient-text>
+						</h3>
+						<div class="pt-24px">
+							<transition name="fade-slide" mode="out-in" appear>
+								<component :is="activeModule.component" />
+							</transition>
 						</div>
-						<div
-							class="login-method"
-							@click="handleLoginModuleClick('face-login')"
-							v-show="activeModule.key !== 'face-login'"
-						>
-							<n-icon size="24">
-								<!-- 人脸识别 -->
-
-								<PersonCircleOutline
-							/></n-icon>
-							<span> {{ loginModuleLabels["face-login"] }}</span>
+					</main>
+				</div>
+			</n-card>
+			
+			<n-card
+				:bordered="false"
+				size="large"
+				class="!w-auto rounded-20px shadow-sm mt-[-30px] mx-auto" 
+				:style="{
+				width: '80vw !important',
+				maxWidth: '580px',
+				height: 'auto',
+				minHeight: '200px',
+				backgroundColor: 'transparent',
+				boxShadow: 'none'
+				}"
+			>
+				<div class="w-300px sm:w-430px" style="margin: 0 auto">
+					<div class="alternative-login">
+						<div class="divider">
+							<span style="color: white !important">或使用其他方式登录</span>
 						</div>
-						<div
-							class="login-method"
-							@click="handleLoginModuleClick('fingerprint-login')"
-							v-show="activeModule.key !== 'fingerprint-login'"
-						>
-							<n-icon size="24"><FingerPrintOutline /></n-icon>
-							<span>{{ loginModuleLabels["fingerprint-login"] }}</span>
-						</div>
-						<div
-							class="login-method"
-							@click="speakText"
-							v-show="activeModule.key !== 'nfc-login'"
-						>
-							<n-icon size="24"><WifiOutline /></n-icon>
-							<span> {{ loginModuleLabels["nfc-login"] }}</span>
+						<div class="login-methods flex justify-center">
+							<div 
+								class="login-method" 
+								@click="handleLoginModuleClick('pwd-login')"
+								v-show="activeModule.key !== 'pwd-login'"
+							>
+								<n-icon size="24">
+									<!-- 账号登录 -->
+									<PersonCircleOutline />
+								</n-icon>
+								<span>{{ loginModuleLabels["pwd-login"] }}</span>
+							</div>
+							<div 
+								class="login-method" 
+								@click="handleLoginModuleClick('face-login')"
+								v-show="activeModule.key !== 'face-login'"
+							>
+								<n-icon size="80">
+									<!-- 人脸识别 -->
+									<img 
+										src="/src/assets/home/highvalue/account(x1).png" 
+										alt="人脸识别"
+										style="width: 110px; height: 70px"
+									/>
+								</n-icon>
+								<span style="color: white !important"> {{ loginModuleLabels["face-login"] }}</span>
+							</div>
+							<div 
+								class="login-method" 
+								@click="handleLoginModuleClick('fingerprint-login')"
+								v-show="activeModule.key !== 'fingerprint-login'"
+							>
+								<n-icon size="80">
+								  <!-- 指静脉识别 -->
+								  <img 
+									src="/src/assets/home/highvalue/fingerprint(x1).png" 
+									alt="指静脉识别"
+									style="width: 110px; height: 70px"
+								  />
+								</n-icon>
+								<span style="color: white !important">{{ loginModuleLabels["fingerprint-login"] }}</span>
+							</div>
+							<div 
+								class="login-method" 
+								@click="speakText"
+								v-show="activeModule.key !== 'nfc-login'"
+							>
+								<n-icon size="80">
+								  <!-- NFC识别 -->
+								  <img 
+									src="/src/assets/home/highvalue/nfc(x1).png" 
+									alt="NFC识别"
+									style="width: 110px; height: 70px"
+								  />
+								</n-icon>
+								<span style="color: white !important"> {{ loginModuleLabels["nfc-login"] }}</span>
+							</div>
 						</div>
 					</div>
 				</div>
-			</div>
-		</n-card>
-		<login-bg :theme-color="bgThemeColor" />
+			</n-card>
+			<login-bg :theme-color="bgThemeColor" />
+		</div>
 	</div>
 </template>
 
@@ -93,8 +155,8 @@ import { loginModuleLabels } from "@/constants";
 import { useThemeStore } from "@/store";
 import { getColorPalette, mixColor } from "@/utils";
 import { $t } from "@/locales";
+// 移除LoginBg的导入
 import {
-	LoginBg,
 	PwdLogin,
 	ResetPwd,
 	FaceLogin,
@@ -185,6 +247,7 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 
 <style scoped>
 /* 定义主题色变量 */
+
 :root {
 	--primary-color: #60a5fa; /* 默认主题色 */
 	--primary-dark-color: #3b82f6;
@@ -219,13 +282,21 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 }
 
 .login-methods {
-	display: flex;
-	justify-content: center;
-	gap: 2.5rem;
-	padding: 1rem;
+    display: flex;
+    flex-wrap: nowrap; /* 改为不换行 */
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem;
+    width: 100%; /* 添加宽度100% */
+    overflow-x: auto; /* 添加水平滚动 */
 }
 
 .login-method {
+    min-width: 80px;
+    width: 20vw;
+    max-width: 120px;
+    flex-shrink: 0; /* 防止缩小 */
+
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -243,6 +314,8 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 	font-size: 2rem !important;
 	color: var(--primary-color);
 	transition: all 0.3s;
+	height: 2em;
+    width: 2em;
 }
 
 .login-method span {
@@ -274,6 +347,21 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 
 :deep(.n-input-wrapper) {
 	border-radius: 8px !important;
+	background-color: transparent !important;
+	box-shadow: none !important;
+}
+
+:deep(.n-input) {
+	background-color: transparent !important;
+	color: transparent !important; /* 新增此行设置文字透明 */
+}
+
+:deep(.n-input__border) {
+	border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+:deep(.n-input__placeholder) {
+	color: rgba(255, 255, 255, 0.7) !important;
 }
 
 @keyframes rotate-slow {
