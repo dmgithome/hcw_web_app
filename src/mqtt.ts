@@ -236,21 +236,25 @@ export function initInventoryHandlers() {
         const { EPC: rawEPC, IP: MAC } = payload;
         const EPC = rawEPC.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
 
-        console.log("EPC：", EPC, inventoryStore.inStockCabinet[MAC]?.RFID.length);
-
         if (!inventoryStore.inStockCabinet[MAC]) {
+            // inventoryStore.currentRFIDCount++
             inventoryStore.inStockCabinet[MAC] = {
                 MAC,
                 userID: Number(authStore.userInfo.userId),
                 RFID: [EPC]
             };
+            inventoryStore.currentRFIDCount = 1
+           
         } else if (!inventoryStore.inStockCabinet[MAC].RFID.includes(EPC)) {
+           
             inventoryStore.inStockCabinet[MAC].RFID.push(EPC);
+            inventoryStore.currentRFIDCount++
+
+        } else {
+           
         }
 
         // 统一根据实际数组长度更新计数
-        
-        inventoryStore.currentRFIDCount = inventoryStore.inventoryInfo[MAC]?.RFID?.length || 0;
 
         if (!inventoryStore.showInventory && inventoryStore.currentRFIDCount > 0) {
             inventoryStore.loadingVisible = true;
@@ -274,15 +278,13 @@ export function initInventoryHandlers() {
                     } catch (e) {
                         message.error(`处理失败: ${e}`);
                     }
-                }, 3000);
+                }, 4000);
             }
-
             // 取消未完成的防抖调用并重新计时
             inventoryStore.debouncedMap[MAC].cancel();
             inventoryStore.debouncedMap[MAC](MAC);
         }
     };
-
     return {
         handleRFIDTags,
         handleInventoryResult

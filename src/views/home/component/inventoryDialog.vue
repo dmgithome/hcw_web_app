@@ -226,7 +226,6 @@ const emit = defineEmits<{
 // 通过props控制显示
 const props = defineProps<{
   visible: boolean,
-
 }>()
 
 

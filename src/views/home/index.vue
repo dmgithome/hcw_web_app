@@ -133,7 +133,7 @@
       </n-drawer>
     </n-layout-content>
     <InventoryDialog :visible="showInventory" @update:visible="val => showInventory = val"
-      @update:inventory-data="val => inStockCabinet = val" />
+     />
     <LoadingDialog :visible="loadingVisible" @update:visible="val => loadingVisible = val"
       :rfid-count="currentRFIDCount" />
   </n-layout>
