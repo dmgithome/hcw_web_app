@@ -69,7 +69,6 @@ export const useInventoryStore = defineStore('inventory', {
                 this.inventoryInfo[MAC] = {
                     ...this.inventoryInfo[MAC],
                     closeDoorTime: closeDoorTime,
-                    RFID: [],
                     consumables: {
                         cabinetID: 0,
                         errorData: [],
@@ -79,7 +78,7 @@ export const useInventoryStore = defineStore('inventory', {
                     }
                 }
                 this.currentRFIDCount = 0;
-                console.log("关门",this.inventoryInfo[MAC]);
+            
             } else {
                 this.inventoryInfo[MAC] = {
                     MAC: MAC,
@@ -96,6 +95,7 @@ export const useInventoryStore = defineStore('inventory', {
                         takeList: []
                     }
                 };
+                this.currentRFIDCount = 0;
             }
         },
         // 添加开门时间
@@ -117,9 +117,6 @@ export const useInventoryStore = defineStore('inventory', {
                         takeList: []
                     }
                 }
-
-                console.log("开门",this.inventoryInfo[MAC]);
-                
             } else {
                 this.inventoryInfo[MAC] = {
                     MAC: MAC,
@@ -211,10 +208,11 @@ export const useInventoryStore = defineStore('inventory', {
         },
         // 调用根据耗材信息获取盘点结果
         async getInventoryResultByRFID(MAC: string, RFID: string[]) {
+
             const deviceStore = useDeviceStore()
             try {
                 if (this.inventoryInfo[MAC]?.isProcessing) {
-                    console.log(`${MAC} 已有请求在处理中`);
+
                     return false;
                 }
 
@@ -227,7 +225,7 @@ export const useInventoryStore = defineStore('inventory', {
 
                     // 使用setTimeout实现300ms延迟调用
                     await new Promise(resolve => setTimeout(resolve, 300));
-
+                    this.currentRFIDCount = 0;
                     let { error, data } = await consumeOrReturnConsumablesApi({
                         cabinetID: _cabinet.id!,
                         dataList: RFID
@@ -242,15 +240,27 @@ export const useInventoryStore = defineStore('inventory', {
                             consumables: data,
                             RFID: []
                         }; // 保存盘点结果到
-                        this.currentRFIDCount = 0;
-
-                        console.log("本次盘点结果", this.inventoryInfo[MAC]);
-                        
+                        // 新增清理inStockCabinet
+                        this.inStockCabinet[MAC].RFID = [];
                         return true;
-                        
                     }
-                    speakText("本次无取用归还耗材");
-
+                    else {
+                        speakText("本次无取用归还耗材");
+                        this.inventoryInfo[MAC] = {
+                            ...this.inventoryInfo[MAC],
+                            consumables: {
+                                cabinetID: 0,
+                                errorData: [],
+                                notInStockData: [],
+                                returnList: [],
+                                takeList: []
+                            },
+                            RFID: []
+                        }; // 保存盘点结果到
+                        this.currentRFIDCount = 0;
+                        // 新增清理inStockCabinet
+                        this.inStockCabinet[MAC].RFID = [];
+                    }
                 }
                 return false;
 
@@ -258,26 +268,27 @@ export const useInventoryStore = defineStore('inventory', {
                 console.error("获取盘点结果失败:", e);
                 return false;
             } finally {
-                // 清除处理中状态
                 this.currentRFIDCount = 0;
                 if (this.inventoryInfo[MAC]) {
                     this.inventoryInfo[MAC].isProcessing = false;
                     this.inventoryInfo[MAC].RFID = [];
-
+                }
+                // 确保清理inStockCabinet
+                if (this.inStockCabinet[MAC]) {
+                    this.inStockCabinet[MAC].RFID = [];
                 }
             }
-            
-            return false;
-
         },
         // 调用盘点接口
         async startInventory(MAC: string) {
             const deviceStore = useDeviceStore();
             const device = deviceStore.getDeviceBymac(MAC);
             if (!device) return false;
+            this.currentRFIDCount = 0;
 
             // 新增初始化逻辑
             if (!this.inventoryInfo[MAC]) {
+
                 const authStore = useAuthStore();
                 this.inventoryInfo[MAC] = {
                     MAC: MAC,
@@ -295,17 +306,14 @@ export const useInventoryStore = defineStore('inventory', {
                     // 其他必要字段初始化
                 };
             }
-
             if (this.inventoryInfo[MAC].isInventory) {
-                console.log("盘点已经启动");
+
                 return false;
             }
             this.inventoryInfo[MAC].isInventory = true;
 
             try {
-                this.currentRFIDCount = 0
                 let response = await batchInventoryAPI(device.ipAddress as string);
-                console.log("启动盘点接口返回结果", response);
                 return true;
             } catch (e) {
                 console.error("启动盘点失败:", e);
@@ -319,6 +327,14 @@ export const useInventoryStore = defineStore('inventory', {
             const deviceStore = useDeviceStore();
             const device = deviceStore.getDeviceBymac(MAC);
             if (!device) return false;
+            this.currentRFIDCount = 0;
+            // 清除数据
+            if (this.inventoryInfo[MAC]) {
+                this.inventoryInfo[MAC].RFID = [];
+            }
+            if (this.inStockCabinet[MAC]) {
+                this.inStockCabinet[MAC].RFID = [];
+            }
         },
         setInventoryVisibility(visible: boolean) {
             this.showInventory = visible;
