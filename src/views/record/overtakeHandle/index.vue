@@ -6,13 +6,27 @@
           <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
           <div class="grid grid-cols-4 gap-4">
             <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">操作人</label>            <!-- 设置下拉框宽度 -->
+              <label class="mr-2" style="width: 4rem">取用人</label>            <!-- 设置下拉框宽度 -->
               <n-select
                 v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择"
                 style="width: 150px;"
               />
+            </div>
+            <div class="flex items-center">
+              <label class="mr-2" style="width: 4rem">取用货柜</label>            <!-- 设置下拉框宽度 -->
+              <n-select
+                v-model:value="searchParams.cabinetID"
+                :options="cabinetOptions"
+                placeholder="请选择"
+                style="width: 150px;"
+              />
+            </div>
+            <div class="flex items-center">
+              <label class="mr-2" style="width: 4rem">取用耗材</label>
+              <!-- 设置输入框宽度 -->
+              <n-input v-model:value="searchParams.consumableName" placeholder="请输入取用耗材" style="width: 170px;" />
             </div>
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">处理方式</label>            <!-- 设置下拉框宽度 -->
@@ -88,6 +102,8 @@
 interface SearchParams {
   userID: number| null;
   handlingMethod: string| null;  
+  cabinetID: number | null;
+  consumableName: string | null;
   date: [number, number] | null;
 }
 
@@ -95,11 +111,13 @@ interface SearchParams {
 const searchParams = ref<SearchParams>({
   userID: null,
   handlingMethod: null,
+  cabinetID:  null,
+  consumableName:  null,
   date: null,
 });
   
   
-  // 操作人选项
+  // 取用人选项
   const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 
 // 定义获取用户选项方法
@@ -115,6 +133,8 @@ const fetchUserOptions = async () => {
   }
 }
 
+//取用货柜选项
+const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
@@ -145,26 +165,29 @@ onMounted(async () => {
   
 // 表格列配置
 const columns = ref([
-	{ title: "耗材子编码", key: "code" },
-	{ title: "耗材名称", key: "name" },
-	{ title: "规格型号", key: "spec" },
-	{ title: "品牌", key: "brand" },
-	{ title: "单位", key: "unit" },
-	{ title: "唯一码", key: "rfid" },
-	{ title: "批号", key: "batch" },
-	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "操作人", key: "user.name" },
+	{ title: "耗材子编码", key: "code" }, // 耗材的子编码标识
+	{ title: "耗材名称", key: "name" }, // 耗材的名称
+	{ title: "规格型号", key: "spec" }, // 耗材的规格型号信息
+	{ title: "单位", key: "unit" }, // 耗材的计量单位
+	{ title: "唯一码", key: "rfid" }, // 耗材的RFID唯一标识码
+	{ title: "取用人", key: "overtakeUser.name" }, // 越权取用的用户姓名
+  { title: "取用时间", key: "overtakeTime" }, // 越权取用时间
 	{
-		title: "处理方式",
+		title: "处理方式", // 处理方式列
 		key: "handlingMethod",
+		// 自定义渲染函数，将处理方式代码转换为中文显示
 		render: (row: { handlingMethod: 'negotiateReturn' | 'thisTimeAllowed'  }) => {
             const statusMap = {
-                'negotiateReturn': '协商退回',
-                'thisTimeAllowed': '本次允许',
-            }as const;  // 添加类型断言
-            return h("span", statusMap[row.handlingMethod] );
+                'negotiateReturn': '协商退回', // 协商退回处理方式
+                'thisTimeAllowed': '本次允许', // 本次允许处理方式
+            }as const;  // 添加类型断言确保类型安全
+            return h("span", statusMap[row.handlingMethod] ); // 返回对应的中文显示
         },
 	},
+  { title: "处理人", key: "user.name" }, // 处理人姓名
+  { title: "处理时间", key: "handlingTime" }, // 处理时间
+
+
 
 ]);
   
@@ -223,6 +246,8 @@ interface ApplicationRecordItem {
     searchParams.value = {
       userID: null,
       handlingMethod: null,
+      cabinetID: null,
+      consumableName: null,
       date: null,
     };
     search();
