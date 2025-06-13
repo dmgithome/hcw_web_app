@@ -11,65 +11,120 @@
         </n-card>
         <!-- 设置表单 -->
         <n-card>
-            <n-form :model="formData" label-placement="left" label-width="280" class="ml-8">
-                <div class="space-y-6">
-                    <!-- 输入项 -->
-                    <n-form-item label="主界面无操作时退出登录的等待时长（秒）">
-                        <n-input-number v-model:value="formData.noOperationExitLoginWaitTime" :min="0" :step="1"
-                            class="w-full max-w-[300px]" @update:value="(val) => {
-                                if (val === null || val < 0) {
-                                    formData.noOperationExitLoginWaitTime = 0;
-                                    message.error('等待时长不能小于0');
-                                }
-                            }" />
-                        <span class="text-gray-500 ml-5">设置为0则不自动退出</span>
+            <n-form :model="formData" label-placement="left" label-width="230" :label-style="{ marginRight: '30px' }" label-align="left" class="px-16">
+                <div class="space-y-1">
+                    <!-- 系统名称和系统应用场景在同一行 -->
+                    <div class="flex gap-8">
+                        <n-form-item label="系统名称" class="flex-1">
+                            <n-input v-model:value="formData.systemName" placeholder="请输入系统名称" 
+                                class="w-full max-w-[200px]" />
+                        </n-form-item>
+
+                        <n-form-item label="系统应用场景" class="flex-1">
+                            <n-radio-group v-model:value="formData.systemApplicationScene">
+                                <n-radio value="高值柜">高值柜</n-radio>
+                                <n-radio value="低值柜">低值柜</n-radio>
+                                <n-radio value="耗材屋">耗材屋</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+                    </div>
+
+                    <!-- 系统其他登录方式 -->
+                    <n-form-item label="系统其他登录方式">
+                        <n-checkbox-group v-model:value="formData.systemLoginMethods">
+                            <n-checkbox value="人脸识别">人脸识别</n-checkbox>
+                            <n-checkbox value="指静脉登录">指静脉登录</n-checkbox>
+                            <n-checkbox value="NFC登录">NFC登录</n-checkbox>
+                            <n-checkbox value="指纹登录">指纹登录</n-checkbox>
+                        </n-checkbox-group>
                     </n-form-item>
 
-                    <n-form-item label="库存盘点轮次">
-                        <n-input-number v-model:value="formData.stockInventoryCycle" :min="1" :step="1"
-                            class="w-full max-w-[300px]" />
-                            <span class="text-gray-500 ml-5">设置为0则不使用轮次设置</span>
+                    <!-- 无操作时退出登录等待时长和系统退出登录后显示页在同一行 -->
+                    <div class="flex gap-8">
+                        <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
+                            <div class="flex items-center">
+                                <n-input-number v-model:value="formData.noOperationExitLoginWaitTime" :min="0" :step="1"
+                                    class="w-full max-w-[200px]" @update:value="(val) => {
+                                        if (val === null || val < 0) {
+                                            formData.noOperationExitLoginWaitTime = 0;
+                                            message.error('等待时长不能小于0');
+                                        }
+                                    }" />
+                                <span class="text-gray-500 ml-3">0表示不退出</span>
+                            </div>
+                        </n-form-item>
+
+                        <n-form-item label="系统退出登录后显示页" class="flex-1">
+                            <n-radio-group v-model:value="formData.systemExitLoginDisplayPage">
+                                <n-radio value="登录页">登录页</n-radio>
+                                <n-radio value="首页">首页</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+                    </div>
+
+                    <!-- 盘点方式和库存盘点轮次在同一行 -->
+                    <div class="flex gap-8">
+                        <n-form-item label="盘点方式" class="flex-1">
+                            <n-radio-group v-model:value="formData.inventoryMethod">
+                                <n-radio value="RFID">RFID</n-radio>
+                                <n-radio value="扫码枪">扫码枪</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+
+                        <n-form-item label="库存盘点轮次" class="flex-1">
+                            <div class="flex items-center">
+                                <n-input-number v-model:value="formData.stockInventoryCycle" :min="0" :step="1"
+                                    class="w-full max-w-[200px]" />
+                                <span class="text-gray-500 ml-3">0表示不控制轮次</span>
+                            </div>
+                        </n-form-item>
+                    </div>
+
+                    <!-- 库存盘点时长和上报数据间隔在同一行 -->
+                    <div class="flex gap-8">
+                        <n-form-item label="库存盘点时长(秒)" class="flex-1">
+                            <div class="flex items-center">
+                                <n-input-number v-model:value="formData.stockInventoryTime" :min="0" :step="1"
+                                    class="w-full max-w-[200px]" />
+                                <span class="text-gray-500 ml-3">0表示不控制时长</span>
+                            </div>
+                        </n-form-item>
+
+                        <n-form-item label="上报数据间隔（分钟）" class="flex-1">
+                            <div class="flex items-center">
+                                <n-input-number v-model:value="formData.reportCabinetDataInterval" :min="0" :step="1"
+                                    class="w-full max-w-[200px]" />
+                                <span class="text-gray-500 ml-3">0表示不上报</span>
+                            </div>
+                        </n-form-item>
+                    </div>
+
+                    <!-- 前一日取货签字确认 -->
+                    <n-form-item label="前一日取货签字确认">
+                        <n-radio-group v-model:value="formData.previousDayPickupSignatureConfirmation">
+                            <n-radio value="启用">启用</n-radio>
+                            <n-radio value="停用">停用</n-radio>
+                        </n-radio-group>
                     </n-form-item>
 
-                    <n-form-item label="库存盘点时间设置(秒)">
-                        <n-input-number v-model:value="formData.stockInventoryTime" :min="1" :step="1"
-                            class="w-full max-w-[300px]" />
-                            <span class="text-gray-500 ml-5">设置为0则不使用时间设置</span>
-                    </n-form-item>
-
-                    <n-form-item label="上报货柜数据间隔（分钟）">
-                        <n-input-number v-model:value="formData.reportCabinetDataInterval" :min="0" :step="1"
-                            class="w-full max-w-[300px]" />
-                        <span class="text-gray-500 ml-5">设置为0则不上报数据</span>
-                    </n-form-item>
-
-                    <!-- 开关设置 -->
-                    <!-- 站内信功能暂时不需要，已注释
-                    <n-form-item label="是否开启站内信">
-                        <div class="flex items-center gap-4">
-                            <n-switch v-model:value="formData.isEnableInStationMessage">
-                                <template #checked>是</template>
-                                <template #unchecked>否</template>
-                            </n-switch>
-                            <n-text class="text-gray-500">接收系统重要通知消息</n-text>
-                        </div>
-                    </n-form-item>
-                    -->
-
+                    <!-- 是否开启定时重启 -->
                     <n-form-item label="是否开启定时重启">
-                        <div class="flex items-center gap-4">
-                            <n-switch v-model:value="formData.isEnableScheduledRestart">
-                                <template #checked>是</template>
-                                <template #unchecked>否</template>
-                            </n-switch>
-                            <n-text class="text-gray-500">每日按设定时间重启软件系统</n-text>
-                        </div>
+                        <n-radio-group v-model:value="formData.isEnableScheduledRestart">
+                            <n-radio :value="true">是</n-radio>
+                            <n-radio :value="false">否</n-radio>
+                        </n-radio-group>
                     </n-form-item>
 
-                    <!-- 条件时间选择 -->
-                    <n-form-item v-if="formData.isEnableScheduledRestart" label="每日重启时间">
-                        <n-time-picker v-model:formatted-value="formData.restartTime" format="HH:mm"
-                            value-format="HH:mm" class="w-[160px]" />
+                    <!-- 重启软件系统设置 - 条件显示 -->
+                    <n-form-item v-if="formData.isEnableScheduledRestart" label="">
+                        <div class="bg-gray-50 p-4 rounded border">
+                            <div class="text-sm text-gray-600 mb-3">重启软件系统设置 - 每日按设定时间重启软件</div>
+                            <div class="flex items-center">
+                                <span class="mr-3">重启时间：</span>
+                                <n-time-picker v-model:formatted-value="formData.restartTime" format="HH:mm"
+                                    value-format="HH:mm" class="w-[160px]" />
+                            </div>
+                        </div>
                     </n-form-item>
 
                     <!-- 操作按钮 -->
@@ -90,17 +145,21 @@ import { fetchSystemSettingList, updateSystemSettingList } from '@/service/api/s
 import { useMessage } from 'naive-ui'
 const message = useMessage()
 // 初始化 formData 时添加类型声明
-const formData = ref<SystemManagement.getSystemSettingList>(
-    {
-        noOperationExitLoginWaitTime: 0,
-        stockInventoryCycle: 0,
-        stockInventoryTime: 0,
-        reportCabinetDataInterval: 0,
-        isEnableInStationMessage: false, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
-        isEnableScheduledRestart: false,
-        restartTime: ''
-    }
-);
+const formData = ref({
+    systemName: '', // 系统名称
+    systemApplicationScene: '高值柜', // 系统应用场景：高值柜、低值柜、耗材屋
+    systemLoginMethods: [], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
+    noOperationExitLoginWaitTime: 0, // 无操作时退出登录等待时长
+    systemExitLoginDisplayPage: '登录页', // 系统退出登录后显示页：登录页、首页
+    inventoryMethod: 'RFID', // 盘点方式：RFID、扫码枪
+    stockInventoryCycle: 0, // 库存盘点轮次
+    stockInventoryTime: 0, // 库存盘点时长
+    reportCabinetDataInterval: 0, // 上报数据间隔
+    previousDayPickupSignatureConfirmation: '启用', // 前一日取货签字确认：启用、停用
+    isEnableInStationMessage: false, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
+    isEnableScheduledRestart: false, // 是否开启定时重启
+    restartTime: '' // 重启时间
+});
 
 // 在页面加载时调用 fetchSystemSettingList 方法
 onMounted(async () => {
@@ -108,11 +167,18 @@ onMounted(async () => {
         const response = await fetchSystemSettingList();
         console.log("获取系统设置列表成功:", response);
         if (response.data) {
+            // 更新表单数据，保持向后兼容
             formData.value = {
+                systemName: response.data!.systemName || '', // 新增字段
+                systemApplicationScene: response.data!.systemApplicationScene || '高值柜', // 新增字段
+                systemLoginMethods: response.data!.systemLoginMethods || [], // 新增字段
                 noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
+                systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段
+                inventoryMethod: response.data!.inventoryMethod || 'RFID', // 新增字段
                 stockInventoryCycle: response.data!.stockInventoryCycle,
                 stockInventoryTime: response.data!.stockInventoryTime,
                 reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
+                previousDayPickupSignatureConfirmation: response.data!.previousDayPickupSignatureConfirmation || '启用', // 新增字段
                 isEnableInStationMessage: response.data!.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
                 isEnableScheduledRestart: response.data!.isEnableScheduledRestart,
                 restartTime: response.data!.restartTime?.substring(0, 5) || '' // 截取前5位HH:mm格式
@@ -126,15 +192,21 @@ onMounted(async () => {
 const handleSave = async () => {
     try {
         const requestData = {
+            systemName: formData.value.systemName, // 新增字段
+            systemApplicationScene: formData.value.systemApplicationScene, // 新增字段
+            systemLoginMethods: formData.value.systemLoginMethods, // 新增字段
             noOperationExitLoginWaitTime: formData.value.noOperationExitLoginWaitTime,
+            systemExitLoginDisplayPage: formData.value.systemExitLoginDisplayPage, // 新增字段
+            inventoryMethod: formData.value.inventoryMethod, // 新增字段
             stockInventoryCycle: formData.value.stockInventoryCycle,
             stockInventoryTime: formData.value.stockInventoryTime,
             reportCabinetDataInterval: formData.value.reportCabinetDataInterval,
+            previousDayPickupSignatureConfirmation: formData.value.previousDayPickupSignatureConfirmation, // 新增字段
             isEnableInStationMessage: formData.value.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
             isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
-            restartTime: formData.value.restartTime + ':00' // 补全秒数
+            restartTime: formData.value.restartTime ? formData.value.restartTime + ':00' : '' // 补全秒数，处理空值情况
         };
-        let { data, error } = await updateSystemSettingList(requestData);
+        const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
         if (error) {
             message.error("修改系统设置失败,错误信息:" + data)
             return

@@ -117,6 +117,12 @@ declare namespace SystemManagement {
 
 	/** 查询系统设置 */
 	export interface getSystemSettingList {
+		systemName: string; // 系统名称
+		systemApplicationScene: string; // 系统应用场景
+		systemLoginMethods: []; // 系统登录方式
+		systemExitLoginDisplayPage: string; // 系统退出登录后显示的页面
+		inventoryMethod: string; // 库存盘点方式
+		previousDayPickupSignatureConfirmation: string; // 前一天取货是否需要确认签名
 		noOperationExitLoginWaitTime: number; // 无操作退出登录等待时间
 		stockInventoryCycle: number; // 库存盘点轮次
 		stockInventoryTime:number;// 库存盘点时间
