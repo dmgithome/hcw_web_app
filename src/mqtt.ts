@@ -253,7 +253,6 @@ export function initInventoryHandlers() {
         } else {
            
         }
-
         // 统一根据实际数组长度更新计数
 
         if (!inventoryStore.showInventory && inventoryStore.currentRFIDCount > 0) {
@@ -269,7 +268,7 @@ export function initInventoryHandlers() {
             if (!inventoryStore.debouncedMap[MAC]) {
                 inventoryStore.debouncedMap[MAC] = debounce(async (mac: string) => {
                     try {
-                        inventoryStore.loadingVisible = false;
+                        // inventoryStore.loadingVisible = false;
                         const success = await inventoryStore.getInventoryResultByRFID(
                             mac,
                             inventoryStore.inStockCabinet[mac]?.RFID || []

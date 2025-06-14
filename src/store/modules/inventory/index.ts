@@ -78,7 +78,7 @@ export const useInventoryStore = defineStore('inventory', {
                     }
                 }
                 this.currentRFIDCount = 0;
-            
+
             } else {
                 this.inventoryInfo[MAC] = {
                     MAC: MAC,
@@ -224,7 +224,9 @@ export const useInventoryStore = defineStore('inventory', {
                     };
 
                     // 使用setTimeout实现300ms延迟调用
-                    await new Promise(resolve => setTimeout(resolve, 300));
+                    this.loadingVisible = false;
+                    await new Promise(resolve => setTimeout(resolve, 500));
+
                     this.currentRFIDCount = 0;
                     let { error, data } = await consumeOrReturnConsumablesApi({
                         cabinetID: _cabinet.id!,

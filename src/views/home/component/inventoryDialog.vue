@@ -1,7 +1,6 @@
 <template>
   <n-modal :show="visible" @update:show="$emit('update:visible', $event)" preset="dialog" style="width: auto">
-    <n-card title="库存操作记录" style="width: 1400px; min-width: 1200px; max-width: 95vw"
-      content-style="overflow-x: auto; padding: 20px">
+    <n-card title="库存操作记录" style="min-width: 45vw; max-width: 95vw" content-style="overflow-x: auto; padding: 20px">
       <!-- 描述信息部分 -->
       <div v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC">
         <div v-if="(info.consumables && info.consumables?.takeList.length > 0 || info.consumables?.returnList.length)">
@@ -16,7 +15,7 @@
 
       <!-- 数据表格部分 -->
       <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
-        style="width: 100%; min-width: 600px; table-layout: fixed" :scroll-x="1000" />
+        style="min-width: 45vw;max-width: 95vw; table-layout: fixed" />
       <!-- 底部操作按钮 -->
       <!-- 修改底部操作按钮 -->
       <template #footer>
@@ -35,9 +34,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, h } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
-import { useMessage } from 'naive-ui'
+import { NButton, useMessage } from 'naive-ui'
 import { useAuthStore, useInventoryStore, useDeviceStore } from "~/src/store"
 import { createTakeAndReturnLogApi } from "@/service/api"
 import { ManagementTakeOrReturn } from "@/typings/stock.d"
@@ -88,6 +87,15 @@ const columns: DataTableColumns<InventoryItem> = [
     title: '类型',
     key: 'type',
     render: (row) => row.type === 'take' ? '取用' : '归还'
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    render: (row) => h(NButton, {
+      size: 'small',
+      type: 'error',
+      onClick: () => handleRemove(row)
+    }, { default: () => '移除' })
   }
 ]
 
@@ -145,6 +153,33 @@ const transformItems = (
   })) || []
 }
 
+// 新增移除处理方法
+function handleRemove(row: InventoryItem) {
+  // 从表格数据中移除
+  const index = tableData.value.findIndex(item => item.id === row.id)
+  if (index > -1) {
+    tableData.value.splice(index, 1)
+  }
+
+  // 从store中移除对应数据
+  const [MAC, type] = row.id.split('-')
+  const targetList = type === 'take' ? 'takeList' : type === 'return' ? 'returnList' : 'errorData'
+
+  if (inventoryStore.inventoryInfo[MAC]?.consumables?.[targetList]) {
+    const list = inventoryStore.inventoryInfo[MAC].consumables[targetList]
+    const itemIndex = list.findIndex((item: CommonItem) => item.rfid === row.rfid)
+    if (itemIndex > -1) {
+      list.splice(itemIndex, 1)
+    }
+  }
+
+  // 清除对应MAC的定时器
+  if (pendingTimers.value[MAC]) {
+    clearTimeout(pendingTimers.value[MAC])
+    delete pendingTimers.value[MAC]
+  }
+}
+
 // 新增自动提交方法
 const autoSubmit = debounce(async (MAC: string) => {
   try {
@@ -163,6 +198,11 @@ async function handleSubmit(mac?: string) {
 
     for (const [MAC, cabinetData] of targets) {
       // 修正后的参数结构
+      if (!cabinetData.consumables || ((cabinetData.consumables?.takeList?.length <= 0 && cabinetData.consumables?.returnList?.length <= 0))) {
+
+        continue;
+      }
+
       // 获取当前时间  
       const params = {
         cabinetID: Number(cabinetData.consumables!.cabinetID),
@@ -192,7 +232,6 @@ async function handleSubmit(mac?: string) {
         // 提交失败时也清除数据
         inventoryStore.clearInventoryInfo(macStr);
       }
-
       // 强制刷新表格数据
       tableData.value = tableData.value.filter(item =>
         !processedMACs.includes(item.cabinet)
