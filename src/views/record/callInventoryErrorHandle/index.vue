@@ -145,8 +145,10 @@ onMounted(async () => {
 
    // 处理方式选项
    const typeOptions = ref([
-    { label: "协商退回", value: "negotiateReturn" },
-    { label: "本次允许", value: "thisTimeAllowed " },
+    { label: "取走耗材", value: "takeAway" },
+    { label: "修正记录", value: "correctRecord" },
+    { label: "放回耗材", value: "return" },
+
     // 可根据实际情况添加更多选项
   ]);
 
