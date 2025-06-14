@@ -235,28 +235,31 @@ export function initInventoryHandlers() {
     const handleRFIDTags = (payload: any, topic: string) => {
         const { EPC: rawEPC, IP: MAC } = payload;
         const EPC = rawEPC.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
+        if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
 
-        if (!inventoryStore.inStockCabinet[MAC]) {
-            // inventoryStore.currentRFIDCount++
-            inventoryStore.inStockCabinet[MAC] = {
-                MAC,
-                userID: Number(authStore.userInfo.userId),
-                RFID: [EPC]
-            };
-            inventoryStore.currentRFIDCount = 1
-           
-        } else if (!inventoryStore.inStockCabinet[MAC].RFID.includes(EPC)) {
-           
-            inventoryStore.inStockCabinet[MAC].RFID.push(EPC);
-            inventoryStore.currentRFIDCount++
 
-        } else {
-           
-        }
-        // 统一根据实际数组长度更新计数
+            if (!inventoryStore.inStockCabinet[MAC]) {
+                // inventoryStore.currentRFIDCount++
+                inventoryStore.inStockCabinet[MAC] = {
+                    MAC,
+                    userID: Number(authStore.userInfo.userId),
+                    RFID: [EPC]
+                };
+                inventoryStore.currentRFIDCount = 1
 
-        if (!inventoryStore.showInventory && inventoryStore.currentRFIDCount > 0) {
-            inventoryStore.loadingVisible = true;
+            } else if (!inventoryStore.inStockCabinet[MAC].RFID.includes(EPC)) {
+
+                inventoryStore.inStockCabinet[MAC].RFID.push(EPC);
+                inventoryStore.currentRFIDCount++
+
+            } else {
+
+            }
+            // 统一根据实际数组长度更新计数
+
+            if (!inventoryStore.showInventory && inventoryStore.currentRFIDCount > 0) {
+                inventoryStore.loadingVisible = true;
+            }
         }
     };
 

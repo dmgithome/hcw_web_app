@@ -1,36 +1,78 @@
 <template>
-  <n-modal :show="visible" @update:show="$emit('update:visible', $event)" preset="dialog" style="width: auto">
-    <n-card title="库存操作记录" style="min-width: 45vw; max-width: 95vw" content-style="overflow-x: auto; padding: 20px">
-      <!-- 描述信息部分 -->
-      <div v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC">
-        <div v-if="(info.consumables && info.consumables?.takeList.length > 0 || info.consumables?.returnList.length)">
-          <n-descriptions :column="3" class="mb-4" label-placement="left"
+  <div>
+    <n-drawer title="取用归还记录" :show="visible" @update:show="$emit('update:visible', $event)" placement="right"
+      style="height: 100vh;width: 100%">
+      <n-drawer-content>
+        <template #header>
+          取用归还记录
+        </template>
+        <n-card content-style="overflow-x: auto; padding: 20px">
+          <!-- 描述信息部分 -->
+          <div v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC">
+            <div
+              v-if="(info.consumables && info.consumables?.takeList.length > 0 || info.consumables?.returnList.length)">
+              <n-descriptions :column="3" class="mb-4" label-placement="left"
+                :label-style="{ width: '100px', textAlign: 'right' }">
+                <n-descriptions-item label="操作人">{{ info.userName }}</n-descriptions-item>
+                <n-descriptions-item label="取用数量">{{ info.consumables?.takeList?.length ?? 0 }}</n-descriptions-item>
+                <n-descriptions-item label="归还数量">{{ info.consumables?.returnList?.length ?? 0 }}</n-descriptions-item>
+              </n-descriptions>
+            </div>
+          </div>
+
+          <!-- 数据表格部分 -->
+          <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
+            style="min-width: 45vw;max-width: 95vw; table-layout: fixed" />
+
+       
+          <template #footer>
+            <div class="flex justify-between items-center">
+              <div class="flex gap-2" v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC">
+                <n-button v-if="(info.consumables.takeList.length > 0 || info.consumables.returnList.length > 0)"
+                  @click="handleSubmit(MAC)" type="primary">
+                  提交{{ deviceStore.getDevicesObj[MAC].name|| MAC }}
+                </n-button>
+              </div>
+            </div>
+          </template>
+
+        </n-card>
+        <!-- 底部操作按钮 -->
+        <!-- 修改底部操作按钮 -->
+
+        <template #footer>
+          <div class="flex ">
+
+            <n-button type="primary" class="ml-3"  @click="handleSubmit()">全部提交</n-button>
+            <n-button @click="$emit('update:visible', false)">返回首页</n-button>
+          </div>
+        </template>
+      </n-drawer-content>
+    </n-drawer>
+    <!-- 未上架耗材提示 -->
+    <n-modal :show="showNotInStockDialog" title="耗材异常提示" @update:show="showNotInStockDialog = $event" preset="dialog"
+      type="warning" style="width: auto">
+      <n-card title="" style="min-width: 45vw; max-width: 50vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-for="(info, index) in notInStockDataListofRFID" :key="index">
+          <n-descriptions :column="2" class="mb-4" label-placement="left"
             :label-style="{ width: '100px', textAlign: 'right' }">
-            <n-descriptions-item label="操作人">{{ info.userName }}</n-descriptions-item>
-            <n-descriptions-item label="取用数量">{{ info.consumables?.takeList?.length ?? 0 }}</n-descriptions-item>
-            <n-descriptions-item label="归还数量">{{ info.consumables?.returnList?.length ?? 0 }}</n-descriptions-item>
+            <n-descriptions-item :label="info.CabinetName + ' 存在未上架耗材，请及时处理'">
+              <div class="flex flex-wrap gap-2">
+                <div v-for="(item, i) in info.RFIDlist" :key="i" class="flex items-center gap-2">
+                  <span>{{ item }}</span>
+                </div>
+              </div>
+            </n-descriptions-item>
           </n-descriptions>
         </div>
-      </div>
-
-      <!-- 数据表格部分 -->
-      <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
-        style="min-width: 45vw;max-width: 95vw; table-layout: fixed" />
-      <!-- 底部操作按钮 -->
-      <!-- 修改底部操作按钮 -->
-      <template #footer>
-        <div class="flex justify-between items-center">
-          <div class="flex gap-2">
-            <n-button v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC" @click="handleSubmit(MAC)"
-              type="primary">
-              提交{{ deviceList[MAC]?.name || MAC }}
-            </n-button>
+        <template #footer>
+          <div class="flex justify-end">
+            <n-button type="primary" @click="handleNotInStockConfirm">确认</n-button>
           </div>
-          <n-button type="primary" @click="handleSubmit()">全部提交</n-button>
-        </div>
-      </template>
-    </n-card>
-  </n-modal>
+        </template>
+      </n-card>
+    </n-modal>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -64,6 +106,7 @@ const deviceStore = useDeviceStore();
 const deviceList = ref(deviceStore.getDevicesObj);
 // 新增状态
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
+const showNotInStockDialog = ref<boolean>(false);
 
 
 // 更新表格列配置
@@ -103,6 +146,8 @@ const columns: DataTableColumns<InventoryItem> = [
 const tableData = ref<InventoryItem[]>([])
 const takeCount = ref(0)
 const returnCount = ref(0)
+// 未上架耗材院内码信息列表
+const notInStockDataListofRFID = ref<{ RFIDlist: string[], CabinetName: string }[]>([])
 
 // 监听数据变化
 // 统一定义类型
@@ -153,7 +198,14 @@ const transformItems = (
   })) || []
 }
 
-// 新增移除处理方法
+
+// 未上架耗材提示确认按钮
+const handleNotInStockConfirm = () => {
+  showNotInStockDialog.value = false;
+  notInStockDataListofRFID.value = [];
+}
+
+// 移除处理方法
 function handleRemove(row: InventoryItem) {
   // 从表格数据中移除
   const index = tableData.value.findIndex(item => item.id === row.id)
@@ -180,7 +232,7 @@ function handleRemove(row: InventoryItem) {
   }
 }
 
-// 新增自动提交方法
+// 自动提交方法
 const autoSubmit = debounce(async (MAC: string) => {
   try {
     await handleSubmit(MAC);
@@ -198,7 +250,7 @@ async function handleSubmit(mac?: string) {
 
     for (const [MAC, cabinetData] of targets) {
       // 修正后的参数结构
-      if (!cabinetData.consumables || ((cabinetData.consumables?.takeList?.length <= 0 && cabinetData.consumables?.returnList?.length <= 0))) {
+      if (typeof cabinetData === 'string' || !cabinetData.consumables || ((cabinetData.consumables.takeList?.length || 0) <= 0 && (cabinetData.consumables.returnList?.length || 0) <= 0)) {
 
         continue;
       }
@@ -290,7 +342,7 @@ function loadInventoryData(isInitialLoad = false) {
       // 标记为已处理
       processedMACs.value.add(MAC);
 
-      const { takeList, returnList, errorData } = info.consumables;
+      const { takeList, returnList, errorData, notInStockData } = info.consumables;
 
       // 转换各类型数据
       const takeItems = transformItems(takeList, 'take', MAC, {
@@ -343,6 +395,26 @@ function loadInventoryData(isInitialLoad = false) {
       takeItems.forEach(updateOrAddItem);
       returnItems.forEach(updateOrAddItem);
       errorItems.forEach(updateOrAddItem);
+
+      // 处理未上架耗材信息
+      if (notInStockData?.length) {
+        // 如果这个MAC的未上架耗材信息已经存在，则更新，否则添加新的信息
+        const existingIndex = notInStockDataListofRFID.value.findIndex(item =>
+          item.CabinetName === (deviceStore.getDeviceBymac(MAC)?.name || MAC)
+        );
+        if (existingIndex > -1) {
+          // 更新已存在的信息
+          notInStockDataListofRFID.value[existingIndex].RFIDlist = notInStockData;
+        } else {
+          notInStockDataListofRFID.value.push({
+            RFIDlist: notInStockData,
+            CabinetName: deviceStore.getDeviceBymac(MAC)?.name || MAC
+          })
+        }
+
+        // 显示未上架耗材提示
+        showNotInStockDialog.value = true;
+      }
     }
   });
 }
@@ -377,6 +449,8 @@ watch(tableData, (newVal) => {
     }
   });
 }, { deep: true });
+
+
 
 defineExpose({
   refreshData: () => {
