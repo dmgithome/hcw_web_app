@@ -79,11 +79,7 @@
         :current-page="pagination.currentPage"
         @page-change="handlePageChange"
       />
-      <!-- 添加对话框组件 -->
-      <HandleDialog
-        v-model:visible="dialogVisible"
-        :rowData="currentRow"
-      />
+
     </div>
   </template>
   
@@ -92,7 +88,6 @@
   import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
-  import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
   import { fetchApplicationOrderRecordList, Type, Result } from '@/service/api/record';
   import { fetchUserSelectData } from '@/service/api/system';
@@ -272,26 +267,9 @@ const setYesterdayRange = () => {
     return timestamp > today;
   };
   
-// 定义对话框显示状态和当前行数据
-const dialogVisible = ref(false);
-// 定义详情数据类型
-interface DetailData {
-  items: any[];
-  total: number;
-}
   
-// 定义当前行数据的响应值类型
-// 修改类型定义，使用交叉类型结合InboundRecordItem和DetailData
-const currentRow = ref<ApplicationRecordItem & Partial<DetailData>>({} as ApplicationRecordItem & Partial<DetailData>);
+  
 
-  
-// 处理详情点击
-// 简化handleDetail函数，直接传递行数据
-const handleDetail = (row: ApplicationRecordItem) => {
-// 直接传递行数据
-currentRow.value = row;
-dialogVisible.value = true;
-};
 // 添加刷新表格的方法
 const refreshTable = () => {
   console.log('执行表格刷新逻辑');

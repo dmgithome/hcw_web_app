@@ -758,7 +758,7 @@ export enum DictionaryStatus {
 	}
 }
 
-//记录查询（取用、归还、入库、退库、申领、唯一码追溯）
+//记录查询（取用、归还、入库、退库、申领、唯一码追溯、越权取用预警处理、盘点异常处理、取用归还确认）
 declare namespace RecordManagement {
 	/** 查询归还记录信息列表（分页） */
 	//归还记录查询参数
@@ -1426,6 +1426,98 @@ declare namespace RecordManagement {
 		status: number;
 
 	}
+
+	/** 查询越权取用预警处理记录信息列表（分页） */
+	//越权取用预警处理记录查询参数
+	export interface OvertakeWarningRecordSearchParams {
+		/**
+		 * 货柜id
+		 */
+		cabinetId?: null | number;
+		/**
+		 * 日期范围
+		 */
+		date?: string[] | null;
+		/**
+		 * 当前页
+		 */
+		page: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize: number;
+		/**
+		 * 记录单号
+		 */
+		recordOrderNumber?: null | string;
+		/**
+		 * take-取用
+		 * return - 归还
+		 */
+		type: Type;
+		/**
+		 * 用户名称
+		 */
+		userID?: null | number;
+	}
+
+
+	// 归还/取用记录查询响应
+	export interface InboundOrOutboundTableColumn {
+		/** 响应数据 */
+		data: {
+			/** 记录列表 */
+			items: {
+				/** 操作ID */
+				id: number;
+				/** 货柜信息 */
+				cabinet: {
+					/** 货柜名称 */
+					name: string;
+
+				};
+				/** 货柜ID */
+				cabinetID: string;
+				/** 关门时间 */
+				closeDoorTime: string;
+				/** 归还数量 */
+				returnNum: number;
+				/** 取用数量 */
+				takeNum: number;
+				/** 是否归还，true-归还，false-非归还	*/
+				isReturn: boolean;
+				/** 是否取用，true-取用，false-非取用 */
+				isTake: boolean;
+				/** 开门时间 */
+				openDoorTime: string;
+				/** 操作者ID */
+				operatorId: number;
+				/** 用户信息 */
+				user: {
+					/** 操作人名称 */
+					name: string;
+
+				};
+
+			}[];
+			/** 当前页码 */
+			page: number;
+			/** 每页条数 */
+			pagesize: number;
+			/** 总记录数 */
+			total: number;
+
+		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
+
+	}
+
+
+
+
 
 }
 
