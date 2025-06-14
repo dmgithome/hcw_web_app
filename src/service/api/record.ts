@@ -5,7 +5,7 @@ import { adapterOfFetchInboundRecordList, adapterOfFetchInboundRecordDetail } fr
 import { adapterOfFetchInboundOrReturnOrderRecordList, adapterOfFetchInboundOrReturnOrderRecordDetail } from "./record.adapter";
 import { adapterOfFetchApplicationOrderRecordList, adapterOfFetchApplicationOrderRecordDetail } from "./record.adapter";
 import { adapterOfFetchSearchByrfidList } from "./record.adapter";
-
+import { adapterOfFetchovertakeHandleRecordList } from "./record.adapter";
 
 /** 
  * 操作类型
@@ -188,3 +188,26 @@ export interface SearchByrfidRequest extends RecordManagement.SearchByrfidSearch
       const response = await request.get<RecordManagement.SearchByrfidTableColumn>('/api/trace/searchByrfid', {params} );
     return adapter(adapterOfFetchSearchByrfidList, response);
   };
+
+
+
+/**
+ * 查询越权取用预警处理记录列表（分页）
+ * @param data 查询参数
+ * @returns 处理后的响应数据
+ */
+
+   export interface OvertakeHandleRecordRequest extends RecordManagement.overtakeHandleRecordSearchParams {
+       [property: string]: any;
+     }
+     
+     /**
+      * 查询越权取用预警处理记录列表（分页）
+      * @param data 查询参数
+      * @returns 处理后的响应数据
+      */
+     export const fetchovertakeHandleRecordList = async (data: OvertakeHandleRecordRequest) => {
+         const response = await request.post<RecordManagement.overtakeHandleRecordSearchParams>('/api/record/getOvertakeHandle', data);
+       return adapter(adapterOfFetchovertakeHandleRecordList, response);
+   
+};

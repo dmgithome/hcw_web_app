@@ -1429,76 +1429,101 @@ declare namespace RecordManagement {
 
 	/** 查询越权取用预警处理记录信息列表（分页） */
 	//越权取用预警处理记录查询参数
-	export interface OvertakeWarningRecordSearchParams {
-		/**
-		 * 货柜id
-		 */
-		cabinetId?: null | number;
-		/**
-		 * 日期范围
-		 */
-		date?: string[] | null;
-		/**
-		 * 当前页
-		 */
-		page: number;
-		/**
-		 * 分页大小
-		 */
-		pagesize: number;
-		/**
-		 * 记录单号
-		 */
-		recordOrderNumber?: null | string;
-		/**
-		 * take-取用
-		 * return - 归还
-		 */
-		type: Type;
-		/**
-		 * 用户名称
-		 */
-		userID?: null | number;
+	export interface overtakeHandleRecordSearchParams {
+    /**
+     * 货柜ID
+     */
+    cabinetID?: number | null;
+    /**
+     * 取用耗材
+     */
+    consumable?: null | string;
+    /**
+     * 申领日期范围
+     */
+    date?: null | string;
+    /**
+     * 处理方式
+     */
+    HandlingMethod?: HandlingMethod;
+    /**
+     * 当前页码
+     */
+    page: number;
+    /**
+     * 分页大小
+     */
+    pagesize: number;
+    /**
+     * 取用人ID
+     */
+    userID?: number | null;
 	}
 
+	/**
+	 * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
+	 */
+	export enum HandlingMethod {
+		NegotiateReturn = "negotiateReturn",
+		AllowThisTime = "thisTimeAllowed ",
+	}
 
-	// 归还/取用记录查询响应
-	export interface InboundOrOutboundTableColumn {
+	// 越权取用预警处理记录查询响应
+	export interface overtakeHandleRecordTableColumn {
 		/** 响应数据 */
 		data: {
 			/** 记录列表 */
 			items: {
-				/** 操作ID */
+    	/**
+    	 * 耗材子编码
+    	 */
+    	code: string;
+    	/**
+    	 * 处理时间
+    	 */
+    	handleTime: string;
+    	/**
+    	 * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
+   		*/
+    	handlingMethod: HandlingMethod;
+    	/**
+    	 * ID，ID 编号
+    	 */
+    	id: number;
+    	/**
+    	 * 耗材名称，名称
+    	 */
+    	name: string;
+    	/**
+    	 * 唯一码
+    	 */
+    	rfid: string;
+    	/**
+    	 * 规格型号
+    	 */
+   		spec: string;
+    	takeTime: string;
+    	/**
+    	 * 单位
+    	 */
+    	unit: string;
+    	/**
+    	 * 取用人
+    	 */
+    	/** 用户信息 */
+		user: {
+		/** 操作人ID */
+			id: number;
+		/** 操作人名称 */
+			name: string;
+		};
+		/** 处理人信息 */
+		handler: {
+			/** 操作人ID */
 				id: number;
-				/** 货柜信息 */
-				cabinet: {
-					/** 货柜名称 */
-					name: string;
-
-				};
-				/** 货柜ID */
-				cabinetID: string;
-				/** 关门时间 */
-				closeDoorTime: string;
-				/** 归还数量 */
-				returnNum: number;
-				/** 取用数量 */
-				takeNum: number;
-				/** 是否归还，true-归还，false-非归还	*/
-				isReturn: boolean;
-				/** 是否取用，true-取用，false-非取用 */
-				isTake: boolean;
-				/** 开门时间 */
-				openDoorTime: string;
-				/** 操作者ID */
-				operatorId: number;
-				/** 用户信息 */
-				user: {
-					/** 操作人名称 */
-					name: string;
-
-				};
-
+			/** 操作人名称 */
+				name: string;
+			};
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -1812,13 +1837,14 @@ declare namespace WarningManagement {
 		status: number;
 
 	}
-	/**
+
+		/**
 	 * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
 	 */
-	export enum HandlingMethod {
-		NegotiateReturn = "negotiateReturn",
-		AllowThisTime = "thisTimeAllowed ",
-	}
+		export enum HandlingMethod {
+			NegotiateReturn = "negotiateReturn",
+			AllowThisTime = "thisTimeAllowed ",
+		}
 
 	// 越权取用预警处理提交参数
 	export interface OvertakeListHandleParams {
