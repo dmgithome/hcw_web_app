@@ -287,7 +287,7 @@ export function adapterOfFetchSearchByrfidList(response: any) {
     return { items: processedItems, code, name, spec, manufacturer, brand, unit, rfid, batch };
   }
 
-  /**
+/**
  * 越权处理预警处理记录列表适配器函数
  * @param response API响应数据
  * @returns 处理后的数据

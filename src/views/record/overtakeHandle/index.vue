@@ -89,8 +89,9 @@
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import dayjs from 'dayjs';
-  import { fetchApplicationOrderRecordList, Type, Result } from '@/service/api/record';
+  import { fetchovertakeHandleRecordList } from '@/service/api/record';
   import { fetchUserSelectData } from '@/service/api/system';
+  import { fetchCabinetSelectData } from '@/service/api/cabinet';
 
   
 // 搜索参数类型定义
@@ -131,9 +132,23 @@ const fetchUserOptions = async () => {
 //取用货柜选项
 const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
 
+// 定义获取货柜选项方法
+const fetchCabinetOptions = async () => {
+  try {
+    const response = await fetchCabinetSelectData();
+    
+    if (response.data && Array.isArray(response.data)) {
+      cabinetOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取货柜数据失败:', error);
+  }
+}
+
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
-  await fetchUserOptions(); 
+  await fetchUserOptions();
+  await fetchCabinetOptions();
   search();
 });
 
@@ -153,9 +168,8 @@ onMounted(async () => {
   });
   
   const handlePageChange = (newPage: number) => {
-    console.log('当前页码:', newPage);
     pagination.value.currentPage = newPage;
-    // 这里执行数据加载逻辑
+    search(); // 页码变化时重新搜索数据
   };
   
 // 表格列配置
@@ -165,8 +179,8 @@ const columns = ref([
 	{ title: "规格型号", key: "spec" }, // 耗材的规格型号信息
 	{ title: "单位", key: "unit" }, // 耗材的计量单位
 	{ title: "唯一码", key: "rfid" }, // 耗材的RFID唯一标识码
-	{ title: "取用人", key: "overtakeUser.name" }, // 越权取用的用户姓名
-  { title: "取用时间", key: "overtakeTime" }, // 越权取用时间
+	{ title: "取用人", key: "user.name" }, // 越权取用的用户姓名
+  { title: "取用时间", key: "takeTime" }, // 越权取用时间
 	{
 		title: "处理方式", // 处理方式列
 		key: "handlingMethod",
@@ -179,8 +193,8 @@ const columns = ref([
             return h("span", statusMap[row.handlingMethod] ); // 返回对应的中文显示
         },
 	},
-  { title: "处理人", key: "user.name" }, // 处理人姓名
-  { title: "处理时间", key: "handlingTime" }, // 处理时间
+  { title: "处理人", key: "handler.name" }, // 处理人姓名
+  { title: "处理时间", key: "handleTime" }, // 处理时间
 
 
 
@@ -204,37 +218,37 @@ interface ApplicationRecordItem {
 }
 
 
-// 定义搜索方法//暂时注释掉，还没做接口
- const search = async () => {
-//  console.log('搜索参数:', searchParams.value);
-//  try {
-//    const response = await fetchApplicationOrderRecordList({
-//      userID: searchParams.value.userID,
-//      date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : '',
-//      page: pagination.value.currentPage,
-//      pagesize: pagination.value.pageSize,
-//      handlingMethod: searchParams.value.handlingMethod 
-//    });
+// 定义搜索方法
+const search = async () => {
+  try {
+    const response = await fetchovertakeHandleRecordList({
+      userID: searchParams.value.userID,
+      cabinetID: searchParams.value.cabinetID,
+      consumable: searchParams.value.consumableName,
+      date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : undefined,
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize,
+      HandlingMethod: searchParams.value.handlingMethod as any // 处理方式参数
+    });
 
-//    // 检查响应是否包含错误
-//    if (response.error) {
-//      // 存在错误，清空数据
-//      tableData.value = [];
-//      pagination.value.totalItems = 0;
-//      return;
-//    }
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      return;
+    }
 
-//        // 更新表格数据和分页信息
-//        console.log('接口返回 items:', response.data.items);
-//    tableData.value = response.data.items;
-//    pagination.value.totalItems = response.data.total;
-//  } 
-//  catch (error) {
-//    console.error('获取归还记录列表失败:', error);
-//    tableData.value = [];
-//    pagination.value.totalItems = 0;
-//  }
- };
+    // 更新表格数据和分页信息
+    tableData.value = response.data.items;
+    pagination.value.totalItems = response.data.total;
+  } 
+  catch (error) {
+    console.error('获取越权处理记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+};
   
   // 重置方法
   const resetSearch = () => {
@@ -272,8 +286,7 @@ const setYesterdayRange = () => {
 
 // 添加刷新表格的方法
 const refreshTable = () => {
-  console.log('执行表格刷新逻辑');
-  search();
+  search(); // 重新执行搜索获取最新数据
 };
 
   </script>
