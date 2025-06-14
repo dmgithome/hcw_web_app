@@ -113,8 +113,8 @@ const searchParams = ref<SearchParams>({
   
    // 异常类型选项
    const ErrorTypeOptions = ref([
-    { label: "超量", value: "negotiateReturn" },
-    { label: "缺失", value: "thisTimeAllowed " },
+    { label: "超量", value: "shortage" },
+    { label: "缺失", value: "excess " },
     // 可根据实际情况添加更多选项
   ]);
 

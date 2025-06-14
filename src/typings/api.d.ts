@@ -1540,6 +1540,123 @@ declare namespace RecordManagement {
 
 	}
 
+	/** 查询盘点异常处理记录信息列表（分页） */
+	//盘点异常处理记录查询参数
+	export interface callInventoryErrorHandleRecordSearchParams {
+	    /**
+	     * 货柜
+	     */
+	    cabinet: {
+			/** 货柜ID */
+				id: number;
+			/** 货柜名称 */
+				name: string;
+			};
+	    /**
+	     * 处理日期范围
+	     */
+	    date?: string;
+	    /**
+	     * 异常类型
+	     */
+	    errorType?: ErrorType;
+	    /**
+	     * 处理方式
+	     */
+	    handleType: HandleType;
+	    /**
+	     * 当前页码
+	     */
+	    page: number;
+	    /**
+	     * 分页大小
+	     */
+	    pagesize: number;
+
+}
+
+/**
+ * 异常类型，excess - 超量， shortage - 缺失
+ */
+export enum ErrorType {
+    Excess = "excess",
+    Shortage = "shortage",
+}
+		
+		/**
+		 * 处理方式，takeAway-取走耗材， return - 放回耗材， correctRecord - 修正记录
+		 */
+		export enum HandleType {
+			TakeAway = "takeAway",
+			Return = "return",
+			CorrectRecord = "correctRecord"
+		}
+	
+// 盘点异常处理记录查询响应
+export interface callInventoryErrorHandleRecordTableColumn {
+	/** 响应数据 */
+	data: {
+		/** 记录列表 */
+		items: {
+    /**
+     * 货柜
+     */
+    cabinet: Cabinet;
+    /**
+     * 盘点时间
+     */
+    callInventoryTime: string;
+    /**
+     * 说明
+     */
+    description: string;
+    /**
+     * 异常类型
+     */
+    errorType: ErrorType;
+    /**
+     * 处理人员
+     */
+    handler: {
+		/** 处理人ID */
+			id: number;
+		/** 处理人名称 */
+			name: string;
+		};
+    /**
+     * 处理时间
+     */
+    handleTime: string;
+    /**
+     * 处理方式
+     */
+    handleType: HandleType;
+    /**
+     * 耗材名称
+     */
+    name: string;
+    /**
+     * 唯一码
+     */
+    rfid: string;
+				
+		}[];
+				/** 当前页码 */
+				page: number;
+				/** 每页条数 */
+				pagesize: number;
+				/** 总记录数 */
+				total: number;
+	
+			};
+			/** 响应消息 */
+			message: string;
+			/** 状态码 */
+			status: number;
+	
+		}
+
+
 
 
 
