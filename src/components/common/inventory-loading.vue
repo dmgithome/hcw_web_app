@@ -1,5 +1,11 @@
 <template>
-  <n-modal v-model:show="modelValue" preset="dialog" title="" :show-icon="false">
+  <n-modal 
+    :show="modelValue" 
+    @update:show="$emit('update:modelValue', $event)"
+    preset="dialog" 
+    title="" 
+    :show-icon="false"
+  >
     <div class="loading-content">
       <n-spin size="large" :stroke="'#409eff'" :rotate="true" />
       <div class="loading-text">
@@ -17,6 +23,8 @@ defineProps({
   modelValue: Boolean,
   currentCount: Number
 });
+
+defineEmits(['update:modelValue']);
 </script>
 
 <style scoped>
