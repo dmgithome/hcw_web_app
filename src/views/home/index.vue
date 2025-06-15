@@ -221,6 +221,13 @@ watch(showInventory, (newVal: boolean) => {
   }
 });
 
+watch(() => authStore.getIsSameUser, (newVal) => {
+  if (newVal === false) {
+    showDrawer.value = false;
+    activeFunction.value = null;
+  }
+});
+
 const handleFunctionClick = (item: any) => {
   if (item.name === 'open') {
     // 获取设备store实例

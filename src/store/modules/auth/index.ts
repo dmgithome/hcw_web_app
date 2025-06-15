@@ -29,6 +29,8 @@ interface AuthState {
 	token: string;
 	/** 登录的加载状态 */
 	loginLoading: boolean;
+	// 当前正在登录的用户和上一次登录的用户是否是同一用户
+	isSameUser: boolean | null;
 }
 
 export const useAuthStore = defineStore("auth-store", {
@@ -36,11 +38,20 @@ export const useAuthStore = defineStore("auth-store", {
 		userInfo: getUserInfo(),
 		token: getToken(),
 		loginLoading: false,
+		isSameUser: null,
 	}),
 	getters: {
 		/** 是否登录 */
 		isLogin(state) {
 			return Boolean(state.token);
+		},
+		// 是否处于正在登录状态
+		isLoginLoading(state) {
+			return state.loginLoading;
+		},
+		// 是否是同一用户
+		getIsSameUser(state) {
+			return state.isSameUser;
 		},
 	},
 	actions: {
@@ -104,6 +115,7 @@ export const useAuthStore = defineStore("auth-store", {
 				await nextTick();
 
 				await route.initAuthRoute();
+				this.isSameUser = false;
 
 				// 跳转登录后的地址
 				toLoginRedirect();
@@ -124,6 +136,7 @@ export const useAuthStore = defineStore("auth-store", {
 
 			// 不成功则重置状态
 			this.resetAuthStore();
+
 		},
 		/**
 		 * 根据token进行登录
@@ -168,6 +181,10 @@ export const useAuthStore = defineStore("auth-store", {
 			// 获取用户信息
 			const { data } = await fetchUserInfo();
 			if (data) {
+
+				// 新增用户身份比较逻辑
+				const isSameUser = this.isSameUserFun(Number(data.userId));
+				this.isSameUser = isSameUser
 				// 成功后把用户信息存储到缓存中
 				localStg.set("userInfo", data);
 				// 更新状态
@@ -191,8 +208,7 @@ export const useAuthStore = defineStore("auth-store", {
 					}
 
 				} else if (type && (type === "nfc" || type === "vein")) {
-					console.log("登录设备的MAC地址：", loginMac,inventoryStore);
-					
+				
 					if (loginMac) {
 						inventoryStore.addUserInfo(
 							data.userId.toString(),
@@ -201,10 +217,17 @@ export const useAuthStore = defineStore("auth-store", {
 						);
 					}
 				}
-				successFlag = true;
-				// 输出登录信息
-				console.log("当前登录的用户信息和货柜信息：", inventoryStore.getAllInventoryInfo);
 
+				// 新增关闭抽屉逻辑（当用户不同时）
+				if (!isSameUser) {
+					const homeRouter = router.getRoutes().find(r => r.name === 'home');
+					if (homeRouter) {
+						await router.push(homeRouter.path);
+					}
+				}
+				// 强制更新用户信息
+				this.userInfo = { ...data };
+				successFlag = true;
 			}
 
 			return successFlag;
@@ -232,6 +255,7 @@ export const useAuthStore = defineStore("auth-store", {
 		 */
 		async login(userName: string, password: string) {
 			this.loginLoading = true;
+			this.isSameUser = null;
 			const { data } = await fetchLogin(userName, password);
 
 			// if (data && data.status != 0) {
@@ -257,6 +281,7 @@ export const useAuthStore = defineStore("auth-store", {
 		 */
 		async loginByface(faceServiceUrl: string, faceImg: string) {
 			this.loginLoading = true;
+			this.isSameUser = null;
 			const { data } = await fetchLoginByFace(faceServiceUrl, faceImg);
 			// if (data && data.status != 0) {
 			// 	this.loginLoading = false;
@@ -319,6 +344,7 @@ export const useAuthStore = defineStore("auth-store", {
 	 */
 		async loginByNFC(IP: string, cardNumber: string, MAC: string) {
 			this.loginLoading = true;
+			this.isSameUser = null;
 			if (IP === '') {
 				window.$message?.error("未获取到IP地址");
 				return false;
@@ -326,14 +352,13 @@ export const useAuthStore = defineStore("auth-store", {
 			try {
 				const { data, error } = await nfcLogin({ IP, cardNumber });
 				if (error) {
-					console.log("nfc登录失败",error);
-					
-					// speakText('nfc:用户不存在');
+					console.log("nfc登录失败", error);
+					speakText('nfc:用户不存在');
 					return;
 				}
 				if (data) {
-					console.log("登录成功",MAC);
-					
+					console.log("登录成功", MAC);
+				
 					xgenAfterLogin(data as unknown as XgenResLogin);
 					await this.handleActionAfterLogin(data, "nfc", MAC);
 					this.loginLoading = false;
@@ -353,6 +378,7 @@ export const useAuthStore = defineStore("auth-store", {
 		 */
 		async loginByVein(userFID: number, MAC: string) {
 			this.loginLoading = true;
+			this.isSameUser = null;
 			if (!MAC) {
 				window.$message?.error("未获取到IP地址");
 				return false;
@@ -376,7 +402,12 @@ export const useAuthStore = defineStore("auth-store", {
 				this.loginLoading = false;
 			}
 			return false;
+		},
+		// 是否是同一用户
+		isSameUserFun(newUserId: number) {
+			return Number(this.userInfo.userId) === newUserId;
 		}
 	},
+
 
 });

@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from "vue";
+import { ref, onMounted, onBeforeUnmount, computed } from "vue";
 import DarkModeContainer from "@/components/common/dark-mode-container.vue";
 import { useThemeStore, useAuthStore } from "@/store";
 import dayjs from "dayjs";
@@ -54,7 +54,7 @@ const { iconRender } = useIconRender();
 const currentTime = ref("");
 const userRole = ref("管理员");
 // 修改这一行，从 auth store 中获取用户信息
-const userName = ref(auth.userInfo.userName);
+const userName = computed(() => auth.userInfo?.userName || '');
 
 let timer: number | undefined;
 onMounted(() => {
