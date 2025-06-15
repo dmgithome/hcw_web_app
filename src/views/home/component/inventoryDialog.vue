@@ -332,8 +332,6 @@ function loadInventoryData(isInitialLoad = false) {
     returnCount.value = 0;
     processedMACs.value.clear();
   }
-
-
   Object.entries(inventoryStore.inventoryInfo).forEach(([MAC, info]) => {
     // 跳过已处理且非初次加载的MAC
     if (!isInitialLoad && processedMACs.value.has(MAC)) return;
@@ -375,11 +373,24 @@ function loadInventoryData(isInitialLoad = false) {
         RFID: { errorData }
       });
 
+      // 增强数据更新逻辑
+      const currentRFIDs = new Set<string>();
+      
+      // 收集当前所有有效RFID
+      takeItems.concat(returnItems, errorItems).forEach(item => 
+        currentRFIDs.add(`${item.rfid}-${item.cabinet}`)
+      );
+
+      // 移除不存在于当前数据中的条目
+      tableData.value = tableData.value.filter(item => 
+        currentRFIDs.has(`${item.rfid}-${item.cabinet}`)
+      );
+
       // 新增数据更新逻辑
       const updateOrAddItem = (newItem: InventoryItem) => {
-        const existingIndex = tableData.value.findIndex(item =>
-          item.rfid === newItem.rfid &&
-          item.cabinet === newItem.cabinet
+        const compositeKey = `${newItem.rfid}-${newItem.cabinet}`;
+        const existingIndex = tableData.value.findIndex(item => 
+          `${item.rfid}-${item.cabinet}` === compositeKey
         );
 
         if (existingIndex > -1) {
