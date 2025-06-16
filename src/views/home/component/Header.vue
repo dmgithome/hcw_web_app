@@ -6,23 +6,21 @@
 			style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important"
 		>
 			<div class="flex items-center gap-4">
-				<n-dropdown :options="options" @select="handleDropdown">
-					<hover-container 
-						class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
-						:inverted="theme.header.inverted"
-					>
-						<div class="relative w-full h-full flex items-center">
-							<img 
-								src="/public/highvalue/userbackground.png" 
-								class="absolute inset-0 w-full h-full object-cover"
-							/>
-							<div class="flex items-center relative z-10">
-								<img src="/public/highvalue/account(x1).png" class="w-8 h-8" />
-								<n-text class="text-base mx-2 text-white">{{ userName }}</n-text>
-							</div>
+				<hover-container 
+					class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
+					:inverted="theme.header.inverted"
+				>
+					<div class="relative w-full h-full flex items-center">
+						<img 
+							src="/public/highvalue/userbackground.png" 
+							class="absolute inset-0 w-full h-full object-cover"
+						/>
+						<div class="flex items-center relative z-10">
+							<img src="/public/highvalue/account(x1).png" class="w-8 h-8" />
+							<n-text class="text-base mx-2 text-white">{{ userName }}</n-text>
 						</div>
-					</hover-container>
-				</n-dropdown>
+					</div>
+				</hover-container>
 				<n-button text @click="handleLogout" class="p-0">
 				  <div class="relative">
 				    <img 
@@ -33,7 +31,7 @@
 				    <span class="absolute inset-0 flex items-center justify-center text-white text-xs">退出登录</span>
 				  </div>
 				</n-button>
-				 <n-button type="primary" @click="switchToLowValue" class="ml-4">
+				<n-button type="primary" @click="switchToLowValue" class="ml-4">
 					{{ showLowValueLayout ? '高值柜首页' : '低值柜首页' }}
 				</n-button>
 			</div>
@@ -54,7 +52,7 @@ import { ref, onMounted, onBeforeUnmount, computed } from "vue";
 import DarkModeContainer from "@/components/common/dark-mode-container.vue";
 import { useThemeStore, useAuthStore } from "@/store";
 import dayjs from "dayjs";
-import type { DropdownOption } from "naive-ui";
+// import type { DropdownOption } from "naive-ui";
 import { useIconRender } from "@/composables";
 
 const theme = useThemeStore();
@@ -79,17 +77,17 @@ onBeforeUnmount(() => {
 	}
 });
 
-const options: DropdownOption[] = [
-	{
-		label: "用户中心",
-		key: "user-center",
-		icon: iconRender({ icon: "carbon:user-avatar" }),
-	},
-	{
-		type: "divider",
-		key: "divider",
-	},
-];
+// const options: DropdownOption[] = [
+// 	{
+// 		label: "用户中心",
+// 		key: "user-center",
+// 		icon: iconRender({ icon: "carbon:user-avatar" }),
+// 	},
+// 	{
+// 		type: "divider",
+// 		key: "divider",
+// 	},
+// ];
 
 type DropdownKey = "user-center";
 

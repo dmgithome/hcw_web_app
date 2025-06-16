@@ -8,12 +8,12 @@
     <!-- Content Area -->
     <n-layout-content class="flex-1 p-4" style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
       <!-- 低值柜首页布局 -->
-      <div v-show="showLowValueLayout" style="margin-top: 70px; height: 500px">
+      <div v-show="showLowValueLayout" style="margin-top: 7vh; height: 60vh">
          <!-- 第一行卡片 -->
          <div class="card-row flex-wrap gap-12 justify-center items-center">
         <!-- 卡片1 -->
         <n-card v-for="(item, index) in functions.slice(0,1)" :key="index" 
-                class="w-[16vw] h-[23vh]"
+                class="w-[15.7vw] h-[23vh]"
                 style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
           <div class="text-center text-white flex flex-col justify-center items-center h-full">
             <p class="text-lg font-bold text-left w-full">今日入库：xxx耗材</p>
@@ -25,7 +25,7 @@
         
         <!-- 卡片2 -->
         <n-card v-for="(item, index) in functions.slice(1,2)" :key="index+1" 
-                class="w-[16vw] h-[23vh]"
+                class="w-[15.7vw] h-[23vh]"
                 style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
             <div class="text-center text-white flex flex-col justify-center items-center h-full">
             <p class="text-lg font-bold text-left w-full">今日出库：xxx耗材</p>
@@ -37,7 +37,7 @@
         
         <!-- 卡片3 -->
         <n-card v-for="(item, index) in functions.slice(2,3)" :key="index+3" 
-                class="w-[16vw] h-[23vh]"
+                class="w-[15.7vw] h-[23vh]"
                 style="background: GoldenRod; border: none; box-shadow: none;">
             <div class="text-center text-white flex flex-col justify-center items-center h-full">
             <p class="text-lg font-bold text-left w-full">库存预警</p>
@@ -47,7 +47,7 @@
 
         <!-- 卡片4 -->
         <n-card v-for="(item, index) in functions.slice(3,4)" :key="index+4" 
-                class="w-[16vw] h-[23vh]"
+                class="w-[15.7vw] h-[23vh]"
                 style="background: GoldenRod; border: none; box-shadow: none;">
             <div class="text-center text-white flex flex-col justify-center items-center h-full">
             <p class="text-lg font-bold text-left w-full">近效期提醒：</p>
@@ -62,53 +62,53 @@
         >
         <!-- 卡片5 -->
         <n-card v-for="(item, index) in functions.slice(4,5)" :key="index+5" 
-                class="w-[16vw] h-[24vh]"
+                class="w-[15.7vw] h-[24vh]"
                 style="background: white; border: none; box-shadow: none;">
             <div>
                 <img 
                     src="/public/lowvalue/consumable1.jpg" 
                     style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
             </div>
-            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+            <div style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
                 <span style="color: white; font-weight: bold;font-size:medium">采血针 3包</span>
             </div>
         </n-card>
         <!-- 卡片6 -->
         <n-card v-for="(item, index) in functions.slice(5,6)" :key="index+6" 
-                class="w-[16vw] h-[24vh]"
+                class="w-[15.7vw] h-[24vh]"
                 style="background: white; border: none; box-shadow: none;">
             <div>
                 <img 
                     src="/public/lowvalue/consumable2.jpg" 
                     style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
             </div>
-            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+            <div style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
                 <span style="color: white; font-weight: bold;font-size:medium">无菌胶布 10包</span>
             </div>
         </n-card>
         <!-- 卡片7 -->
         <n-card v-for="(item, index) in functions.slice(6,7)" :key="index+7" 
-                class="w-[16vw] h-[24vh]"
+                class="w-[15.7vw] h-[24vh]"
                 style="background: white; border: none; box-shadow: none;">
             <div>
                 <img 
                     src="/public/lowvalue/consumable3.jpg" 
                     style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
             </div>
-            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+            <div style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
                 <span style="color: white; font-weight: bold;font-size:medium">医用耗材 10包</span>
             </div>
         </n-card>
         <!-- 卡片8 -->
         <n-card v-for="(item, index) in functions.slice(7,8)" :key="index+8" 
-                class="w-[16vw] h-[24vh]"
+                class="w-[15.7vw] h-[24vh]"
                 style="background: white; border: none; box-shadow: none;">
             <div>
                 <img 
                     src="/public/lowvalue/consumable4.jpg" 
                     style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
             </div>
-            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+            <div style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
                 <span style="color: white; font-weight: bold;font-size:medium">采血管 200只</span>
             </div>
         </n-card>
@@ -157,7 +157,7 @@
                 style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
-          <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -240px !important">{{ functions[1].meta.title }}</h3>
+          <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -29vh !important">{{ functions[1].meta.title }}</h3>
         </n-card>
         <!-- 科室申领 -->
         <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh]" 
@@ -186,10 +186,10 @@
                 src="/public/highvalue/alert(x1).png" 
                 alt="预警"
                 style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;"/>
-              <n-icon :component="functions[3].meta.icon" class="text-4xl text-white" style="position: relative; z-index: 1;margin-top: -20px !important"/>
+              <n-icon :component="functions[3].meta.icon" class="text-4xl text-white" style="position: relative; z-index: 1;margin-top: -1.5vh !important"/>
             </div>
           </template>
-          <h3 class="text-center text-lg font-medium text-white font-bold" style="position: relative; z-index: 1;margin-top: -32px !important">{{ functions[3].meta.title }}</h3>
+          <h3 class="text-center text-lg font-medium text-white font-bold" style="position: relative; z-index: 1;margin-top: -4vh !important">{{ functions[3].meta.title }}</h3>
         </n-card>
       </div>
 
@@ -219,7 +219,7 @@
                 style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
-          <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -240px !important"
+          <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -29vh !important"
           >{{ functions[5].meta.title }}</h3>
         </n-card>
         <!-- 货柜设置 -->
@@ -240,7 +240,7 @@
       <!-- 开门模块（保持fixed定位） -->
       <div class="fixed bottom-8 right-8 z-10">
         <n-card hoverable @click="handleFunctionClick(functions[7])" 
-                class="w-[8vw] h-[8vw]"
+                class="w-[12vw] h-[12vw]"
                 style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
@@ -584,8 +584,8 @@ onBeforeUnmount(() => {
   }
 }
 .n-card h3 {
-  margin-top: -190px !important;
-  font-size: 20px!important;
+  margin-top: -23vh !important;
+  font-size: 1.2vw !important;
 }
 /* 科技感渐变边框 */
 .n-layout-header {
