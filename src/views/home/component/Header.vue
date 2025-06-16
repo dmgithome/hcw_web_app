@@ -10,21 +10,31 @@
 					<hover-container 
 						class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
 						:inverted="theme.header.inverted"
-						style="background-image: url('/src/assets/home/highvalue/userbackground.png'); background-size: cover;"
 					>
-						<img src="/src/assets/home/highvalue/user.png" class="w-8 h-8" />
-						<n-text class="text-base mx-2 text-white">{{ userName }}</n-text>
+						<div class="relative w-full h-full flex items-center">
+							<img 
+								src="/public/highvalue/userbackground.png" 
+								class="absolute inset-0 w-full h-full object-cover"
+							/>
+							<div class="flex items-center relative z-10">
+								<img src="/public/highvalue/account(x1).png" class="w-8 h-8" />
+								<n-text class="text-base mx-2 text-white">{{ userName }}</n-text>
+							</div>
+						</div>
 					</hover-container>
 				</n-dropdown>
 				<n-button text @click="handleLogout" class="p-0">
 				  <div class="relative">
 				    <img 
-				      src="/src/assets/home/highvalue/exit.png" 
+				      src="/public/highvalue/exit.png" 
 				      class="w-19 h-8" 
 				      alt="退出登录"
 				    />
 				    <span class="absolute inset-0 flex items-center justify-center text-white text-xs">退出登录</span>
 				  </div>
+				</n-button>
+				 <n-button type="primary" @click="switchToLowValue" class="ml-4">
+					{{ showLowValueLayout ? '高值柜首页' : '低值柜首页' }}
 				</n-button>
 			</div>
 			
@@ -107,6 +117,15 @@ function handleLogout() {
     },
   });
 }
+
+// 新增的切换低值柜首页的方法
+const showLowValueLayout = ref(false);
+const emit = defineEmits(['toggleLayout']);
+
+const switchToLowValue = () => {
+  showLowValueLayout.value = !showLowValueLayout.value;
+  emit('toggleLayout', showLowValueLayout.value); // 传递当前状态值
+};
 </script>
 
 <style scoped>

@@ -1,13 +1,12 @@
 <template>
 	<div
 		class="relative flex-center wh-full flex-col"
-		:style="{ 
-			backgroundImage: 'url(/src/assets/home/highvalue/login-background.png)', 
-			backgroundSize: 'cover', 
-			backgroundPosition: 'center',
-			justifyContent: 'center' // 新增此行实现垂直居中
-		}"
+	
 	>
+	<img 
+      src="/public/highvalue/login-background.png" 
+      class="absolute inset-0 w-full h-full object-cover"
+    />
 		<dark-mode-switch
 			:dark="theme.darkMode"
 			class="absolute left-48px top-24px z-3 text-20px"
@@ -28,11 +27,8 @@
 			<n-card
 				:bordered="false"
 				size="large"
-				class="!w-auto rounded-20px shadow-sm mt-30"
+				class="!w-auto rounded-20px shadow-sm mt-30 relative"
 				:style="{
-					backgroundImage: 'url(/src/assets/home/highvalue/login_x1.png)',
-					backgroundSize: 'cover',
-					backgroundPosition: 'center',
 					width: '90vw !important',
 					maxWidth: '780px',
 					height: 'auto',
@@ -41,6 +37,10 @@
 					boxShadow: 'none'
 				}"
 			>
+			<img 
+				src="/public/highvalue/login_x1.png" 
+				class="absolute inset-0 w-full h-full object-cover"
+			/>
 			<!-- 缩小输入框容器宽度 -->
 				<div class="w-260px sm:w-300px" style="margin: 0 auto">
 					<main class="pt-24px">
@@ -51,6 +51,7 @@
 									to: '#1A469A'
 								}"
 								:size="18"
+								style="z-index: 9999 !important; position: relative;"
 							>
 								{{ activeModule.label }}
 							</n-gradient-text>
@@ -102,7 +103,7 @@
 								<n-icon size="80">
 									<!-- 人脸识别 -->
 									<img 
-										src="/src/assets/home/highvalue/account(x1).png" 
+										src="/public/highvalue/account(x1).png" 
 										alt="人脸识别"
 										style="width: 110px; height: 70px"
 									/>
@@ -117,7 +118,7 @@
 								<n-icon size="80">
 								  <!-- 指静脉识别 -->
 								  <img 
-									src="/src/assets/home/highvalue/fingerprint(x1).png" 
+									src="/public/highvalue/fingerprint(x1).png" 
 									alt="指静脉识别"
 									style="width: 110px; height: 70px"
 								  />
@@ -132,7 +133,7 @@
 								<n-icon size="80">
 								  <!-- NFC识别 -->
 								  <img 
-									src="/src/assets/home/highvalue/nfc(x1).png" 
+									src="/public/highvalue/nfc(x1).png" 
 									alt="NFC识别"
 									style="width: 110px; height: 70px"
 								  />

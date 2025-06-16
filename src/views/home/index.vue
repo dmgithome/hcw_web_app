@@ -3,84 +3,234 @@
   <n-layout class="h-screen flex flex-col"
     style="opacity: 1; background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
     <!-- Header -->
-    <Header />
+    <Header @toggleLayout="(val) => showLowValueLayout = val" />
+
     <!-- Content Area -->
-    <n-layout-content class="flex-1 p-4"
-      style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
+    <n-layout-content class="flex-1 p-4" style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
+      <!-- 低值柜首页布局 -->
+      <div v-show="showLowValueLayout" style="margin-top: 70px; height: 500px">
+         <!-- 第一行卡片 -->
+         <div class="card-row flex-wrap gap-12 justify-center items-center">
+        <!-- 卡片1 -->
+        <n-card v-for="(item, index) in functions.slice(0,1)" :key="index" 
+                class="w-[16vw] h-[23vh]"
+                style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
+          <div class="text-center text-white flex flex-col justify-center items-center h-full">
+            <p class="text-lg font-bold text-left w-full">今日入库：xxx耗材</p>
+            <p class="text-lg text-left w-full">耗材:6种</p>
+            <p class="text-lg text-left w-full">总计:21个</p>
+            <p class="text-lg text-left w-full">金额:2345.3</p>
+          </div>
+        </n-card>
+        
+        <!-- 卡片2 -->
+        <n-card v-for="(item, index) in functions.slice(1,2)" :key="index+1" 
+                class="w-[16vw] h-[23vh]"
+                style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
+            <div class="text-center text-white flex flex-col justify-center items-center h-full">
+            <p class="text-lg font-bold text-left w-full">今日出库：xxx耗材</p>
+            <p class="text-lg text-left w-full">耗材:6种</p>
+            <p class="text-lg text-left w-full">总计:21个</p>
+            <p class="text-lg text-left w-full">金额:2345.3</p>
+          </div>
+        </n-card>
+        
+        <!-- 卡片3 -->
+        <n-card v-for="(item, index) in functions.slice(2,3)" :key="index+3" 
+                class="w-[16vw] h-[23vh]"
+                style="background: GoldenRod; border: none; box-shadow: none;">
+            <div class="text-center text-white flex flex-col justify-center items-center h-full">
+            <p class="text-lg font-bold text-left w-full">库存预警</p>
+            <p class="text-lg text-left w-full">耗材:6种</p>
+          </div>
+        </n-card>
 
+        <!-- 卡片4 -->
+        <n-card v-for="(item, index) in functions.slice(3,4)" :key="index+4" 
+                class="w-[16vw] h-[23vh]"
+                style="background: GoldenRod; border: none; box-shadow: none;">
+            <div class="text-center text-white flex flex-col justify-center items-center h-full">
+            <p class="text-lg font-bold text-left w-full">近效期提醒：</p>
+            <p class="text-lg text-left w-full">耗材:6种</p>
+            <p class="text-lg text-left w-full">总计:21个</p>
+          </div>
+        </n-card>
+      </div>
 
-      <!-- 第一行卡片 -->
-      <div class="flex flex-wrap gap-4 justify-center items-center">
-        <!-- 库存查询 -->
-        <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
-                background-image: url('/src/assets/home/highvalue/inventory(x1).png'); background-size: cover;
-                ">
+      <!-- 第二行卡片 -->
+      <div class="card-row flex-wrap gap-12 justify-center items-center"
+        >
+        <!-- 卡片5 -->
+        <n-card v-for="(item, index) in functions.slice(4,5)" :key="index+5" 
+                class="w-[16vw] h-[24vh]"
+                style="background: white; border: none; box-shadow: none;">
+            <div>
+                <img 
+                    src="/public/lowvalue/consumable1.jpg" 
+                    style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
+            </div>
+            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">采血针 3包</span>
+            </div>
+        </n-card>
+        <!-- 卡片6 -->
+        <n-card v-for="(item, index) in functions.slice(5,6)" :key="index+6" 
+                class="w-[16vw] h-[24vh]"
+                style="background: white; border: none; box-shadow: none;">
+            <div>
+                <img 
+                    src="/public/lowvalue/consumable2.jpg" 
+                    style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
+            </div>
+            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">无菌胶布 10包</span>
+            </div>
+        </n-card>
+        <!-- 卡片7 -->
+        <n-card v-for="(item, index) in functions.slice(6,7)" :key="index+7" 
+                class="w-[16vw] h-[24vh]"
+                style="background: white; border: none; box-shadow: none;">
+            <div>
+                <img 
+                    src="/public/lowvalue/consumable3.jpg" 
+                    style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
+            </div>
+            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">医用耗材 10包</span>
+            </div>
+        </n-card>
+        <!-- 卡片8 -->
+        <n-card v-for="(item, index) in functions.slice(7,8)" :key="index+8" 
+                class="w-[16vw] h-[24vh]"
+                style="background: white; border: none; box-shadow: none;">
+            <div>
+                <img 
+                    src="/public/lowvalue/consumable4.jpg" 
+                    style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;"/>
+            </div>
+            <div style="width: 32.8vh; height: 5.2vh; background-color: DodgerBlue; margin-left: -25px; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">采血管 200只</span>
+            </div>
+        </n-card>
+      </div>
+      
+      <!-- 底部菜单栏 -->
+      <div style="position: fixed; bottom: 0; width: 100%; height: 70px; background-color: MidnightBlue; margin-left: -20px; display: flex; justify-content: space-around; align-items: center;">
+        <button @click="handleFunctionClick(functions[0])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">库存查询</button>
+        <button @click="handleFunctionClick(functions[1])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">记录查询</button>
+        <button @click="handleFunctionClick(functions[2])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">科室申领</button>
+        <button @click="handleFunctionClick(functions[3])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">预警</button>
+        <button @click="handleFunctionClick(functions[4])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">入库退库</button>
+        <button @click="handleFunctionClick(functions[5])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">系统设置</button>
+        <button @click="handleFunctionClick(functions[6])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">货柜设置</button>
+        <button @click="handleFunctionClick(functions[7])" style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">开门</button>
+      </div>
+      </div>
+     
+     
+
+     
+      <div v-show="!showLowValueLayout">
+          <!-- 高值柜首页布局 -->
+          <div class="flex flex-wrap gap-4 justify-center items-center">
+         <!-- 库存查询 -->
+         <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh]" 
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
+              <img 
+                src="/public/highvalue/inventory(x1).png" 
+                alt="库存查询"
+                style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[0].meta.title }}</h3>
         </n-card>
         <!-- 记录查询 -->
-        <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh]" style="background: transparent; border: none; box-shadow: none; 
-                background-image: url('/src/assets/home/highvalue/record(x1).png'); background-size: cover;">
+        <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh]" 
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
+              <img 
+                src="/public/highvalue/record(x1).png" 
+                alt="记录查询"
+                style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
-          <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[1].meta.title }}</h3>
+          <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -240px !important">{{ functions[1].meta.title }}</h3>
         </n-card>
         <!-- 科室申领 -->
-        <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
-                background-image: url('/src/assets/home/highvalue/apply(x1).png'); background-size: cover;">
+        <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh]" 
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
+              <img 
+                src="/public/highvalue/apply(x1).png" 
+                alt="科室申领"
+                style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[2].meta.title }}</h3>
         </n-card>
-      </div>
+          </div>
+
 
       <!-- 第二行卡片（横跨） -->
       <div class="flex flex-wrap gap-4 justify-center">
         <!-- 预警 -->
-        <n-card hoverable @click="handleFunctionClick(functions[3])" class="w-[42vw] h-[11vh]" style="background: transparent; border: none; box-shadow: none; 
-                background-image: url('/src/assets/home/highvalue/alert(x1).png'); 
-                background-size: 100% 100%; background-repeat: no-repeat;">
+        <n-card hoverable @click="handleFunctionClick(functions[3])" class="w-[42vw] h-[11vh]" 
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
-            <div class="p-4 text-center">
-              <n-icon :component="functions[3].meta.icon" class="text-4xl text-white" />
+            <div class="p-4 text-center" style="position: relative; height: 9vh !important;">
+              <img 
+                src="/public/highvalue/alert(x1).png" 
+                alt="预警"
+                style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;"/>
+              <n-icon :component="functions[3].meta.icon" class="text-4xl text-white" style="position: relative; z-index: 1;margin-top: -20px !important"/>
             </div>
           </template>
-          <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[3].meta.title }}</h3>
+          <h3 class="text-center text-lg font-medium text-white font-bold" style="position: relative; z-index: 1;margin-top: -32px !important">{{ functions[3].meta.title }}</h3>
         </n-card>
       </div>
 
       <!-- 第三行卡片 -->
       <div class="flex flex-wrap gap-4 justify-center items-center">
         <!-- 入库退库 -->
-        <n-card hoverable @click="handleFunctionClick(functions[4])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
-                background-image: url('/src/assets/home/highvalue/management(x1).png'); background-size: cover;">
+        <n-card hoverable @click="handleFunctionClick(functions[4])" class="w-[13vw] h-[33vh]" 
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
+              <img 
+                src="/public/highvalue/management(x1).png" 
+                alt="入库退库"
+                style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[4].meta.title }}</h3>
         </n-card>
         <!-- 系统管理 -->
-        <n-card hoverable @click="handleFunctionClick(functions[5])" class="w-[15vw] h-[39vh]" style="background: transparent; border: none; box-shadow: none; 
-                background-image: url('/src/assets/home/highvalue/system(x1).png'); background-size: cover;">
+        <n-card hoverable @click="handleFunctionClick(functions[5])" class="w-[15vw] h-[39vh]" 
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
+              <img 
+                src="/public/highvalue/system(x1).png" 
+                alt="系统管理"
+                style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
-          <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[5].meta.title }}</h3>
+          <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -240px !important"
+          >{{ functions[5].meta.title }}</h3>
         </n-card>
         <!-- 货柜设置 -->
-        <n-card hoverable @click="handleFunctionClick(functions[6])" class="w-[13vw] h-[33vh]" style="background: transparent; border: none; box-shadow: none; 
-                background-image: url('/src/assets/home/highvalue/cabinet(x1).png'); background-size: cover;">
+        <n-card hoverable @click="handleFunctionClick(functions[6])" class="w-[13vw] h-[33vh]" 
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
+              <img 
+                src="/public/highvalue/cabinet(x1).png" 
+                alt="货柜设置"
+                style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
           <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[6].meta.title }}</h3>
@@ -89,27 +239,37 @@
 
       <!-- 开门模块（保持fixed定位） -->
       <div class="fixed bottom-8 right-8 z-10">
-        <n-card hoverable @click="handleFunctionClick(functions[7])" class="w-[8vw] h-[8vw]"
-          style="background: transparent; border: none; box-shadow: none; background-image: url('/src/assets/home/highvalue/door.png'); background-size: cover;">
+        <n-card hoverable @click="handleFunctionClick(functions[7])" 
+                class="w-[8vw] h-[8vw]"
+                style="background: transparent; border: none; box-shadow: none;">
           <template #cover>
             <div class="p-4 text-center">
+              <img 
+                src="/public/highvalue/door.png" 
+                alt="开门"
+                style="width: 100%; height: 100%; object-fit: cover;"/>
             </div>
           </template>
         </n-card>
       </div>
+      </div>
+     
 
 
       <!-- Function Drawer -->
-      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg">
+      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg"
+      :style="{ 
+			backgroundImage: 'white', //'url(/highvalue/login-background.png)'
+			backgroundSize: 'cover', 
+			backgroundPosition: 'center',
+			justifyContent: 'center' // 新增此行实现垂直居中
+		}">
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
             <div style="display: flex">
-              <n-button type="primary" class="mr-6 mt-5" @click="backHome">
-                <n-icon>
-                  <ArrowUndoSharp />
-                </n-icon>
-                返回首页
-              </n-button>
+              <img src="/public/highvalue/returnhome.png" 
+                   style="width: 55px; height: 55px; margin-right: 24px; margin-top: 20px; cursor: pointer"
+                   @click="backHome" />
               <!-- 子菜单 -->
               <n-tabs v-if="subMenus.length" v-model:value="activeTab" type="line">
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
@@ -125,8 +285,13 @@
           </div>
         </n-drawer-content>
       </n-drawer>
+
+
     </n-layout-content>
-    <InventoryDialog :visible="showInventory" @update:visible="val => showInventory = val" />
+
+    
+    <InventoryDialog :visible="showInventory" @update:visible="val => showInventory = val"
+      @update:inventory-data="val => inStockCabinet = val" />
     <LoadingDialog :visible="loadingVisible" @update:visible="val => loadingVisible = val"
       :rfid-count="currentRFIDCount" />
   </n-layout>
@@ -139,6 +304,7 @@ import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventor
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
+import C from "/public/highvalue/login-background.png"
 
 import { useRouter } from 'vue-router';
 import { NIcon, NTab, NTabs, useMessage } from 'naive-ui';
@@ -162,6 +328,11 @@ import { openDoor } from '@/service/api/door';
 import { debounce } from 'lodash-es';
 import LoadingDialog from './component/loadingDialog.vue';  // 新增导入
 import { initInventoryHandlers } from '@/mqtt';
+
+const showLowValueLayout = ref(false); // 添加状态控制
+const switchToLowValue = () => {
+  showLowValueLayout.value = !showLowValueLayout.value;
+};
 
 let testTimer: NodeJS.Timeout | null = null
 const inventoryStore = useInventoryStore();
@@ -412,7 +583,10 @@ onBeforeUnmount(() => {
     transform: translateY(-5px);
   }
 }
-
+.n-card h3 {
+  margin-top: -190px !important;
+  font-size: 20px!important;
+}
 /* 科技感渐变边框 */
 .n-layout-header {
   border-bottom: 1px solid rgba(0, 191, 255, 0.2);
@@ -422,5 +596,9 @@ onBeforeUnmount(() => {
 /* 子菜单样式 */
 .n-tabs {
   margin-top: 12px;
+}
+.card-row {
+  @apply flex flex-wrap justify-center items-center gap-16;
+  margin-bottom: 80px;
 }
 </style>
