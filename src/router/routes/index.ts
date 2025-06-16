@@ -25,7 +25,8 @@ export const constantRoutes: AuthRoute.Route[] = [
 			};
 		},
 		meta: {
-			title: "登录",
+			// title: "登录",
+			title:"智能柜管理系统",
 			dynamicPath: `/login/:module(${getLoginModuleRegExp()})?`,
 			singleLayout: "blank",
 		},

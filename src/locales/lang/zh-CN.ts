@@ -88,7 +88,7 @@ const locale: I18nType.Schema = {
 			user: "用户管理",
 		},
 		about: "关于",
-		home: "首页",
+		home: "智能柜管理系统",
 	},
 	layout: {
 		settingDrawer: {
