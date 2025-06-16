@@ -224,12 +224,12 @@ export interface CallInventoryErrorHandleRecordRequest extends RecordManagement.
 }
 
 /**
- * 查询越权取用预警处理记录列表（分页）
+ * 查询盘点异常处理记录列表（分页）
  * @param data 查询参数
  * @returns 处理后的响应数据
  */
 export const fetchCallInventoryErrorHandleRecordList = async (data: CallInventoryErrorHandleRecordRequest) => {
-    const response = await request.post<RecordManagement.callInventoryErrorHandleRecordSearchParams>('/api/record/callInventoryErrorHandle', data);
+    const response = await request.post<RecordManagement.callInventoryErrorHandleRecordSearchParams>('/api/record/getCallInventoryErrorHandle', data);
   return adapter(adapterOfFetchCallInventoryErrorHandleRecordList, response);
 
 };

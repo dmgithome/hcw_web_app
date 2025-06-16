@@ -1553,8 +1553,7 @@ declare namespace RecordManagement {
 	    cabinet: {
 			/** 货柜ID */
 				id: number;
-			/** 货柜名称 */
-				name: string;
+
 			};
 	    /**
 	     * 处理日期范围
