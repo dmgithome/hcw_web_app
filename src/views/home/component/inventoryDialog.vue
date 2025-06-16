@@ -107,6 +107,7 @@ const deviceList = ref(deviceStore.getDevicesObj);
 // 新增状态
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
 const showNotInStockDialog = ref<boolean>(false);
+const authStore = useAuthStore();
 
 
 // 更新表格列配置
@@ -250,7 +251,7 @@ async function handleSubmit(mac?: string) {
 
     for (const [MAC, cabinetData] of targets) {
       // 修正后的参数结构
-      if (typeof cabinetData === 'string' || !cabinetData.consumables || ((cabinetData.consumables.takeList?.length || 0) <= 0 && (cabinetData.consumables.returnList?.length || 0) <= 0)) {
+      if (typeof cabinetData === 'string' || !cabinetData.consumables || ((cabinetData.consumables.takeList.length || 0) <= 0 && (cabinetData.consumables.returnList.length || 0) <= 0)) {
 
         continue;
       }
@@ -258,8 +259,8 @@ async function handleSubmit(mac?: string) {
       // 获取当前时间  
       const params = {
         cabinetID: Number(cabinetData.consumables!.cabinetID),
-        userID: Number(cabinetData.userId),
-        userName: cabinetData.userName,
+        userID: Number(cabinetData.userId)|| authStore.userInfo?.userId,
+        userName: cabinetData.userName || authStore.userInfo?.userName,
         openDoorTime: cabinetData.openDoorTime || new Date().toISOString(),  // 确保 string 类型
         closeDoorTime: cabinetData.closeDoorTime || new Date().toISOString(), // 确保 string 类型
         takeList: (cabinetData.consumables?.takeList || []), // 修正字段来源
@@ -303,7 +304,7 @@ async function handleSubmit(mac?: string) {
     emit('update:visible', false);
 
   } catch (e: any) {
-    message.error(`接口异常: ${e.message}`);
+    console.log(`接口异常: ${e.message}`);
   }
 }
 

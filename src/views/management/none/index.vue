@@ -17,7 +17,7 @@
     <div class="flex justify-center mt-4">
       <n-button type="primary" @click="handleConfirm">确定上架</n-button>
     </div>
-    
+
     <!-- 替换原有n-modal为公共组件 -->
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
   </div>
@@ -216,10 +216,10 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
 
       let { data: stockData } = await queryStock(RFIDString) as { data: { items: { data: any[] } } };
 
-      if (stockData && Array.isArray(stockData.items.data)) {
+      if (stockData && Array.isArray(stockData.items)) {
 
-        message.success(`已获取到${stockData.items.data.length}条库存数据`);
-        stockData.items.data.forEach(newItem => {
+        message.success(`已获取到${stockData.items.length}条库存数据`);
+        stockData.items.forEach(newItem => {
           const existingIndex = tableData.value.findIndex(
             (item: { rfid: any; }) => item.rfid === newItem.rfid
           );
@@ -238,10 +238,10 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
           }
         });
         return;
+      } else {
+        message.error(`未找到对应的库存数据`);
+        return
       }
-
-      message.error(`未找到对应的库存数据`);
-      return
     } else if (notInStockData.length === 0) {
       message.info(`暂无要上架入库的耗材信息！`);
       return
@@ -264,7 +264,7 @@ function handletMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
 
     if (systemStore.inventoryType === 'inbound') {
-     
+
       const { EPC: rawEPC, IP: MAC } = payload;
       // 新增数据处理逻辑
       const EPC = rawEPC
@@ -305,7 +305,6 @@ function handletMqttMessage() {
   // // 监听停止盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
     const { ReaderId: MAC } = payload;
-    console.log("停止盘点：", payload);
     // 增加存在性检查
     if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
       // 添加100ms延迟

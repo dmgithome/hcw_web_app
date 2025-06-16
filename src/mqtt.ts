@@ -5,6 +5,7 @@ import { useMessage } from 'naive-ui';
 import { nfcLogin } from './service/api';
 import { speakText } from './utils/speechUtils';
 import { debounce } from 'lodash-es';
+import dayjs from 'dayjs';
 
 
 
@@ -113,34 +114,28 @@ export const uninitCabinetAlarm = () => {
 
 // 监听柜门状态
 export function initCabinetDoorStatus() {
-    // 监听柜门消息
-    // 由于订阅函数期望的参数类型为 (payload: any) => void，这里只传入 payload 参数=> {
     const mqttStore = useMqttStore();
     const inventoryStore = useInventoryStore();
 
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, (payload: any, topic: string) => {
         console.log("收到柜门消息：", payload, topic);
         const topicParts = topic.split('/');
-        const deviceAddress = topicParts[2]; // 假设地址在主题第三层级
+        const deviceAddress = topicParts[2];
         let MAC = deviceAddress
-        let { Status, Timestamp } = payload;
+        let { Status } = payload; // 移除了Timestamp解构
+        
+        // 使用dayjs获取当前时间 2023-10-19 14:32:00
+        const currentTimestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
+        
         if (Status === "opened") {
-            // 监听到柜门打开消息-记录开门时间-打开用户信息
-            // inStockCabinet.value[MAC].MAC = MAC;
-            inventoryStore.addOpenTime(Timestamp, MAC,);
-            // 输出
+            inventoryStore.addOpenTime(currentTimestamp, MAC);
         }
         else if (Status === "closed") {
-            // 监听到柜门关闭消息-调用盘点接口
-            inventoryStore.addCloseTime(Timestamp, MAC);
-            // 调用盘点接口
+            inventoryStore.addCloseTime(currentTimestamp, MAC);
             setTimeout(async () => {
                 let _rs = await inventoryStore.startInventory(MAC)
             }, 100);
-            // 监听到关闭消息后 200ms 结束盘点
         }
-
-
     })
 }
 
