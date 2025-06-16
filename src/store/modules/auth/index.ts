@@ -115,8 +115,7 @@ export const useAuthStore = defineStore("auth-store", {
 				await nextTick();
 
 				await route.initAuthRoute();
-				this.isSameUser = false;
-
+			
 				// 跳转登录后的地址
 				toLoginRedirect();
 
@@ -224,6 +223,8 @@ export const useAuthStore = defineStore("auth-store", {
 					if (homeRouter) {
 						await router.push(homeRouter.path);
 					}
+					// this.isSameUser = false;
+
 				}
 				// 强制更新用户信息
 				this.userInfo = { ...data };

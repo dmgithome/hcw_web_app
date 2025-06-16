@@ -31,7 +31,7 @@ import { useMessage } from 'naive-ui'
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { consumeOrReturnConsumablesApi } from '~/src/service';
-import { debounce } from 'lodash-es';
+import { debounce } from 'lodash';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 
 
@@ -64,12 +64,61 @@ const handleStartReturn = () => {
   message.info('请打开柜门,取出要退库的耗材')
 };
 
+const debouncedProcess = debounce(async (MAC) => {
+  if (!inventoryData.value[MAC]) return;
+
+  try {
+    inventoryData.value[MAC].isStopInventory = true;
+    const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
+
+    if (!cabinetID) {
+      message.error(`未找到对应的货柜ID`);
+      return;
+    }
+
+    const { data } = await consumeOrReturnConsumablesApi({
+      cabinetID,
+      dataList: inventoryData.value[MAC].RFID,
+    });
+
+    if (data?.takeList) {
+      const _rs = data.takeList.map((item: any) => {
+        return {
+          rfid: item.rfid,
+          id: item.id,
+          number: 1,
+          name: item.name,
+          code: item.code,
+          spec: item.spec,
+          batch: item.batch,
+          manufacture: item.manufacture,
+          unit: item.unit,
+          brand: item.brand,
+          cabinetID: deviceStore.getDeviceBymac(MAC).id!
+        }
+      }).filter(newItem =>
+        !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid)
+      );
+
+      returnData.value.push(..._rs);
+    }
+  } catch (e) {
+    console.error("处理失败:", e);
+  } finally {
+    inventoryData.value[MAC].isStopInventory = false;
+    showModal.value = false;
+    currentCount.value = 0;
+    EPCList.value = [];
+    inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
+    debouncedProcess.cancel();
+  }
+}, 3000);
+
 // 处理监听事件
 function handletMqttMessage() {
 
   // 订阅库存盘点开始消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    console.log("退库：", payload);
     if (systemStore.inventoryType === 'outbound') {
       const { EPC: rawEPC, IP: MAC } = payload;
       // 新增数据处理逻辑
@@ -83,7 +132,7 @@ function handletMqttMessage() {
       }
       EPCList.value.push(EPC)
       currentCount.value++
-    
+
       if (!showModal.value && EPCList.value.length > 0) {
         showModal.value = true;
       }
@@ -108,66 +157,15 @@ function handletMqttMessage() {
   // 订阅库存盘点结果消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
     const { ReaderId: MAC } = payload;
-
-    // 增加存在性检查
-    if (inventoryData.value && inventoryData.value[MAC] && inventoryData.value[MAC].RFID && inventoryData.value[MAC].isStopInventory === false) {
-      // 使用lodash防抖函数（1000ms）
-      const debouncedProcess = debounce(async () => {
-        inventoryData.value[MAC].isStopInventory = true;
-        try {
-          // 调用库存store方法
-          let cabinetID = 1 //deviceStore.getDeviceBymac(MAC)?.id
-          if (!cabinetID) {
-            message.error(`未找到对应的货柜ID`);
-            return
-          }
-          const { data, error } = await consumeOrReturnConsumablesApi({
-            cabinetID,
-            dataList: inventoryData.value[MAC].RFID,
-          })
-          if (error) {
-            return
-          }
-          showModal.value = false;
-          let { takeList } = data
-          // 盘点takeList 是否是数组
-          if (Array.isArray(takeList)) {
-            // 
-            let _rs = takeList.map((item: any) => {
-              return {
-                rfid: item.rfid,
-                id: item.id,
-                number: 1,
-                name: item.name,
-                code: item.code,
-                spec: item.spec,
-                batch: item.batch,
-                manufacture: item.manufacture,
-                unit: item.unit,
-                brand: item.brand,
-                cabinetID: deviceStore.getDeviceBymac(MAC).id!
-              }
-            })
-            returnData.value.push(..._rs)
-          }
-        } catch (e) {
-          console.error("无单退库盘点结束，获取盘点数据失败");
-        }finally {
-          // 重置isStopInventory状态
-          inventoryData.value[MAC].isStopInventory = false;
-          showModal.value = false;
-          currentCount.value = 0;
-          // 重置EPCList
-          EPCList.value = [];
-          inventoryData.value = {}; // 清空盘点数据
-        }
-      }, 1000);
-
-      await debouncedProcess();
+    console.log("退库结果：", payload);
+    if (inventoryData.value[MAC]?.isStopInventory === false) {
+      debouncedProcess(MAC); // 直接调用外层防抖函数
     }
   })
 
 }
+
+
 
 // 添加confirm事件处理函数
 const handleConfirm = () => {

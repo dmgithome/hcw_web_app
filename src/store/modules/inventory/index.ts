@@ -208,7 +208,6 @@ export const useInventoryStore = defineStore('inventory', {
         },
         // 调用根据耗材信息获取盘点结果
         async getInventoryResultByRFID(MAC: string, RFID: string[]) {
-
             const deviceStore = useDeviceStore()
             try {
                 if (this.inventoryInfo[MAC]?.isProcessing) {

@@ -104,7 +104,7 @@ const columns = [
 
 
 onMounted(() => {
-    mqttStore.subscribe(MQTT_TOPICS.COMPRESSOR_STATUS, (payload) => handleHeartbeatMessage(payload))
+    mqttStore.subscribe(MQTT_TOPICS. CABINET_TEMPERATURE, (payload) => handleHeartbeatMessage(payload))
 })
 
 

@@ -17,10 +17,8 @@
         </div>
         <div class="flex items-center">
           <span class="mr-4">退库原因:</span>
-          <n-select 
-            v-model:value="searchParams.reason"  :options="reasonOptions" placeholder="请选择"
-            style="width: 150px;" 
-          />
+          <n-select v-model:value="searchParams.reason" :options="reasonOptions" placeholder="请选择"
+            style="width: 150px;" />
         </div>
       </div>
       <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData"
@@ -77,14 +75,14 @@ interface FormData {
 const searchParams = ref({// 修改为新的查询参数
   returnPerson: authStore.userInfo.userName,
   returnNumber: '',
-  reason: ''
+  reason: 'nearExpiry'
 });
 
 
 const props = defineProps<{
   visible: boolean;
   rowData: {
-    id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string, cabinetName: string
+    id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string, cabinetName?: string
   }[]
 }>();
 
@@ -112,7 +110,7 @@ const emit = defineEmits<{
   (e: "update:visible", value: boolean): void;
   (e: "submit", payload: FormData): void;
   (e: "cancel"): void;
-  (e: "confirm", selected: ConsumablesItem[]): void; // 新增事件
+  (e: "confirm"): void; // 新增事件
 }>();
 
 const formData = ref<FormData>({
@@ -192,7 +190,18 @@ const handlePageChange = (newPage: number) => {
 
 
 // 添加模拟数据
-const tableData = ref([
+const tableData = ref<{
+  id: number,
+  rfid: string,
+  number: number,
+  cabinetID: number,
+  name: string,
+  code: string,
+  brand: string,
+  spec: string,
+  manufacture: string,
+  cabinetName: string  // 新增缺失的cabinetName属性
+}[]>([
 
   // 可以根据需要添加更多模拟数据
 ]);
@@ -203,22 +212,26 @@ const handleCancel = () => {
 // 定义提交申领单方法
 const handleSubmit = async () => {
   try {
+    if (!searchParams.value.reason) {
+      message.error('请选择退库原因');
+      return;
+    }
     if (checkedRowKeys.value.length === 0) {
       message.error('请选择要退库的耗材');
       return;
     }
 
     const params = {
-      userID: authStore.userInfo?.userId,
+      userID: Number(authStore.userInfo?.userId),
       type: "noOrder",
       reason: searchParams.value.reason,
       list: checkedRowKeys.value.map(id => {
-        const item = tableData.value.find(i => i.id === id);
+        const item = tableData.value.find(i => i.id === Number(id));
         return {
-          id: item.id,
-          rfid: item.rfid,
-          number: String(item.number), // 转换为字符串类型
-          cabinetID: item.cabinetID
+          id: item?.id,
+          rfid: item?.rfid,
+          number: String(item?.number), // 转换为字符串类型
+          cabinetID: item?.cabinetID
         }
       })
     };
