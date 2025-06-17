@@ -37,7 +37,7 @@ export const useDeviceStore = defineStore('device', {
       try {
         const { data } = await fetchDevicesApi(1);
         if (data?.length === 0) {
-          
+
           return
         }
         console.log('获取设备信息列表成功:', data);
@@ -50,7 +50,7 @@ export const useDeviceStore = defineStore('device', {
 
         this.convertArrayToObject(); // 转换数组为对象
       } catch (error) {
-        console.error('获取设备信息失败:', error);
+        window.$message?.error('获取设备信息失败:' + error);
       }
     },
 
@@ -140,8 +140,8 @@ export const useDeviceStore = defineStore('device', {
         ...device
       };
     },
-     // 新增根据名称获取货柜的方法
-     getDeviceByName: (state) => (name: string) => {
+    // 新增根据名称获取货柜的方法
+    getDeviceByName: (state) => (name: string) => {
       const device = state.devices.find(d => d.name === name);
       return device ? device.id : null;
     },

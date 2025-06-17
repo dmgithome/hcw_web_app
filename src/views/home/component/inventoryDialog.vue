@@ -21,16 +21,16 @@
           </div>
 
           <!-- 数据表格部分 -->
-          <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
+          <n-data-table :columns="columns" :key="tableUpdateKey" :data="tableData" :row-key="row => row.id"
             style="min-width: 45vw;max-width: 95vw; table-layout: fixed" />
 
-       
+
           <template #footer>
             <div class="flex justify-between items-center">
               <div class="flex gap-2" v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC">
                 <n-button v-if="(info.consumables.takeList.length > 0 || info.consumables.returnList.length > 0)"
                   @click="handleSubmit(MAC)" type="primary">
-                  提交{{ deviceStore.getDevicesObj[MAC].name|| MAC }}
+                  提交{{ deviceStore.getDevicesObj[MAC].name || MAC }}
                 </n-button>
               </div>
             </div>
@@ -43,7 +43,7 @@
         <template #footer>
           <div class="flex ">
 
-            <n-button type="primary" class="ml-3"  @click="handleSubmit()">全部提交</n-button>
+            <n-button type="primary" class="ml-3" @click="handleSubmit()">全部提交</n-button>
             <n-button @click="$emit('update:visible', false)">返回首页</n-button>
           </div>
         </template>
@@ -76,13 +76,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h } from 'vue'
+import { ref, watch, h, nextTick } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
 import { NButton, useMessage } from 'naive-ui'
 import { useAuthStore, useInventoryStore, useDeviceStore } from "~/src/store"
 import { createTakeAndReturnLogApi } from "@/service/api"
 import { ManagementTakeOrReturn } from "@/typings/stock.d"
 import { debounce } from 'lodash-es';
+import dayjs from 'dayjs';
 
 
 // 更新InventoryItem接口
@@ -108,6 +109,8 @@ const deviceList = ref(deviceStore.getDevicesObj);
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
 const showNotInStockDialog = ref<boolean>(false);
 const authStore = useAuthStore();
+const tableUpdateKey = ref(0);
+
 
 
 // 更新表格列配置
@@ -259,10 +262,10 @@ async function handleSubmit(mac?: string) {
       // 获取当前时间  
       const params = {
         cabinetID: Number(cabinetData.consumables!.cabinetID),
-        userID: Number(cabinetData.userId)|| authStore.userInfo?.userId,
+        userID: Number(cabinetData.userId) || Number(authStore.userInfo?.userId),
         userName: cabinetData.userName || authStore.userInfo?.userName,
-        openDoorTime: cabinetData.openDoorTime || new Date().toISOString(),  // 确保 string 类型
-        closeDoorTime: cabinetData.closeDoorTime || new Date().toISOString(), // 确保 string 类型
+        openDoorTime: cabinetData.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),  // 确保 string 类型
+        closeDoorTime: cabinetData.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'), // 确保 string 类型
         takeList: (cabinetData.consumables?.takeList || []), // 修正字段来源
         returnList: (cabinetData.consumables?.returnList || [])
       }
@@ -278,6 +281,7 @@ async function handleSubmit(mac?: string) {
 
       if (!error) {
         processedMACs.push(macStr); // 记录成功提交的MAC
+        message.success(`提交取用归还记录成功`);
       } else {
         // 需要把这个信息记录到错误日志中
         console.error(`提交${macStr}数据失败:`, error);
@@ -290,7 +294,6 @@ async function handleSubmit(mac?: string) {
         !processedMACs.includes(item.cabinet)
       );
     }
-    message.success('所有操作已提交');
     // 清空store中对应MAC的数据
     processedMACs.forEach(MAC => {
       inventoryStore.clearInventoryInfo(MAC);
@@ -333,14 +336,13 @@ function loadInventoryData(isInitialLoad = false) {
     returnCount.value = 0;
     processedMACs.value.clear();
   }
-  Object.entries(inventoryStore.inventoryInfo).forEach(([MAC, info]) => {
+  Object.entries(inventoryStore.inventoryInfo).forEach(async ([MAC, info]) => {
     // 跳过已处理且非初次加载的MAC
     if (!isInitialLoad && processedMACs.value.has(MAC)) return;
 
     if (info.consumables) {
       // 标记为已处理
       processedMACs.value.add(MAC);
-
       const { takeList, returnList, errorData, notInStockData } = info.consumables;
 
       // 转换各类型数据
@@ -376,21 +378,25 @@ function loadInventoryData(isInitialLoad = false) {
 
       // 增强数据更新逻辑
       const currentRFIDs = new Set<string>();
-      
+
       // 收集当前所有有效RFID
-      takeItems.concat(returnItems, errorItems).forEach(item => 
+      takeItems.concat(returnItems, errorItems).forEach(item =>
         currentRFIDs.add(`${item.rfid}-${item.cabinet}`)
       );
 
       // 移除不存在于当前数据中的条目
-      tableData.value = tableData.value.filter(item => 
+      tableData.value = tableData.value.filter(item =>
         currentRFIDs.has(`${item.rfid}-${item.cabinet}`)
       );
+   
+      tableUpdateKey.value++;
 
+      await nextTick();
+      // tableData.value = [...tableData.value];
       // 新增数据更新逻辑
       const updateOrAddItem = (newItem: InventoryItem) => {
         const compositeKey = `${newItem.rfid}-${newItem.cabinet}`;
-        const existingIndex = tableData.value.findIndex(item => 
+        const existingIndex = tableData.value.findIndex(item =>
           `${item.rfid}-${item.cabinet}` === compositeKey
         );
 
@@ -429,12 +435,14 @@ function loadInventoryData(isInitialLoad = false) {
       }
     }
   });
+  tableUpdateKey.value++;
 }
 
 // 修改watch监听逻辑
 watch(
   () => props.visible,
   (newVisible) => {
+   
     if (newVisible) {
       loadInventoryData(true); // 强制初始化加载
     }
@@ -444,7 +452,8 @@ watch(
 
 watch(
   () => inventoryStore.inventoryInfo,
-  () => {
+  (newVal) => {
+   
     if (props.visible) {
       loadInventoryData(); // 增量追加
     }
