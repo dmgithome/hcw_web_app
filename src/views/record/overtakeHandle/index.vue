@@ -179,7 +179,7 @@ const columns = ref([
 	{ title: "规格型号", key: "spec" }, // 耗材的规格型号信息
 	{ title: "单位", key: "unit" }, // 耗材的计量单位
 	{ title: "唯一码", key: "rfid" }, // 耗材的RFID唯一标识码
-	{ title: "取用人", key: "user.name" }, // 越权取用的用户姓名
+	{ title: "取用人", key: "userName" }, // 越权取用的用户姓名
   { title: "取用时间", key: "takeTime" }, // 越权取用时间
 	{
 		title: "处理方式", // 处理方式列
@@ -193,7 +193,7 @@ const columns = ref([
             return h("span", statusMap[row.handlingMethod] ); // 返回对应的中文显示
         },
 	},
-  { title: "处理人", key: "handler.name" }, // 处理人姓名
+  { title: "处理人", key: "handler" }, // 处理人姓名
   { title: "处理时间", key: "handleTime" }, // 处理时间
 
 
