@@ -1659,10 +1659,188 @@ export interface callInventoryErrorHandleRecordTableColumn {
 	
 		}
 
+		
+	/** 查询取用归还确认记录信息列表（分页） */
+	//取用归还确认记录查询参数
+	export interface takeOrReturnConfirmRecordSearchParams {
+	    /**
+	     * 当前页码
+	     */
+	    page: number;
+	    /**
+	     * 分页大小
+	     */
+	    pagesize: number;
+	    /**
+	     * 取用人ID
+	     */
+	    userID?: number;
+	    /**
+	     * 确认类型
+	     */
+	    confirmType: confirmType;
+		/**
+	     * 处理日期范围
+	     */
+	    date?: string | null;
+
+}
+		
+		/**
+		 * 确认类型，exception - 异常，confirmOK - 确认
+		 */
+		export enum confirmType {
+			Exception = "exception",
+			ConfirmOK = "confirmOK",			
+		}
+	
+// 取用归还确认记录查询响应
+export interface takeOrReturnConfirmRecordTableColumn {
+	/** 响应数据 */
+	data: {
+		/** 记录列表 */
+		items: {
+    /**
+     * 确认时间
+     */
+    confirmDate: string;
+    /**
+     * 确认类型，exception-有异常；
+     * confirmOK-确认无误
+     */
+    confirmType: string;
+    /**
+     * 说明
+     */
+    description: null | string;
+    /**
+     * 取用确认记录ID，ID 编号
+     */
+    id: string;
+    /**
+     * 取用日期
+     */
+    takeDate: string;
+    /**
+     * 取用数量
+     */
+    takeNum: number;
+    /**
+     * 处理人员
+     */
+    user: {
+		/** 确认人名称 */
+			name: string;
+		};
+
+				
+		}[];
+				/** 当前页码 */
+				page: number;
+				/** 每页条数 */
+				pagesize: number;
+				/** 总记录数 */
+				total: number;
+	
+			};
+			/** 响应消息 */
+			message: string;
+			/** 状态码 */
+			status: number;
+	
+		}
+
+	/** 根据取用归还确认记录ID获取详情列表（分页） */
+	//根据取用归还确认记录ID获取详情查询参数
+	export interface takeOrReturnConfirmRecordDetailSearchParams {
+		/**
+		 * 取用归还确认记录ID
+		 */
+		ID?: number;
 
 
+	}
 
 
+	// 根据取用归还确认记录ID获取详情查询响应
+	export interface takeOrReturnConfirmRecordDetailTableColumn {
+		/** 
+		 * 响应体
+		 */
+		data: Datum[] | null;
+		/** 
+		 * 响应提示信息
+		 */
+		message: string;
+		/** 
+		 * 请求状态，200表示请求响应正常； 
+		 * 404: 资源不存在； 
+		 * 401: 用户未登录或token失效；
+		 * 403: 用户已登录但没有权限
+		 */
+		status: number;
+
+	}
+
+	interface Datum {
+    /**
+     * 批号，*
+     */
+    batch: string;
+    /**
+     * 品牌
+     */
+    brand: string;
+    /**
+     * 耗材子编码，
+     */
+    code: string;
+    /**
+     * id!=0
+     */
+    id: number;
+    /**
+     * 生产厂家
+     */
+    manufacturer: string;
+    /**
+     * 耗材名称
+     */
+    name: string;
+    /**
+     * 数量
+     */
+    number: number;
+    /**
+     * 操作时间
+     */
+    operationDate: string;
+    /**
+     * 操作类型，take-取用；
+     * return-归还
+     */
+    operationType: string;
+    /**
+     * 唯一码，*
+     */
+    rfid: string;
+    /**
+     * 规格型号
+     */
+    spec: string;
+    /**
+     * 单位
+     */
+    unit: string;
+    /**
+     * 操作人
+     */
+    user: {
+		/** 操作人名称 */
+			name: string;
+		};
+
+	}
 
 }
 

@@ -8,19 +8,21 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">确认类型</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model:value="searchParams.ConfirmType"
+                v-model:value="searchParams.confirmType"
                 :options="ConfirmTypeOptions"
                 placeholder="请选择"
                 style="width: 150px;"
+                clearable
               />
             </div>
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">确认人</label>            <!-- 设置下拉框宽度 -->
               <n-select
-                v-model:value="searchParams.cabinetID"
-                :options="cabinetOptions"
+                v-model:value="searchParams.userID"
+                :options="userOptions"
                 placeholder="请选择"
                 style="width: 150px;"
+                clearable
               />
             </div>
 
@@ -81,23 +83,21 @@
   import { paginateSize } from '@/settings/table-paginate';
   import HandleDialog from "./component/dialog.vue";
   import dayjs from 'dayjs';
-  import { fetchApplicationOrderRecordList, Type, Result } from '@/service/api/record';
-  import { fetchUserSelectData } from '@/service/api/system';
+  import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
+import { fetchUserSelectData } from '@/service/api/system';
 
   
 // 搜索参数类型定义
 interface SearchParams {
-  ConfirmType: string| null;  
-  handlingMethod: string| null;  
-  cabinetID: number | null;
+  confirmType: string| null;  
+  userID: number | null;
   date: [number, number] | null;
 }
 
  // 搜索参数
 const searchParams = ref<SearchParams>({
-  ConfirmType: null,
-  handlingMethod: null,
-  cabinetID:  null,
+  confirmType: null,
+  userID: null,
   date: null,
 });
   
@@ -105,7 +105,7 @@ const searchParams = ref<SearchParams>({
    // 确认类型选项
    const ConfirmTypeOptions = ref([
     { label: "有异常", value: "exception" },
-    { label: "确认无误", value: "confirmOK " },
+    { label: "确认无误", value: "confirmOK" },
     // 可根据实际情况添加更多选项
   ]);
 
@@ -125,8 +125,7 @@ const fetchUserOptions = async () => {
   }
 }
 
-//取用货柜选项
-const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
+// 删除货柜选项，因为取用归还确认记录不需要货柜筛选
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
@@ -144,24 +143,34 @@ onMounted(async () => {
   });
   
   const handlePageChange = (newPage: number) => {
-    console.log('当前页码:', newPage);
     pagination.value.currentPage = newPage;
-    // 这里执行数据加载逻辑
+    search();
   };
   
 // 表格列配置
 const columns = ref([
-	{ title: "取用日期", key: "cabinet.name" }, 
-	{ title: "取用数量", key: "name" }, 
-	{ title: "确认时间", key: "created_at" }, 
-  { title: "确认类型", key: "ConfirmType" }, 
+	{ title: "取用日期", key: "takeDate" }, 
+	{ title: "取用数量", key: "takeNum" }, 
+	{ title: "确认时间", key: "confirmDate" }, 
+  { 
+    title: "确认类型", 
+    key: "confirmType",
+    // 自定义渲染函数，将确认类型代码转换为中文显示
+    render: (row: { confirmType: 'exception' | 'confirmOK' }) => {
+      const statusMap = {
+        'exception': '有异常', // 有异常类型
+        'confirmOK': '确认无误', // 确认无误类型
+      } as const;  // 添加类型断言确保类型安全
+      return h("span", statusMap[row.confirmType]); // 返回对应的中文显示
+    },
+  }, 
   { title: "说明", key: "description" },
-  { title: "确认人员", key: "userName" },
+  { title: "确认人员", key: "user.name" },
 
   {
     title: '操作',
     key: 'actions',
-    render: (row: ApplicationRecordItem) => {
+    render: (row: TakeOrReturnConfirmRecordItem) => {
       return h(
         NButton,
         {
@@ -183,112 +192,56 @@ const tableData = ref<any[]>([]);
   
 // 查询方法
 // 定义接口类型
-interface ApplicationRecordItem {
+interface TakeOrReturnConfirmRecordItem {
   id: string;
   key: string;
   index: number;
-  applyNo: string;
-  userName: string;
-  created_at: string;
-  number: number;
-  type: string;
-  result: string;
+  takeDate: string;
+  takeNum: number;
+  confirmDate: string;
+  confirmType: string;
+  description: string;
+  user: {
+    name: string;
+  };
 }
 
 
-// 定义搜索方法//暂时注释掉，还没做接口
- const search = async () => {
-//  console.log('搜索参数:', searchParams.value);
-//  try {
-//    const response = await fetchApplicationOrderRecordList({
-//      userID: searchParams.value.userID,
-//      date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : '',
-//      page: pagination.value.currentPage,
-//      pagesize: pagination.value.pageSize,
-//      handlingMethod: searchParams.value.handlingMethod 
-//    });
+// 定义搜索方法
+const search = async () => {
+  try {
+    const response = await fetchTakeOrReturnConfirmRecordList({
+      userID: searchParams.value.userID,
+      confirmType: searchParams.value.confirmType as any,
+      date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : undefined,
+      page: pagination.value.currentPage,
+      pagesize: pagination.value.pageSize
+    });
 
-//    // 检查响应是否包含错误
-//    if (response.error) {
-//      // 存在错误，清空数据
-//      tableData.value = [];
-//      pagination.value.totalItems = 0;
-//      return;
-//    }
-
-//        // 更新表格数据和分页信息
-//        console.log('接口返回 items:', response.data.items);
-//    tableData.value = response.data.items;
-//    pagination.value.totalItems = response.data.total;
-//  } 
-//  catch (error) {
-//    console.error('获取归还记录列表失败:', error);
-//    tableData.value = [];
-//    pagination.value.totalItems = 0;
-//  }
-
-  // 添加模拟数据用于测试
-  tableData.value = [
-    {
-      id: '1',
-      key: '1',
-      index: 1,
-      applyNo: 'AP20230001',
-      userName: '张三',
-      created_at: '2023-05-15 09:30:00',
-      number: 5,
-      type: 'manual',
-      result: 'true',
-      'cabinet.name': '2023-05-15',
-      name: '5',
-      rfid: '2023-05-15 10:30:00',
-      ConfirmType: '确认无误',
-      description: '正常取用',
-    },
-    {
-      id: '2',
-      key: '2',
-      index: 2,
-      applyNo: 'AP20230002',
-      userName: '李四',
-      created_at: '2023-05-16 14:20:00',
-      number: 3,
-      type: 'auto',
-      result: 'false',
-      'cabinet.name': '2023-05-16',
-      name: '3',
-      rfid: '2023-05-16 15:20:00',
-      ConfirmType: '有异常',
-      description: '数量不符',
-    },
-    {
-      id: '3',
-      key: '3',
-      index: 3,
-      applyNo: 'AP20230003',
-      userName: '王五',
-      created_at: '2023-05-17 11:15:00',
-      number: 2,
-      type: 'manual',
-      result: 'true',
-      'cabinet.name': '2023-05-17',
-      name: '2',
-      rfid: '2023-05-17 12:15:00',
-      ConfirmType: '确认无误',
-      description: '正常取用',
+    // 检查响应是否包含错误
+    if (response.error) {
+      // 存在错误，清空数据
+      tableData.value = [];
+      pagination.value.totalItems = 0;
+      return;
     }
-  ];
-  
-  // 更新分页信息
-  pagination.value.totalItems = tableData.value.length;
- };
+
+    // 更新表格数据和分页信息
+    tableData.value = response.data.items;
+    pagination.value.totalItems = response.data.total;
+  } 
+  catch (error) {
+    console.error('获取取用归还确认记录列表失败:', error);
+    tableData.value = [];
+    pagination.value.totalItems = 0;
+  }
+};
   
   // 重置方法
   const resetSearch = () => {
     searchParams.value = {
-      ConfirmType: null,
-      handlingMethod: null,
-      cabinetID: null,
+      confirmType: null,
+      userID: null,
       date: null,
     };
     search();
@@ -322,13 +275,13 @@ interface DetailData {
 }
   
 // 定义当前行数据的响应值类型
-// 修改类型定义，使用交叉类型结合InboundRecordItem和DetailData
-const currentRow = ref<ApplicationRecordItem & Partial<DetailData>>({} as ApplicationRecordItem & Partial<DetailData>);
+// 修改类型定义，使用交叉类型结合TakeOrReturnConfirmRecordItem和DetailData
+const currentRow = ref<TakeOrReturnConfirmRecordItem & Partial<DetailData>>({} as TakeOrReturnConfirmRecordItem & Partial<DetailData>);
 
   
 // 处理详情点击
 // 简化handleDetail函数，直接传递行数据
-const handleDetail = (row: ApplicationRecordItem) => {
+const handleDetail = (row: TakeOrReturnConfirmRecordItem) => {
 // 直接传递行数据
 currentRow.value = row;
 dialogVisible.value = true;

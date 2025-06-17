@@ -7,6 +7,10 @@ import { adapterOfFetchApplicationOrderRecordList, adapterOfFetchApplicationOrde
 import { adapterOfFetchSearchByrfidList } from "./record.adapter";
 import { adapterOfFetchovertakeHandleRecordList } from "./record.adapter";
 import { adapterOfFetchCallInventoryErrorHandleRecordList } from "./record.adapter";
+import { adapterOfFetchTakeOrReturnConfirmRecordList, adapterOfFetchTakeOrReturnConfirmRecordDetail } from "./record.adapter";
+
+
+
 
 /** 
  * 操作类型
@@ -233,3 +237,43 @@ export const fetchCallInventoryErrorHandleRecordList = async (data: CallInventor
   return adapter(adapterOfFetchCallInventoryErrorHandleRecordList, response);
 
 };
+
+
+/**
+ * 查询取用归还确认记录列表（分页）
+ * @param data 查询参数
+ * @returns 处理后的响应数据
+ */
+
+export interface TakeOrReturnConfirmRecordRequest extends RecordManagement.takeOrReturnConfirmRecordDetailSearchParams {
+  [property: string]: any;
+}
+
+/**
+ * 查询取用归还确认记录列表（分页）
+ * @param data 查询参数
+ * @returns 处理后的响应数据
+ */
+export const fetchTakeOrReturnConfirmRecordList = async (data: TakeOrReturnConfirmRecordRequest) => {
+    const response = await request.post<RecordManagement.takeOrReturnConfirmRecordDetailSearchParams>('/api/record/getTakeOrReturnConfirm', data);
+  return adapter(adapterOfFetchTakeOrReturnConfirmRecordList, response);
+
+};
+
+
+  /** 
+   * 取用归还确认记录详情查询请求参数
+   */ 
+  export interface TakeOrReturnConfirmRecordDetailRequest extends RecordManagement.takeOrReturnConfirmRecordDetailSearchParams {
+    [property: string]: any;
+  }
+  
+  /**
+   * 查询取用归还确认记录详情
+   * @param params 查询参数
+   * @returns 处理后的响应数据
+   */
+  export const fetchTakeOrReturnConfirmDetail = async (params: TakeOrReturnConfirmRecordDetailRequest) => {
+    const response = await request.get<RecordManagement.takeOrReturnConfirmRecordDetailTableColumn>('/api/record/getTakeOrReturnConfirmRecordDetailByID', { params });
+    return adapter(adapterOfFetchTakeOrReturnConfirmRecordDetail, response);
+  };

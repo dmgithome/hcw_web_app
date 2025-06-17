@@ -16,27 +16,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { fetchApplicationOrderDetail } from '@/service/api/record'; // 导入API和类型
+import { ref, watch, h } from "vue";
+import { fetchTakeOrReturnConfirmDetail } from '@/service/api/record'; // 导入API和类型
 import { NDataTable } from 'naive-ui';
 
-interface FormData {//参考api.d.ts的“根据申领单ID查询申领记录返回响应表格“
+interface FormData {//参考api.d.ts的"根据取用归还确认记录ID获取详情查询响应"
 	items: Array<{
-		applyNumber: number;
+		id: number;
 		brand: string;
 		code: string;
 		rfid: string;
 		batch: string;
 		number: number;
-		operator: string;
 		operationType: string;
-		operationTime: string;
-		id: number;
+		operationDate: string;
 		manufacturer: string;
 		name: string;
 		spec: string;
-		stockQuantity: number;
 		unit: string;
+		user: {
+			name: string;
+		};
 	}>;
 }
 
@@ -57,7 +57,7 @@ const formData = ref<FormData>({
 // 定义获取详情数据的函数
 const fetchDetailData = async (recordOrderNumber: number) => {
   try {
-    const response = await fetchApplicationOrderDetail({
+    const response = await fetchTakeOrReturnConfirmDetail({
       ID: recordOrderNumber, // 使用统一的参数名
     });
     if (response.error) {
@@ -111,15 +111,23 @@ const columns = [
 	},
 	{
 		title: '操作人',
-		key: 'operator'
+		key: 'user.name'
 	},
 	{
 		title: '操作类型',
-		key: 'operationType'
+		key: 'operationType',
+		// 自定义渲染函数，将操作类型代码转换为中文显示
+		render: (row: { operationType: 'take' | 'return' }) => {
+			const typeMap = {
+				'take': '取用', // 取用操作类型
+				'return': '归还', // 归还操作类型
+			} as const;  // 添加类型断言确保类型安全
+			return h("span", typeMap[row.operationType]); // 返回对应的中文显示
+		},
 	},
 	{
 		title: '操作时间',
-		key: 'operationTime'
+		key: 'operationDate'
 	},
 
 
@@ -133,45 +141,7 @@ watch(() => props.visible,
     // 仅在弹窗从不可见变为可见时触发
     if (isVisible && !wasVisible && props.rowData) {
       const recordId = Number(props.rowData.id);
-      // fetchDetailData(recordId); // 注释掉实际API调用
-      
-      // 添加模拟数据
-      formData.value.items = [
-        {
-          id: 101,
-          code: 'HV001',
-          name: '一次性手套',
-          spec: 'L号',
-          manufacturer: '医疗用品有限公司',
-          brand: '安全卫士',
-          unit: '盒',
-          rfid: 'RF00123456',
-          batch: 'B20230501',
-          number: 2,
-          operator: '张三',
-          operationType: '取用',
-          operationTime: '2023-05-15 09:35:00',
-          applyNumber: 5,
-          stockQuantity: 100
-        },
-        {
-          id: 102,
-          code: 'HV002',
-          name: '医用口罩',
-          spec: '标准号',
-          manufacturer: '健康防护用品厂',
-          brand: '洁净',
-          unit: '包',
-          rfid: 'RF00123457',
-          batch: 'B20230502',
-          number: 3,
-          operator: '张三',
-          operationType: '取用',
-          operationTime: '2023-05-15 09:36:00',
-          applyNumber: 5,
-          stockQuantity: 200
-        }
-      ];
+      fetchDetailData(recordId); // 调用真实API获取详情数据
     } else if (!isVisible) {
       // 可选：当弹窗关闭时，清空数据，避免下次打开时闪现旧数据
       formData.value.items = [];
