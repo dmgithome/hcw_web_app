@@ -185,7 +185,18 @@ const columns = ref([
 	{ title: "货柜名称", key: "cabinet.name" }, // 耗材的子编码标识
 	{ title: "耗材名称", key: "name" }, // 耗材的名称
 	{ title: "唯一码", key: "rfid" }, // 耗材的RFID唯一标识码
-  { title: "异常类型", key: "errorType" }, // 异常类型
+  {
+    title: "异常类型", // 异常类型列
+    key: "errorType",
+    // 自定义渲染函数，将异常类型代码转换为中文显示
+    render: (row: { errorType: 'excess' | 'shortage' }) => {
+      const errorTypeMap = {
+        'excess': '超量', // 超量异常类型
+        'shortage': '缺失', // 缺失异常类型
+      } as const; // 添加类型断言确保类型安全
+      return h("span", errorTypeMap[row.errorType]); // 返回对应的中文显示
+    },
+  }, // 异常类型
   { title: "盘点时间", key: "callInventoryTime" }, // 盘点时间
 	{
 		title: "处理方式", // 处理方式列
