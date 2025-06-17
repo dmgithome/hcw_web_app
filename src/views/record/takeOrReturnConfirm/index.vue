@@ -104,12 +104,12 @@ const searchParams = ref<SearchParams>({
   
    // 确认类型选项
    const ConfirmTypeOptions = ref([
-    { label: "有异常", value: "negotiateReturn" },
-    { label: "确认无误", value: "thisTimeAllowed " },
+    { label: "有异常", value: "exception" },
+    { label: "确认无误", value: "confirmOK " },
     // 可根据实际情况添加更多选项
   ]);
 
-  // 取用人选项
+  // 确认人选项
   const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 
 // 定义获取用户选项方法
@@ -156,7 +156,7 @@ const columns = ref([
 	{ title: "确认时间", key: "created_at" }, 
   { title: "确认类型", key: "ConfirmType" }, 
   { title: "说明", key: "description" },
-  { title: "处理人员", key: "userName" },
+  { title: "确认人员", key: "userName" },
 
   {
     title: '操作',

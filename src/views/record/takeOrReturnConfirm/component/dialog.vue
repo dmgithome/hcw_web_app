@@ -1,8 +1,8 @@
 <template>
-	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: 80%;height: 45rem; margin: 0 auto;">
+	<n-modal :show="visible"  @update:show="(value) => emit('update:visible', value)"  preset="card"  closable style="width: 80%;height: 45rem; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
-				<h2 class="text-xl font-bold">申领详情</h2>
+				<h2 class="text-xl font-bold">取用归还详情</h2>
 				<!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
 			</div>
 		</template>
@@ -11,12 +11,7 @@
 			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :max-height="415"/>
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
-		<!-- 添加返回和重新申领按钮 -->
-		<div class="flex justify-end mt-4">
-			<n-button @click="handleCancel">返回</n-button>
-			<!-- 添加条件判断：只有当申领结果不是成功时才显示重新申领按钮 -->
-			<n-button v-if="rowData.result !== 'true'" type="primary" style="margin-left: 10px" @click="handleReapply">重新申领</n-button>
-		</div>
+
 	</n-modal>
 </template>
 
@@ -53,7 +48,6 @@ const props = defineProps<{
 const emit = defineEmits<{
 	(e: "update:visible", value: boolean): void;
 	(e: "submit", payload: FormData): void;
-	(e: "cancel"): void;
 }>();
 
 const formData = ref<FormData>({
@@ -185,16 +179,9 @@ watch(() => props.visible,
   }
 );
 
-const handleCancel = () => {
-	emit("update:visible", false);
-	emit("cancel");
-};
+// 删除了handleCancel函数，现在直接通过n-modal的@update:show事件处理关闭逻辑
 
-// 定义重新申领方法
-const handleReapply = () => {
-  // 这里可以添加重新申领的逻辑
-  console.log('执行重新申领操作');
-};
+// 移除了重新申领按钮和相关函数，现在是纯展示组件
 
 </script>
 
