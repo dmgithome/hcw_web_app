@@ -10,6 +10,7 @@ export const loginModuleLabels: Record<UnionKey.LoginModule, string> = {
 	"face-login": $t("page.login.faceLogin.title"),
 	"fingerprint-login": $t("page.login.fingerprintLogin.title"),
 	"nfc-login": $t("page.login.nfcLogin.title"),
+	"fingermark-login": $t("page.login.fingermarkLogin.title"),
 };
 
 export const userRoleLabels: Record<Auth.RoleType, string> = {

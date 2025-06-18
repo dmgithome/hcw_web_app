@@ -71,14 +71,15 @@
 				class="!w-auto rounded-20px shadow-sm mt-[-30px] mx-auto" 
 				:style="{
 				width: '80vw !important',
-				maxWidth: '580px',
+				maxWidth: '100%',
 				height: 'auto',
 				minHeight: '200px',
 				backgroundColor: 'transparent',
 				boxShadow: 'none'
 				}"
 			>
-				<div class="w-300px sm:w-430px" style="margin: 0 auto">
+			<div class="w-full px-4" style="margin: 0 auto">
+				<!-- <div class="w-[30vw] sm:w-[45vw]" style="margin: 0 auto; transform: translateX(-110px)"> -->
 					<div class="alternative-login">
 						<div class="divider">
 							<span style="color: white !important">或使用其他方式登录</span>
@@ -140,6 +141,20 @@
 								</n-icon>
 								<span style="color: white !important"> {{ loginModuleLabels["nfc-login"] }}</span>
 							</div>
+							<div 
+							class="login-method" 
+							@click="handleLoginModuleClick('fingermark-login')"
+							v-show="activeModule.key !== 'fingermark-login'"
+							>
+							<n-icon size="80">
+								<img 
+								src="/public/highvalue/fingerprint(x1).png" 
+								alt="指纹识别"
+								style="width: 110px; height: 70px"
+								/>
+							</n-icon>
+							<span style="color: white !important">{{ loginModuleLabels["fingermark-login"] }}</span>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -162,6 +177,7 @@ import {
 	ResetPwd,
 	FaceLogin,
 	FingerprintLogin,
+	FingermarkLogin,
 } from "./components";
 import CameraDisplay from "./components/CameraDisplay.vue";
 import {
@@ -211,6 +227,11 @@ const modules: LoginModule[] = [
 		label: loginModuleLabels["reset-pwd"],
 		component: ResetPwd,
 	},
+	{
+		key: "fingermark-login",
+		label: loginModuleLabels["fingermark-login"],
+		component: FingermarkLogin,
+	}
 ];
 
 // 使用 ref 维护当前活动模块的 key

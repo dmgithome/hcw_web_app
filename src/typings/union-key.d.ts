@@ -22,6 +22,7 @@ declare namespace UnionKey {
 	 * - face-login: 人脸识别登录
 	 * - fingerprint-login: 指静脉登录
 	 * - nfc-login: NFC登录
+	 * - fingermark-login: 指纹登录
 	 */
 	type LoginModule =
 		| "pwd-login"
@@ -31,7 +32,8 @@ declare namespace UnionKey {
 		| "bind-wechat"
 		| "face-login"
 		| "fingerprint-login"
-		| "nfc-login";
+		| "nfc-login"
+		| "fingermark-login";
 
 	/**
 	 * 布局模式
