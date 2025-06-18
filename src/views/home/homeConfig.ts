@@ -67,12 +67,11 @@ export const functions = [
             { name: 'record_return', meta: { title: '归还记录', component: ReturnRecord } },
             { name: 'record_put', meta: { title: '上架入库记录', component: PutRecord } },
             { name: 'record_returnStock', meta: { title: '退库记录', component: ReturnStockRecord } },
-            { name: 'record_apply', meta: { title: '申领记录', component: ApplyRecord } },
-            { name: 'record_trace', meta: { title: '唯一码追溯', component: TraceRecord } },
             { name: 'record_overtakeHandle', meta: { title: '越权处理记录', component: overtakeHandleRecord } },
             { name: 'record_callInventoryErrorHandle', meta: { title: '盘点异常处理记录', component: callInventoryErrorHandleRecord } },
             { name: 'record_takeOrReturnConfirm', meta: { title: '取用归还确认记录', component: takeOrReturnConfirm } },
-
+            { name: 'record_apply', meta: { title: '申领记录', component: ApplyRecord } },
+            { name: 'record_trace', meta: { title: '唯一码追溯', component: TraceRecord } },          
         ]
     },
     {
