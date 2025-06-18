@@ -1,7 +1,7 @@
-import { ApiWarehousingOrder, ManagementSingle, ManagementInventory, ManagementTakeOrReturn } from "~/src/typings/stock";
+import { ApiWarehousingOrder, ManagementSingle, ManagementInventory, ManagementTakeOrReturn, ManagementOutbound } from "~/src/typings/stock";
 import { request } from "../request";
 import { adapter } from "@/utils";
-import { adapterOfWarehousingOrder } from "./stock.adapter";
+import { adapterOfHasOrderReturn } from "./stock.adapter";
 
 // 获取所有待入库上架列表
 export const getWarehousingOrderApi = async () => {
@@ -91,5 +91,17 @@ export type NoOrderReturnParams = {
 // 创建退库单 - 无单退库
 export const createReturnOrderApi = async (params: NoOrderReturnParams) => {
      const data = await request.post<string>("/api/stock/createReturnOrder", params);
+     return data;
+}
+
+// 获取退库单信息接口
+export const getHasOrderReturnDetail = async (params: { orderNo?: string }) => {
+  const data = await request.get<ManagementOutbound.hasOrderReturnDetailResponse>("/api/stock/getReturnStockOrder");
+  return adapterOfHasOrderReturn(data);
+}
+
+// 提交有单退库
+export const submitHasOrderReturnApi = async (params: ManagementOutbound.HasOrderReturnParams) => {
+     const data = await request.post<string>("/api/stock/hasOrderOutbound", params);
      return data;
 }

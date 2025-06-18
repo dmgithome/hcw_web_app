@@ -24,50 +24,29 @@
 			</n-steps>
 		</n-space>
 
-		<!-- 添加分段类型的标签页 -->
-		<n-tabs v-model:value="activeTab" type="segment" class="mb-4" @update:value="handleTabChange">
-			<n-tab-pane name="退库单1" tab="退库单1">
-				
-			<div class="mb-4 flex justify-between items-start">
-				<div class="text-sm">
-					<span class="text-gray-600">退库单号：{{ tabDataMap['退库单1'].orderNo }}</span>
-					<span class="text-gray-500 ml-6">生成时间：{{ tabDataMap['退库单1'].time }}</span>
-					<span class="text-gray-500 ml-6">退回仓库：{{ warehouseMap['退库单1'] }}</span>
+		<!-- 添加分段类型的标签页 - 动态生成 -->
+		<n-tabs v-model:value="activeTab" type="line" class="mb-4" @update:value="handleTabChange" v-if="returnOrderList.length > 0">
+			<n-tab-pane 
+				v-for="order in returnOrderList" 
+				:key="order.id" 
+				:name="order.id" 
+				:tab="order.name"
+			>
+				<div class="mb-4 flex justify-between items-start">
+					<div class="text-sm">
+						<span class="text-gray-600">退库单号：{{ tabDataMap[order.id]?.orderNo || '' }}</span>
+						<span class="text-gray-500 ml-6">生成时间：{{ tabDataMap[order.id]?.time || '' }}</span>
+						<span class="text-gray-500 ml-6">退回仓库：{{ warehouseMap[order.id] || '' }}</span>
+					</div>
+					<n-button type="primary" @click="handleConfirmReturn">开始退库</n-button>
 				</div>
-				<n-button type="primary" @click="handleConfirmReturn">开始退库</n-button>
-			</div>
-		</n-tab-pane>
-		<n-tab-pane name="退库单2" tab="退库单2">
-			<div class="mb-4 flex justify-between items-start">
-				<div class="text-sm">
-					<span class="text-gray-600">退库单号：{{ tabDataMap['退库单2'].orderNo }}</span>
-					<span class="text-gray-500 ml-6">生成时间：{{ tabDataMap['退库单2'].time }}</span>
-					<span class="text-gray-500 ml-6">退回仓库：{{ warehouseMap['退库单2'] }}</span>
-				</div>
-				<n-button type="primary" @click="handleConfirmReturn">开始退库</n-button>
-			</div>
-		</n-tab-pane>
-		<n-tab-pane name="退库单3" tab="退库单3">
-			<div class="mb-4 flex justify-between items-start">
-				<div class="text-sm">
-					<span class="text-gray-600">退库单号：{{ tabDataMap['退库单3'].orderNo }}</span>
-					<span class="text-gray-500 ml-6">生成时间：{{ tabDataMap['退库单3'].time }}</span>
-					<span class="text-gray-500 ml-6">退回仓库：{{ warehouseMap['退库单3'] }}</span>
-				</div>
-				<n-button type="primary" @click="handleConfirmReturn">开始退库</n-button>
-			</div>
-		</n-tab-pane>
-		<n-tab-pane name="退库单4" tab="退库单4">
-			<div class="mb-4 flex justify-between items-start">
-				<div class="text-sm">
-					<span class="text-gray-600">退库单号：{{ tabDataMap['退库单4'].orderNo }}</span>
-					<span class="text-gray-500 ml-6">生成时间：{{ tabDataMap['退库单4'].time }}</span>
-					<span class="text-gray-500 ml-6">退回仓库：{{ warehouseMap['退库单4'] }}</span>
-				</div>
-				<n-button type="primary" @click="handleConfirmReturn">开始退库</n-button>
-			</div>
-		</n-tab-pane>
+			</n-tab-pane>
 		</n-tabs>
+		
+		<!-- 当没有退库单数据时显示提示 -->
+		<div v-else class="text-center py-8 text-gray-500">
+			<n-empty description="暂无退库单数据" />
+		</div>
 
 		<!-- 数据表格 -->
 		<n-card>
@@ -80,28 +59,49 @@
 			/>
 		</n-card>
 
+		<!-- 添加库存加载组件 -->
+		<InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
+
 		<!-- 添加对话框组件 -->
 		<HandleDialog
 			v-model:visible="dialogVisible"
-			:rowData="currentDialogData"
+			:row-data="currentDialogData"
+			:warehouse-name="warehouseMap[activeTab]"
 			@cancel="handleDialogCancel"
 			@confirm="handleDialogConfirm"
+			@refresh="handleDialogRefresh"
 		/>
 	</div>
 </template>
 
 <script setup lang="ts">
 // 导入所需的组件和API
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { ShoppingOutlined } from '@vicons/antd';
 import { useMessage } from 'naive-ui'; // 导入消息组件
 import type { StepsProps } from 'naive-ui'; // 导入步骤组件类型
 import HandleDialog from "./component/dialog.vue"; // 导入对话框组件
-// 移除不需要的API导入
-// import { fetchInboundOrReturnOrderDetail, OperationType as RecordType, fetchInboundOrReturnOrderRecordList } from '@/service/api/record';
+import { getHasOrderReturnDetail, consumeOrReturnConsumablesApi } from '~/src/service'; // 导入API函数
+import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store'; // 导入store
+import { MQTT_TOPICS } from '@/settings/mqttTopic'; // 导入MQTT主题
+import { debounce } from 'lodash'; // 导入防抖函数
+import InventoryLoading from '@/components/common/inventory-loading.vue'; // 导入加载组件
 
-// 初始化消息组件
+// 初始化消息组件和store
 const message = useMessage();
+const deviceStore = useDeviceStore();
+const systemStore = useSystemStore();
+const mqttStore = useMqttStore();
+
+// MQTT和RFID相关状态
+const EPCList = ref<string[]>([]); // 存储所有扫描到的EPC标签列表
+const inventoryData = ref<Record<string, {
+  MAC: string; // 货柜MAC地址
+  RFID: string[]; // RFID 卡号列表
+  isStopInventory: boolean; // 是否已经停止盘点
+}>>({}); // key: 货柜MAC地址
+const showModal = ref(false); // 控制加载模态框显示
+const currentCount = ref(0); // 当前扫描到的耗材数量
 
 // API数据相关的响应式变量
 // 统计信息数据
@@ -112,81 +112,107 @@ const statisticsData = ref({
 });
 
 // 仓库信息映射（用于动态显示退回仓库）
-const warehouseMap = ref({
-  '退库单1': '中心仓库',
-  '退库单2': '分库A',
-  '退库单3': '分库B',
-  '退库单4': '中心仓库'
-});
+const warehouseMap = ref<Record<string, string>>({});
 
 // 退库单列表（用于动态生成标签页）
-const returnOrderList = ref([
-  { id: '退库单1', name: '退库单1' },
-  { id: '退库单2', name: '退库单2' },
-  { id: '退库单3', name: '退库单3' },
-  { id: '退库单4', name: '退库单4' }
-]);
+const returnOrderList = ref<Array<{ id: string; name: string }>>([]);
 
-// API接口函数占位符（待开发）
-// 获取退库统计信息的API函数
-const fetchReturnStatistics = async () => {
-  try {
-    // TODO: 调用实际的API接口
-    // const response = await api.getReturnStatistics();
-    // statisticsData.value = response.data;
-    
-    // 临时使用模拟数据
-    console.log('获取退库统计信息 - 使用模拟数据');
-  } catch (error) {
-    console.error('获取退库统计信息失败:', error);
-    message.error('获取统计信息失败');
-  }
-};
+// 动态生成的标签页数据
+const tabDataMap = ref<Record<string, any>>({});
 
-// 获取退库单列表的API函数
-const fetchReturnOrderList = async () => {
+// API接口函数
+// 获取退库单详情的API函数
+const fetchReturnOrderDetail = async (orderNo?: string) => {
   try {
-    // TODO: 调用实际的API接口
-    // const response = await api.getReturnOrderList();
-    // returnOrderList.value = response.data;
-    // warehouseMap.value = response.warehouseMap;
-    // tabDataMap.value = response.orderDetails;
+    // 清空现有数据，确保刷新时数据正确
+    returnOrderList.value = [];
+    tabDataMap.value = {};
+    warehouseMap.value = {};
+    tabStepStatus.value = {};
+    activeTab.value = '';
+    formData.value.items = [];
     
-    // 临时使用模拟数据
-    console.log('获取退库单列表 - 使用模拟数据');
+    const response = await getHasOrderReturnDetail({ orderNo });
+    if (response && response.orders && response.orders.length > 0) {
+      // 更新退库单数据
+      const orders = response.orders;
+      
+      // 更新统计信息
+      statisticsData.value = {
+        returnOrderCount: orders.length,
+        cabinetCount: new Set(orders.flatMap(order => 
+          order.items.map((item: { cabinet: { name: any; }; }) => item.cabinet?.name || '')
+        ).filter(name => name)).size,
+        materialCount: orders.reduce((total, order) => 
+          total + order.items.reduce((sum: any, item: { number: any; }) => sum + (item.number || 0), 0), 0
+        )
+      };
+      
+      // 动态生成标签页数据
+      tabDataMap.value = {};
+      warehouseMap.value = {};
+      returnOrderList.value = [];
+      tabStepStatus.value = {};
+      
+      orders.forEach((order, index) => {
+        const tabKey = `退库单${index + 1}`;
+        
+        // 添加到标签页列表
+        returnOrderList.value.push({
+          id: tabKey,
+          name: tabKey
+        });
+        
+        // 设置标签页数据
+        tabDataMap.value[tabKey] = {
+          orderNo: order.orderNo,
+          orderType: 'hasOrder',
+          reason: order.reason || 'other',
+          time: order.createAt,
+          items: order.items.map((item: { cabinet: { name: any; }; }) => ({
+            ...item,
+            cabinet: { name: item.cabinet?.name || '未知货柜' }
+          }))
+        };
+        
+        // 设置仓库映射
+        warehouseMap.value[tabKey] = order.warehouse || '未知仓库';
+        
+        // 初始化步骤状态
+        tabStepStatus.value[tabKey] = {
+          currentStep: 1,
+          stepStatus: 'process' as StepsProps['status']
+        };
+      });
+      
+      // 设置默认激活的标签页为第一个
+      if (returnOrderList.value.length > 0) {
+        activeTab.value = returnOrderList.value[0].id;
+      }
+      
+      // 更新当前显示的表格数据
+      const currentTabData = tabDataMap.value[activeTab.value];
+      if (currentTabData) {
+        formData.value.items = currentTabData.items;
+      }
+      
+      console.log('退库单数据加载成功:', orders.length, '个退库单');
+    } else {
+      console.log('未获取到退库单数据，使用默认数据');
+    }
   } catch (error) {
-    console.error('获取退库单列表失败:', error);
-    message.error('获取退库单列表失败');
+    console.error('获取退库单详情失败:', error);
+    message.error('获取退库单详情失败');
   }
 };
 
 // 初始化数据的函数
 const initializeData = async () => {
-  await Promise.all([
-    fetchReturnStatistics(),
-    fetchReturnOrderList()
-  ]);
+  await fetchReturnOrderDetail();
 };
 
 // 步骤组件相关数据 - 每个标签页独立的步骤状态
-const tabStepStatus = ref({
-  '退库单1': {
-    currentStep: 1,
-    stepStatus: 'process' as StepsProps['status']
-  },
-  '退库单2': {
-    currentStep: 1,
-    stepStatus: 'process' as StepsProps['status']
-  },
-  '退库单3': {
-    currentStep: 1,
-    stepStatus: 'process' as StepsProps['status']
-  },
-  '退库单4': {
-    currentStep: 1,
-    stepStatus: 'process' as StepsProps['status']
-  }
-});
+const tabStepStatus = ref<Record<string, { currentStep: number; stepStatus: StepsProps['status'] }>>({});
 
 // 获取当前标签页的步骤状态
 const getCurrentStepStatus = () => {
@@ -205,143 +231,9 @@ const updateCurrentStepStatus = (step: number, status: StepsProps['status']) => 
 // 步骤控制函数已移除，现在使用tabStepStatus进行每个标签页独立的步骤状态管理
 
 // 标签页相关数据
-const activeTab = ref('退库单1'); // 当前激活的标签页
+const activeTab = ref(''); // 当前激活的标签页，初始为空
 
-// 不同退库单的示例数据
-const tabDataMap = ref({
-  '退库单1': {
-    user: { name: "张三" },
-    orderNo: "RET20230501001",
-    orderType: "hasOrder",
-    reason: "nearExpiry",
-    time: "2023-05-01 10:30:00",
-    items: [
-      {
-        code: "00002-0001",
-        name: "高值耗材演示商品A",
-        spec: "TEST-1",
-        manufacturer: "厂家A",
-        brand: "品牌A",
-        unit: "个",
-        rfid: "202405212327250007",
-        batch: "2024052103",
-        number: 5,
-        cabinet: { name: "货柜-7" }
-      },
-      {
-        code: "00002-0002",
-        name: "高值耗材演示商品B",
-        spec: "TEST-2",
-        manufacturer: "厂家A",
-        brand: "品牌A",
-        unit: "包",
-        rfid: "202405212327250008",
-        batch: "2024052101",
-        number: 3,
-        cabinet: { name: "货柜-7" }
-      }
-    ]
-  },
-  '退库单2': {
-    user: { name: "李四" },
-    orderNo: "RET20230501002",
-    orderType: "hasOrder",
-    reason: "expired",
-    time: "2023-05-01 11:15:00",
-    items: [
-      {
-        code: "00003-0001",
-        name: "医用导管套装",
-        spec: "规格C",
-        manufacturer: "厂家B",
-        brand: "品牌B",
-        unit: "套",
-        rfid: "202405212327250009",
-        batch: "2024052102",
-        number: 2,
-        cabinet: { name: "货柜-8" }
-      },
-      {
-        code: "00003-0002",
-        name: "一次性手术器械",
-        spec: "规格D",
-        manufacturer: "厂家B",
-        brand: "品牌B",
-        unit: "盒",
-        rfid: "202405212327250010",
-        batch: "2024052104",
-        number: 8,
-        cabinet: { name: "货柜-8" }
-      },
-      {
-        code: "00003-0003",
-        name: "医用敷料",
-        spec: "规格E",
-        manufacturer: "厂家C",
-        brand: "品牌C",
-        unit: "片",
-        rfid: "202405212327250011",
-        batch: "2024052105",
-        number: 15,
-        cabinet: { name: "货柜-8" }
-      }
-    ]
-  },
-  '退库单3': {
-    user: { name: "王五" },
-    orderNo: "RET20230501003",
-    orderType: "hasOrder",
-    reason: "other",
-    time: "2023-05-01 14:20:00",
-    items: [
-      {
-        code: "00004-0001",
-        name: "心脏支架",
-        spec: "型号F",
-        manufacturer: "厂家D",
-        brand: "品牌D",
-        unit: "个",
-        rfid: "202405212327250012",
-        batch: "2024052106",
-        number: 1,
-        cabinet: { name: "货柜-9" }
-      }
-    ]
-  },
-  '退库单4': {
-    user: { name: "赵六" },
-    orderNo: "RET20230501004",
-    orderType: "hasOrder",
-    reason: "nearExpiry",
-    time: "2023-05-01 16:45:00",
-    items: [
-      {
-        code: "00005-0001",
-        name: "血管造影导丝",
-        spec: "型号G",
-        manufacturer: "厂家E",
-        brand: "品牌E",
-        unit: "根",
-        rfid: "202405212327250013",
-        batch: "2024052107",
-        number: 4,
-        cabinet: { name: "货柜-10" }
-      },
-      {
-        code: "00005-0002",
-        name: "球囊扩张导管",
-        spec: "型号H",
-        manufacturer: "厂家E",
-        brand: "品牌E",
-        unit: "个",
-        rfid: "202405212327250014",
-        batch: "2024052108",
-        number: 6,
-        cabinet: { name: "货柜-10" }
-      }
-    ]
-  }
-});
+
 
 // 定义表单数据类型
 interface FormData {
@@ -385,23 +277,13 @@ const reasonOptions = ref([
 	{ label: "其他", value: "other" }
 ]);
 
-// 初始化表格数据 - 使用退库单1的数据
+// 初始化表格数据
 const formData = ref<FormData>({
-	items: tabDataMap.value['退库单1'].items
+	items: []
 });
 
-// 当前选中的行数据 - 初始化为退库单1的信息
-const currentRow = ref<InboundOrReturnOrderRecordItem>({
-  id: tabDataMap.value['退库单1'].orderNo,
-  key: tabDataMap.value['退库单1'].orderNo,
-  index: 1,
-  user: tabDataMap.value['退库单1'].user,
-  cabinet: tabDataMap.value['退库单1'].items[0]?.cabinet || { name: '' },
-  orderNo: tabDataMap.value['退库单1'].orderNo,
-  orderType: tabDataMap.value['退库单1'].orderType,
-  reason: tabDataMap.value['退库单1'].reason,
-  time: tabDataMap.value['退库单1'].time
-} as InboundOrReturnOrderRecordItem);
+// 当前选中的行数据
+const currentRow = ref<InboundOrReturnOrderRecordItem | null>(null);
 
 // 对话框相关状态
 const dialogVisible = ref(false);
@@ -450,6 +332,19 @@ const handleDialogConfirm = () => {
   }
 };
 
+// 处理对话框刷新事件 - 重新获取有单退库数据
+const handleDialogRefresh = async () => {
+	console.log('对话框触发刷新，重新获取有单退库数据');
+	try {
+		// 重新调用获取有单退库信息的接口
+		await fetchReturnOrderDetail();
+		message.success('数据刷新成功');
+	} catch (error) {
+		console.error('刷新数据失败:', error);
+		message.error('刷新数据失败');
+	}
+};
+
 // 处理对话框取消事件
 const handleDialogCancel = () => {
   // dialogVisible会通过v-model自动更新，这里只需要清空数据
@@ -486,8 +381,9 @@ const handleTabChange = (value: string) => {
 // 定义表格列
 const columns = [
 	{
-		title: '退库货柜',
-		key: 'cabinet.name'
+		title: '序号',
+		key: 'index',
+		render: (row: any, index: number) => index + 1
 	},
 	{
 		title: '耗材子编码',
@@ -527,12 +423,169 @@ const columns = [
 	}
 ];
 
-// 组件挂载时的初始化（已经在数据定义时完成，这里不需要额外操作）
+// 防抖处理函数，用于处理RFID扫描结果
+const debouncedProcess = debounce(async (MAC) => {
+  if (!inventoryData.value[MAC]) return;
+
+  try {
+    inventoryData.value[MAC].isStopInventory = true; // 标记停止盘点
+    const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
+
+    if (!cabinetID) {
+      message.error(`未找到对应的货柜ID`);
+      return;
+    }
+
+    // 调用API获取耗材详细信息
+    const { data } = await consumeOrReturnConsumablesApi({
+      cabinetID,
+      dataList: inventoryData.value[MAC].RFID, // 传递扫描到的RFID列表
+    });
+
+    // 如果API返回了耗材列表，处理数据
+    if (data?.takeList) {
+      // 将API返回的数据转换为表格需要的格式
+      const _rs = data.takeList.map((item: any) => {
+        return {
+          rfid: item.rfid,
+          id: item.id,
+          number: 1,
+          name: item.name,
+          code: item.code,
+          spec: item.spec,
+          batch: item.batch,
+          manufacture: item.manufacture,
+          unit: item.unit,
+          brand: item.brand,
+          cabinetID: deviceStore.getDeviceBymac(MAC).id!,
+          cabinet: { name: deviceStore.getDeviceBymac(MAC)?.name || '未知货柜' }
+        }
+      });
+      
+      // 更新当前标签页的表格数据
+      const currentTabData = tabDataMap.value[activeTab.value];
+      if (currentTabData) {
+        // 将实时扫描的数据合并到当前标签页数据中
+        _rs.forEach(newItem => {
+          const existingIndex = currentTabData.items.findIndex((item: { rfid: any; }) => item.rfid === newItem.rfid);
+          if (existingIndex === -1) {
+            currentTabData.items.push(newItem);
+          }
+        });
+        // 更新表格显示
+        formData.value.items = [...currentTabData.items];
+      }
+    }
+  } catch (e) {
+    console.error("处理失败:", e);
+  } finally {
+    // 重置状态，准备下一次扫描
+    inventoryData.value[MAC].isStopInventory = false;
+    showModal.value = false;
+    currentCount.value = 0;
+    EPCList.value = [];
+    inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
+    debouncedProcess.cancel();
+  }
+}, 3000); // 3秒防抖，避免频繁调用API
+
+// 处理MQTT消息监听 - 已移至子组件dialog.vue中实现
+// function handleMqttMessage() {
+//   // 订阅RFID标签消息，当用户取出耗材时，RFID读取器会发送标签信息
+//   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
+//     if (systemStore.inventoryType === 'outbound') { // 确认当前是退库模式
+//       const { EPC: rawEPC, IP: MAC } = payload;
+//       // 处理EPC数据格式
+//       const EPC = rawEPC
+//         .replace(/\s+/g, '')  // 去除所有空格
+//         .replace(/0{2}$/, '') // 去除前后导零
+//         .padStart(18, '0'); // 补充前导零到16位长度
+
+//       // 避免重复添加同一个EPC
+//       if (EPCList.value.includes(EPC)) {
+//         return
+//       }
+//       // 添加到EPC列表并更新计数
+//       EPCList.value.push(EPC)
+//       currentCount.value++
+
+//       // 显示加载模态框
+//       if (!showModal.value && EPCList.value.length > 0) {
+//         showModal.value = true;
+//       }
+//       // 将RFID信息保存到对应货柜的数据中
+//       if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
+//         inventoryData.value[MAC].RFID.push(EPC);
+//       }
+//       else {
+//         // 如果该货柜的数据不存在，初始化一个
+//         if (!inventoryData.value[MAC]) {
+//           inventoryData.value[MAC] = {
+//             MAC,
+//             RFID: [EPC],
+//             isStopInventory: false,
+//           };
+//         }
+//       }
+//     }
+//   })
+
+//   // 订阅盘点结果消息，当RFID读取器完成一轮扫描后会发送此消息
+//   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+//     const { ReaderId: MAC } = payload;
+//     console.log("有单退库结果：", payload);
+//     // 如果当前没有停止盘点，则处理扫描结果
+//     if (inventoryData.value[MAC]?.isStopInventory === false) {
+//       debouncedProcess(MAC); // 调用防抖函数处理扫描结果
+//     }
+//   })
+// }
+
+
+      
+//       // 同时更新当前标签页的表格数据
+//       const currentTabData = tabDataMap.value[activeTab.value];
+//       if (currentTabData) {
+//         // 将实时扫描的数据合并到当前标签页数据中
+//         _rs.forEach(newItem => {
+//           const existingIndex = currentTabData.items.findIndex((item: { rfid: any; }) => item.rfid === newItem.rfid);
+//           if (existingIndex === -1) {
+//             currentTabData.items.push(newItem);
+//           }
+//         });
+//         // 更新表格显示
+//         formData.value.items = [...currentTabData.items];
+//       }
+//     }
+//   } catch (e) {
+//     console.error("处理失败:", e);
+//   } finally {
+//     // 重置状态，准备下一次扫描
+//     inventoryData.value[MAC].isStopInventory = false;
+//     showModal.value = false;
+//     currentCount.value = 0;
+//     EPCList.value = [];
+//     inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
+//     debouncedProcess.cancel();
+//   }
+// }, 3000); // 3秒防抖，避免频繁调用API
+
+// 组件挂载时的初始化
 onMounted(async () => {
-  console.log('组件已挂载，开始初始化数据');
+  console.log('父组件已挂载，开始初始化数据');
+  // 设置库存类型为出库
+  systemStore.updateInventoryType("outbound");
+  // 不再初始化MQTT监听，已移至子组件dialog.vue中实现
+  // handleMqttMessage();
   // 初始化API数据
   await initializeData();
   console.log('数据初始化完成，当前显示退库单1的数据');
+});
+
+// 组件卸载时清理
+onUnmounted(() => {
+  systemStore.updateInventoryType("other");
+  // 不再需要清理MQTT订阅，已移至子组件dialog.vue中实现
 });
 </script>
 

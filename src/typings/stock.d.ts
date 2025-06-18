@@ -290,7 +290,134 @@ export namespace ManagementTakeOrReturn {
     }
 
 
+
+
 }
 
 
 // 退库相关接口定义
+
+
+declare namespace ManagementOutbound {
+    //获取（有单）退库单信息接口返回数据定义
+    export type hasOrderReturnDetailResponse = {
+        /** 
+         * 响应体
+         */
+        data: Datum[] | null;
+        /** 
+         * 响应提示信息
+         */
+        message: string;
+        /** 
+         * 请求状态，200表示请求响应正常； 
+         * 404: 资源不存在； 
+         * 401: 用户未登录或token失效；
+         * 403: 用户已登录但没有权限
+         */
+        status: number;
+    
+    }
+    
+    interface Datum {
+    /**
+     * 退库单创建时间
+     */
+    create_At: string;
+    /**
+     * 退库单号
+     */
+    orderNo: string;
+    /**
+     * 退回仓库
+     */
+    warehouse: string;
+    /** 退库单列表 */
+    items:{
+        /**
+         * 批号，*
+         */
+        batch: string;
+        /**
+         * 品牌
+         */
+        brand: string;
+        /**
+         * 耗材子编码，
+         */
+        code: string;
+        /**
+         * id!=0
+         */
+        id: number;
+        /**
+         * 生产厂家
+         */
+        manufacturer: string;
+        /**
+         * 耗材名称
+         */
+        name: string;
+        /**
+         * 数量
+         */
+        number: number;
+        /**
+         * 唯一码，*
+         */
+        rfid: string;
+        /**
+         * 规格型号
+         */
+        spec: string;
+        /**
+         * 单位
+         */
+        unit: null | string;
+    }[];
+    
+    
+    }
+
+//提交有单退库请求参数定义
+export type HasOrderReturnParams = {
+    /**
+     * 退库单号
+     */
+    orderNo: string;
+    /**
+     * 退库类型，hasOrder-有单
+     */
+    type: string;
+    /**
+     * 退库人ID
+     */
+    userID: number;
+    /**
+     * 退库单物品列表
+     */
+    items: {
+    /**
+     * 摆放货柜ID，*外键，关联货柜表
+     */
+    cabinetID: number;
+    /**
+     * id!=0
+     */
+    id: number;
+    /**
+     * 数量
+     */
+    number: number;
+    /**
+     * 唯一码，*
+     */
+    rfid: string;
+    }[];
+
+}
+
+
+
+
+}
