@@ -40,14 +40,11 @@ async function setupApp() {
 
 	// mount app
 	app.mount("#app");
-  
-  // 初始化MQTT
-  const mqttStore = useMqttStore();
-  mqttStore.initialize({
-    host: '172.0.100.131',
-    port: 7282,
-    path: '/mqtt',  // 添加path配置
-});
-} 
+
+	// 初始化MQTT
+	const mqttStore = useMqttStore();
+	const mqttConfig = await fetch(import.meta.env.BASE_URL + 'mqtt.json').then(res => res.json());
+	mqttStore.initialize(mqttConfig);
+}
 
 setupApp();
