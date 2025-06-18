@@ -15,19 +15,7 @@
 				</div>
 				<div>
 					<strong>退库单号:</strong> {{ rowData.orderNo || '' }}
-				</div>
-				<div>
-					<strong>退库类型:</strong> {{ rowData.orderType === 'hasOrder' ? '有单退库' : '无单退库' }}
-				</div>
-				<div>
-					<strong>退库原因:</strong> 
-					<n-select 
-						v-model:value="selectedReason" 
-						:options="reasonOptions" 
-						placeholder="请选择退库原因"
-						style="width: 150px;"
-					/>
-				</div>
+				</div>	
 			</div>
 			<div class="grid grid-cols-1 gap-4 mt-4 mb-4">
 				<div>
@@ -128,20 +116,11 @@ const emit = defineEmits<{
 	(e: "refresh"): void; // 新增刷新事件
 }>();
 
-// 退库原因选项
-const reasonOptions = ref([
-	{ label: "近效期", value: "nearExpiry" },
-	{ label: "已过期", value: "expired" },
-	{ label: "其他", value: "other" }
-]);
-
 // 初始化表格数据
 const formData = ref<FormData>({
 	items: []
 });
 
-// 选中的退库原因
-const selectedReason = ref('');
 
 // 选中的退库项目
 const selectedItems = ref<any[]>([]);
@@ -151,12 +130,6 @@ const generateOrderNo = () => {
 	const now = new Date();
 	const timestamp = now.getTime();
 	return `RET${timestamp}`;
-};
-
-// 获取退库原因标签的方法
-const getReasonLabel = (reason: string) => {
-	const option = reasonOptions.value.find(opt => opt.value === reason);
-	return option?.label || '其他';
 };
 
 /**
@@ -249,11 +222,6 @@ const compareData = () => {
 const handleConfirmReturn = async () => {
 	try {
 		// 验证表单数据
-		if (!selectedReason.value) {
-			message.error('请选择退库原因');
-			return;
-		}
-
 		if (formData.value.items.length === 0) {
 			message.error('请选择要退库的耗材');
 			return;
@@ -306,7 +274,6 @@ const handleConfirmReturn = async () => {
 				cabinetID: Number(item.cabinetID || 0) // 确保 cabinetID 是数字类型
 			})),
 			// 以下字段不是 HasOrderReturnParams 所需，但保留用于其他用途
-			reason: selectedReason.value,
 			warehouse: props.warehouseName,
 			user: {
 				id: userId.value,
@@ -450,12 +417,9 @@ watch(visible,
 			formData.value.items = []; // 清空表格数据，等待MQTT数据填充
 			console.log('对话框打开，等待MQTT实时数据');
 			
-			// 重置退库原因选择
-			selectedReason.value = rowData.value?.reason || '';
 		} else {
 			// 对话框关闭时，清空数据
 			formData.value.items = [];
-			selectedReason.value = '';
 			console.log('对话框关闭，清空数据');
 			
 			// 清空MQTT相关状态
@@ -468,32 +432,6 @@ watch(visible,
 		}
 	}
 );
-
-// 注释掉对rowData的监听，不再从父组件同步表格数据
-// watch(rowData,
-// 	(newRowData) => {
-// 		if (visible.value && newRowData && newRowData.items) {
-// 			formData.value.items = [...newRowData.items]; // 使用展开运算符创建新数组
-// 			console.log('rowData变化，更新表格数据:', newRowData.items.length, '条记录');
-// 		}
-// 	},
-// 	{ deep: true }
-// );
-
-// 移除对父组件formData的监听，因为现在表格数据直接通过MQTT更新
-// watch(() => props.formData?.items,
-// 	(newItems) => {
-// 		if (visible.value && newItems && newItems.length > 0) {
-// 			// 更新表格数据为MQTT实时数据
-// 			formData.value.items = [...newItems];
-// 			console.log('接收到MQTT实时数据，更新表格:', newItems.length, '条记录');
-// 		}
-// 	},
-// 	{ deep: true }
-// );
-
-// 注释：表格数据现在只通过MQTT实时更新，不再监听父组件的formData或rowData
-// 父组件数据仅在点击"确认退库"按钮时用于数据比对验证
 
 /**
  * 处理MQTT消息监听函数
