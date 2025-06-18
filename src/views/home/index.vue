@@ -618,7 +618,7 @@ const handleRecordClick = (index: number) => {
 }
 
 .n-card h3 {
-  margin-top: -19vh !important;
+  margin-top: -22vh !important;
   font-size: 1.2vw !important;
 }
 
