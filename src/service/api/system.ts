@@ -236,14 +236,6 @@ export const unbindFingerprint = (data: { userFID: number }) => {
 
 
 
-// // 调用指静脉注册接口 - 启动硬件接口
-export const registerFingerprintApi = (ip: string) => {
-  // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null,"MatchedId":null}
-  return request.post<{ Success: boolean, Message: string, ConfirmCode: number | null, MatchedId: number | null }>('/api/fingerprint/registerFingerprint', { ip });
-}
-
-
-
 // 清空指静脉
 
 //获取异常记录列表

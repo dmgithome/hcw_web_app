@@ -70,7 +70,7 @@ export function faceLogin(image: string) {
  * @param params - 指静脉
  */
 export function fingerLogin(params: { userFID: number }) {
-	return request.post<ApiAuth.Token>("/api/fingerprint/loginByVein", params);
+	return request.post<ApiAuth.Token>("/api/vein/loginByVein", params);
 }
 
 // nfc登录
