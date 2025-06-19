@@ -73,12 +73,22 @@
         v-model:visible="dialogVisible"
         :rowData="currentRow"
       />
+      
+      <!-- 说明查看对话框 -->
+      <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px;">
+        <n-textarea
+          v-model:value="currentDescription"
+          :rows="8"
+          readonly
+          placeholder="暂无说明内容"
+        />
+      </n-modal>
     </div>
   </template>
   
   <script setup lang="tsx">
   import { ref, h, onMounted } from 'vue';
-  import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+  import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import HandleDialog from "./component/dialog.vue";
@@ -164,7 +174,21 @@ const columns = ref([
       return h("span", statusMap[row.confirmType as 'true' | 'false']); // 返回对应的中文显示
     },
   }, 
-  { title: "说明", key: "description" },
+  { 
+    title: "说明", 
+    key: "description",
+    render: (row: TakeOrReturnConfirmRecordItem) => {
+      return h(
+        NButton,
+        {
+          type: 'info',
+          size: 'small',
+          onClick: () => handleViewDescription(row)
+        },
+        '查看'
+      );
+    }
+  },
   { title: "确认人员", key: "user.name" },
 
   {
@@ -296,6 +320,10 @@ const setYesterdayRange = () => {
   
 // 定义对话框显示状态和当前行数据
 const dialogVisible = ref(false);
+// 定义说明查看对话框状态
+const descriptionDialogVisible = ref(false);
+// 当前查看的说明内容
+const currentDescription = ref('');
 // 定义详情数据类型
 interface DetailData {
   items: any[];
@@ -313,6 +341,13 @@ const handleDetail = (row: TakeOrReturnConfirmRecordItem) => {
 // 直接传递行数据
 currentRow.value = row;
 dialogVisible.value = true;
+};
+
+// 处理查看说明点击
+const handleViewDescription = (row: TakeOrReturnConfirmRecordItem) => {
+  // 设置当前说明内容，如果没有说明则显示模拟内容
+  currentDescription.value = row.description || '这是一个模拟的校正说明内容。用户在此次操作中进行了相关的确认和校正，具体包括物品的核对、数量的确认以及相关异议的处理。本次操作已按照标准流程执行完毕。';
+  descriptionDialogVisible.value = true;
 };
 // 添加刷新表格的方法
 const refreshTable = () => {

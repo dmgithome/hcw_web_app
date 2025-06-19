@@ -80,12 +80,22 @@
         v-model:visible="dialogVisible"
         :rowData="currentRow"
       />
+      
+      <!-- 说明查看对话框 -->
+      <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px;">
+        <n-textarea
+          v-model:value="currentDescription"
+          :rows="8"
+          readonly
+          placeholder="暂无说明内容"
+        />
+      </n-modal>
     </div>
   </template>
   
   <script setup lang="tsx">
   import { ref, h, onMounted } from 'vue';
-  import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+  import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
   import TablePaginate from '@/components/common/table-paginate.vue';
   import { paginateSize } from '@/settings/table-paginate';
   import HandleDialog from "./component/dialog.vue";
@@ -211,7 +221,21 @@ const columns = ref([
             return h("span", statusMap[row.handleType] ); // 返回对应的中文显示
         },
 	},
-  { title: "说明", key: "description" }, // 说明
+  { 
+    title: "说明", 
+    key: "description",
+    render: (row: ApplicationRecordItem) => {
+      return h(
+        NButton,
+        {
+          type: 'info',
+          size: 'small',
+          onClick: () => handleViewDescription(row)
+        },
+        '查看'
+      );
+    }
+  }, // 说明
   { title: "处理人员", key: "user.name" }, // 处理人姓名
   { title: "处理时间", key: "handleTime" }, // 处理时间
 
@@ -232,6 +256,7 @@ interface ApplicationRecordItem {
   userName: string;
   created_at: string;
   number: number;
+  description: string;
   type: string;
   result: string;
 }
@@ -300,6 +325,10 @@ const setYesterdayRange = () => {
   
 // 定义对话框显示状态和当前行数据
 const dialogVisible = ref(false);
+// 定义说明查看对话框状态
+const descriptionDialogVisible = ref(false);
+// 当前查看的说明内容
+const currentDescription = ref('');
 // 定义详情数据类型
 interface DetailData {
   items: any[];
@@ -317,6 +346,13 @@ const handleDetail = (row: ApplicationRecordItem) => {
 // 直接传递行数据
 currentRow.value = row;
 dialogVisible.value = true;
+};
+
+// 处理查看说明点击
+const handleViewDescription = (row: ApplicationRecordItem) => {
+  // 设置当前说明内容，如果没有说明则显示模拟内容
+  currentDescription.value = row.description || '这是一个模拟的校正说明内容。在本次盘点异常处理中，系统检测到库存数据与实际情况存在差异。经过人工核实和校正，已对相关数据进行了调整和修正，确保库存信息的准确性。处理过程严格按照标准操作流程执行。';
+  descriptionDialogVisible.value = true;
 };
 // 添加刷新表格的方法
 const refreshTable = () => {
