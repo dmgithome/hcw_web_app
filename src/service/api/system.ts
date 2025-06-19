@@ -178,30 +178,73 @@ export const fetchUserSelectData = () => {
   }>('/api/user/getUserSelectData');
 };
 
-// 指静脉注册 - 使用主柜指静脉模块进行注册
-export const fingerRegisterApi = (FID: string) => {
-  return request.post<SystemManagement.Response>('/api/fingerprint/registerFingerprint', { FID });
+// -------------------指静脉----------------------
+
+// 硬件-获取设备连接状态 get /getDeviceStatus
+export const getDeviceStatus = (ip: string) => {
+  // {"Connected":false}
+  return request.get<{ Connected: boolean }>(`/api/vein/getDeviceStatus?ip=${ip}`);
 }
 
-// 指静脉修改
-export const fingerModifyApi = (data: { userID: number }) => {
-  return request.post<SystemManagement.Response>('/api/fingerprint/modifyFingerprint', data);
+
+
+//硬件- 取消最后一次模版注册，清除缓存 
+export const cancelLastRegisterApi = (params: { ip: string ,value?:number}) => {
+  // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null}
+  return request.post<{ Success: true, Message: string, ConfirmCode: string }>('/api/vein/cancelLastRegister', params);
 }
 
-// 指静脉删除
-export const fingerDeleteApi = (data: { userID: number }) => {
-  return request.post<SystemManagement.Response>('/api/fingerprint/deleteFingerprintByID', data);
+
+// 硬件- 监测手指信息
+export const detectFinger = (ip: string) => {
+  // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null}
+  return request.get<{ Success: boolean, Message: string, ConfirmCode: number | null }>('/api/vein/detectFinger?ip=' + ip,);
 }
 
-// 调用指静脉模块进行认证 - 启动硬件接口
-export const fingerVerifyApi = (ip: string) => {
-  return request.post<SystemManagement.Response>('/api/fingerprint/Register', { ip });
+// 硬件-生物特征重复检测（使用1:N验证）
+// 监测指纹是否已经注册
+export const verifyFingerprintApi = (params: { ip: string }) => {
+  // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null,"MatchedId":null}
+  return request.post<{ Success: boolean, Message: string, ConfirmCode: number | null, MatchedId: number | null }>('/api/vein/verifyFingerprint', params);
 }
+
+
+
+// 硬件 - 调用指静脉注册接口 - 启动硬件接口
+export const fingerRegisterApi = (params: { ip: string, fingerId: number, groupId: number }) => {
+  // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null}
+  return request.post<{ Success: boolean, Message: string, ConfirmCode: number | null }>('/api/vein/registerFingerprint', params);
+}
+
+// 硬件 - 指静脉删除
+export const fingerDeleteApi = (ip: string, fingerId: number) => {
+  // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null}
+  return request.get<{ Success: boolean, Message: string, ConfirmCode: number | null }>(`/api/vein/deleteFingerprint?ip=${ip}&fingerId=${fingerId}`);
+}
+
+
+// 保存指静脉信息到数据库 - 调用接口
+export const saveFingerprintToDB = (data: {fingerID: number  }) => {
+  return request.post<SystemManagement.Response>('/api/vein/saveFingerprintToDB', data);
+}
+
+// 解绑指静脉信息
+export const unbindFingerprint = (data: { userFID: number }) => {
+  return request.post<SystemManagement.Response>('/api/vein/unbindFingerprint', data);
+}
+
+
+
+
+// // 调用指静脉注册接口 - 启动硬件接口
+export const registerFingerprintApi = (ip: string) => {
+  // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null,"MatchedId":null}
+  return request.post<{ Success: boolean, Message: string, ConfirmCode: number | null, MatchedId: number | null }>('/api/fingerprint/registerFingerprint', { ip });
+}
+
 
 
 // 清空指静脉
-
-
 
 //获取异常记录列表
 export const fetchExceptionRecordList = async (data: SystemManagement.ExceptionRecordSearchParams) => {

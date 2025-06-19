@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { fetchDevicesApi } from '@/service/api'; // 假设已存在设备接口
 import { consumeOrReturnConsumablesApi } from '@/service/api'; // 假设已存在设备接口
 import { updateCabinetInfoByID } from '~/src/service/api/deptcabinetgroup';
+import { useVeinStore } from '../vein';
 
 // 由于不能将命名空间“CabinetManagement”用作值，这里假设 CabinettParams 是一个全局可用的类型，直接引用该类型名
 
@@ -37,7 +38,6 @@ export const useDeviceStore = defineStore('device', {
       try {
         const { data } = await fetchDevicesApi(1);
         if (data?.length === 0) {
-
           return
         }
         console.log('获取设备信息列表成功:', data);
@@ -49,6 +49,13 @@ export const useDeviceStore = defineStore('device', {
         }));
 
         this.convertArrayToObject(); // 转换数组为对象
+
+        
+        // 调用定时器
+        const veinStore = useVeinStore();
+        veinStore.stopDetection();
+        veinStore.initDevices();
+        veinStore.startDetection();
       } catch (error) {
         window.$message?.error('获取设备信息失败:' + error);
       }

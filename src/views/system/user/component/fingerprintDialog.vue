@@ -5,9 +5,29 @@
                 <template v-if="!hasFingerprintData">
                     <p class="text-center mb-4">依次点击开始注册按钮，根据语音提示：<br />每个角度都要轻放3次，指尖要碰到前端的凹槽</p>
                     <img src="/public/fingerprint.jpg" style="width: 420px; height: 150px;" />
-                    <div class="flex justify-center gap-4 mt-2" style="width: 380px;">
-                        <n-button type="primary" ghost style="width: 96px;"
-                            @click="handleFingerprintRegister">开始注册</n-button>
+                    <div class="flex flex-col items-center gap-4 mt-4" style="width: 100%;">
+                        <div class="w-full px-6">
+                            <n-progress v-if="isRegistering" type="line"
+                                :percentage="Math.round((registerProgress / 6) * 100)" :height="30" :border-radius="8"
+                                :fill-border-radius="4" status="success" :indicator-placement="'inside'"
+                                class="progress-bar" style="
+                                    --n-color: linear-gradient(90deg, #4CAF50 0%, #66BB6A 100%);
+                                    --n-rail-color: #E8F5E9;
+                                    --n-indicator-text-color: white;
+                                ">
+                                <span class="progress-text">{{ registerProgress }}/6 次采集</span>
+                            </n-progress>
+
+                            <n-alert v-if="isRegistering && errorMessage" type="error" class="mt-2">
+                                {{ errorMessage }}
+                            </n-alert>
+                            <n-text depth="3" class="mt-2">
+                                {{ registerStatusText }}
+                            </n-text>
+                        </div>
+                        <n-button type="primary" ghost style="width: 96px;" @click="handleFingerprintRegister">
+                            开始注册
+                        </n-button>
                     </div>
                 </template>
 
@@ -29,11 +49,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineEmits } from 'vue'
+import { ref, defineEmits, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import { speakText } from '@/utils/speechUtils'
-import { fingerRegisterApi, fingerDeleteApi, fingerVerifyApi } from '@/service/api'
-import { useDeviceStore, useMqttStore, useSystemStore } from '~/src/store'
+import { fingerRegisterApi, cancelLastRegisterApi, verifyFingerprintApi, saveFingerprintToDB, unbindFingerprint } from '@/service/api'
+import { useDeviceStore, useMqttStore, useSystemStore, useVeinStore } from '~/src/store'
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic'
 
 const props = defineProps<{
@@ -49,18 +69,202 @@ const hasFingerprintData = ref(false)
 const message = useMessage()
 const currentUser = ref<any>(null)
 const mainCabinet = ref<{ ipAddress: string; macAddress: string; name: string; type: "main" | "secondary"; id: number }>()
-
-const close = () => {
-    visible.value = false;
-    hasFingerprintData.value = false;
-    // 将更改信息传递给父组件
-    emit('update:vein', { id: currentUser.value?.vein?.id }); // 新增此行
-}
-
 // mqtt 消息处理
 const mqttStore = useMqttStore()
 const deviceStore = useDeviceStore()
 const systemStore = useSystemStore()
+const veinStore = useVeinStore();
+const registerProgress = ref(0);
+const isRegistering = ref(false);
+const errorMessage = ref('');
+const registerStatusText = ref('等待开始注册');
+const errorCount = ref(0); // 错误计数
+const successCount = ref(0); // 成功计数
+let bufferClearRetryCount = 0; // 缓冲区清除重试计数
+const maxBufferClearRetries = 3; // 最大重试次数
+
+// 在watch中更新状态文本
+watch(() => veinStore.registerAttempts, async (attempts) => {
+    registerStatusText.value = `当前进度：第 ${attempts} 次录入`;
+    registerProgress.value = attempts;
+
+    if (attempts >= 6) {
+        message.success('指静脉录入完成');
+        hasFingerprintData.value = true;
+        isRegistering.value = false;
+    } else if (attempts > 0) {
+        message.info(`正在进行第 ${attempts} 次录入...`);
+    }
+});
+
+// 新增错误状态监听
+watch(() => veinStore.errorMessages, (errors) => {
+    if (errors.length >= 3) {
+        errorMessage.value = '连续注册失败次数过多（3次），已自动终止流程';
+        isRegistering.value = false;
+        veinStore.resetRegistration();
+    } else if (errors.length > 0) {
+        errorMessage.value = `第 ${errors.length} 次失败：${errors[errors.length - 1]}`;
+    }
+});
+
+async function handleFingerprintRegister() {
+    veinStore.setDetectionMode('register');
+    veinStore.stopDetection();
+    isRegistering.value = true;
+    errorMessage.value = '';
+    registerProgress.value = 0;
+    errorCount.value = 0;
+    successCount.value = 0;
+
+    try {
+        registerStatusText.value = '正在初始化...';
+        // 语音提示用户操作
+        speakText('请将手指放入指静脉识别模块', 1.3);
+
+        try {
+            // 清除上一次缓存
+            let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress });
+            if (!data?.Success) {
+                message.success('清除上一次缓存成功');
+            }
+
+        } catch (err: any) {
+            message.error(`清除缓冲区: ${err.message}（可能缓冲区本来就是空的）`);
+            registerStatusText.value = '清除缓冲区失败, 请重试';
+            isRegistering.value = false;
+            return;
+        }
+        // 验证是否已存在指静脉
+        const verifyRes = await verifyFingerprintApi({
+            ip: mainCabinet.value!.ipAddress
+        });
+
+        if (verifyRes.data?.Success && verifyRes.data?.MatchedId) {
+            message.error('该指静脉已存在，无法重复录入');
+            await speakText('指静脉信息已存在', 1.2);
+            isRegistering.value = false;
+            registerStatusText.value = '指静脉信息已存在,，无法重复录入';
+
+            return;
+        }
+
+        // 开始注册流程
+        let attempt = 1;
+        while (attempt <= 6) {
+            registerStatusText.value = `第 ${attempt} 次录入中...`;
+            // 添加await等待语音播报完成
+            await speakText(`请进行第 ${attempt} 次录入`, 1.3);
+
+            // 原有2000ms等待改为语音结束自动触发
+            const registerRes = await fingerRegisterApi({
+                ip: mainCabinet.value!.ipAddress,
+                fingerId: currentUser.value.id,
+                groupId: 1
+            });
+
+            if (!registerRes.data?.Success) {
+                // result.ConfirmCode === 15 || errorMessage.includes('注册模板缓存区满')
+                if (registerRes.data?.ConfirmCode === 15 || registerRes.data?.Message?.includes('注册模板缓存区满')) {
+                    message.error(`缓冲区清除重试次数已达上限（${maxBufferClearRetries}次），停止注册`);
+
+                    try {
+                        // 取消注册
+                        await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress, value: 0 });
+                        // 等待一段时间
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        // 尝试清除缓冲区
+                        let { data, error } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress });
+                        if (!data?.Success) {
+                            message.success('缓冲区清除成功');
+                        }
+
+                        // 等待设备状态稳定
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+
+                    } catch (error: any) {
+                        speakText('缓冲区清除失败，请重试', 1.5);
+                        console.log("清除缓冲区异常", error);
+                        message.error(`清除缓冲区异常：${error.message}`);
+                        return;
+                    }
+
+                }
+                errorCount.value++;
+                errorMessage.value = `第 ${attempt} 次录入失败（已失败 ${errorCount.value} 次）`;
+
+                if (errorCount.value >= 3) {
+                    errorMessage.value = `连续注册失败次数过多（3次），已自动终止流程`;
+                    throw new Error(`累计失败次数超过限制`);
+                }
+
+                // 失败后保持当前attempt不变，继续重试当前次
+                await speakText('录入失败，请重新放置手指', 1.3);
+                message.warning(registerRes.data?.Message || '录入失败，请重新放置手指')
+                continue; // 跳过后续代码，重新尝试当前次
+            }
+          
+            // 仅在成功时更新进度
+            successCount.value++;
+            registerProgress.value = attempt;
+            veinStore.registerAttempts = attempt;
+            attempt++; // 成功后才增加attempt
+
+            if (attempt === 6) {
+                try {
+                    // 调用接口保存指静脉信息
+                    let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress, value: 1 });
+                    // register/end端点返回大写字段名
+                    if (data?.Success) {
+                        // 注册成功处理
+                        message.success('指静脉录入成功');
+                        hasFingerprintData.value = true;
+                        speakText('指静脉录入完成', 1.2);
+                        // 调用注册接口将数据保存导数据库中 saveFingerprintToDB
+                        let { error, message: msg } = await saveFingerprintToDB({
+                            fingerID: currentUser.value.id
+                        });
+                        if (error) {
+                            return;
+                        }
+                        message.success("" + msg);
+                    } else {
+                        throw new Error(data?.Message || '保存注册数据失败');
+                    }
+                }
+                catch (error: any) {
+                    message.error("保存注册数据失败：" + error.message);
+                    speakText('保存注册数据失败', 1.5);
+                }
+                return
+            }
+        }
+
+    } catch (error: any) {
+        console.log("调用录入接口异常", error);
+
+        errorMessage.value = error.message || '注册流程异常';
+        speakText('录入失败，请重试', 1.5);
+    } finally {
+        isRegistering.value = false;
+        registerStatusText.value = '';
+        veinStore.resetRegistration();
+    }
+}
+
+const close = () => {
+    veinStore.setDetectionMode('login');
+    // 启用定时器
+    // veinStore.stopDetection();
+    veinStore.initDevices();
+    veinStore.startDetection();
+    visible.value = false;
+    hasFingerprintData.value = false;
+    emit('update:vein', { id: currentUser.value?.vein?.id });
+
+    // 
+}
+
 
 // 同步指静脉
 async function handleSynce() {
@@ -70,51 +274,6 @@ async function handleSynce() {
     }
 }
 
-// mqtt
-function handleMqttMessage() {
-    // 指静脉注册进度
-    mqttStore.subscribe(MQTT_TOPICS.FINGER_VEIN_REGISTER, (payload, topic) => {
-        let { MAC, name, msg, n } = payload
-        if (MAC === mainCabinet.value?.macAddress) {
-            if (name === "注册成功") {
-                // 注册成功
-                speakText("指静脉录入成功", 1.2);
-                // 调用注册接口
-                fingerRegisterApi(currentUser.id).then(({ error }) => {
-                    if (error) {
-                        message.error("指静脉信息写入数据库失败");
-                        return;
-                    }
-                });
-                close()
-            } else if (name === "注册") {
-                speakText("再放一次", 1.4)
-            }
-        }
-    })
-}
-
-// 调用硬件注册接
-async function handleFingerprintRegister() {
-    try {
-        message.info('正在连接硬件...');
-        // speakText('正在初始化指静脉采集设备',1.4);
-        const { data, error } = await fingerVerifyApi(mainCabinet.value!.ipAddress);
-
-        if (error) {
-            speakText('硬件连接失败，请检查设备', 1.2);
-            message.error('硬件调用失败');
-            return;
-        }
-
-        speakText('请分三次放置手指，每次保持2秒', 1.5); // 较快语速提示操作
-    } catch (err) {
-        speakText('系统异常，请重试', 1.8); // 紧急提示使用更快语速
-        message.error('接口调用异常');
-    }
-}
-
-
 defineExpose({
     open: (user: any) => {
         if (!user) {
@@ -123,8 +282,14 @@ defineExpose({
         }
         // 获取主柜信息
         const deviceStore = useDeviceStore();
-        // 由于 deviceStore.getMainCabinet 返回的属性可能为 undefined，需要做默认值处理
         const mainCabinetData = deviceStore.getMainCabinet;
+        // 优化一下代码
+        if (!mainCabinetData) {
+            message.error('未找到主柜信息');
+            speakText('未找到主柜信息');
+            visible.value = false;
+            return;
+        }
         mainCabinet.value = {
             ipAddress: mainCabinetData.ipAddress || '',
             macAddress: mainCabinetData.macAddress || '',
@@ -133,20 +298,15 @@ defineExpose({
             id: mainCabinetData.id || 0
         };
 
-        if (!mainCabinet.value?.macAddress) {
-            message.warning('请先设置主柜');
-            speakText('请先设置主柜');
-            visible.value = false;
-            return;
-        }
+        // 停止定时器
+        veinStore.stopDetection();
 
-        handleMqttMessage() // 订阅mqtt 消息
         currentUser.value = user;
         hasFingerprintData.value = user.vein?.id;
         visible.value = true;
-        speakText(hasFingerprintData.value ?
-            `指静脉信息已录入，如需修改请先解绑` :
-            ``);//请点击开始注册按钮，根据语音提示：每个角度都要轻放3次，指尖要碰到前端的凹槽
+        // speakText(hasFingerprintData.value ?
+        //     `指静脉信息已录入，如需修改请先解绑` :
+        //     ``);//请点击开始注册按钮，根据语音提示：每个角度都要轻放3次，指尖要碰到前端的凹槽
     },
     close
 });
@@ -157,8 +317,8 @@ const handleUnbind = async () => {
             message.error('用户信息不完整');
             return;
         }
-        const { data, error } = await fingerDeleteApi({
-            userID: currentUser.value.id
+        const { data, error } = await unbindFingerprint({
+            userFID: currentUser.value.id
         });
         if (error) throw new Error();
         message.success('解绑成功');
@@ -169,3 +329,16 @@ const handleUnbind = async () => {
     }
 }
 </script>
+
+<style scoped>
+.progress-bar {
+    transition: width 0.3s ease-in-out;
+}
+
+.progress-text {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+</style>

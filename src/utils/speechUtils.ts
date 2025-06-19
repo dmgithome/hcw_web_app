@@ -1,13 +1,20 @@
 // 语音合成播报文本
-export const speakText = (text: string, rate = 1) => {
-	if ("speechSynthesis" in window) {
-		const synth = window.speechSynthesis;
-		const utterance = new SpeechSynthesisUtterance(text);
-		utterance.rate = rate; // 添加语速参数 0.1-10，默认1
-		synth.speak(utterance);
-	} else {
-		console.warn("当前浏览器不支持语音合成功能");
-	}
+export const speakText = (text: string, rate = 1): Promise<void> => {
+    return new Promise((resolve, reject) => {
+        if ("speechSynthesis" in window) {
+            const synth = window.speechSynthesis;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = rate;
+            
+            // 添加播放结束监听
+            utterance.onend = () => resolve();
+            utterance.onerror = (e) => reject(e);
+            
+            synth.speak(utterance);
+        } else {
+            reject(new Error("当前浏览器不支持语音合成功能"));
+        }
+    });
 };
 
 // 播放音频文件

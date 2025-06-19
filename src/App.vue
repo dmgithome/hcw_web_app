@@ -11,7 +11,7 @@
 import { ref, onMounted, onUnmounted } from "vue";
 import { dateZhCN, zhCN, enUS, dateEnUS } from "naive-ui";
 import { fetchSettings } from "@/service";
-import { subscribeStore, useAppStore, useThemeStore } from "@/store";
+import { subscribeStore, useAppStore, useThemeStore, useVeinStore } from "@/store";
 import { useGlobalEvents } from "@/composables";
 import { settings } from "@/utils";
 // import { registerCustomComponent } from '@/views/amis/CustomComponent';
@@ -25,6 +25,7 @@ const dateLocale = ref(dateZhCN);
 const theme = useThemeStore();
 const locale = ref(zhCN);
 const deviceStore = useDeviceStore();
+const veinStore = useVeinStore();
 
 subscribeStore();
 useGlobalEvents();
@@ -62,7 +63,10 @@ deviceStore.fetchDevices();
 const mqttStore = useMqttStore();
 
 onMounted(async () => {
-
+	// 调用接口
+	console.log("开始检测设备状态");
+	veinStore.initDevices();
+	veinStore.startDetection();
 });
 
 onUnmounted(() => {

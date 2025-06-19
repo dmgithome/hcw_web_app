@@ -99,7 +99,7 @@ declare namespace InventoryManagement {
 		cabinet: Cabinet; // 货柜名称，*
 		dictionaryID: number; // 关联所有字典ID，外键
 		expiryDate?: string; // 失效日期，*
-		expiryStatus: string; // 效期状态，* nearExpire-近效期；expired -已过期；normal - 正常
+		expiryStatus: string; // 效期状态，* nearExpiry-近效期；expired -已过期；normal - 正常
 		id: number; // 主键ID
 		manufacturer: string; // 生产厂家
 		name: string; // 耗材名称
