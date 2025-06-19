@@ -89,7 +89,7 @@ import { fetchUserSelectData } from '@/service/api/system';
   
 // 搜索参数类型定义
 interface SearchParams {
-  confirmType: string| null;  
+  confirmType: string | null;  // 改为string类型以兼容n-select组件
   userID: number | null;
   date: [number, number] | null;
 }
@@ -104,8 +104,8 @@ const searchParams = ref<SearchParams>({
   
    // 确认类型选项
    const ConfirmTypeOptions = ref([
-    { label: "有异常", value: "exception" },
-    { label: "确认无误", value: "confirmOK" },
+    { label: "有异议", value: "true" },  // 使用字符串"true"表示有异议
+    { label: "确认无误", value: "false" },   // 使用字符串"false"表示确认无误
     // 可根据实际情况添加更多选项
   ]);
 
@@ -155,13 +155,13 @@ const columns = ref([
   { 
     title: "确认类型", 
     key: "confirmType",
-    // 自定义渲染函数，将确认类型代码转换为中文显示
-    render: (row: { confirmType: 'exception' | 'confirmOK' }) => {
+    // 自定义渲染函数，将确认类型字符串值转换为中文显示
+    render: (row: { confirmType: string }) => {
       const statusMap = {
-        'exception': '有异常', // 有异常类型
-        'confirmOK': '确认无误', // 确认无误类型
+        'true': '有异议', // "true"表示有异议
+        'false': '确认无误', // "false"表示确认无误
       } as const;  // 添加类型断言确保类型安全
-      return h("span", statusMap[row.confirmType]); // 返回对应的中文显示
+      return h("span", statusMap[row.confirmType as 'true' | 'false']); // 返回对应的中文显示
     },
   }, 
   { title: "说明", key: "description" },
@@ -199,7 +199,7 @@ interface TakeOrReturnConfirmRecordItem {
   takeDate: string;
   takeNum: number;
   confirmDate: string;
-  confirmType: string;
+  confirmType: string; // 字符串类型："true"表示有异议，"false"表示确认无误
   description: string;
   user: {
     name: string;
@@ -207,12 +207,37 @@ interface TakeOrReturnConfirmRecordItem {
 }
 
 
+// 类型转换工具函数
+// 设计说明：为了兼容前端UI组件(n-select)和后端API的不同数据类型要求
+// 前端UI使用字符串类型以兼容n-select组件的Value类型
+// 后端API使用boolean类型保持数据的语义准确性
+
+/**
+ * 将前端字符串类型的confirmType转换为后端API需要的boolean类型
+ * @param value - 前端字符串值："true"表示有异议，"false"表示确认无误，null表示未选择
+ * @returns boolean类型值或null
+ */
+const convertStringToBoolean = (value: string | null): boolean | null => {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return null;
+};
+
+/**
+ * 将后端API返回的boolean类型转换为前端显示需要的字符串类型
+ * @param value - 后端boolean值：true表示有异议，false表示确认无误
+ * @returns 字符串类型值："true"或"false"
+ */
+const convertBooleanToString = (value: boolean): string => {
+  return value.toString();
+};
+
 // 定义搜索方法
 const search = async () => {
   try {
     const response = await fetchTakeOrReturnConfirmRecordList({
       userID: searchParams.value.userID,
-      confirmType: searchParams.value.confirmType as any,
+      confirmType: convertStringToBoolean(searchParams.value.confirmType),
       date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : undefined,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize
@@ -226,8 +251,11 @@ const search = async () => {
       return;
     }
 
-    // 更新表格数据和分页信息
-    tableData.value = response.data.items;
+    // 更新表格数据和分页信息，同时转换confirmType类型
+    tableData.value = response.data.items.map(item => ({
+      ...item,
+      confirmType: convertBooleanToString(item.confirmType) // 将后端返回的boolean转换为字符串
+    }));
     pagination.value.totalItems = response.data.total;
   } 
   catch (error) {

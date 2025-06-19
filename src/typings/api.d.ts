@@ -1676,9 +1676,9 @@ export interface callInventoryErrorHandleRecordTableColumn {
 	     */
 	    userID?: number;
 	    /**
-	     * 确认类型
+	     * 确认类型，true-有异议，false-正常
 	     */
-	    confirmType: confirmType;
+	    confirmType?: boolean;
 		/**
 	     * 处理日期范围
 	     */
@@ -1686,13 +1686,7 @@ export interface callInventoryErrorHandleRecordTableColumn {
 
 }
 		
-		/**
-		 * 确认类型，exception - 异常，confirmOK - 确认
-		 */
-		export enum confirmType {
-			Exception = "exception",
-			ConfirmOK = "confirmOK",			
-		}
+
 	
 // 取用归还确认记录查询响应
 export interface takeOrReturnConfirmRecordTableColumn {
@@ -1705,10 +1699,9 @@ export interface takeOrReturnConfirmRecordTableColumn {
      */
     confirmDate: string;
     /**
-     * 确认类型，exception-有异常；
-     * confirmOK-确认无误
+     * 确认类型，true-有异议，false-正常
      */
-    confirmType: string;
+    confirmType: boolean;
     /**
      * 说明
      */
