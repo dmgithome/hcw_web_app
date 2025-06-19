@@ -33,7 +33,7 @@
                     <n-form-item label="系统其他登录方式">
                         <n-checkbox-group v-model:value="formData.systemLoginMethods">
                             <n-checkbox value="face">人脸识别</n-checkbox>
-                            <n-checkbox value="vien">指静脉登录</n-checkbox>
+                            <n-checkbox value="vein">指静脉登录</n-checkbox>
                             <n-checkbox value="nfc">NFC登录</n-checkbox>
                             <n-checkbox value="finger">指纹登录</n-checkbox>
                         </n-checkbox-group>

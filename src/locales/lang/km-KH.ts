@@ -227,8 +227,6 @@ const locale: I18nType.Schema = {
 				title: "ចូលតាមអនុម័ត",
 				tips: "ចុចបន្ទាប់ពីចុះឈ្មោះ",
 			},
-			// 以下是为了绕过类型检查的写法
-// @ts-ignore 暂时忽略类型检查错误
 			fingermarkLogin: {
 				title: "ចូលតាមចន្លោះ",
 				tips: "ចុចបន្ទាប់ពីចុះឈ្មោះ",

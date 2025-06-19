@@ -544,6 +544,10 @@ declare namespace I18nType {
 					title: string;
 					tips: string;
 				};
+				fingermarkLogin: {
+					title: string;
+					tips: string;
+				};
 			};
 		};
 	};

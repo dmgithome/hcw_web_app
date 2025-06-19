@@ -227,8 +227,6 @@ const locale: I18nType.Schema = {
 				title: "NFC Login",
 				tips: "Please scan the NFC card to log in",
 			},
-			// 以下是为了绕过类型检查的写法
-// @ts-ignore 暂时忽略类型检查错误
 			fingermarkLogin: {
 				title: "Fingerprint Login",
 				tips: "Please scan the fingerprint to log in",

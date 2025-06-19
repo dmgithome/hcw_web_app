@@ -25,12 +25,18 @@ const dateLocale = ref(dateZhCN);
 const theme = useThemeStore();
 const locale = ref(zhCN);
 const deviceStore = useDeviceStore();
+
+// 获取系统存储实例
+const systemStore = useSystemStore();
 const veinStore = useVeinStore();
 
 subscribeStore();
 useGlobalEvents();
 // 获取设备列表
 deviceStore.fetchDevices();
+
+// //调用初始化系统设置方法
+systemStore.initSystemSettings();
 // 获取设置
 // if (getToken()) {
 //   fetchSettings().then((res: any) => {

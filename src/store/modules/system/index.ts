@@ -1,16 +1,33 @@
 import { defineStore } from 'pinia';
+import { fetchSystemSettingList } from '@/service/api/system'; 
+
 
 interface SystemState {
     inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | "home";
     nfcAuthStatus: 'logging' | 'registering';
-    nfcCardNumber: string; // 新增卡号字段
+    nfcCardNumber: string;
+    systemSettings: {
+        inventoryCountingCycle: number;
+        inventoryCountingMethod: string;
+        inventoryCountingTime: number;
+        isEnableScheduledRestart: boolean;
+        noOperationExitLoginWaitTime: number;
+        previousDayTakeConfirm: boolean;
+        reportCabinetDataInterval: number;
+        restartTime: null | string;
+        systemApplicationScene: string; // 改为string类型
+        systemExitLoginDisplayPage: string;
+        systemLoginMethods: string[] | null;
+        systemName: string | null;
+    } | null; // 允许为null
 }
 
 export const useSystemStore = defineStore('system', {
     state: (): SystemState => ({
         inventoryType: 'other',
         nfcAuthStatus: 'logging',
-        nfcCardNumber: '' // 初始化卡号字段
+        nfcCardNumber: '',
+        systemSettings: null, // 初始化为null
     }),
     getters: {
         // h获取nfc状态
@@ -41,6 +58,14 @@ export const useSystemStore = defineStore('system', {
         resetNfcCardNumber() {
             this.nfcCardNumber = '';
             this.nfcAuthStatus = 'logging';
+        },
+        async initSystemSettings() {
+            try {
+                const res = await fetchSystemSettingList();
+                this.systemSettings = res.data;
+            } catch (error) {
+                console.error('Failed to load system settings:', error);
+            }
         }
     }
 });

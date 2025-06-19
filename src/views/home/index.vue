@@ -336,7 +336,6 @@ import LoadingDialog from './component/loadingDialog.vue';  // 新增导入
 import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 
-const isShowRecord = ref(false);
 
 
 // 新增记录图片数组

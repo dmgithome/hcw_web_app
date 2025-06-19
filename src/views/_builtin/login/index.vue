@@ -88,18 +88,16 @@
 							<div 
 								class="login-method" 
 								@click="handleLoginModuleClick('pwd-login')"
-								v-show="activeModule.key !== 'pwd-login'"
+								v-show="activeModule.key !== 'pwd-login' && enabledLoginMethods.includes('pwd-login')"
 							>
-								<n-icon size="24">
-									<!-- 账号登录 -->
-									<PersonCircleOutline />
-								</n-icon>
-								<span>{{ loginModuleLabels["pwd-login"] }}</span>
+								<!-- 密码登录内容 -->
 							</div>
+							
+							<!-- 其他登录方式也做类似修改 -->
 							<div 
 								class="login-method" 
 								@click="handleLoginModuleClick('face-login')"
-								v-show="activeModule.key !== 'face-login'"
+								v-show="activeModule.key !== 'face-login'&& enabledLoginMethods.includes('face-login')"
 							>
 								<n-icon size="80">
 									<!-- 人脸识别 -->
@@ -114,7 +112,7 @@
 							<div 
 								class="login-method" 
 								@click="handleLoginModuleClick('fingerprint-login')"
-								v-show="activeModule.key !== 'fingerprint-login'"
+								v-show="activeModule.key !== 'fingerprint-login'&& enabledLoginMethods.includes('fingerprint-login')"
 							>
 								<n-icon size="80">
 								  <!-- 指静脉识别 -->
@@ -129,7 +127,7 @@
 							<div 
 								class="login-method" 
 								@click="speakText"
-								v-show="activeModule.key !== 'nfc-login'"
+								v-show="activeModule.key !== 'nfc-login'&& enabledLoginMethods.includes('nfc-login')"
 							>
 								<n-icon size="80">
 								  <!-- NFC识别 -->
@@ -144,7 +142,7 @@
 							<div 
 							class="login-method" 
 							@click="handleLoginModuleClick('fingermark-login')"
-							v-show="activeModule.key !== 'fingermark-login'"
+							v-show="activeModule.key !== 'fingermark-login'&& enabledLoginMethods.includes('fingermark-login')"
 							>
 							<n-icon size="80">
 								<img 
@@ -165,7 +163,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, onMounted } from "vue";
+import { useSystemStore } from "@/store/modules/system";
 import type { Component } from "vue";
 import { loginModuleLabels } from "@/constants";
 import { useThemeStore } from "@/store";
@@ -262,8 +261,34 @@ const speakText = () => {
 };
 
 // 处理登录模块点击事件
+const systemStore = useSystemStore();
+const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
+
+onMounted(async () => {
+  await systemStore.initSystemSettings();
+  if (systemStore.systemSettings?.systemLoginMethods) {
+    enabledLoginMethods.value = [
+      ...enabledLoginMethods.value,
+      ...systemStore.systemSettings.systemLoginMethods
+        .map(method => {
+          switch(method) {
+            case 'face': return 'face-login';
+            case 'finger': return 'fingermark-login';
+            case 'vein': return 'fingerprint-login';
+            case 'nfc': return 'nfc-login';
+            default: return '';
+          }
+        })
+        .filter(Boolean)
+    ];
+  }
+});
+
+// 修改handleLoginModuleClick函数
 const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
-	activeModuleKey.value = moduleKey;
+  if (enabledLoginMethods.value.includes(moduleKey)) {
+    activeModuleKey.value = moduleKey;
+  }
 };
 </script>
 
