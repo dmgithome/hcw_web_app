@@ -289,6 +289,110 @@ export namespace ManagementTakeOrReturn {
         takeList: Consumable[]; // 取用耗材列表
     }
 
+	// 根据时间获取当日所有取用归还操作记录（分页）查询参数
+	export interface previousDateTakeAndReturnListSearchParams {
+    /**
+     * 当前页码
+     */
+    page: number;
+    /**
+     * 分页大小
+     */
+    pagesize: number;
+    /**
+     * 前一天日期
+     */
+    previousDate: string;
+	}
+
+	// 根据时间获取当日所有取用归还操作记录（分页）查询响应内容
+	export interface previousDateTakeAndReturnListResponse {
+		/** 
+		 * 响应体
+		 */
+		data: {
+            /** 表单ID，前一日取用归还记录的表的ID */
+            id: number;
+			/** 当前页码 */
+			page: number;
+			/** 分页大小 */
+			pagesize: number;
+			/** 总条数 */
+			total: number;
+			/** 预警项列表 */
+			items: {
+        /**
+         * 批号
+         */
+        batch: string;
+        /**
+         * 耗材子编码
+        */
+        code: string;
+        /**
+         * 失效日期
+         */
+        expiryDate: string;
+        /**
+         * 入库时间
+         */
+        inboundTime: string;
+        /**
+         * 生产厂家
+         */
+        manufacturer: string;
+        /**
+         * 耗材名称，名称
+         */
+        name: string;
+        /**
+         * 规格型号
+         */
+        spec: string;
+        /**
+         * 取货数量
+         */
+        takeNum: string;
+        /**
+         * 取用人姓名
+         */
+         takeUserName: string;
+        /**
+         * 单位
+         */
+        unit: string;
+			}[];
+		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
+
+	}
+
+	// 创建取用归还确认操作记录请求参数
+	export interface confirmOrDenyTakeAndReturnParams {
+    /**
+     * 表单ID，前一日取用归还记录的表的ID
+     */
+    id: number;
+    /**
+     * 是否有异议，0-否；1-是
+     */
+    isObjection: boolean;
+    /**
+     * 签字确认图片 - Base64编码格式
+     * 格式：data:image/[jpeg|png|gif];base64,[base64数据]
+     */
+    signImage?: null | string;
+    /**
+     * 确认人ID
+     */
+    userID: number;
+        }
+    
+
+
 
 
 

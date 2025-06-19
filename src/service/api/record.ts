@@ -8,7 +8,8 @@ import { adapterOfFetchSearchByrfidList } from "./record.adapter";
 import { adapterOfFetchovertakeHandleRecordList } from "./record.adapter";
 import { adapterOfFetchCallInventoryErrorHandleRecordList } from "./record.adapter";
 import { adapterOfFetchTakeOrReturnConfirmRecordList, adapterOfFetchTakeOrReturnConfirmRecordDetail } from "./record.adapter";
-
+import { adapterOfFetchPreviousDateTakeAndReturnList } from "./record.adapter";
+import { ManagementTakeOrReturn } from '@/typings/stock';
 
 
 
@@ -277,3 +278,39 @@ export const fetchTakeOrReturnConfirmRecordList = async (data: TakeOrReturnConfi
     const response = await request.get<RecordManagement.takeOrReturnConfirmRecordDetailTableColumn>('/api/record/getTakeOrReturnConfirmRecordDetailByID', { params });
     return adapter(adapterOfFetchTakeOrReturnConfirmRecordDetail, response);
   };
+
+
+/** 
+ * 根据时间获取当日所有取用归还操作记录查询请求参数
+ */ 
+export interface PreviousDateTakeAndReturnListRequest extends ManagementTakeOrReturn.previousDateTakeAndReturnListSearchParams {
+  [property: string]: any;
+}
+
+/**
+ * 根据时间获取当日所有取用归还操作记录（分页）
+ * @param data 查询参数
+ * @returns 处理后的响应数据
+ */
+export const fetchPreviousDateTakeAndReturnList = async (data: PreviousDateTakeAndReturnListRequest) => {
+  const response = await request.post<ManagementTakeOrReturn.previousDateTakeAndReturnListResponse>('/api/stock/getTakeAndReturnConfirmList', data);
+  return adapter(adapterOfFetchPreviousDateTakeAndReturnList, response);
+};
+
+
+/** 
+ * 创建取用归还确认操作记录请求参数
+ */ 
+export interface ConfirmOrDenyTakeAndReturnRequest extends ManagementTakeOrReturn.confirmOrDenyTakeAndReturnParams {
+  [property: string]: any;
+}
+
+/**
+ * 创建取用归还确认操作记录
+ * @param data 请求参数
+ * @returns 处理后的响应数据
+ */
+export const confirmOrDenyTakeAndReturn = async (data: ConfirmOrDenyTakeAndReturnRequest) => {
+  const response = await request.post('/api/stock/confirmOrDenyTakeAndReturn', data);
+  return response;
+};

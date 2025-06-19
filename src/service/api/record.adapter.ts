@@ -422,3 +422,45 @@ export function adapterOfFetchTakeOrReturnConfirmRecordDetail(response: any) {
   });
   return { items: processedItems };
 }
+
+
+/**
+ * 根据时间获取当日所有取用归还操作记录列表适配器函数
+ * @param response API响应数据
+ * @returns 处理后的数据
+ */
+export function adapterOfFetchPreviousDateTakeAndReturnList(response: any) {
+  // 处理嵌套的响应结构，兼容不同层级的后端响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  // 有些接口返回的数据可能嵌套在 response.data.data，
+  // 有些可能在 response.data，还有的直接在 response。用 || 依次取第一个存在的。
+  if (!actualData) {
+    return { items: [], page: 0, total: 0, pagesize: 10, id: null };
+  }
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  
+  const { items, page, pagesize, total, id } = actualData;
+  // 解构赋值，把 actualData 里的 items、page、pagesize、total、id 字段分别取出来，方便后续使用
+  
+  if (!items || !Array.isArray(items)) {
+    return { items: [], page, total: 0, pagesize, id };
+  }
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  
+  const processedItems = items.map((item, index) => {
+    return {
+      index: index + 1, // 当前项的序号（从1开始，方便表格展示）
+      key: item.code?.toString() || String(index), // 用于前端渲染的唯一标识，这里用 code 转字符串
+      ...item, // 保留原有的所有字段
+    };
+  });
+  /*
+  用 map 遍历每一条数据，给每条数据加上两个字段：
+  - index: 当前项的序号（从1开始，方便表格展示）
+  - key: 用于前端渲染的唯一标识，这里用 code 转字符串作为唯一标识
+  - ...item: 保留原有的所有字段
+  */
+  
+  return { items: processedItems, page, total, pagesize, id };
+}
+
