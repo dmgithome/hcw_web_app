@@ -435,11 +435,11 @@ export function adapterOfFetchPreviousDateTakeAndReturnList(response: any) {
   // 有些接口返回的数据可能嵌套在 response.data.data，
   // 有些可能在 response.data，还有的直接在 response。用 || 依次取第一个存在的。
   if (!actualData) {
-    return { items: [], page: 0, total: 0, pagesize: 10, id: null };
+    return { items: [], page: 0, total: 0, pagesize: 10, id: null, takeNum: null, returnNum: null };
   }
   // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
   
-  const { items, page, pagesize, total, id } = actualData;
+  const { items, page, pagesize, total, id, takeNum, returnNum } = actualData;
   // 解构赋值，把 actualData 里的 items、page、pagesize、total、id 字段分别取出来，方便后续使用
   
   if (!items || !Array.isArray(items)) {
@@ -461,6 +461,6 @@ export function adapterOfFetchPreviousDateTakeAndReturnList(response: any) {
   - ...item: 保留原有的所有字段
   */
   
-  return { items: processedItems, page, total, pagesize, id };
+  return { items: processedItems, page, total, pagesize, id, takeNum, returnNum };
 }
 

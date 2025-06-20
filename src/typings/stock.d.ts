@@ -319,48 +319,61 @@ export namespace ManagementTakeOrReturn {
 			pagesize: number;
 			/** 总条数 */
 			total: number;
-			/** 预警项列表 */
+            /**
+             * 归还种数
+             */
+            returnNum: number;
+            /**
+             * 取用种数
+             */
+            takeNum: number;
+			/** 列表 */
 			items: {
-        /**
-         * 批号
-         */
-        batch: string;
-        /**
-         * 耗材子编码
-        */
-        code: string;
-        /**
-         * 失效日期
-         */
-        expiryDate: string;
-        /**
-         * 入库时间
-         */
-        inboundTime: string;
-        /**
-         * 生产厂家
-         */
-        manufacturer: string;
-        /**
-         * 耗材名称，名称
-         */
-        name: string;
-        /**
-         * 规格型号
-         */
-        spec: string;
-        /**
-         * 取货数量
-         */
-        takeNum: string;
-        /**
-         * 取用人姓名
-         */
-         takeUserName: string;
-        /**
-         * 单位
-         */
-        unit: string;
+    /**
+     * 批号
+     */
+    batch: string;
+    /**
+     * 耗材子编码
+     */
+    code: string;
+    /**
+     * 失效日期
+     */
+    expiryDate: string;
+    /**
+     * 入库时间
+     */
+    inboundTime: string;
+    /**
+     * 生产厂家
+     */
+    manufacturer: string;
+    /**
+     * 耗材名称
+     */
+    name: string;
+    /**
+     * 数量
+     */
+    number: string;
+    /**
+     * 操作类型，take-取用；
+     * return-归还
+     */
+    operationType: string;
+    /**
+     * 规格型号
+     */
+    spec: string;
+    /**
+     * 单位
+     */
+    unit: string;
+    /**
+     * 操作人姓名
+     */
+    userName: string;
 			}[];
 		};
 		/** 响应消息 */
