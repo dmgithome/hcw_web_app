@@ -83,14 +83,14 @@ export type NoOrderReturnParams = {
      userID: number;
      type: string;
      reason: string;
-     list: [
+     list: 
           {
                id: number, // 库存ID
                rfid: string, // 耗材唯一码,
                number: string,
                cabinetID: number
-          }
-     ]
+          }[];
+     
 }
 
 // 创建退库单 - 无单退库

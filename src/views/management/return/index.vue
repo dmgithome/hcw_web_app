@@ -30,7 +30,7 @@ import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { useMessage } from 'naive-ui'
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { consumeOrReturnConsumablesApi } from '~/src/service';
+import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 import { debounce } from 'lodash';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 
@@ -116,6 +116,16 @@ const debouncedProcess = debounce(async (MAC) => {
 
 // 处理监听事件
 function handletMqttMessage() {
+  /**
+   * 检查盘点方式，只有RFID模式才启用MQTT监听
+   * 新增功能：支持两种盘点模式
+   * 1. RFID模式：通过MQTT监听RFID标签扫描
+   * 2. scanner模式：通过手动扫码输入条码
+   */
+  if (systemStore.systemSettings?.inventoryCountingMethod !== 'RFID') {
+    console.log('当前盘点方式不是RFID，跳过MQTT监听');
+    return;
+  }
 
   // 订阅库存盘点开始消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
@@ -174,8 +184,20 @@ const handleConfirm = () => {
   inventoryData.value = {}; // 清空盘点数据
 };
 
-onMounted(() => {
+onMounted(async () => {
   systemStore.updateInventoryType("outbound");
+  /**
+   * 确保系统设置已加载
+   * 这是新增功能的关键：需要先获取系统设置中的盘点方式
+   * 以决定使用RFID模式还是扫码模式
+   */
+  if (!systemStore.systemSettings) {
+    await systemStore.initSystemSettings();
+  }
+  
+  // 调试：打印系统设置的inventoryCountingMethod值
+  console.log('系统设置的盘点方式 (inventoryCountingMethod):', systemStore.systemSettings?.inventoryCountingMethod);
+  
   handletMqttMessage()
 });
 onUnmounted(() => {

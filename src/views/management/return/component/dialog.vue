@@ -21,8 +21,24 @@
             style="width: 150px;" />
         </div>
       </div>
-      <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData"
-        @update:checked-row-keys="handleCheck" />
+      <!-- 扫码模式下的扫码输入框 -->
+      <div v-if="isScannerMode" class="mb-4">
+        <div class="flex items-center gap-4">
+          <span class="mr-2">扫码输入:</span>
+          <n-input 
+            ref="scannerInputRef"
+            v-model:value="scannerInput" 
+            placeholder="请扫描条码" 
+            @keyup.enter="handleScannerInput"
+            style="width: 300px;" 
+            clearable
+          />
+          <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput.trim()">添加</n-button>
+        </div>
+        <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮</div>
+      </div>
+      <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="tableData"
+        :checked-row-keys="checkedRowKeys" @update:checked-row-keys="handleCheck" />
     </n-card>
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
@@ -34,17 +50,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h } from "vue";
+import { ref, watch, h, onMounted } from "vue";
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { DataTableColumns, useMessage } from 'naive-ui'
-import { useAuthStore, useDeviceStore } from "~/src/store";
-import { createReturnOrderApi } from "~/src/service";
+import { useAuthStore, useDeviceStore, useSystemStore } from "~/src/store";
+import { createReturnOrderApi, getConsumeOrReturnConsumablesByBarcodeApi } from "~/src/service";
 import dayjs from "dayjs";
 
 const message = useMessage()
 const authStore = useAuthStore()
 const deviceStore = useDeviceStore()
+const systemStore = useSystemStore()
 
 // 退库原因选项
 const reasonOptions = ref([
@@ -53,30 +70,133 @@ const reasonOptions = ref([
   { label: "其他", value: "other" }
 ]);
 
-interface FormData {
-  user: string;
-  type: string;
-  applicationNumber: string;
-  applicationResults: string;
-  listTime: string;
-  items: Array<{
-    subCode: string;
-    name: string;
-    spec: string;
-    manufacturer: string;
-    brand: string;
-    unit: string;
-    uniqueCode: string;
-    batchNumber: string;
-    quantity: number;
-  }>;
-}
+// 扫码模式相关变量
+/**
+ * 新增扫码模式功能变量
+ * isScannerMode: 是否为扫码模式（根据系统设置中的inventoryCountingMethod判断）
+ * scannerInput: 扫码输入框的值
+ * scannerInputRef: 扫码输入框的引用，用于自动聚焦
+ * scannedBarcodes: 已扫描的条码列表，用于防重复扫描
+ */
+const isScannerMode = ref(false);
+const scannerInput = ref('');
+const scannerInputRef = ref();
+const scannedBarcodes = ref<string[]>([]);
+
 // 定义查询参数
 const searchParams = ref({// 修改为新的查询参数
   returnPerson: authStore.userInfo.userName,
   returnNumber: '',
   reason: 'nearExpiry'
 });
+
+// 检查是否为扫码模式
+/**
+ * 检查当前是否为扫码模式
+ * 根据系统设置中的inventoryCountingMethod字段判断
+ * 'scanner': 扫码模式 - 显示扫码输入框，调用扫码API，自动勾选新添加的耗材
+ * 'RFID': RFID模式 - 隐藏扫码输入框，使用MQTT监听，需要手动勾选耗材
+ * 
+ * 自动勾选功能限制：
+ * - 只在scanner模式下生效
+ * - 确保用户体验的一致性和操作的便捷性
+ */
+const checkScannerMode = () => {
+  isScannerMode.value = systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
+  console.log('当前盘点方式:', systemStore.systemSettings?.inventoryCountingMethod, '扫码模式:', isScannerMode.value);
+};
+
+// 处理扫码输入
+/**
+ * 处理扫码输入的核心函数
+ * 1. 验证输入是否为空
+ * 2. 检查是否重复扫描
+ * 3. 调用getConsumeOrReturnConsumablesByBarcodeApi API
+ * 4. 处理返回数据：takeList(正常数据)、errorData(异常数据)、notInStockData(未入库数据)
+ * 5. 更新表格数据并提供用户反馈
+ */
+const handleScannerInput = async () => {
+  if (!scannerInput.value.trim()) {
+    message.warning('请输入条码');
+    return;
+  }
+
+  // 检查是否已经扫描过
+  if (scannedBarcodes.value.includes(scannerInput.value.trim())) {
+    message.warning('该条码已经扫描过了');
+    scannerInput.value = '';
+    return;
+  }
+
+  try {
+    // 调用扫码API
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
+      dataList: [scannerInput.value.trim()]
+    });
+
+    if (data) {
+      // 处理返回的数据
+      const { takeList, errorData, notInStockData, returnList } = data;
+      
+      // 处理正常的退库数据
+      if (takeList && takeList.length > 0) {
+        const newItems = takeList.map((item: any) => ({
+          ...item,
+          cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
+          number: 1, // 设置退库数量默认值为1
+          returnQuantity: 1
+        })).filter(newItem => 
+          !tableData.value.some(existingItem => existingItem.rfid === newItem.rfid)
+        );
+        
+        if (newItems.length > 0) {
+          tableData.value.push(...newItems);
+          scannedBarcodes.value.push(scannerInput.value.trim());
+          
+          // Scanner模式下自动勾选新添加的耗材
+          // 注意：只有在scanner模式下才会自动勾选，RFID模式下需要手动勾选
+          // 确保row-key返回string类型以匹配checkedRowKeys的string[]类型
+          if (isScannerMode.value) {
+            const newItemIds = newItems.map(item => String(item.id));
+            checkedRowKeys.value.push(...newItemIds);
+            console.log('Scanner模式：自动勾选新添加的耗材', newItemIds);
+          }
+          
+          message.success(`成功添加 ${newItems.length} 个耗材`);
+        } else {
+          message.warning('该耗材已存在于列表中');
+        }
+      }
+      
+      // 处理异常数据提醒
+      if (errorData && errorData.length > 0) {
+        message.warning(`发现 ${errorData.length} 个异常耗材`);
+      }
+      
+      if (notInStockData && notInStockData.length > 0) {
+        message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
+      }
+
+      if (returnList && returnList.length > 0) {
+        message.warning(`发现 ${returnList.length} 个已退库耗材`);
+      }
+      
+      // 如果没有任何有效数据
+      if ((!takeList || takeList.length === 0) && (!returnList || returnList.length === 0) && (!errorData || errorData.length === 0) && (!notInStockData || notInStockData.length === 0)) {
+        message.error('未找到对应的耗材信息');
+      }
+    }
+  } catch (error) {
+    console.error('扫码查询失败:', error);
+    message.error('扫码查询失败，请重试');
+  } finally {
+    // 清空输入框并聚焦
+    scannerInput.value = '';
+    if (scannerInputRef.value) {
+      scannerInputRef.value.focus();
+    }
+  }
+};
 
 
 const props = defineProps<{
@@ -92,7 +212,8 @@ watch(() => props.rowData, (newVal) => {
     tableData.value = props.rowData.map(item => ({
       ...item,
       cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
-      returnQuantity: item.number
+      number: 1, // 设置退库数量默认值为1
+      returnQuantity: item.number || 1
     }));
 
     // 初始化表单数据
@@ -108,19 +229,11 @@ watch(() => props.rowData, (newVal) => {
 
 const emit = defineEmits<{
   (e: "update:visible", value: boolean): void;
-  (e: "submit", payload: FormData): void;
   (e: "cancel"): void;
   (e: "confirm"): void; // 新增事件
 }>();
 
-const formData = ref<FormData>({
-  user: '',
-  applicationNumber: '',
-  applicationResults: '',
-  type: '',
-  listTime: '',
-  items: []
-});
+
 
 
 // 定义行选择配置
@@ -150,7 +263,7 @@ const createColumns = (): DataTableColumns<ConsumablesItem> => {
     { title: '规格型号', key: 'spec' },
     { title: '批号', key: 'batch' },
     { title: '品牌', key: 'brand' },
-    { title: '生产厂家', key: 'manufacture' },
+    { title: '生产厂家', key: 'manufacturer' },
     { title: '货柜名称', key: 'cabinetName' },
     { title: '退库数量', key: 'number' },
     { title: '唯一码', key: 'rfid' },
@@ -159,18 +272,47 @@ const createColumns = (): DataTableColumns<ConsumablesItem> => {
 };
 
 // 数据初始化逻辑调整
-watch(() => props.visible, (newVal) => {
+watch(() => props.visible, async (newVal) => {
   if (newVal) {
-    tableData.value = props.rowData.map(item => ({
-      ...item,
-      cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
-    }));
+    // 确保系统设置已加载
+    if (!systemStore.systemSettings) {
+      await systemStore.initSystemSettings();
+    }
+    
+    // 检查扫码模式
+    checkScannerMode();
+    
+    // 根据模式初始化数据
+    if (isScannerMode.value) {
+      // 扫码模式：清空表格数据，等待用户扫码
+      tableData.value = [];
+      scannedBarcodes.value = [];
+      scannerInput.value = '';
+      checkedRowKeys.value = []; // 清空选中状态
+      
+      // 延迟聚焦到扫码输入框，确保DOM已渲染
+      setTimeout(() => {
+        if (scannerInputRef.value) {
+          scannerInputRef.value.focus();
+        }
+      }, 200); // 增加延迟时间确保聚焦成功
+    } else {
+      // RFID模式：使用传入的rowData
+      tableData.value = props.rowData.map(item => ({
+        ...item,
+        cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
+      }));
+    }
   }
 });
 
 
+// 处理表格行选择变化
+// 由于row-key返回string类型，这里的keys应该都是string类型
+// 但为了类型安全，仍然进行类型转换
 const handleCheck = (keys: (string | number)[]) => {
-  checkedRowKeys.value = keys as string[];
+  checkedRowKeys.value = keys.map(key => String(key));
+  console.log('选中的行keys:', checkedRowKeys.value);
 };
 
 
@@ -206,9 +348,32 @@ const tableData = ref<{
   // 可以根据需要添加更多模拟数据
 ]);
 const handleCancel = () => {
+  // 清空扫码相关数据
+  if (isScannerMode.value) {
+    scannedBarcodes.value = [];
+    scannerInput.value = '';
+  }
   emit('update:visible', false);
   emit('cancel');
 };
+
+// 组件挂载时初始化
+/**
+ * 确保系统设置已加载，并检查当前的盘点模式
+ * 如果是scanner模式且弹窗可见，则自动聚焦到扫码输入框
+ */
+onMounted(async () => {
+  checkScannerMode();
+  
+  // 如果是scanner模式且弹窗已显示，则聚焦到扫码输入框
+  if (isScannerMode.value && props.visible) {
+    setTimeout(() => {
+      if (scannerInputRef.value) {
+        scannerInputRef.value.focus();
+      }
+    }, 300);
+  }
+});
 // 定义提交申领单方法
 const handleSubmit = async () => {
   try {
@@ -227,11 +392,15 @@ const handleSubmit = async () => {
       reason: searchParams.value.reason,
       list: checkedRowKeys.value.map(id => {
         const item = tableData.value.find(i => i.id === Number(id));
+        // 确保所有必需字段都不为undefined，符合NoOrderReturnParams接口要求
+        if (!item || item.id === undefined || !item.rfid || item.cabinetID === undefined) {
+          throw new Error('选中的数据项缺少必需字段');
+        }
         return {
-          id: item?.id,
-          rfid: item?.rfid,
-          number: String(item?.number), // 转换为字符串类型
-          cabinetID: item?.cabinetID
+          id: item.id, // 确保为number类型
+          rfid: item.rfid, // 确保为string类型
+          number: String(item.number), // 转换为字符串类型
+          cabinetID: item.cabinetID // 确保为number类型
         }
       })
     };
@@ -242,6 +411,13 @@ const handleSubmit = async () => {
       // 清空数据和关闭弹窗
       tableData.value = [];
       checkedRowKeys.value = [];
+      
+      // 清空扫码相关数据
+      if (isScannerMode.value) {
+        scannedBarcodes.value = [];
+        scannerInput.value = '';
+      }
+      
       searchParams.value = {
         returnPerson: authStore.userInfo.userName,
         returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
@@ -255,7 +431,6 @@ const handleSubmit = async () => {
     console.error('API Error:', error);
   }
 };
-emit('submit', formData.value);
 emit('update:visible', false);
 checkedRowKeys.value = []; // 清空选中
 </script>
