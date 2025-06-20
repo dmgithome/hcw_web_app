@@ -157,15 +157,6 @@ const formData = ref<FormData>({
 	items: []
 });
 
-// 选中的退库项目
-const selectedItems = ref<any[]>([]);
-
-// 生成退库单号
-const generateOrderNo = () => {
-	const now = new Date();
-	const timestamp = now.getTime();
-	return `RET${timestamp}`;
-};
 
 // 检查是否为扫码模式
 /**
@@ -236,7 +227,7 @@ const handleScannerInput = async () => {
 					message.warning(`扫描到${invalidItems.length}个耗材不在当前退库单中，已忽略`, {
 						duration: 2000 // 设置提示停留时间为5秒
 					});202412201032110177
-					
+
 				}
 
 				// 处理有效的耗材数据
