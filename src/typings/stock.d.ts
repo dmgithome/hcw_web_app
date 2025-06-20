@@ -278,39 +278,62 @@ export namespace ManagementTakeOrReturn {
         name: string,
         spec: string,
         manufacturer: string,
-        brand: string
+        brand: string,
+       
     }
 
     interface TakeAndReturnResponse {
-        cabinetID: number; // 取用货柜ID
+        cabinetID?: number; // 取用货柜ID
         errorData: Consumable[]; // 异常数据（已消耗/已退库）
         notInStockData: string[]; // 未入库耗材信息
         returnList: Consumable[]; // 归还耗材列表
         takeList: Consumable[]; // 取用耗材列表
     }
 
-	// 根据时间获取当日所有取用归还操作记录（分页）查询参数
-	export interface previousDateTakeAndReturnListSearchParams {
-    /**
-     * 当前页码
-     */
-    page: number;
-    /**
-     * 分页大小
-     */
-    pagesize: number;
-    /**
-     * 前一天日期
-     */
-    previousDate: string;
-	}
+    interface scanConsumable {
+        id: number,
+        rfid: string,
+        batch: string,
+        expiryDate: string,
+        productionDate: string,
+        code: string,
+        name: string,
+        spec: string,
+        manufacturer: string,
+        brand: string,
+        cabinetID: number,
+        cabinetName: string
+    }
 
-	// 根据时间获取当日所有取用归还操作记录（分页）查询响应内容
-	export interface previousDateTakeAndReturnListResponse {
-		/** 
-		 * 响应体
-		 */
-		data: {
+    interface scanTakeAndReturnResponse {
+        errorData: string[]; // 异常数据（已消耗/已退库）
+        notInStockData: string[]; // 未入库耗材信息
+        returnList: scanConsumable []; // 归还耗材列表
+        takeList: scanConsumable []; // 取用耗材列表
+    }
+
+    // 根据时间获取当日所有取用归还操作记录（分页）查询参数
+    export interface previousDateTakeAndReturnListSearchParams {
+        /**
+         * 当前页码
+         */
+        page: number;
+        /**
+         * 分页大小
+         */
+        pagesize: number;
+        /**
+         * 前一天日期
+         */
+        previousDate: string;
+    }
+
+    // 根据时间获取当日所有取用归还操作记录（分页）查询响应内容
+    export interface previousDateTakeAndReturnListResponse {
+        /** 
+         * 响应体
+         */
+        data: {
             /** 表单ID，前一日取用归还记录的表的ID */
             id: number;
 			/** 当前页码 */
@@ -381,29 +404,29 @@ export namespace ManagementTakeOrReturn {
 		/** 状态码 */
 		status: number;
 
-	}
+    }
 
-	// 创建取用归还确认操作记录请求参数
-	export interface confirmOrDenyTakeAndReturnParams {
-    /**
-     * 表单ID，前一日取用归还记录的表的ID
-     */
-    id: number;
-    /**
-     * 是否有异议，0-否；1-是
-     */
-    isObjection: boolean;
-    /**
-     * 签字确认图片 - Base64编码格式
-     * 格式：data:image/[jpeg|png|gif];base64,[base64数据]
-     */
-    signImage?: null | string;
-    /**
-     * 确认人ID
-     */
-    userID: number;
-        }
-    
+    // 创建取用归还确认操作记录请求参数
+    export interface confirmOrDenyTakeAndReturnParams {
+        /**
+         * 表单ID，前一日取用归还记录的表的ID
+         */
+        id: number;
+        /**
+         * 是否有异议，0-否；1-是
+         */
+        isObjection: boolean;
+        /**
+         * 签字确认图片 - Base64编码格式
+         * 格式：data:image/[jpeg|png|gif];base64,[base64数据]
+         */
+        signImage?: null | string;
+        /**
+         * 确认人ID
+         */
+        userID: number;
+    }
+
 
 
 
@@ -433,106 +456,106 @@ declare namespace ManagementOutbound {
          * 403: 用户已登录但没有权限
          */
         status: number;
-    
+
     }
-    
+
     interface Datum {
-    /**
-     * 退库单创建时间
-     */
-    create_At: string;
-    /**
-     * 退库单号
-     */
-    orderNo: string;
-    /**
-     * 退回仓库
-     */
-    warehouse: string;
-    /** 退库单列表 */
-    items:{
         /**
-         * 批号，*
+         * 退库单创建时间
          */
-        batch: string;
+        create_At: string;
         /**
-         * 品牌
+         * 退库单号
          */
-        brand: string;
+        orderNo: string;
         /**
-         * 耗材子编码，
+         * 退回仓库
          */
-        code: string;
-        /**
-         * id!=0
-         */
-        id: number;
-        /**
-         * 生产厂家
-         */
-        manufacturer: string;
-        /**
-         * 耗材名称
-         */
-        name: string;
-        /**
-         * 数量
-         */
-        number: number;
-        /**
-         * 唯一码，*
-         */
-        rfid: string;
-        /**
-         * 规格型号
-         */
-        spec: string;
-        /**
-         * 单位
-         */
-        unit: null | string;
-    }[];
-    
-    
+        warehouse: string;
+        /** 退库单列表 */
+        items: {
+            /**
+             * 批号，*
+             */
+            batch: string;
+            /**
+             * 品牌
+             */
+            brand: string;
+            /**
+             * 耗材子编码，
+             */
+            code: string;
+            /**
+             * id!=0
+             */
+            id: number;
+            /**
+             * 生产厂家
+             */
+            manufacturer: string;
+            /**
+             * 耗材名称
+             */
+            name: string;
+            /**
+             * 数量
+             */
+            number: number;
+            /**
+             * 唯一码，*
+             */
+            rfid: string;
+            /**
+             * 规格型号
+             */
+            spec: string;
+            /**
+             * 单位
+             */
+            unit: null | string;
+        }[];
+
+
     }
 
-//提交有单退库请求参数定义
-export type HasOrderReturnParams = {
-    /**
-     * 退库单号
-     */
-    orderNo: string;
-    /**
-     * 退库类型，hasOrder-有单
-     */
-    type: string;
-    /**
-     * 退库人ID
-     */
-    userID: number;
-    /**
-     * 退库单物品列表
-     */
-    items: {
-    /**
-     * 摆放货柜ID，*外键，关联货柜表
-     */
-    cabinetID: number;
-    /**
-     * id!=0
-     */
-    id: number;
-    /**
-     * 数量
-     */
-    number: number;
-    /**
-     * 唯一码，*
-     */
-    rfid: string;
-    }[];
+    //提交有单退库请求参数定义
+    export type HasOrderReturnParams = {
+        /**
+         * 退库单号
+         */
+        orderNo: string;
+        /**
+         * 退库类型，hasOrder-有单
+         */
+        type: string;
+        /**
+         * 退库人ID
+         */
+        userID: number;
+        /**
+         * 退库单物品列表
+         */
+        items: {
+            /**
+             * 摆放货柜ID，*外键，关联货柜表
+             */
+            cabinetID: number;
+            /**
+             * id!=0
+             */
+            id: number;
+            /**
+             * 数量
+             */
+            number: number;
+            /**
+             * 唯一码，*
+             */
+            rfid: string;
+        }[];
 
-}
+    }
 
 
 

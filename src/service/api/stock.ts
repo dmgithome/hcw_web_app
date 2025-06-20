@@ -37,13 +37,18 @@ export const handleInventoryApi = async (params: { userID: number, rfid: string,
 }
 
 
-// 获取取用归还耗材信息接口
+// 获取取用归还耗材信息接口（盘点）
 export const consumeOrReturnConsumablesApi = async (params: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams) => {
      const data = await request.post<ManagementTakeOrReturn.TakeAndReturnResponse>("/api/stock/consumeOrReturnConsumables", params);
      return data;
 }
 
-// 根据院内码获取取用或归还耗材信息接口 /api/stock/createTakeAndReturnLog
+// 获取取用归还耗材信息接口（扫码）
+export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataList: Array<string> }) => {
+     return await request.post<ManagementTakeOrReturn.scanTakeAndReturnResponse>("/api/stock/getConsumeOrReturnConsumablesByBarcode", params);
+}
+
+// 创建取用归还日志接口
 export const createTakeAndReturnLogApi = async (params: {
      cabinetID: number;
      userID: number;
@@ -96,8 +101,8 @@ export const createReturnOrderApi = async (params: NoOrderReturnParams) => {
 
 // 获取退库单信息接口
 export const getHasOrderReturnDetail = async (params: { orderNo?: string }) => {
-  const data = await request.get<ManagementOutbound.hasOrderReturnDetailResponse>("/api/stock/getReturnStockOrder");
-  return adapterOfHasOrderReturn(data);
+     const data = await request.get<ManagementOutbound.hasOrderReturnDetailResponse>("/api/stock/getReturnStockOrder");
+     return adapterOfHasOrderReturn(data);
 }
 
 // 提交有单退库
