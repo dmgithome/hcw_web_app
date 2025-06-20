@@ -156,7 +156,10 @@ import { Settings } from '@vicons/ionicons5'
 // 引入 API 方法
 import { fetchSystemSettingList, updateSystemSettingList } from '@/service/api/system'
 import { useMessage } from 'naive-ui'
+// 引入系统状态管理
+import { useSystemStore } from '@/store'
 const message = useMessage()
+const systemStore = useSystemStore() // 初始化系统状态管理
 // 初始化 formData 时添加类型声明
 const formData = ref({
     systemName: '', // 系统名称
@@ -225,6 +228,9 @@ const handleSave = async () => {
             return
         }
         message.success("修改系统设置成功")
+        
+        // 保存成功后，更新全局系统设置
+        await systemStore.initSystemSettings()
 
     } catch (error) {
         console.error('更新系统设置失败:', error);
