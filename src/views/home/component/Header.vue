@@ -2,10 +2,10 @@
 	<dark-mode-container class="global-header" :inverted="theme.header.inverted">
 		<n-layout-header
 			bordered
-			class="h-16 px-4 flex items-center justify-between"
+			class="h-16 px-4 flex items-center"
 			style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important"
 		>
-			<div class="flex items-center gap-4">
+			<div class="flex-1 flex items-center gap-4">
 				<hover-container 
 					class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
 					:inverted="theme.header.inverted"
@@ -37,12 +37,14 @@
 			</div>
 			
 			<h1
-				class="text-xl font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent"
+				class="text-xl font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent flex-1 text-center"
 			>
 				智能柜管理系统
 			</h1>
 			
-			<n-text class="text-gray-300 text-white">{{ currentTime }}</n-text>
+			<div class="flex-1 flex justify-end">
+				<n-text class="text-gray-300 text-white">{{ currentTime }}</n-text>
+			</div>
 		</n-layout-header>
 	</dark-mode-container>
 </template>

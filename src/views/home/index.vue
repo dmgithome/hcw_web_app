@@ -251,9 +251,9 @@
       }">
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
-            <div style="display: flex ;height:25px">
+            <div style="display: flex ;height:38px">
               <img src="/public/highvalue/returnhome.png"
-                style="width: 55px; height: 55px; margin-right: 24px; margin-top: -10px; cursor: pointer"
+                style="width: 55px; height: 55px; margin-right: 24px; margin-top: 1px; cursor: pointer"
                 @click="backHome" />
               <!-- 子菜单 -->
               <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line">
@@ -589,7 +589,76 @@ const handleRecordClick = (index: number) => {
 </script>
 
 <style scoped>
-/* 竖屏优化 */
+/* 添加响应式样式 */
+@media (max-width: 1024px) {
+  .card {
+    width: 30vw !important;
+    height: 25vh !important;
+  }
+  
+  .menu-button {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .card {
+    width: 45vw !important;
+    height: 20vh !important;
+  }
+  
+  .menu-button {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .card {
+    width: 90vw !important;
+    height: 15vh !important;
+  }
+  
+  .menu-button {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.7rem;
+  }
+}
+
+/* 修改卡片容器 */
+.card-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: center;
+}
+
+/* 修改底部菜单 */
+.bottom-menu {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  height: 5rem;
+  background-color: MidnightBlue;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 1rem;
+}
+
+.menu-button {
+  color: white;
+  background: DodgerBlue;
+  border: none;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  border-radius: 0.3rem;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+
 .n-layout {
   width: 100%;
   height: 100vh;

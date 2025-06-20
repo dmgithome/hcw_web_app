@@ -12,21 +12,33 @@
       </n-form>
     </div>
     <!-- 添加描述组件 -->
-    <n-descriptions :column="5" label-placement="left">
-      <n-descriptions-item label="耗材子编码" label-placement="left" :style="{ '--n-label-width': '6rem' }">{{
-        consumableInfo.code }}</n-descriptions-item>
-      <n-descriptions-item label="耗材名称" label-placement="left" :style="{ '--n-label-width': '6rem' }">{{
-        consumableInfo.name }}</n-descriptions-item>
-      <n-descriptions-item label="规格型号" label-placement="left">{{ consumableInfo.spec }}</n-descriptions-item>
-      <n-descriptions-item label="生产厂家" label-placement="left">{{ consumableInfo.manufacturer }}</n-descriptions-item>
+    <n-descriptions :column="4" label-placement="top">
+      <n-descriptions-item label="耗材子编码">
+        {{ consumableInfo.code }}
+      </n-descriptions-item>
+      <n-descriptions-item label="耗材名称">
+        {{ consumableInfo.name }}
+      </n-descriptions-item>
+      <n-descriptions-item label="规格型号">
+        {{ consumableInfo.spec }}
+      </n-descriptions-item>
+      <n-descriptions-item label="生产厂家">
+        {{ consumableInfo.manufacturer }}
+      </n-descriptions-item>
+      <n-descriptions-item label="品牌">
+        {{ consumableInfo.brand }}
+      </n-descriptions-item>
+      <n-descriptions-item label="单位">
+        {{ consumableInfo.unit }}
+      </n-descriptions-item>
+      <n-descriptions-item label="唯一码">
+        {{ consumableInfo.rfid }}
+      </n-descriptions-item>
+      <n-descriptions-item label="批号">
+        {{ consumableInfo.batch }}
+      </n-descriptions-item>
+    </n-descriptions>
 
-    </n-descriptions>
-    <n-descriptions-item label="品牌" label-placement="left">{{ consumableInfo.brand }}</n-descriptions-item>
-    <n-descriptions :column="5" class="mt-4" label-placement="left">
-      <n-descriptions-item label="单位">{{ consumableInfo.unit }}</n-descriptions-item>
-      <n-descriptions-item label="唯一码">{{ consumableInfo.rfid }}</n-descriptions-item>
-      <n-descriptions-item label="批号">{{ consumableInfo.batch }}</n-descriptions-item>
-    </n-descriptions>
     <!-- 表格区域 -->
     <div class="mt-4">
       <n-data-table :columns="columns" :data="tableData" />
@@ -219,5 +231,8 @@ const currentRow = ref({});
 <style scoped>
 .query-area {
   margin-bottom: 20px;
+}
+.n-descriptions {
+  --n-label-width: 6rem;
 }
 </style>

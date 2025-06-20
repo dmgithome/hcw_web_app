@@ -6,46 +6,47 @@
         <!-- 修改为网格布局 -->
         <div class="grid grid-cols-6 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">耗材子编码</label>
-            <n-input v-model:value="searchParams.code" placeholder="请输入耗材子编码" style="flex: 1;" />
+            <label class="mr-2" style="width: 5.1rem">耗材子编码</label>
+            <n-input v-model:value="searchParams.code" placeholder="请输入耗材子编码" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材名称</label>
-            <n-input v-model:value="searchParams.name" placeholder="请输入耗材名称" />
+            <n-input v-model:value="searchParams.name" placeholder="请输入耗材名称" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">唯一码</label>
-            <n-input v-model:value="searchParams.rfid" placeholder="请输入唯一码" />
+            <n-input v-model:value="searchParams.rfid" placeholder="请输入唯一码" style="width: 180px" />
+          </div>
+          <div class="flex items-center">
+            <label class="mr-2" style="width: 9rem">失效日期范围</label>
+            <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
+              @update:value="handleDateRangeChange" style="width: 245px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">规格型号</label>
-            <n-input v-model:value="searchParams.spec" placeholder="请输入规格型号" />
+            <n-input v-model:value="searchParams.spec" placeholder="请输入规格型号" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">生产厂家</label>
-            <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" />
+            <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" style="width: 180px" />
           </div>
+          
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">批号</label>
-            <n-input v-model:value="searchParams.batch" placeholder="请输入批号" />
+            <n-input v-model:value="searchParams.batch" placeholder="请输入批号" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">品牌</label>
-            <n-input v-model:value="searchParams.brand" placeholder="请输入品牌" />
+            <n-input v-model:value="searchParams.brand" placeholder="请输入品牌" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">状态</label>
-            <n-select v-model:value="searchParams.type" :options="statusOptions" placeholder="请选择状态"
-              @update:value="handleStatusChange" />
+            <label class="mr-2" style="width: 5rem">耗材状态</label>
+            <n-select v-model:value="searchParams.type" :options="statusOptions" placeholder="请选择耗材状态"
+              @update:value="handleStatusChange" style="width: 180px" />
           </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 6rem">失效日期范围</label>
-            <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
-              @update:value="handleDateRangeChange" style="flex: 1;" />
-          </div>
+          
         </div>
-        <!-- 将查询和重置按钮移到第二行右对齐 -->
-        <div class="flex justify-end mt-17">
+        <div class="flex justify-end mt-18">
           <n-button type="primary" @click="search">查询</n-button>
           <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
         </div>
@@ -68,7 +69,7 @@ import type { DataTableColumns } from 'naive-ui'
 
 
 
-// 状态选项
+// 耗材状态选项
 const statusOptions = [
   { label: '正常', value: 'normal' },
   { label: '效期预警', value: 'nearExpiry' },
@@ -110,7 +111,7 @@ const searchParams = ref({
   batch: '',
   brand: '',
   rfid: '',
-  type: '',
+  type: null,
   expiryDateRange: null,
   page: pagination.value.currentPage,
   pagesize: pagination.value.pageSize,
@@ -173,7 +174,7 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
       key: 'expiryDate'
     },
     {
-      title: '状态',
+      title: '耗材状态',
       key: 'type',
 
       render: (row: any) => {
@@ -206,9 +207,9 @@ const search = async () => {
   }
 };
 
-// 处理状态选择变化
+// 处理耗材状态选择变化
 const handleStatusChange = (value: any) => {
-  console.log('选择的状态：', value);
+  console.log('选择的耗材状态：', value);
 };
 // 重置方法
 const resetSearch = () => {
@@ -221,7 +222,7 @@ const resetSearch = () => {
     brand: '',
     rfid: '',
     expiryDateRange: null,
-    type: '',
+    type: null,
     page: 1, // 重置时应回到第一页
     pagesize: pagination.value.pageSize,
     searchType: 'rfid'

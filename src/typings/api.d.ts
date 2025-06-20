@@ -69,7 +69,7 @@ declare namespace InventoryManagement {
 		manufacturer?: string; // 厂家
 		batch?: string; // 批号
 		brand?: string; // 品牌
-		type?: string; // 类型
+		type?: string|null; // 类型
 		expiryDateRange: number | null; // 有效期范围
 		rfid?: string; // 唯一码
 		total?: number; // 总条数
@@ -1245,7 +1245,7 @@ declare namespace RecordManagement {
 				/** 备注 */
 				remark: string;
 				/** 申领结果，true - 成功；false - 失败 */
-				result: boolean;
+				result: string;
 				/** 申领结果注释，填写申领失败的原因 */
 				resultComment: string;
 				/** 申领类型，manual -手动申领；auto - 自动申领 */

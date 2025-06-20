@@ -400,11 +400,11 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 
 :deep(.n-input) {
 	background-color: transparent !important;
-	color: transparent !important; /* 新增此行设置文字透明 */
+	color: white !important;
 }
 
-:deep(.n-input__border) {
-	border-color: rgba(255, 255, 255, 0.3) !important;
+:deep(.n-input__input-el) {
+	color: white !important;
 }
 
 :deep(.n-input__placeholder) {

@@ -165,7 +165,7 @@ export enum Result {
    * 申领记录详情查询请求参数
    */ 
   export interface ApplicationOrderDetailRequest extends RecordManagement.ApplicationOrderRecordSearchParams {
-    [property: string]: any;
+    id?: number;
   }
   
   /**
@@ -174,7 +174,7 @@ export enum Result {
    * @returns 处理后的响应数据
    */
   export const fetchApplicationOrderDetail = async (params: ApplicationOrderDetailRequest) => {
-    const response = await request.get<RecordManagement.ApplicationOrderDetailTableColumn>('/api/apply/getApplicationOrderDetailByID', { params });
+    const response = await request.get<RecordManagement.ApplicationOrderDetailTableColumn>('/api/apply/getApplicationOrderDetailByID?id='+params.id, );
     return adapter(adapterOfFetchApplicationOrderRecordDetail, response);
   };
 

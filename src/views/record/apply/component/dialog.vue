@@ -18,7 +18,9 @@
 					<strong>申领类型:</strong> {{ rowData.type === 'manual' ? '手动申领' : '自动申领' }}
 				</div>
 				<div>
-					<strong>申领结果:</strong> {{ rowData.result=== 'true' ? '成功' : '失败'}}
+					<div>
+					<strong>申领结果:</strong> {{ rowData.result ? '成功' : '失败'}}
+					</div>
 				</div>
 				<div>
 					<strong>申领时间:</strong> {{ rowData.created_at}}
@@ -30,8 +32,8 @@
 		<!-- 添加返回和重新申领按钮 -->
 		<div class="flex justify-end mt-4">
 			<n-button @click="handleCancel">返回</n-button>
-			<!-- 添加条件判断：只有当申领结果不是成功时才显示重新申领按钮 -->
-			<n-button v-if="rowData.result !== 'true'" type="primary" style="margin-left: 10px" @click="handleReapply">重新申领</n-button>
+			<!-- 修改判断条件为检查布尔值false -->
+			<n-button v-if="rowData.result === false" type="primary" style="margin-left: 10px" @click="handleReapply">重新申领</n-button>
 		</div>
 	</n-modal>
 </template>
@@ -74,7 +76,7 @@ const formData = ref<FormData>({
 const fetchDetailData = async (recordOrderNumber: number) => {
   try {
     const response = await fetchApplicationOrderDetail({
-      ID: recordOrderNumber, // 使用统一的参数名
+      id: recordOrderNumber, // 使用统一的参数名
     });
     if (response.error) {
       formData.value.items = [];

@@ -4,7 +4,7 @@
     <div class="query-area">
       <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
         <!-- 将 grid-cols-3 改为 grid-cols-5，gap-4 改为 gap-3 -->
-        <div class="grid grid-cols-5 gap-3">
+        <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
             <div class="mr-2" style="width: 5.5rem">耗材名称</div> 
             <n-input 
@@ -69,7 +69,7 @@
         <!-- 将查询和重置按钮移到新的一行并右对齐 -->
         <div class="flex justify-end mt-18">
           <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
+          <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
         </div>
       </n-form>
     </div>
