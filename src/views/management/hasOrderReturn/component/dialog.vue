@@ -22,6 +22,24 @@
 					<strong>退库时间:</strong> {{ rowData.time || '' }}
 				</div>
 			</div>
+			
+			<!-- 扫码模式下的扫码输入框 -->
+			<div v-if="isScannerMode" class="mb-4">
+				<div class="flex items-center gap-4">
+					<span class="mr-2">扫码输入:</span>
+					<n-input 
+						ref="scannerInputRef"
+						v-model:value="scannerInput" 
+						placeholder="请扫描条码" 
+						@keyup.enter="handleScannerInput"
+						style="width: 300px;" 
+						clearable
+					/>
+					<n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput.trim()">添加</n-button>
+				</div>
+				<div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮，只能扫描当前退库单中的耗材</div>
+			</div>
+			
 			<n-data-table 
 			  :columns="columns" 
 			  :data="formData.items" 
@@ -48,8 +66,8 @@
 import { ref, watch, toRefs, h, computed, onMounted, onUnmounted } from "vue";
 import { ShoppingOutlined } from '@vicons/antd';
 import { useMessage, NButton } from 'naive-ui'; // 导入消息组件和按钮组件
-import { submitHasOrderReturnApi } from '~/src/service'; // 导入API函数
-import { useAuthStore } from '@/store'; // 导入store
+import { submitHasOrderReturnApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service'; // 导入API函数
+import { useAuthStore, useDeviceStore, useSystemStore } from '@/store'; // 导入store
 import type { ManagementOutbound } from '@/typings/stock'; // 导入类型定义
 
 // 初始化消息组件
@@ -57,10 +75,25 @@ const message = useMessage();
 
 // 初始化store
 const authStore = useAuthStore();
+const deviceStore = useDeviceStore();
+const systemStore = useSystemStore();
 
 // 获取用户信息
 const userId = computed(() => authStore.userInfo?.userId);
 const userName = computed(() => authStore.userInfo?.userName);
+
+// 扫码模式相关变量
+/**
+ * 新增扫码模式功能变量
+ * isScannerMode: 是否为扫码模式（根据系统设置中的inventoryCountingMethod判断）
+ * scannerInput: 扫码输入框的值
+ * scannerInputRef: 扫码输入框的引用，用于自动聚焦
+ * scannedBarcodes: 已扫描的条码列表，用于防重复扫描
+ */
+const isScannerMode = ref(false);
+const scannerInput = ref('');
+const scannerInputRef = ref();
+const scannedBarcodes = ref<string[]>([]);
 
 // 定义表单数据类型
 interface FormData {
@@ -132,6 +165,131 @@ const generateOrderNo = () => {
 	const now = new Date();
 	const timestamp = now.getTime();
 	return `RET${timestamp}`;
+};
+
+// 检查是否为扫码模式
+/**
+ * 检查当前是否为扫码模式
+ * 根据系统设置中的inventoryCountingMethod字段判断
+ * 'scanner': 扫码模式 - 显示扫码输入框，调用扫码API，自动添加新扫描的耗材
+ * 'RFID': RFID模式 - 隐藏扫码输入框，使用MQTT监听，通过父组件传递数据
+ */
+const checkScannerMode = () => {
+	isScannerMode.value = systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
+	console.log('有单退库 - 当前盘点方式:', systemStore.systemSettings?.inventoryCountingMethod, '扫码模式:', isScannerMode.value);
+};
+
+// 处理扫码输入
+/**
+ * 处理扫码输入的核心函数
+ * 1. 验证输入是否为空
+ * 2. 检查是否重复扫描
+ * 3. 调用getConsumeOrReturnConsumablesByBarcodeApi API
+ * 4. 处理返回数据：takeList(正常数据)、errorData(异常数据)、notInStockData(未入库数据)
+ * 5. 更新表格数据并提供用户反馈
+ * 6. 验证扫描的耗材是否在退库单中
+ */
+const handleScannerInput = async () => {
+	if (!scannerInput.value.trim()) {
+		message.warning('请输入条码');
+		return;
+	}
+
+	// 检查是否已经扫描过
+	if (scannedBarcodes.value.includes(scannerInput.value.trim())) {
+		message.warning('该条码已经扫描过了');
+		scannerInput.value = '';
+		return;
+	}
+
+	try {
+		// 调用扫码API
+		const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
+			dataList: [scannerInput.value.trim()]
+		});
+
+		if (data) {
+			// 处理返回的数据
+			const { takeList, errorData, notInStockData, returnList } = data;
+			
+			// 处理正常的退库数据
+			if (takeList && takeList.length > 0) {
+				// 检查扫描的耗材是否在当前退库单中
+				const validItems = takeList.filter((scannedItem: any) => {
+					// 在退库单中查找匹配的耗材（通过RFID或编码匹配）
+					const matchInOrder = rowData.value?.items?.find((orderItem: any) => 
+						orderItem.rfid === scannedItem.rfid || orderItem.code === scannedItem.code
+					);
+					return matchInOrder;
+				});
+
+				const invalidItems = takeList.filter((scannedItem: any) => {
+					const matchInOrder = rowData.value?.items?.find((orderItem: any) => 
+						orderItem.rfid === scannedItem.rfid || orderItem.code === scannedItem.code
+					);
+					return !matchInOrder;
+				});
+
+				// 处理不在退库单中的耗材
+				// 延长提示停留时间，让用户能够看清楚警告信息
+				if (invalidItems.length > 0) {
+					message.warning(`扫描到${invalidItems.length}个耗材不在当前退库单中，已忽略`, {
+						duration: 2000 // 设置提示停留时间为5秒
+					});202412201032110177
+					
+				}
+
+				// 处理有效的耗材数据
+				if (validItems.length > 0) {
+					const newItems = validItems.map((item: any) => ({
+						...item,
+						cabinet: { name: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜' },
+						number: 1 // 设置退库数量默认值为1
+					})).filter(newItem => 
+						!formData.value.items.some(existingItem => existingItem.rfid === newItem.rfid)
+					);
+					
+					if (newItems.length > 0) {
+						formData.value.items.push(...newItems);
+						scannedBarcodes.value.push(scannerInput.value.trim());
+						message.success(`成功添加 ${newItems.length} 个耗材`);
+					} else {
+						message.warning('该耗材已存在于列表中');
+					}
+				} else if (invalidItems.length === 0) {
+					// 如果没有无效耗材但也没有有效耗材，说明可能是其他问题
+					message.warning('扫描的耗材不在当前退库单中');
+				}
+			}
+			
+			// 处理异常数据提醒
+			if (errorData && errorData.length > 0) {
+				message.warning(`发现 ${errorData.length} 个异常耗材`);
+			}
+			
+			if (notInStockData && notInStockData.length > 0) {
+				message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
+			}
+
+			if (returnList && returnList.length > 0) {
+				message.warning(`发现 ${returnList.length} 个已退库耗材`);
+			}
+			
+			// 如果没有任何有效数据
+			if ((!takeList || takeList.length === 0) && (!returnList || returnList.length === 0) && (!errorData || errorData.length === 0) && (!notInStockData || notInStockData.length === 0)) {
+				message.error('未找到对应的耗材信息');
+			}
+		}
+	} catch (error) {
+		console.error('扫码查询失败:', error);
+		message.error('扫码查询失败，请重试');
+	} finally {
+		// 清空输入框并聚焦
+		scannerInput.value = '';
+		if (scannerInputRef.value) {
+			scannerInputRef.value.focus();
+		}
+	}
 };
 
 /**
@@ -317,9 +475,31 @@ const handleConfirmReturn = async () => {
 	}
 };
 
-// 组件挂载时不再处理MQTT消息，改为监听props.mqttData
-onMounted(() => {
+// 组件挂载时初始化
+/**
+ * 确保系统设置已加载，并检查当前的盘点模式
+ * 如果是scanner模式且弹窗可见，则自动聚焦到扫码输入框
+ */
+onMounted(async () => {
   console.log('有单退库对话框组件已挂载');
+  
+  // 确保系统设置已加载
+  if (!systemStore.systemSettings) {
+    await systemStore.initSystemSettings();
+  }
+  
+  // 检查扫码模式
+  checkScannerMode();
+  
+  // 如果是scanner模式且弹窗已显示，则聚焦到扫码输入框
+  if (isScannerMode.value && visible.value) {
+    setTimeout(() => {
+      if (scannerInputRef.value) {
+        scannerInputRef.value.focus();
+      }
+    }, 300);
+  }
+  
   // 注释：MQTT监听已移至父组件，子组件不再自行处理MQTT消息
 });
 
@@ -329,21 +509,49 @@ onUnmounted(() => {
   // 注释：MQTT取消订阅已移至父组件，子组件不再自行处理MQTT消息
 });
 
-// 监听props变化，当对话框打开时清空表格数据
-watch(visible,
-	(isVisible) => {
-		if (isVisible) {
-			// 对话框打开时，清空表格数据，等待父组件传递MQTT数据
-			formData.value.items = [];
-			console.log('对话框打开，等待父组件传递MQTT数据');
-			
-		} else {
-			// 对话框关闭时，清空数据
-			formData.value.items = [];
-			console.log('对话框关闭，清空数据');
+// 监听props变化，当对话框打开时根据模式初始化数据
+watch(visible, async (isVisible) => {
+	if (isVisible) {
+		// 确保系统设置已加载
+		if (!systemStore.systemSettings) {
+			await systemStore.initSystemSettings();
 		}
+		
+		// 检查扫码模式
+		checkScannerMode();
+		
+		// 根据模式初始化数据
+		if (isScannerMode.value) {
+			// 扫码模式：清空表格数据，等待用户扫码
+			formData.value.items = [];
+			scannedBarcodes.value = [];
+			scannerInput.value = '';
+			console.log('有单退库对话框打开 - 扫码模式，等待用户扫码');
+			
+			// 延迟聚焦到扫码输入框，确保DOM已渲染
+			setTimeout(() => {
+				if (scannerInputRef.value) {
+					scannerInputRef.value.focus();
+				}
+			}, 200);
+		} else {
+			// RFID模式：清空表格数据，等待父组件传递MQTT数据
+			formData.value.items = [];
+			console.log('有单退库对话框打开 - RFID模式，等待父组件传递MQTT数据');
+		}
+	} else {
+		// 对话框关闭时，清空数据
+		formData.value.items = [];
+		
+		// 清空扫码相关数据
+		if (isScannerMode.value) {
+			scannedBarcodes.value = [];
+			scannerInput.value = '';
+		}
+		
+		console.log('有单退库对话框关闭，清空数据');
 	}
-);
+});
 
 // 监听父组件传递的MQTT数据
 watch(() => props.mqttData, (newMqttData) => {

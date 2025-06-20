@@ -695,6 +695,16 @@ const debouncedProcess = debounce(async (MAC: string) => {
  * 4. 父组件可以直接获取和处理MQTT实时数据
  */
 function handleMqttMessage() {
+  /**
+   * 检查盘点方式，只有RFID模式才启用MQTT监听
+   * 新增功能：支持两种盘点模式
+   * 1. RFID模式：通过MQTT监听RFID标签扫描
+   * 2. scanner模式：通过手动扫码输入条码
+   */
+  if (systemStore.systemSettings?.inventoryCountingMethod !== 'RFID') {
+    console.log('有单退库 - 当前盘点方式不是RFID，跳过MQTT监听');
+    return;
+  }
   // 订阅RFID标签消息，当用户取出耗材时，RFID读取器会发送标签信息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
     if (systemStore.inventoryType === 'outbound') { // 确认当前是退库模式
@@ -757,22 +767,37 @@ const handleConfirm = () => {
 
 // 组件挂载时的初始化
 onMounted(async () => {
-  console.log('父组件已挂载，开始初始化数据');
+  console.log('有单退库父组件已挂载，开始初始化数据');
   // 设置库存类型为出库
   systemStore.updateInventoryType("outbound");
+  
+  /**
+   * 确保系统设置已加载
+   * 这是新增功能的关键：需要先获取系统设置中的盘点方式
+   * 以决定使用RFID模式还是扫码模式
+   */
+  if (!systemStore.systemSettings) {
+    await systemStore.initSystemSettings();
+  }
+  
+  // 调试：打印系统设置的inventoryCountingMethod值
+  console.log('有单退库 - 系统设置的盘点方式 (inventoryCountingMethod):', systemStore.systemSettings?.inventoryCountingMethod);
+  
   // 初始化MQTT监听
   handleMqttMessage();
   // 初始化API数据
   await initializeData();
-  console.log('数据初始化完成，当前显示退库单1的数据');
+  console.log('有单退库数据初始化完成，当前显示退库单1的数据');
 });
 
 // 组件卸载时清理
 onUnmounted(() => {
+  // 重置库存类型
   systemStore.updateInventoryType("other");
   // 清理MQTT订阅
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT);
+  console.log('有单退库页面卸载');
 });
 </script>
 
