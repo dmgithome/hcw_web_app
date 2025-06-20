@@ -119,22 +119,34 @@ export function initCabinetDoorStatus() {
 
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, (payload: any, topic: string) => {
         console.log("收到柜门消息：", payload, topic);
+        const systemStore = useSystemStore();
+
         const topicParts = topic.split('/');
         const deviceAddress = topicParts[2];
         let MAC = deviceAddress
         let { Status } = payload; // 移除了Timestamp解构
-        
+
         // 使用dayjs获取当前时间 2023-10-19 14:32:00
         const currentTimestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
-        
+
         if (Status === "opened") {
             inventoryStore.addOpenTime(currentTimestamp, MAC);
+
+            // 扫码模式下打开弹窗
+            if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
+                inventoryStore.showScanDialog = true;
+                inventoryStore.updateScanProgress(1); // 开门步骤
+            }
         }
         else if (Status === "closed") {
             inventoryStore.addCloseTime(currentTimestamp, MAC);
-            setTimeout(async () => {
-                let _rs = await inventoryStore.startInventory(MAC)
-            }, 100);
+            if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
+                setTimeout(async () => {
+                    let _rs = await inventoryStore.startInventory(MAC)
+                }, 100);
+            } else if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
+                inventoryStore.updateScanProgress(4); // 关门步骤
+            }
         }
     })
 }
@@ -230,7 +242,7 @@ export function initInventoryHandlers() {
     const handleRFIDTags = (payload: any, topic: string) => {
         const { EPC: rawEPC, IP: MAC } = payload;
         const EPC = rawEPC.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
-        if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
+        if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
 
 
             if (!inventoryStore.inStockCabinet[MAC]) {
@@ -261,7 +273,7 @@ export function initInventoryHandlers() {
     // 处理盘点结果
     const handleInventoryResult = (payload: any) => {
         const { ReaderId: MAC } = payload;
-        if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
+        if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
             // 将防抖函数提到外层作用域
             if (!inventoryStore.debouncedMap[MAC]) {
                 inventoryStore.debouncedMap[MAC] = debounce(async (mac: string) => {

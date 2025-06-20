@@ -52,7 +52,7 @@ export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataLi
 export const createTakeAndReturnLogApi = async (params: {
      cabinetID: number;
      userID: number;
-     userName: any;
+     userName?: any;
      openDoorTime: any;
      closeDoorTime: any;
      takeList: any;

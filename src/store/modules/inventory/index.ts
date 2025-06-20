@@ -31,6 +31,8 @@ interface InventoryState {
     currentRFIDCount: number;
     inStockCabinet: Record<string, any>;
     debouncedMap: Record<string, DebouncedFunc<(...args: any[]) => Promise<void>>>;
+    showScanDialog: boolean;
+    scanProgress: number; // 扫描进度状态
 }
 
 // 记录盘点信息
@@ -42,7 +44,9 @@ export const useInventoryStore = defineStore('inventory', {
         loadingVisible: false,
         currentRFIDCount: 0,
         inStockCabinet: {} as Record<string, any>,
-        debouncedMap: {}
+        debouncedMap: {},
+        showScanDialog: false,
+        scanProgress: 0, // 初始化扫描进度
     }),
     getters: {
         // 根据mac地址获取盘点信息
@@ -342,6 +346,16 @@ export const useInventoryStore = defineStore('inventory', {
         },
         setLoadingVisibility(visible: boolean) {
             this.loadingVisible = visible;
+        },
+        setShowScanDialog(visible: boolean) {
+            this.showScanDialog = visible;
+        },
+         // 新增进度控制方法
+         updateScanProgress( step: number) {
+            this.scanProgress = step;
+        },
+        resetScanProgress(MAC: string) {
+           this.scanProgress = 0;
         }
 
     }
