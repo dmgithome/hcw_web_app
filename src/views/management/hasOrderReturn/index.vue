@@ -613,23 +613,30 @@ const debouncedProcess = debounce(async (MAC: string) => {
 			console.log('API返回数据:', response.data);
 			
 			// 获取returnList中的耗材数据（退库场景）
-			const returnItems = response.data.takeList || [];
+			const takeItems = response.data.takeList || [];
 			const errorItems = response.data.errorData || [];
 			const notInStockItems = response.data.notInStockData || [];
+      const returnItems = response.data.returnList || [];
+
 			
 			// 记录异常情况
 			if (errorItems.length > 0) {
-				console.warn('发现异常数据（已消耗/已退库）:', errorItems);
-				message.warning(`发现${errorItems.length}个已消耗或已退库的耗材`);
+				console.warn('发现异常数据:', errorItems);
+				message.warning(`发现${errorItems.length}个异常的耗材`);
 			}
 			
 			if (notInStockItems.length > 0) {
 				console.warn('发现未入库耗材:', notInStockItems);
 				message.warning(`发现${notInStockItems.length}个未入库耗材`);
 			}
+
+      if (returnItems.length > 0) {
+				console.warn('发现未入库耗材:', returnItems);
+				message.warning(`发现${returnItems.length}个未入库耗材`);
+			}
 			
 			// 将API返回的耗材数据转换为表格需要的格式
-			const _rs = returnItems.map((item: any) => {
+			const _rs = takeItems.map((item: any) => {
 				return {
 					rfid: item.rfid,
 					id: item.id,
@@ -659,7 +666,7 @@ const debouncedProcess = debounce(async (MAC: string) => {
 				if (!showModal.value) {
 					showModal.value = true;
 				}
-			} else if (returnItems.length === 0 && inventoryData.value[MAC].RFID.length > 0) {
+			} else if (takeItems.length === 0 && inventoryData.value[MAC].RFID.length > 0) {
 				// 有RFID但没有匹配到耗材，可能是未入库或已退库
 				message.warning('未找到匹配的耗材信息，请确认RFID标签是否正确');
 			}
