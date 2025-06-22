@@ -86,13 +86,13 @@ export const useVeinStore = defineStore('vein', {
                         return
                     }
                     //    {"Success":false,"Message":"响应数据不完整","ConfirmCode":null}
-                    if (data.Success === false) {
+                    if (data?.Success === false) {
                         return
                     }
 
                     target.lastResponseTime = dayjs().valueOf()
 
-                    if (this.currentMode === 'login' && data.Success === true) {
+                    if (this.currentMode === 'login' && data?.Success === true) {
                         console.log("指静脉登录");
                         // 调用认证接口
                         const authStore = useAuthStore()

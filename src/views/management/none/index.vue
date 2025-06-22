@@ -12,7 +12,7 @@
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
       <div class="flex gap-2" style="width: 50%" v-if="showScannerInput">
-        <n-input v-model:value="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
+        <n-input ref="inputRef" v-model:value="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
           @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button type="primary" @click="handleSearch">扫码查询</n-button>
       </div>
@@ -77,9 +77,13 @@ const tableData = ref<Array<TableDataItem>>([]);
 const searchBarcode = ref('')
 const scanBuffer = ref('');  // 扫码缓冲区
 const isInputFocused = ref(false);
+const inputRef = ref<HTMLInputElement>(); // 添加输入框引用
 const showScannerInput = computed(() => {
   return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
 });
+
+
+
 // 定义取消方法
 const handleCancel = (row: any) => {
   const index = tableData.value.findIndex((item: { rfid: any; }) => item.rfid === row.rfid);
@@ -440,6 +444,7 @@ const handleConfirm = async () => {
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
+
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
@@ -455,14 +460,22 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
 };
 const handleInputFocus = () => {
   isInputFocused.value = true;
-  // 激活软件盘逻辑（根据具体实现方式）
+  // 激活软件盘（移除只读属性）
+  if (inputRef.value) {
+    inputRef.value.readOnly = false;
+    inputRef.value.focus({ preventScroll: true }); // 防止页面滚动
+  }
 };
 
 const handleInputBlur = () => {
   isInputFocused.value = false;
-  // 关闭软件盘逻辑（根据具体实现方式）
+  // 设置只读属性阻止软件盘弹出
+  if (inputRef.value) {
+    inputRef.value.readOnly = true;
+    // 触发虚拟键盘隐藏（Android/iOS通用方案）
+    inputRef.value.blur();
+  }
 };
-
 
 
 onMounted(() => {
@@ -477,8 +490,8 @@ onMounted(() => {
   } else {
     // 添加全局键盘事件监听
     window.addEventListener('keydown', handleGlobalKeydown);
-    // 采用
-  }
+    handleInputBlur()
+  } 
 
   handlePageChange(pagination.value.currentPage);
 });
@@ -490,7 +503,6 @@ onUnmounted(() => {
     window.removeEventListener('keydown', handleGlobalKeydown);
 
   }
-
 
 })
 </script>
