@@ -7,8 +7,15 @@
       </div>
     </div>
     <!-- 添加显示数量的文字 -->
-    <div class="mt-2">
-      入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
+    <div class="mt-2 mb-2 flex justify-between items-center">
+      <div class="text-gray-600">
+        入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
+      </div>
+      <div class="flex gap-2" style="width: 50%" v-if="showScannerInput">
+        <n-input v-model:value="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
+          @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+        <n-button type="primary" @click="handleSearch">扫码查询</n-button>
+      </div>
     </div>
     <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
     <!-- 添加分页组件 -->
@@ -31,7 +38,7 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { useMqttStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { consumeOrReturnConsumablesApi, hasOrderInboundApi, queryStock } from '~/src/service/api';
+import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi, hasOrderInboundApi, queryStock } from '~/src/service/api';
 import { useSystemStore, useDeviceStore, useAuthStore } from '~/src/store';
 import { debounce } from 'lodash';
 
@@ -67,7 +74,12 @@ const showModal = ref<boolean>(false); // 加载状态
 const currentCount = ref<number>(0);
 // 表格数据，这里使用模拟数据
 const tableData = ref<Array<TableDataItem>>([]);
-
+const searchBarcode = ref('')
+const scanBuffer = ref('');  // 扫码缓冲区
+const isInputFocused = ref(false);
+const showScannerInput = computed(() => {
+  return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
+});
 // 定义取消方法
 const handleCancel = (row: any) => {
   const index = tableData.value.findIndex((item: { rfid: any; }) => item.rfid === row.rfid);
@@ -257,6 +269,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
 }, 3000);
 
 
+
 function handletMqttMessage() {
 
   // 在这里处理接收到的 MQTT 消息
@@ -315,6 +328,67 @@ function handletMqttMessage() {
 
 }
 
+
+// 扫码查询处理方法
+const handleSearch = async () => {
+  try {
+    if (!searchBarcode.value) {
+      message.warning('请输入院内码或条形码');
+      return;
+    }
+    // 新增自动清空逻辑
+    const currentBarcode = searchBarcode.value;
+    searchBarcode.value = ''; // 清空输入框以便下次扫码
+
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
+      dataList: [currentBarcode]
+    });
+
+    if (data) {
+      if (data.takeList.length > 0) {
+        message.warning('该耗材已在其他货柜入库，无需再次入库！')
+        return
+      }
+      else if (data.returnList.length > 0) {
+        message.warning('该耗材已在其他货柜出库，无需再次入库！')
+        return
+      } else if (data.errorData.length > 0) {
+        message.warning('耗材异常！')
+      }
+
+      //  调用spd 接口查询库存
+      let { data: stockData } = await queryStock(searchBarcode.value) as { data: { items: { data: any[] } } };;
+      if (stockData && Array.isArray(stockData.items)) {
+
+        stockData.items.forEach(newItem => {
+          const existingIndex = tableData.value.findIndex(
+            (item: { rfid: any; }) => item.rfid === newItem.rfid
+          );
+          if (existingIndex > -1) {
+            // 更新已存在条目
+            // tableData.value[existingIndex] = {
+            //   ...newItem,
+            //   cabinetName: deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || "" //获取主柜信息如果主柜不存在获取第一个
+            // };
+          } else {
+            // 新增条目
+            tableData.value.push({
+              ...newItem,
+              cabinetName: deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || ""
+            });
+          }
+        });
+        return;
+      } else {
+        message.error(`未找到对应的库存数据`);
+        return
+      }
+    }
+  } catch (error) {
+    message.error('查询失败: ' + (error as Error).message);
+  }
+};
+
 // 确认上架
 const handleConfirm = async () => {
   try {
@@ -337,10 +411,14 @@ const handleConfirm = async () => {
         price: item.price,
         cabinetID: deviceStore.getDeviceByName(
           item.cabinetName
-        )
+        ) || 0
       }))
     };
 
+    if (params.items.length === 0) {
+      message.warning("请选择要上架的耗材");
+      return;
+    }
     const { data, error } = await hasOrderInboundApi(params);
     if (error) {
       return
@@ -360,21 +438,58 @@ const handleConfirm = async () => {
   }
 };
 
+// 全局扫码监听方法
+const handleGlobalKeydown = (e: KeyboardEvent) => {
+  if (!isInputFocused.value) {
+    // 仅在非聚焦状态处理扫码枪输入
+    if (e.key === 'Enter') {
+      if (scanBuffer.value.length > 0) {
+        searchBarcode.value = scanBuffer.value;
+        handleSearch();
+        scanBuffer.value = '';
+      }
+    } else if (e.key.length === 1) {
+      scanBuffer.value += e.key;
+    }
+  }
+};
+const handleInputFocus = () => {
+  isInputFocused.value = true;
+  // 激活软件盘逻辑（根据具体实现方式）
+};
+
+const handleInputBlur = () => {
+  isInputFocused.value = false;
+  // 关闭软件盘逻辑（根据具体实现方式）
+};
+
+
+
 onMounted(() => {
 
   // 初始化时加载第一页数据
   systemStore.updateInventoryType("inbound");
   EPCList.value = [];
 
-  console.log("***", EPCList.value.length, showModal.value);
-
   inStockCabinet.value = {};
-  handletMqttMessage()
+  if (!showScannerInput.value) {
+    handletMqttMessage()
+  } else {
+    // 添加全局键盘事件监听
+    window.addEventListener('keydown', handleGlobalKeydown);
+    // 采用
+  }
+
   handlePageChange(pagination.value.currentPage);
 });
 
 onUnmounted(() => {
   systemStore.updateInventoryType("other");
+  if (showScannerInput.value) {
+    // 移除全局键盘事件监听
+    window.removeEventListener('keydown', handleGlobalKeydown);
+
+  }
 
 
 })
