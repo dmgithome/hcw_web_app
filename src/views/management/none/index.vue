@@ -22,7 +22,7 @@
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
     <div class="flex justify-center mt-4">
-      <n-button type="primary" @click="handleConfirm">确定上架</n-button>
+      <n-button type="primary" @click="handleConfirm" :disabled="tableData.length <= 0">确定上架</n-button>
     </div>
 
     <!-- 替换原有n-modal为公共组件 -->
@@ -358,10 +358,11 @@ const handleSearch = async () => {
         return
       } else if (data.errorData.length > 0) {
         message.warning('耗材异常！')
+        return
       }
 
       //  调用spd 接口查询库存
-      let { data: stockData } = await queryStock(searchBarcode.value) as { data: { items: { data: any[] } } };;
+      let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };;
       if (stockData && Array.isArray(stockData.items)) {
 
         stockData.items.forEach(newItem => {
@@ -384,7 +385,7 @@ const handleSearch = async () => {
         });
         return;
       } else {
-        message.error(`未找到对应的库存数据`);
+        console.log(`未找到对应的库存数据`);
         return
       }
     }
@@ -479,7 +480,6 @@ const handleInputBlur = () => {
 
 
 onMounted(() => {
-
   // 初始化时加载第一页数据
   systemStore.updateInventoryType("inbound");
   EPCList.value = [];
@@ -491,7 +491,7 @@ onMounted(() => {
     // 添加全局键盘事件监听
     window.addEventListener('keydown', handleGlobalKeydown);
     handleInputBlur()
-  } 
+  }
 
   handlePageChange(pagination.value.currentPage);
 });

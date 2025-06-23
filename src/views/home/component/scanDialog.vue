@@ -37,9 +37,14 @@
                             <n-button type="primary" @click="handleTake" @keydown.enter.prevent>取用</n-button>
                             <n-button type="info" class="ml-2" @click="handleReturn"
                                 @keydown.enter.prevent>归还</n-button>
-                            <n-button type="success" class="ml-2" @click="handleSubmit">确认提交</n-button>
                         </div>
-                        <n-button @click="$emit('update:visible', false)">关闭</n-button>
+                        <div>
+                            <n-button @click="$emit('update:visible', false)" class="mr-2">返回</n-button>
+
+                            <n-button type="success" class="ml-2" @click="handleSubmit"
+                                :disabled="tableData.length <= 0">确认提交</n-button>
+
+                        </div>
                     </div>
                 </div>
             </div>
