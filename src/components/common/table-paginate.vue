@@ -14,13 +14,13 @@
 			</n-button>
 			<n-button
 				@click="goto(currentPage + 1)"
-				:disabled="currentPage === totalPages"
+				:disabled="currentPage === totalPages || totalPages === 0"
 			>
 				下一页
 			</n-button>
 			<n-button
 				@click="goto(totalPages)"
-				:disabled="currentPage === totalPages"
+				:disabled="currentPage === totalPages || totalPages === 0"
 			>
 				尾页
 			</n-button>
