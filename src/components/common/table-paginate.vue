@@ -66,8 +66,14 @@ const goto = (page: number) => {
 <style scoped>
 .pagination-container {
 	padding: 16px 0;
+	/* 浅色模式下的分隔线颜色 */
 	border-top: 1px solid #e5e7eb;
 	margin-top: 20px;
+}
+
+/* 深色模式下的分隔线颜色，使用更淡的颜色 */
+.dark .pagination-container {
+	border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .text-info {
