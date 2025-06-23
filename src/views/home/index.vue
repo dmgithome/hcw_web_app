@@ -271,11 +271,8 @@
 
             <!-- 记录查询页面 -->
             <div v-else>
-              <RecordQuery 
-                :images="recordImages" 
-                :titles="subMenus.map(m => m?.meta.title || '')"
-                @item-click="handleRecordClick"
-              >
+              <RecordQuery :images="recordImages" :titles="subMenus.map(m => m?.meta.title || '')"
+                @item-click="handleRecordClick">
                 <template #item="{ item, index }">
                   <img :src="item" :alt="'image-' + index" class="w-full h-full object-cover" />
                   <div class="text-center text-white font-bold" style="margin-top: -30px;font-size: 14px">
@@ -302,6 +299,7 @@
       @update:inventory-data="val => inStockCabinet = val" />
     <LoadingDialog :visible="loadingVisible" @update:visible="val => loadingVisible = val"
       :rfid-count="currentRFIDCount" />
+      <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
   </n-layout>
 </template>
 
@@ -312,8 +310,6 @@ import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventor
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
-import C from "/highvalue/login-background.png"
-
 import { useRouter } from 'vue-router';
 import { NIcon, NTab, NTabs, useMessage } from 'naive-ui';
 import {
@@ -333,11 +329,10 @@ import InventoryDialog from './component/inventoryDialog.vue'
 import { functions } from './homeConfig';
 import Header from './component/Header.vue';
 import { openDoor } from '@/service/api/door';
-import { debounce } from 'lodash-es';
 import LoadingDialog from './component/loadingDialog.vue';  // 新增导入
 import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
-
+import ScanDialog from "./component/scanDialog.vue";
 
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
@@ -718,5 +713,3 @@ const handleRecordClick = (index: number) => {
   margin-bottom: 80px;
 }
 </style>
-
-

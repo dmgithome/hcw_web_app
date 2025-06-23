@@ -184,11 +184,7 @@ const handleFullInventory = async () => {
 const handleCabinetClick = async (cabinet: any) => {
   // cabinet.status === 'online'
   if (cabinet.status === 'online') {
-    console.log("单个货柜盘点", cabinet.ipAddress);
-
-    const { data, error } = batchInventoryAPI(cabinet.ipAddress as string);
-    console.log("单个货柜盘点", data, error);
-
+    const { error } = batchInventoryAPI(cabinet.ipAddress as string);
 
     if (!error) {
       cabinet.isLoading = true;
@@ -210,7 +206,6 @@ onMounted(() => {
         .replace(/0{2}$/, '')
         .padStart(18, '0');
 
-      console.log("EPC", EPC);
       if (EPC) {
         // 检查IP地址是否存在
         if (IP) {
@@ -249,7 +244,7 @@ onMounted(() => {
 
   // 在防抖函数中添加空值检查
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
-    console.log('停止盘点消息:', payload);
+   
     let { ReaderId: IP } = payload;
   
     if (!debounceFnMap.value[IP]) {
@@ -264,9 +259,6 @@ onMounted(() => {
         if (cabinet) {
           cabinet.isLoading = false;
         }
-  
-        console.log("***", cabinetRFIDMap.value[ip]);
-  
         if (cabinetRFIDMap.value[ip]) {
           let _data = cabinetRFIDMap.value[ip];
           delete cabinetRFIDMap.value[ip];
@@ -313,6 +305,6 @@ onUnmounted(() => {
 }
 
 .border-l {
-  border-left: 1px solid #e0e0e0;
+  border-left: 1px solid #3f3f44;  /* 修改此处颜色值 */
 }
 </style>

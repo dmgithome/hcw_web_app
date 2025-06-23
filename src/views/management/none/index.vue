@@ -12,8 +12,9 @@
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
       <div class="flex gap-2" style="width: 50%" v-if="showScannerInput">
-        <n-input ref="inputRef" v-model:value="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
-          @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+        <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
+          :allow-input="(value: string) => /^\d*$/.test(value)" @keyup.enter="handleSearch" @focus="handleInputFocus"
+          @blur="handleInputBlur" />
         <n-button type="primary" @click="handleSearch">扫码查询</n-button>
       </div>
     </div>
@@ -288,6 +289,10 @@ function handletMqttMessage() {
         .replace(/\s+/g, '')  // 去除所有空格
         .replace(/0{2}$/, '') // 去除前后导零
         .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+      if (EPC.startsWith('E')) {
+        console.error('检测到异常标签:', EPC);
+        return;
+      }
 
       if (EPCList.value.includes(EPC)) {
         return

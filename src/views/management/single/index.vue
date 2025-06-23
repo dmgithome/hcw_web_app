@@ -7,22 +7,10 @@
       </h2>
 
       <div class="flex gap-2" style="width: 40%">
-        <n-input 
-          v-if="showScannerInput"
-          ref="inputRef" 
-          v-model:value="searchBarcode" 
-          placeholder="请输入院内码或条形码" 
-          clearable 
-          class="flex-1"
-          @keyup.enter="handleSearch" 
-          @focus="handleInputFocus" 
-          @blur="handleInputBlur"
-        />
-        <n-button 
-          v-if="showScannerInput"
-          type="primary" 
-          @click="handleSearch"
-        >扫码查询</n-button>
+        <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode"
+          :allow-input="(value: string) => /^\d*$/.test(value)" placeholder="请输入院内码或条形码" clearable class="flex-1"
+          @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+        <n-button v-if="showScannerInput" type="primary" @click="handleSearch">扫码查询</n-button>
       </div>
     </div>
 
@@ -170,6 +158,10 @@ async function confirmShelving() {
     message.error('获取用户信息失败，请先登录');
     return
   }
+
+  // 需要判断这个订单中的耗材是否已经全部上架了，如果是，能提交确认入库请求，如果不是，不能提交该订单确认入库请求
+
+
   const { data, error, message: msg } = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
     type: "hasOrder",
