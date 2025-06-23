@@ -134,6 +134,13 @@ declare namespace SystemManagement {
 		//isEnableInStationMessage: boolean; // 是否启用站内消息
 		isEnableScheduledRestart: boolean; // 是否启用定时重启
 		restartTime: string; // 每日重启时间
+		dictionaryTime: string;//更新字典时间，上次更新字典的时间
+		ExpiryStatusTime: string;//更新耗材效期状态，上次更新耗材效期状态的时间
+		consumeRecord: number;//获取商品消耗记录的时间间隔，分钟
+	    lastConsumeFetchTime: string;//更新消耗记录时间，上次更新消耗记录的时间
+		pendingTime: number;//获取待上架单的时间间隔，单位：分钟
+	    lastPendingFetchTime: string;//更新待上架单时间，上次更新待上架单的时间
+		takeOrReturnConfirmTime: string;//更新取用归还确认时间，上次更新取用归还确认的时间
 	}
 
 	//获取 接口管理列表

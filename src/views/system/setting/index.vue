@@ -1,5 +1,5 @@
 <template>
-    <div class="system-setting p-6" style="border:1px solid #eee">
+    <div class="system-setting p-6">
         <!-- 标题部分 -->
         <n-card>
             <div class="flex items-center">
@@ -51,7 +51,7 @@
                                             formData.noOperationExitLoginWaitTime = 10800;
                                         }
                                     }" />
-                                <span class="text-gray-500 ml-3">0表示不退出</span>
+                                <span class="hint-text ml-3">0表示不退出</span>
                             </div>
                         </n-form-item>
 
@@ -80,7 +80,7 @@
                                             formData.inventoryCountingCycle = 10;
                                         }
                                     }" />
-                                <span class="text-gray-500 ml-3">0表示不控制轮次</span>
+                                <span class="hint-text ml-3">0表示不控制轮次</span>
                             </div>
                         </n-form-item>
                     </div>
@@ -95,7 +95,7 @@
                                             formData.inventoryCountingTime = 100;
                                         }
                                     }" />
-                                <span class="text-gray-500 ml-3">0表示不控制时长</span>
+                                <span class="hint-text ml-3">0表示不控制时长</span>
                             </div>
                         </n-form-item>
 
@@ -107,7 +107,7 @@
                                             formData.reportCabinetDataInterval = 10080;
                                         }
                                     }" />
-                                <span class="text-gray-500 ml-3">0表示不上报</span>
+                                <span class="hint-text ml-3">0表示不上报</span>
                             </div>
                         </n-form-item>
                     </div>
@@ -130,8 +130,8 @@
 
                     <!-- 重启软件系统设置 - 条件显示 -->
                     <n-form-item v-if="formData.isEnableScheduledRestart" label="">
-                        <div class="bg-gray-50 p-4 rounded border">
-                            <div class="text-sm text-gray-600 mb-3">重启软件系统设置 - 每日按设定时间重启软件</div>
+                        <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
+                            <div class="text-sm mb-3">重启软件系统设置 - 每日按设定时间重启软件</div>
                             <div class="flex items-center">
                                 <span class="mr-3">重启时间：</span>
                                 <n-time-picker v-model:formatted-value="formData.restartTime" format="HH:mm"
@@ -196,7 +196,7 @@ onMounted(async () => {
                 reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
                 previousDayTakeConfirm: response.data!.previousDayTakeConfirm, // 修改为布尔类型
                 //isEnableInStationMessage: response.data!.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
-                isEnableScheduledRestart: response.data!.isEnableScheduledRestart,
+                isEnableScheduledRestart: Boolean(response.data!.isEnableScheduledRestart),
                 restartTime: response.data!.restartTime?.substring(0, 5) || '' // 截取前5位HH:mm格式
             };
         }
@@ -241,11 +241,33 @@ const handleSave = async () => {
 </script>
 
 <style scoped>
+/* 系统设置页面容器样式 - 支持深色模式 */
 .system-setting {
-    @apply bg-gray-50 min-h-screen;
+    @apply min-h-screen;
+    /* 浅色模式背景 */
+    background-color: #f9fafb;
+    /* 深色模式下的边框 */
+    border: 1px solid var(--n-border-color);
 }
 
+/* 深色模式下的背景色 */
+.dark .system-setting {
+    background-color: var(--n-color);
+}
+
+/* 表单项间距 */
 .n-form-item {
     @apply mb-6;
+}
+
+/* 提示文本样式 - 支持深色模式 */
+.hint-text {
+    /* 浅色模式提示文本颜色 */
+    color: #6b7280;
+}
+
+/* 深色模式下的提示文本 */
+.dark .hint-text {
+    color: var(--n-text-color-disabled);
 }
 </style>
