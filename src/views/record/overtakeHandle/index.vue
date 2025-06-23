@@ -11,7 +11,7 @@
                 v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择"
-                style="width: 150px;"
+                style="width: 180px;"
               />
             </div>
             <div class="flex items-center">
@@ -20,7 +20,7 @@
                 v-model:value="searchParams.cabinetID"
                 :options="cabinetOptions"
                 placeholder="请选择"
-                style="width: 150px;"
+                style="width: 180px;"
               />
             </div>
             <div class="flex items-center">
@@ -34,7 +34,7 @@
                 v-model:value="searchParams.handlingMethod"
                 :options="typeOptions"
                 placeholder="请选择"
-                style="width: 150px;"
+                style="width: 180px;"
               />
             </div>
 

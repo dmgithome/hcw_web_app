@@ -1,17 +1,18 @@
 <template>
 	<div>
 		<h3>人脸登录</h3>
-		<div style="position: relative">
+		<n-button @click="startFaceLogin" style="color: white" v-show="!isLoading">开始人脸识别</n-button>
+		<div v-if="isLoading">识别中...</div>
+		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
+		<div style="position: relative; margin-top: -60px">
 			<!-- 设置 canvas 样式尺寸 -->
 			<video ref="videoElement" autoplay playsinline></video>
 			<canvas
 				ref="canvasElement"
-				style="position: absolute; top: 0; left: 0; width: 100%; height: 100%"
+				style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"
 			></canvas>
 		</div>
-		<n-button @click="startFaceLogin">开始人脸识别</n-button>
-		<div v-if="isLoading">识别中...</div>
-		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
+		
 	</div>
 </template>
 
@@ -57,13 +58,7 @@ const startFaceTracking = () => {
 
 		tracker.on("track", (event: any) => {
 			if (ctx && canvasElement.value) {
-				console.log("开始绘制矩形框"); // 添加调试信息
-				ctx.clearRect(
-					0,
-					0,
-					canvasElement.value.width,
-					canvasElement.value.height,
-				);
+				ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
 				event.data.forEach((rect: any) => {
 					// 保存上下文状态
 					ctx.save();
@@ -95,6 +90,7 @@ const startFaceTracking = () => {
 					// 恢复上下文状态
 					ctx.restore();
 					if (rect.width > 0) {
+						isLoading.value = true; // 添加这行代码，当检测到人脸时隐藏按钮
 						startFaceLogin();
 					}
 				});

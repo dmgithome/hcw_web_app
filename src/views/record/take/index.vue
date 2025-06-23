@@ -7,18 +7,18 @@
           <div class="flex items-center">
             <label class="mr-2" style="width: 3rem">取用人</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择取用人"
-              style="width: 170px;" clearable />
+              style="width: 180px;" clearable />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">取用货柜</label>
             <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择取用货柜"
-              style="width: 170px;" clearable />
+              style="width: 180px;" clearable />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">取用单号</label>
             <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入取用单号" style="width: 170px;" />
+            <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入取用单号" style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <!-- 取用日期标签和日期选择器容器 -->

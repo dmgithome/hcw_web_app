@@ -18,7 +18,7 @@
             <n-input v-model:value="searchParams.rfid" placeholder="请输入唯一码" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 9rem">失效日期范围</label>
+            <label class="mr-2" style="width: 9.2rem">失效日期范围</label>
             <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
               @update:value="handleDateRangeChange" style="width: 245px" />
           </div>

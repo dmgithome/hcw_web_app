@@ -17,7 +17,7 @@
                     <div class="flex gap-8">
                         <n-form-item label="系统名称" class="flex-1">
                             <n-input v-model:value="formData.systemName" placeholder="请输入系统名称" 
-                                class="w-full max-w-[200px]" />
+                                class="w-full" style="width: 180px" />
                         </n-form-item>
 
                         <n-form-item label="系统应用场景" class="flex-1">
@@ -44,7 +44,7 @@
                         <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.noOperationExitLoginWaitTime" :min="0" :max="10800" :step="1"
-                                    class="w-full max-w-[200px]" @update:value="(val) => {
+                                    class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val === null || val < 0) {
                                             formData.noOperationExitLoginWaitTime = 0;
                                         } else if (val > 10800) {
@@ -75,7 +75,7 @@
                         <n-form-item label="库存盘点轮次" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.inventoryCountingCycle" :min="0" :max="10" :step="1"
-                                    class="w-full max-w-[200px]" @update:value="(val) => {
+                                    class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val !== null && val > 10) {
                                             formData.inventoryCountingCycle = 10;
                                         }
@@ -90,7 +90,7 @@
                         <n-form-item label="库存盘点时长(秒)" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.inventoryCountingTime" :min="0" :max="100" :step="1"
-                                    class="w-full max-w-[200px]" @update:value="(val) => {
+                                    class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val !== null && val > 100) {
                                             formData.inventoryCountingTime = 100;
                                         }
@@ -102,7 +102,7 @@
                         <n-form-item label="上报数据间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.reportCabinetDataInterval" :min="0" :max="10080" :step="1"
-                                    class="w-full max-w-[200px]" @update:value="(val) => {
+                                    class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val !== null && val > 10080) {
                                             formData.reportCabinetDataInterval = 10080;
                                         }

@@ -13,13 +13,14 @@
 			@update:dark="theme.setDarkMode"
 		/>
 		<div class="flex flex-col items-center gap-4 z-4">
-			<div class="text-center mb-[-80px]"> 
+			<div class="text-center mb-[-80px]" style="margin-top: 50px"> 
 				<n-gradient-text 
 					:gradient="{
 						from: '#CADFFF',
 						to: '#1A469A'
 					}"
 					:size="28"
+					style="font-size: clamp(1rem, 4vw, 1.8rem)"
 				>
 					{{ $t("system.title") }}
 				</n-gradient-text>
@@ -32,7 +33,7 @@
 					width: '90vw !important',
 					maxWidth: '780px',
 					height: 'auto',
-					minHeight: '300px',
+					minHeight: '400px',
 					backgroundColor: 'transparent',
 					boxShadow: 'none'
 				}"
@@ -42,7 +43,7 @@
 				class="absolute inset-0 w-full h-full object-cover"
 			/>
 			<!-- 缩小输入框容器宽度 -->
-				<div class="w-260px sm:w-300px" style="margin: 0 auto">
+				<div class="w-[clamp(260px,80vw,325px)]" style="margin: 0 auto">
 					<main class="pt-24px">
 						<h3 class="text-18px text-primary font-medium">
 							<n-gradient-text 
@@ -68,12 +69,12 @@
 			<n-card
 				:bordered="false"
 				size="large"
-				class="!w-auto rounded-20px shadow-sm mt-[-30px] mx-auto" 
+				class="!w-auto rounded-20px shadow-sm relative"
 				:style="{
-				width: '80vw !important',
-				maxWidth: '100%',
+				marginTop: '-7vh',
+				width: 'min(90vw, 780px)',
 				height: 'auto',
-				minHeight: '200px',
+				minHeight: '300px',
 				backgroundColor: 'transparent',
 				boxShadow: 'none'
 				}"
@@ -330,7 +331,7 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 
 .login-methods {
     display: flex;
-    flex-wrap: nowrap; /* 改为不换行 */
+    flex-wrap: wrap; /* 改为不换行 */
     justify-content: center;
     gap: 1rem;
     padding: 1rem;

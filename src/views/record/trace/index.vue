@@ -5,7 +5,7 @@
       <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
         <div class="flex items-center">
           <label class="mr-2" style="width: 4rem">唯一码</label>
-          <n-input v-model:value="searchParams.rfid" placeholder="请输入" style="width: 170px;" />
+          <n-input v-model:value="searchParams.rfid" placeholder="请输入" style="width: 180px;" />
           <n-button type="primary" @click="search" class="ml-4">查询</n-button>
           <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
         </div>

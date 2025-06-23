@@ -10,7 +10,7 @@
                 v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择归还人"
-                style="width: 170px;" clearable
+                style="width: 180px;" clearable
               />
             </div>
             <div class="flex items-center">
@@ -20,13 +20,13 @@
                 v-model:value="searchParams.cabinetId"
                 :options="cabinetOptions"
                 placeholder="请选择归还货柜"
-                style="width: 170px;" clearable
+                style="width: 180px;" clearable
               />
             </div>
             <div class="flex items-center">
               <label class="mr-2" style="width: 4rem">归还单号</label>
               <!-- 设置输入框宽度 -->
-              <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入归还单号" style="width: 170px;" />
+              <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入归还单号" style="width: 180px;" />
             </div>
             <div class="flex items-center">
               <!-- 归还日期标签和日期选择器容器 -->

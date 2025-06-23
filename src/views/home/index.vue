@@ -133,7 +133,7 @@
 
       <div v-show="!showLowValueLayout">
         <!-- 高值柜首页布局 -->
-        <div class="flex flex-wrap gap-4 justify-center items-center">
+        <div class="flex flex-wrap gap-[min(1vw,20px)] justify-center items-center">
           <!-- 库存查询 -->
           <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh]"
             style="background: transparent; border: none; box-shadow: none;">
@@ -180,8 +180,8 @@
               <div class="p-4 text-center" style="position: relative; height: 9vh !important;">
                 <img src="/public/highvalue/alert(x1).png" alt="预警"
                   style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;" />
-                <n-icon :component="functions[3].meta.icon" class="text-4xl text-white"
-                  style="position: relative; z-index: 1;margin-top: -1.5vh !important" />
+                <n-icon :component="functions[3].meta.icon" class="text-3xl text-white"
+                  style="position: relative; z-index: 1;margin-top: -1.5vh !important; font-size: clamp(1.5rem, 3vw, 2.5rem) !important"  />
               </div>
             </template>
             <h3 class="text-center text-lg font-medium text-white font-bold"
@@ -343,18 +343,17 @@ const recordImages = ref<string[]>([]);
 
 // 在组件挂载时加载图片
 onMounted(() => {
-  const images = [
-    '/public/highvalue/record/take.png',
-    '/public/highvalue/record/return.png',
-    '/public/highvalue/record/put.png',
-    '/public/highvalue/record/returnStock.png',
-    '/public/highvalue/record/returnStock.png',
-    '/public/highvalue/record/returnStock.png',
-    '/public/highvalue/record/returnStock.png',
-    '/public/highvalue/record/apply.png',
-    '/public/highvalue/record/trace.png'
+  recordImages.value = [
+    new URL('@/assets/record/take.png', import.meta.url).href,
+    new URL('@/assets/record/return.png', import.meta.url).href,
+    new URL('@/assets/record/put.png', import.meta.url).href,
+    new URL('@/assets/record/returnStock.png', import.meta.url).href,
+    new URL('@/assets/record/returnStock.png', import.meta.url).href,
+    new URL('@/assets/record/returnStock.png', import.meta.url).href,
+    new URL('@/assets/record/returnStock.png', import.meta.url).href,
+    new URL('@/assets/record/apply.png', import.meta.url).href,
+    new URL('@/assets/record/trace.png', import.meta.url).href
   ];
-  recordImages.value = images;
 });
 
 const showLowValueLayout = ref(false); // 添加状态控制

@@ -10,25 +10,25 @@
         <!-- 查询条件 -->
         <n-card class="mb-4">
             <n-form :model="queryParams" label-placement="left">
-                <n-grid :cols="24" :x-gap="24">
-                    <n-gi :span="6">
+                <n-grid :cols="4" :x-gap="4">
+                    <n-gi :span="1">
                         <n-form-item label="耗材子编码">
-                            <n-input v-model:value="queryParams.code" />
+                            <n-input v-model:value="queryParams.code" style="width: 180px" />
                         </n-form-item>
                     </n-gi>
-                    <n-gi :span="6">
+                    <n-gi :span="1">
                         <n-form-item label="耗材名称">
-                            <n-input v-model:value="queryParams.name" />
+                            <n-input v-model:value="queryParams.name" style="width: 180px"/>
                         </n-form-item>
                     </n-gi>
-                    <n-gi :span="6">
+                    <n-gi :span="1">
                         <n-form-item label="规格型号">
-                            <n-input v-model:value="queryParams.spec" />
+                            <n-input v-model:value="queryParams.spec" style="width: 180px"/>
                         </n-form-item>
                     </n-gi>
-                    <n-gi :span="6">
+                    <n-gi :span="1">
                         <n-form-item label="字典状态">
-                            <n-select v-model:value="queryParams.type" :options="dictionaryStatusOptions" />
+                            <n-select v-model:value="queryParams.type" :options="dictionaryStatusOptions" style="width: 180px"/>
                         </n-form-item>
                     </n-gi>
                 </n-grid>

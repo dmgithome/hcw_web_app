@@ -10,7 +10,7 @@
             <n-input 
               v-model:value="searchParams.name" 
               placeholder="请输入耗材名称"
-              style="width: 170px;"
+              style="width: 180px;"
             />
           </div>                  
 
@@ -19,7 +19,7 @@
             <n-input 
               v-model:value="searchParams.code" 
               placeholder="请输入耗材子编码"
-              style="width: 170px;"
+              style="width: 180px;"
             />
           </div>
                     
@@ -30,7 +30,7 @@
               :options="userOptions"
               placeholder="请选择入库上架人"
               virtual-scroll
-              style="width: 170px;"
+              style="width: 180px;"
               :dropdown-style="{ maxHeight: '300px', width: '200px' }"
             />
           </div>
@@ -39,17 +39,17 @@
             <label class="mr-2" style="width: 5.5rem">入库上架货柜</label>
             <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择"
-              style="width: 170px;" clearable />
+              style="width: 180px;" clearable />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5.5rem">入库上架类型</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择" style="width: 170px;"
+            <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择" style="width: 180px;"
               clearable />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5.5rem">入库上架单号</label>
             <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 170px;" />
+            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <!-- 入库上架日期标签和日期选择器容器 -->

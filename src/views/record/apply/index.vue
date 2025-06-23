@@ -8,22 +8,22 @@
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">申领人</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择"
-              style="width: 150px;" />
+              style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">申领类型</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择"
-              style="width: 150px;" />
+              style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">申领结果</label>
             <n-select v-model:value="searchParams.result" :options="reasonOptions" placeholder="请选择"
-              style="width: 150px;" />
+              style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">申领单号</label>
             <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 150px;" />
+            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <!-- 申领日期标签和日期选择器容器 -->

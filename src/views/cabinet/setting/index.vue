@@ -118,7 +118,7 @@
                     </div>
 
                     <n-form-item label="设置取用未消耗提示时间（天）：" path="setTakeUnconsumedPromptTime">
-                        <n-input-number v-model:value="formData.setTakeUnconsumedPromptTime" min="0">
+                        <n-input-number v-model:value="formData.setTakeUnconsumedPromptTime" min="0"  class="w-full max-w-[180px]">
 
                             <template #suffix>
                                 天

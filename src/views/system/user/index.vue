@@ -3,21 +3,21 @@
         <!-- 查询条件 -->
         <n-card class="mb-4">
             <n-form :model="queryParams" label-placement="left">
-                <n-grid :cols="24" :x-gap="24">
-                    <n-gi :span="6">
+                <n-grid :cols="5" :x-gap="3">
+                    <n-gi :span="1">
                         <n-form-item label="用户名">
                             <n-select v-model:value="queryParams.name" :options="userOptions" filterable
-                                placeholder="请选择用户" clearable />
+                                placeholder="请选择用户" clearable style="width: 180px" />
                         </n-form-item>
                     </n-gi>
-                    <n-gi :span="6">
+                    <n-gi :span="1">
                         <n-form-item label="耗材权限">
                             <n-select v-model:value="queryParams.dictionaryManagementPermission"
-                                :options="dictionaryManagementPermissionOptions" clearable />
+                                :options="dictionaryManagementPermissionOptions" clearable style="width: 180px" />
                         </n-form-item>
                     </n-gi>
-                    <n-gi :span="6">
-                        <div class="flex justify-end">
+                    <n-gi :span="1">
+                        <div class="flex justify-end;margin-left:30px">
                             <n-button type="primary" @click="handleSearch">查询</n-button>
                             <n-button type="default" class="ml-2" @click="handleReset">重置</n-button>
                         </div>

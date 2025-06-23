@@ -11,7 +11,7 @@
                 v-model:value="searchParams.confirmType"
                 :options="ConfirmTypeOptions"
                 placeholder="请选择"
-                style="width: 150px;"
+                style="width: 180px;"
                 clearable
               />
             </div>
@@ -21,7 +21,7 @@
                 v-model:value="searchParams.userID"
                 :options="userOptions"
                 placeholder="请选择"
-                style="width: 150px;"
+                style="width: 180px;"
                 clearable
               />
             </div>
