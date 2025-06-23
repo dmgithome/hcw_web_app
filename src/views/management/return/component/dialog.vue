@@ -25,15 +25,21 @@
       <div v-if="isScannerMode" class="mb-4">
         <div class="flex items-center gap-4">
           <span class="mr-2">扫码输入:</span>
-          <n-input 
+          <!-- 修改：使用n-input-number组件限制只能输入数字，隐藏增减按钮使界面更简洁 -->
+          <n-input-number 
             ref="scannerInputRef"
             v-model:value="scannerInput" 
             placeholder="请扫描条码" 
             @keyup.enter="handleScannerInput"
             style="width: 300px;" 
             clearable
+            :min="0"
+            :step="1"
+            :precision="0"
+            :show-button="false"
+            @update:value="handleScannerInputValidation"
           />
-          <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput.trim()">添加</n-button>
+          <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput || scannerInput <= 0">添加</n-button>
         </div>
         <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮</div>
       </div>
@@ -79,7 +85,9 @@ const reasonOptions = ref([
  * scannedBarcodes: 已扫描的条码列表，用于防重复扫描
  */
 const isScannerMode = ref(false);
-const scannerInput = ref('');
+// 修改：将scannerInput类型从字符串改为数字，配合n-input-number组件使用
+// 初始化为null，避免在组件初始化时出现类型错误
+const scannerInput = ref<number | null>(null);
 const scannerInputRef = ref();
 const scannedBarcodes = ref<string[]>([]);
 
@@ -106,6 +114,24 @@ const checkScannerMode = () => {
   console.log('当前盘点方式:', systemStore.systemSettings?.inventoryCountingMethod, '扫码模式:', isScannerMode.value);
 };
 
+/**
+ * 处理扫码输入验证
+ * 确保输入的数字符合条码格式要求（正整数）
+ * @param value 输入的数字值
+ */
+const handleScannerInputValidation = (value: number | null) => {
+  // 如果输入值为null或undefined，保持原值
+  if (value === null || value === undefined) {
+    return;
+  }
+  
+  // 确保输入值为正整数
+  if (value <= 0 || !Number.isInteger(value)) {
+    // 如果输入的不是正整数，将其转换为正整数
+    scannerInput.value = Math.max(1, Math.floor(Math.abs(value)));
+  }
+};
+
 // 处理扫码输入
 /**
  * 处理扫码输入的核心函数
@@ -116,22 +142,26 @@ const checkScannerMode = () => {
  * 5. 更新表格数据并提供用户反馈
  */
 const handleScannerInput = async () => {
-  if (!scannerInput.value.trim()) {
-    message.warning('请输入条码');
+  // 修改：验证数字输入而不是字符串输入
+  if (!scannerInput.value || scannerInput.value <= 0) {
+    message.warning('请输入有效的条码数字');
     return;
   }
 
+  // 将数字转换为字符串进行后续处理
+  const barcodeString = String(scannerInput.value);
+
   // 检查是否已经扫描过
-  if (scannedBarcodes.value.includes(scannerInput.value.trim())) {
+  if (scannedBarcodes.value.includes(barcodeString)) {
     message.warning('该条码已经扫描过了');
-    scannerInput.value = '';
+    scannerInput.value = null;
     return;
   }
 
   try {
     // 调用扫码API
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-      dataList: [scannerInput.value.trim()]
+      dataList: [barcodeString]
     });
 
     if (data) {
@@ -151,7 +181,7 @@ const handleScannerInput = async () => {
         
         if (newItems.length > 0) {
           tableData.value.push(...newItems);
-          scannedBarcodes.value.push(scannerInput.value.trim());
+          scannedBarcodes.value.push(barcodeString);
           
           // Scanner模式下自动勾选新添加的耗材
           // 注意：只有在scanner模式下才会自动勾选，RFID模式下需要手动勾选
@@ -191,7 +221,7 @@ const handleScannerInput = async () => {
     message.error('扫码查询失败，请重试');
   } finally {
     // 清空输入框并聚焦
-    scannerInput.value = '';
+    scannerInput.value = null;
     if (scannerInputRef.value) {
       scannerInputRef.value.focus();
     }
@@ -287,7 +317,7 @@ watch(() => props.visible, async (newVal) => {
       // 扫码模式：清空表格数据，等待用户扫码
       tableData.value = [];
       scannedBarcodes.value = [];
-      scannerInput.value = '';
+      scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
       checkedRowKeys.value = []; // 清空选中状态
       
       // 延迟聚焦到扫码输入框，确保DOM已渲染
@@ -351,7 +381,7 @@ const handleCancel = () => {
   // 清空扫码相关数据
   if (isScannerMode.value) {
     scannedBarcodes.value = [];
-    scannerInput.value = '';
+    scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
   }
   emit('update:visible', false);
   emit('cancel');
@@ -415,7 +445,7 @@ const handleSubmit = async () => {
       // 清空扫码相关数据
       if (isScannerMode.value) {
         scannedBarcodes.value = [];
-        scannerInput.value = '';
+        scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
       }
       
       searchParams.value = {

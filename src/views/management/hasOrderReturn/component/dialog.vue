@@ -27,15 +27,21 @@
 			<div v-if="isScannerMode" class="mb-4">
 				<div class="flex items-center gap-4">
 					<span class="mr-2">扫码输入:</span>
-					<n-input 
+					<!-- 修改：使用n-input-number组件限制只能输入数字，防止用户输入英文、汉字或特殊字符 -->
+					<n-input-number 
 						ref="scannerInputRef"
 						v-model:value="scannerInput" 
 						placeholder="请扫描条码" 
 						@keyup.enter="handleScannerInput"
 						style="width: 300px;" 
 						clearable
+						:min="0"
+						:step="1"
+						:precision="0"
+						:show-button="false"
+						@update:value="handleScannerInputValidation"
 					/>
-					<n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput.trim()">添加</n-button>
+					<n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput || scannerInput <= 0">添加</n-button>
 				</div>
 				<div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮，只能扫描当前退库单中的耗材</div>
 			</div>
@@ -86,12 +92,13 @@ const userName = computed(() => authStore.userInfo?.userName);
 /**
  * 新增扫码模式功能变量
  * isScannerMode: 是否为扫码模式（根据系统设置中的inventoryCountingMethod判断）
- * scannerInput: 扫码输入框的值
+ * scannerInput: 扫码输入框的值 - 修改：改为数字类型，限制只能输入数字
  * scannerInputRef: 扫码输入框的引用，用于自动聚焦
  * scannedBarcodes: 已扫描的条码列表，用于防重复扫描
  */
 const isScannerMode = ref(false);
-const scannerInput = ref('');
+// 修改：将scannerInput改为数字类型，配合n-input-number组件使用
+const scannerInput = ref<number | null>(null);
 const scannerInputRef = ref();
 const scannedBarcodes = ref<string[]>([]);
 
@@ -170,6 +177,21 @@ const checkScannerMode = () => {
 	console.log('有单退库 - 当前盘点方式:', systemStore.systemSettings?.inventoryCountingMethod, '扫码模式:', isScannerMode.value);
 };
 
+/**
+ * 处理扫码输入验证
+ * 确保输入的数字符合条码格式要求
+ * 参考系统设置页面的数字输入验证逻辑
+ */
+const handleScannerInputValidation = (val: number | null) => {
+	// 如果输入为null或负数，重置为null
+	if (val === null || val < 0) {
+		scannerInput.value = null;
+	} else {
+		// 确保输入的是正整数
+		scannerInput.value = Math.floor(val);
+	}
+};
+
 // 处理扫码输入
 /**
  * 处理扫码输入的核心函数
@@ -179,24 +201,33 @@ const checkScannerMode = () => {
  * 4. 处理返回数据：takeList(正常数据)、errorData(异常数据)、notInStockData(未入库数据)
  * 5. 更新表格数据并提供用户反馈
  * 6. 验证扫描的耗材是否在退库单中
+ * 
+ * 修改说明：
+ * - 改为数字类型输入，使用n-input-number组件限制只能输入数字
+ * - 防止用户输入英文、汉字或特殊字符
  */
 const handleScannerInput = async () => {
-	if (!scannerInput.value.trim()) {
-		message.warning('请输入条码');
+	// 修改：验证数字输入，确保scannerInput.value存在且为有效的正数
+	if (!scannerInput.value || scannerInput.value <= 0) {
+		message.warning('请输入有效的条码数字');
 		return;
 	}
 
+	// 将数字转换为字符串进行后续处理
+	const barcodeString = scannerInput.value.toString();
+
 	// 检查是否已经扫描过
-	if (scannedBarcodes.value.includes(scannerInput.value.trim())) {
+	if (scannedBarcodes.value.includes(barcodeString)) {
 		message.warning('该条码已经扫描过了');
-		scannerInput.value = '';
+		// 修改：清空输入框时设置为null
+		scannerInput.value = null;
 		return;
 	}
 
 	try {
-		// 调用扫码API
+		// 调用扫码API，使用转换后的字符串
 		const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-			dataList: [scannerInput.value.trim()]
+			dataList: [barcodeString]
 		});
 
 		if (data) {
@@ -242,7 +273,8 @@ const handleScannerInput = async () => {
 					
 					if (newItems.length > 0) {
 						formData.value.items.push(...newItems);
-						scannedBarcodes.value.push(scannerInput.value.trim());
+						// 修改：记录已扫描的条码字符串
+						scannedBarcodes.value.push(barcodeString);
 						message.success(`成功添加 ${newItems.length} 个耗材`);
 					} else {
 						message.warning('该耗材已存在于列表中');
@@ -275,8 +307,8 @@ const handleScannerInput = async () => {
 		console.error('扫码查询失败:', error);
 		message.error('扫码查询失败，请重试');
 	} finally {
-		// 清空输入框并聚焦
-		scannerInput.value = '';
+		// 修改：清空输入框时设置为null，配合n-input-number组件
+		scannerInput.value = null;
 		if (scannerInputRef.value) {
 			scannerInputRef.value.focus();
 		}
@@ -516,7 +548,8 @@ watch(visible, async (isVisible) => {
 			// 扫码模式：清空表格数据，等待用户扫码
 			formData.value.items = [];
 			scannedBarcodes.value = [];
-			scannerInput.value = '';
+			// 修改：初始化时设置为null，配合n-input-number组件
+			scannerInput.value = null;
 			console.log('有单退库对话框打开 - 扫码模式，等待用户扫码');
 			
 			// 延迟聚焦到扫码输入框，确保DOM已渲染
@@ -537,7 +570,8 @@ watch(visible, async (isVisible) => {
 		// 清空扫码相关数据
 		if (isScannerMode.value) {
 			scannedBarcodes.value = [];
-			scannerInput.value = '';
+			// 修改：关闭对话框时设置为null，配合n-input-number组件
+			scannerInput.value = null;
 		}
 		
 		console.log('有单退库对话框关闭，清空数据');
