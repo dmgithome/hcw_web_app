@@ -34,9 +34,9 @@
 			>
 				<div class="mb-4 flex justify-between items-start">
 					<div class="text-sm">
-						<span class="text-gray-600">退库单号：{{ tabDataMap[order.id]?.orderNo || '' }}</span>
-						<span class="text-gray-500 ml-6">生成时间：{{ tabDataMap[order.id]?.time || '' }}</span>
-						<span class="text-gray-500 ml-6">退回仓库：{{ warehouseMap[order.id] || '' }}</span>
+						<span class="text-gray-400">退库单号：{{ tabDataMap[order.id]?.orderNo || '' }}</span>
+						<span class="text-gray-400 ml-6">生成时间：{{ tabDataMap[order.id]?.time || '' }}</span>
+						<span class="text-gray-400 ml-6">退回仓库：{{ warehouseMap[order.id] || '' }}</span>
 					</div>
 					<n-button type="primary" @click="handleConfirmReturn">开始退库</n-button>
 				</div>
