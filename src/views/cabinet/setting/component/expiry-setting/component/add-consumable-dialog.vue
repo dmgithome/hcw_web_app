@@ -195,7 +195,7 @@ const handleConfirm = async () => {
 
         // 直接调用API添加效期预警耗材
         // 后端会处理数据保存，前端不需要再传递给父组件
-        const { data, error } = await addExpiryWarningConsumable({
+        const {  error } = await addExpiryWarningConsumable({
             list: selected
         });
 

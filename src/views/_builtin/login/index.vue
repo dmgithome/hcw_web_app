@@ -4,7 +4,7 @@
 	
 	>
 	<img 
-      src="/public/highvalue/login-background.png" 
+      src="/highvalue/login-background.png" 
       class="absolute inset-0 w-full h-full object-cover"
     />
 		<dark-mode-switch
@@ -39,7 +39,7 @@
 				}"
 			>
 			<img 
-				src="/public/highvalue/login_x1.png" 
+				src="/highvalue/login_x1.png" 
 				class="absolute inset-0 w-full h-full object-cover"
 			/>
 			<!-- 缩小输入框容器宽度 -->
@@ -103,7 +103,7 @@
 								<n-icon size="80">
 									<!-- 人脸识别 -->
 									<img 
-										src="/public/highvalue/account(x1).png" 
+										src="/highvalue/account(x1).png" 
 										alt="人脸识别"
 										style="width: 110px; height: 70px"
 									/>
@@ -118,7 +118,7 @@
 								<n-icon size="80">
 								  <!-- 指静脉识别 -->
 								  <img 
-									src="/public/highvalue/fingerprint(x1).png" 
+									src="/highvalue/fingerprint(x1).png" 
 									alt="指静脉识别"
 									style="width: 110px; height: 70px"
 								  />
@@ -133,7 +133,7 @@
 								<n-icon size="80">
 								  <!-- NFC识别 -->
 								  <img 
-									src="/public/highvalue/nfc(x1).png" 
+									src="/highvalue/nfc(x1).png" 
 									alt="NFC识别"
 									style="width: 110px; height: 70px"
 								  />
@@ -147,7 +147,7 @@
 							>
 							<n-icon size="80">
 								<img 
-								src="/public/highvalue/fingerprint(x1).png" 
+								src="/highvalue/fingerprint(x1).png" 
 								alt="指纹识别"
 								style="width: 110px; height: 70px"
 								/>

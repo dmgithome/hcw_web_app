@@ -141,7 +141,7 @@ const handleSave = async () => {
         }
 
         // 调用API保存逻辑
-        let { data, error } = await nfcRegister(params); // 假设这是你的API调用函数})
+        let {  error } = await nfcRegister(params); // 假设这是你的API调用函数})
         // 
         systemStore.resetNfcCardNumber()
 
@@ -163,7 +163,7 @@ const handleUnbind = async () => {
             return;
         }
 
-        const { data, error } = await nfcLogout({
+        const {  error } = await nfcLogout({
             targetUserId: currentUser.value.id
         });
 

@@ -73,7 +73,7 @@ const handleSubmit = async () => {
 
     try {
         // 调用密码修改API
-        let { data, error } = await changePassword({
+        let { error } = await changePassword({
             userID: currentUser.value.id,
             originalPassword: formData.value.originalPassword,
             newPassword: formData.value.newPassword,

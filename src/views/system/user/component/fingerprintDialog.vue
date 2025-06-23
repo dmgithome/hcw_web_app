@@ -174,7 +174,7 @@ async function handleFingerprintRegister() {
                         // 等待一段时间
                         await new Promise(resolve => setTimeout(resolve, 500));
                         // 尝试清除缓冲区
-                        let { data, error } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress });
+                        let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress });
                         if (!data?.Success) {
                             message.success('缓冲区清除成功');
                         }
@@ -317,7 +317,7 @@ const handleUnbind = async () => {
             message.error('用户信息不完整');
             return;
         }
-        const { data, error } = await unbindFingerprint({
+        const { error } = await unbindFingerprint({
             userFID: currentUser.value.id
         });
         if (error) throw new Error();

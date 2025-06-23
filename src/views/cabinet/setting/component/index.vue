@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, defineExpose } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import { ArrowUndoSharp } from '@vicons/ionicons5';
 
 const activeComponent = ref<string>('inventorySetting');

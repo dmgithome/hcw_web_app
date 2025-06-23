@@ -3,13 +3,15 @@
   <n-layout class="h-screen flex flex-col"
     style="opacity: 1; background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
     <!-- Header -->
-    <Header @toggleLayout="(val) => showLowValueLayout = val" />
+    <Header />
+    <!-- <Header @toggleLayout="(val) => showLowValueLayout = val" :showToggleButton="false"/> -->
 
     <!-- Content Area -->
     <n-layout-content class="flex-1 p-4"
       style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
+      <div v-if="currentScene === 'lowValueCabinet'">
       <!-- 低值柜首页布局 -->
-      <div v-show="showLowValueLayout" style="margin-top: 7vh; height: 60vh">
+      <div style="margin-top: 7vh; height: 60vh">
         <!-- 第一行卡片 -->
         <div class="card-row flex-wrap gap-12 justify-center items-center">
           <!-- 卡片1 -->
@@ -127,11 +129,11 @@
             style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">开门</button>
         </div>
       </div>
+    </div>
 
 
-
-
-      <div v-show="!showLowValueLayout">
+    <div v-else-if="currentScene === 'highValueCabinet'">
+      <div>
         <!-- 高值柜首页布局 -->
         <div class="flex flex-wrap gap-[min(1vw,20px)] justify-center items-center">
           <!-- 库存查询 -->
@@ -139,7 +141,7 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center">
-                <img src="/public/highvalue/inventory(x1).png" alt="库存查询"
+                <img src="/highvalue/inventory(x1).png" alt="库存查询"
                   style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </template>
@@ -150,7 +152,7 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center">
-                <img src="/public/highvalue/record(x1).png" alt="记录查询"
+                <img src="/highvalue/record(x1).png" alt="记录查询"
                   style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </template>
@@ -162,7 +164,7 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center">
-                <img src="/public/highvalue/apply(x1).png" alt="科室申领"
+                <img src="/highvalue/apply(x1).png" alt="科室申领"
                   style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </template>
@@ -178,7 +180,7 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center" style="position: relative; height: 9vh !important;">
-                <img src="/public/highvalue/alert(x1).png" alt="预警"
+                <img src="/highvalue/alert(x1).png" alt="预警"
                   style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;" />
                 <n-icon :component="functions[3].meta.icon" class="text-3xl text-white"
                   style="position: relative; z-index: 1;margin-top: -1.5vh !important; font-size: clamp(1.5rem, 3vw, 2.5rem) !important"  />
@@ -196,7 +198,7 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center">
-                <img src="/public/highvalue/management(x1).png" alt="入库退库"
+                <img src="/highvalue/management(x1).png" alt="入库退库"
                   style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </template>
@@ -207,7 +209,7 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center">
-                <img src="/public/highvalue/system(x1).png" alt="系统管理"
+                <img src="/highvalue/system(x1).png" alt="系统管理"
                   style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </template>
@@ -219,7 +221,7 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center">
-                <img src="/public/highvalue/cabinet(x1).png" alt="货柜设置"
+                <img src="/highvalue/cabinet(x1).png" alt="货柜设置"
                   style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </template>
@@ -233,13 +235,13 @@
             style="background: transparent; border: none; box-shadow: none;">
             <template #cover>
               <div class="p-4 text-center">
-                <img src="/public/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
+                <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </template>
           </n-card>
         </div>
       </div>
-
+    </div>
 
 
       <!-- Function Drawer -->
@@ -252,7 +254,7 @@
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
             <div style="display: flex ;height:38px">
-              <img src="/public/highvalue/returnhome.png"
+              <img src="/highvalue/returnhome.png"
                 style="width: 55px; height: 55px; margin-right: 24px; margin-top: 1px; cursor: pointer"
                 @click="backHome" />
               <!-- 子菜单 -->
@@ -310,7 +312,7 @@ import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventor
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
-import C from "/public/highvalue/login-background.png"
+import C from "/highvalue/login-background.png"
 
 import { useRouter } from 'vue-router';
 import { NIcon, NTab, NTabs, useMessage } from 'naive-ui';
@@ -337,6 +339,17 @@ import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 
 
+// 获取当前应用场景
+const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
+
+onMounted(async () => {
+  await systemStore.initSystemSettings();
+  
+  // 如果是耗材屋，跳转到404页面
+  if (currentScene.value === 'consumableHouse') {
+    router.push('/404');
+  }
+});
 
 // 新增记录图片数组
 const recordImages = ref<string[]>([]);
@@ -356,10 +369,10 @@ onMounted(() => {
   ];
 });
 
-const showLowValueLayout = ref(false); // 添加状态控制
-const switchToLowValue = () => {
-  showLowValueLayout.value = !showLowValueLayout.value;
-};
+// const showLowValueLayout = ref(false); // 添加状态控制
+// const switchToLowValue = () => {
+//   showLowValueLayout.value = !showLowValueLayout.value;
+// };
 
 let testTimer: NodeJS.Timeout | null = null
 const inventoryStore = useInventoryStore();
