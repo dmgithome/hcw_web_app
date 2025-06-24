@@ -249,9 +249,9 @@ onMounted(() => {
 
   // 在防抖函数中添加空值检查
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
-   
+
     let { ReaderId: IP } = payload;
-  
+
     if (!debounceFnMap.value[IP]) {
       debounceFnMap.value[IP] = debounce((ip: string) => {
         // 添加空值检查
@@ -260,7 +260,7 @@ onMounted(() => {
           return;
         }
         const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
-  
+
         if (cabinet) {
           cabinet.isLoading = false;
         }
@@ -273,14 +273,14 @@ onMounted(() => {
               const existingIndex = tableData.value.findIndex(
                 item => item.cabinetName === res.data.cabinetName
               );
-  
+
               // 存在则替换，不存在则新增
               if (existingIndex !== -1) {
                 tableData.value.splice(existingIndex, 1, res.data);
               } else {
                 tableData.value.push(res.data);
               }
-  
+
               const index = cabinetOnlineStatus.value.findIndex(c => c.name === res.data.cabinetName);
               if (index !== -1) {
                 cabinetOnlineStatus.value[index].isLoading = false;
@@ -310,6 +310,13 @@ onUnmounted(() => {
 }
 
 .border-l {
-  border-left: 1px solid #3f3f44;  /* 修改此处颜色值 */
+  border-left: 1px solid #e5e7eb;
+  /* 修改此处颜色值 */
+}
+
+/* 深色模式覆盖 */
+.dark .border-l {
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid #3f3f44;
 }
 </style>

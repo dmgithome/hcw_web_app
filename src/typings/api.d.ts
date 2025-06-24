@@ -1452,11 +1452,11 @@ declare namespace RecordManagement {
     /**
      * 申领日期范围
      */
-    date?: null | string;
+    date?: null | string[];
     /**
      * 处理方式
      */
-    HandlingMethod?: HandlingMethod;
+    handlingMethod?: HandlingMethod;
     /**
      * 当前页码
      */
