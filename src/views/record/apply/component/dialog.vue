@@ -1,5 +1,6 @@
 <template>
-	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: 80%;height: 45rem; margin: 0 auto;">
+	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable
+		style="width: 80%;height: 45rem; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<h2 class="text-xl font-bold">申领详情</h2>
@@ -19,21 +20,22 @@
 				</div>
 				<div>
 					<div>
-					<strong>申领结果:</strong> {{ rowData.result ? '成功' : '失败'}}
+						<strong>申领结果:</strong> {{ rowData.result ? '成功' : '失败' }}
 					</div>
 				</div>
 				<div>
-					<strong>申领时间:</strong> {{ rowData.created_at}}
+					<strong>申领时间:</strong> {{ rowData.created_at }}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :max-height="415"/>
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :max-height="415" />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
 		<!-- 添加返回和重新申领按钮 -->
 		<div class="flex justify-end mt-4">
 			<n-button @click="handleCancel">返回</n-button>
 			<!-- 修改判断条件为检查布尔值false -->
-			<n-button v-if="rowData.result === false" type="primary" style="margin-left: 10px" @click="handleReapply">重新申领</n-button>
+			<n-button v-if="rowData.result === false" type="primary" style="margin-left: 10px"
+				@click="handleReapply">重新申领</n-button>
 		</div>
 	</n-modal>
 </template>
@@ -54,6 +56,7 @@ interface FormData {//参考api.d.ts的“根据申领单ID查询申领记录返
 		spec: string;
 		stockQuantity: number;
 		unit: string;
+		applyQuantity?: number;
 	}>;
 }
 
@@ -66,6 +69,7 @@ const emit = defineEmits<{
 	(e: "update:visible", value: boolean): void;
 	(e: "submit", payload: FormData): void;
 	(e: "cancel"): void;
+	(e: "handleReapply", payload: FormData["items"]): void;
 }>();
 
 const formData = ref<FormData>({
@@ -74,19 +78,19 @@ const formData = ref<FormData>({
 
 // 定义获取详情数据的函数
 const fetchDetailData = async (recordOrderNumber: number) => {
-  try {
-    const response = await fetchApplicationOrderDetail({
-      id: recordOrderNumber, // 使用统一的参数名
-    });
-    if (response.error) {
-      formData.value.items = [];
-      return;
-    }
-    formData.value.items = response.data?.items || [];
-  } catch (error) {
-    console.error('获取详情失败:', error);
-    formData.value.items = [];
-  }
+	try {
+		const response = await fetchApplicationOrderDetail({
+			id: recordOrderNumber, // 使用统一的参数名
+		});
+		if (response.error) {
+			formData.value.items = [];
+			return;
+		}
+		formData.value.items = response.data?.items || [];
+	} catch (error) {
+		console.error('获取详情失败:', error);
+		formData.value.items = [];
+	}
 };
 
 
@@ -128,16 +132,16 @@ const columns = [
 
 // 新增：当弹窗从不可见变为可见，并且 rowData 有效时，也触发一次数据加载
 watch(() => props.visible,
-  (isVisible, wasVisible) => {
-    // 仅在弹窗从不可见变为可见时触发
-    if (isVisible && !wasVisible && props.rowData) {
-      const recordId = Number(props.rowData.id);
-      fetchDetailData(recordId);
-    } else if (!isVisible) {
-      // 可选：当弹窗关闭时，清空数据，避免下次打开时闪现旧数据
-      formData.value.items = [];
-    }
-  }
+	(isVisible, wasVisible) => {
+		// 仅在弹窗从不可见变为可见时触发
+		if (isVisible && !wasVisible && props.rowData) {
+			const recordId = Number(props.rowData.id);
+			fetchDetailData(recordId);
+		} else if (!isVisible) {
+			// 可选：当弹窗关闭时，清空数据，避免下次打开时闪现旧数据
+			formData.value.items = [];
+		}
+	}
 );
 
 const handleCancel = () => {
@@ -147,8 +151,19 @@ const handleCancel = () => {
 
 // 定义重新申领方法
 const handleReapply = () => {
-  // 这里可以添加重新申领的逻辑
-  console.log('执行重新申领操作');
+	// 获取所有表单数据
+	// 判断formData.items 是否为空
+	if (formData.value.items.length === 0) {
+		window.$message?.error('当前申领单没有可重新申领的耗材');
+		return;
+	}
+	// 需要将数量applyNumber 转换成num字段
+	formData.value.items.forEach(item => {
+		item.applyQuantity = item.applyNumber;
+	})
+	emit('handleReapply', formData.value.items);
+
+
 };
 
 </script>
@@ -156,9 +171,9 @@ const handleReapply = () => {
 <style>
 /* 确保关闭按钮可见，改为全局样式 */
 .n-modal__close {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  z-index: 1000 !important;
+	display: block !important;
+	opacity: 1 !important;
+	visibility: visible !important;
+	z-index: 1000 !important;
 }
 </style>

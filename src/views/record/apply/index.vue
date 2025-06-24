@@ -58,7 +58,7 @@
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
     <!-- 添加对话框组件 -->
-    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
+    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" @handleReapply="handleReapply" />
   </div>
 </template>
 
@@ -99,7 +99,6 @@ const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }
@@ -137,7 +136,6 @@ const pagination = ref({
 });
 
 const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
   pagination.value.currentPage = newPage;
   // 这里执行数据加载逻辑
 };
@@ -220,7 +218,7 @@ interface ApplicationRecordItem {
 
 //定义搜索方法
 const search = async () => {
-  console.log('搜索参数:', searchParams.value);
+
   try {
     const response = await fetchApplicationOrderRecordList({
       userID: searchParams.value.userID,
@@ -239,9 +237,8 @@ const search = async () => {
       pagination.value.totalItems = 0;
       return;
     }
-
     // 更新表格数据和分页信息
-    console.log('接口返回 items:', response.data.items);
+
     tableData.value = response.data.items;
     pagination.value.totalItems = response.data.total;
   }
@@ -305,9 +302,17 @@ const handleDetail = (row: ApplicationRecordItem) => {
 };
 // 添加刷新表格的方法
 const refreshTable = () => {
-  console.log('执行表格刷新逻辑');
   search();
 };
+
+// 重新申领方法
+const handleReapply = (value: any) => {
+  // 关闭dialog
+  emit('apply-stock', { type: "apply", material: value })
+  dialogVisible.value = false;
+}
+
+const emit = defineEmits(['apply-stock']);
 
 </script>
 

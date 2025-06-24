@@ -91,12 +91,17 @@ const columns = ref([
       return h(NInputNumber, {
         value: row.applyQuantity,
         'onUpdate:value': (value) => {
-          row.applyQuantity = value;
-          // 当申领数量发生变化时，同步更新总申领数统计
+          const unit = row.sellPkgUnitNum || 1;
+          // 四舍五入到最小单位的整数倍
+          const validValue = value ? Math.max(1, Math.round(value / unit) * unit) : 1;
+          // 确保最终值是最小单位的整数倍
+          row.applyQuantity = validValue;
           updateConsumablesSummary();
         },
-        controlsPosition: 'both', // 将按钮放在两侧
-        style: 'width: 100px;' // 设置组件宽度，可根据需求调整
+        step: row.sellPkgUnitNum || 1, // 设置步长为最小单位值
+        min: 1,
+        controlsPosition: 'both',
+        style: 'width: 100px;'
       });
     }
   },
@@ -128,8 +133,14 @@ const userId = computed(() => authStore.userInfo?.userId);
 
 watch(() => props.selectedMaterial, (newVal: any) => {
   if (newVal) {
-    console.log('监听到新的selectedMaterial:', newVal);
-    addMaterialToTable(newVal)
+    //  判断newVal 是否是数组
+    if (Array.isArray(newVal)) {
+      newVal.forEach((item: any) => {
+        addMaterialToTable(item)
+      })
+    } else {
+      addMaterialToTable(newVal)
+    }
   }
 }, {
   immediate: true,
@@ -140,7 +151,7 @@ function addMaterialToTable(material: any) {
   if (!exists) {
     tableData.value.push({
       ...material,
-      applyQuantity: 1 // 默认申领数量
+      applyQuantity: material.applyQuantity || 1 // 默认申领数量为1
     })
     updateConsumablesSummary()
   }
@@ -182,7 +193,7 @@ const addOtherMaterial = () => {
 };
 // 更新申领耗材种类和总申领数统计
 function updateConsumablesSummary() {
-  const totalTypes = tableData.value.length;
+  const totalTypes = tableData.value.length; 
   const totalQuantity = tableData.value.reduce((sum, item) => sum + Number(item.applyQuantity || 0), 0);
 
   // 更新页面上的统计信息
@@ -247,7 +258,6 @@ const submitApplication = async () => {
       clearApplication();
     }
   } catch (error) {
-    console.error('提交申领单失败:', error);
     window.$message?.error('提交失败，请稍后重试');
   }
 };
@@ -280,7 +290,6 @@ const handleAddConsumables = (selected: any[]) => {
 
       // 添加到表格数据中
       tableData.value.push(newItem);
-      console.log(`添加新耗材: ${newItem.name}, 申领数量: ${newItem.applyQuantity}`);
     }
   });
 

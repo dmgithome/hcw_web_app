@@ -56,61 +56,60 @@
             </n-card>
           </div>
 
-        <!-- 第二行卡片 -->
-        <div class="card-row flex-wrap gap-12 justify-center items-center">
-          <!-- 卡片5 -->
-          <n-card v-for="(item, index) in functions.slice(4, 5)" :key="index + 5" class="w-[15.7vw] h-[24vh]"
-            style="background: white; border: none; box-shadow: none;">
-            <div>
-              <img src="/lowvalue/consumable1.jpg"
-                style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-            </div>
-            <div
-              style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-              <span style="color: white; font-weight: bold;font-size:medium">采血针 3包</span>
-            </div>
-          </n-card>
-          <!-- 卡片6 -->
-          <n-card v-for="(item, index) in functions.slice(5, 6)" :key="index + 6" class="w-[15.7vw] h-[24vh]"
-            style="background: white; border: none; box-shadow: none;">
-            <div>
-              <img src="/lowvalue/consumable2.jpg"
-                style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-            </div>
-            <div
-              style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-              <span style="color: white; font-weight: bold;font-size:medium">无菌胶布 10包</span>
-            </div>
-          </n-card>
-          <!-- 卡片7 -->
-          <n-card v-for="(item, index) in functions.slice(6, 7)" :key="index + 7" class="w-[15.7vw] h-[24vh]"
-            style="background: white; border: none; box-shadow: none;">
-            <div>
-              <img src="/lowvalue/consumable3.jpg"
-                style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-            </div>
-            <div
-              style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-              <span style="color: white; font-weight: bold;font-size:medium">医用耗材 10包</span>
-            </div>
-          </n-card>
-          <!-- 卡片8 -->
-          <n-card v-for="(item, index) in functions.slice(7, 8)" :key="index + 8" class="w-[15.7vw] h-[24vh]"
-            style="background: white; border: none; box-shadow: none;">
-            <div>
-              <img src="/lowvalue/consumable4.jpg"
-                style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-            </div>
-            <div
-              style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-              <span style="color: white; font-weight: bold;font-size:medium">采血管 200只</span>
-            </div>
-          </n-card>
-        </div>
+          <!-- 第二行卡片 -->
+          <div class="card-row flex-wrap gap-12 justify-center items-center">
+            <!-- 卡片5 -->
+            <n-card v-for="(item, index) in functions.slice(4, 5)" :key="index + 5" class="w-[15.7vw] h-[24vh]"
+              style="background: white; border: none; box-shadow: none;">
+              <div>
+                <img src="/lowvalue/consumable1.jpg"
+                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
+              </div>
+              <div
+                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">采血针 3包</span>
+              </div>
+            </n-card>
+            <!-- 卡片6 -->
+            <n-card v-for="(item, index) in functions.slice(5, 6)" :key="index + 6" class="w-[15.7vw] h-[24vh]"
+              style="background: white; border: none; box-shadow: none;">
+              <div>
+                <img src="/lowvalue/consumable2.jpg"
+                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
+              </div>
+              <div
+                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">无菌胶布 10包</span>
+              </div>
+            </n-card>
+            <!-- 卡片7 -->
+            <n-card v-for="(item, index) in functions.slice(6, 7)" :key="index + 7" class="w-[15.7vw] h-[24vh]"
+              style="background: white; border: none; box-shadow: none;">
+              <div>
+                <img src="/lowvalue/consumable3.jpg"
+                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
+              </div>
+              <div
+                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">医用耗材 10包</span>
+              </div>
+            </n-card>
+            <!-- 卡片8 -->
+            <n-card v-for="(item, index) in functions.slice(7, 8)" :key="index + 8" class="w-[15.7vw] h-[24vh]"
+              style="background: white; border: none; box-shadow: none;">
+              <div>
+                <img src="/lowvalue/consumable4.jpg"
+                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
+              </div>
+              <div
+                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
+                <span style="color: white; font-weight: bold;font-size:medium">采血管 200只</span>
+              </div>
+            </n-card>
+          </div>
 
           <!-- 底部菜单栏 -->
-          <div 
-            v-if="headerRef?.isLoggedIn"
+          <div v-if="headerRef?.isLoggedIn"
             style="position: fixed; bottom: 0; width: 100%; height: 70px; background-color: MidnightBlue; margin-left: -20px; display: flex; justify-content: space-around; align-items: center;">
             <button @click="handleFunctionClick(functions[0])"
               style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">库存查询</button>
@@ -284,8 +283,8 @@
                   </div>
                 </template>
               </RecordQuery>
-              <component :is="activeComponent" :selectedMaterial="selectedMaterial"
-                @clear-stock="clearSelectedMaterial" />
+              <component :is="activeComponent" :selectedMaterial="selectedMaterial" @clear-stock="clearSelectedMaterial"
+                @apply-stock="handleMaterialSelect" />
             </div>
           </div>
 

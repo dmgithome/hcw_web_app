@@ -139,31 +139,19 @@ const queryParams = ref({
 // 当用户选中或取消选中表格行时，这个函数会被调用
 // 它会更新 checkedRowKeys 和 selectedRows，确保即使翻页后，选中状态也不会丢失
 const handleCheck = (keys: (string | number)[]) => {
-    console.log('选中行变化，新的选中键:', keys);
-    
     // 将所有键转换为字符串类型，确保类型一致性
     checkedRowKeys.value = keys.map(key => String(key));
-    
-    // 打印当前页面的数据，用于调试
-    console.log('当前页面的表格数据:', consumableList.value);
-    
     // 更新当前页面的选中行数据
     const currentPageSelected = consumableList.value.filter(item => 
         checkedRowKeys.value.includes(String(item.id))
     );
-    console.log('当前页面选中的数据:', currentPageSelected);
     
     // 保留其他页面已选中但当前页面不存在的数据
     const otherPagesSelected = selectedRows.value.filter(item => 
         !consumableList.value.some(row => String(row.id) === String(item.id))
     );
-    console.log('其他页面选中的数据:', otherPagesSelected);
-    
     // 合并当前页面和其他页面的选中数据
     selectedRows.value = [...otherPagesSelected, ...currentPageSelected];
-    
-    console.log('更新后的 selectedRows 长度:', selectedRows.value.length);
-    console.log('更新后的 selectedRows 内容:', JSON.stringify(selectedRows.value));
 }
 
 // 简化的确认处理：直接调用API添加耗材，不再传递数据给父组件
@@ -171,9 +159,6 @@ const handleCheck = (keys: (string | number)[]) => {
 // 父组件会自动刷新数据以显示最新状态
 const handleConfirm = async () => {
     try {
-        console.log('确认按钮点击，当前选中的行键数量:', checkedRowKeys.value.length);
-        console.log('确认按钮点击，已选中的所有行数据数量:', selectedRows.value.length);
-        
         if (selectedRows.value.length === 0) {
             message.error('请至少选择一项耗材')
             return
@@ -273,10 +258,10 @@ const loadConsumableData = async () => {
         
         // 跨页选择机制：在数据加载完成后，检查当前页面中是否有已选中的行
         // 这确保了在搜索或翻页后，表格能够正确显示选中状态
-        console.log('检查当前页面中的选中行...');
+ 
         const currentPageIds = consumableList.value.map(item => String(item.id));
         const selectedIds = checkedRowKeys.value.filter(id => currentPageIds.includes(id));
-        console.log('当前页面中的选中行ID:', selectedIds);
+  
         
         // 确保 selectedRows 中包含当前页面中已选中行的完整数据
         selectedIds.forEach(id => {
@@ -288,12 +273,9 @@ const loadConsumableData = async () => {
         
         // 新增：对比父组件表格数据，自动选中已存在的耗材子编码
         if (props.parentTableData && props.parentTableData.length > 0) {
-            console.log('开始对比父组件表格数据，自动选中已存在的耗材子编码...');
-            
             // 获取父组件中已存在的耗材子编码列表
             const parentSubCodes = props.parentTableData.map(item => item.code || item.subCode).filter(Boolean);
-            console.log('父组件中的耗材子编码列表:', parentSubCodes);
-            
+           
             // 遍历当前页面的表格数据，检查是否存在于父组件中
             consumableList.value.forEach(item => {
                 const itemSubCode = item.subCode;
@@ -302,7 +284,7 @@ const loadConsumableData = async () => {
                     
                     // 如果该项目的耗材子编码在父组件中存在，且当前未被选中，则自动选中
                     if (!checkedRowKeys.value.includes(itemId)) {
-                        console.log(`自动选中耗材子编码: ${itemSubCode}, 耗材名称: ${item.name}`);
+                      
                         checkedRowKeys.value.push(itemId);
                         
                         // 同时添加到 selectedRows 中
@@ -312,12 +294,9 @@ const loadConsumableData = async () => {
                     }
                 }
             });
-            
-            console.log('自动选中完成，当前选中的行键:', checkedRowKeys.value);
-            console.log('自动选中完成，当前选中的行数据数量:', selectedRows.value.length);
+         
         }
         
-        console.log('更新后的 selectedRows 长度:', selectedRows.value.length);
     }
     } catch (error) {
         console.error('加载耗材数据失败:', error)
@@ -338,7 +317,6 @@ const handleSearch = async () => {
 // 它会更新当前页码，并执行数据加载逻辑
 // 由于我们改进了 selectedRows 的存储方式，翻页后已选中的数据不会丢失
 async function handlePageChange(page: number) {
-    console.log('页码变化，新页码:', page);
     paginate.value.currentPage = page
     await loadConsumableData()
     
@@ -363,11 +341,10 @@ const rowProps = (row: ConsumableItem) => {
 // 当对话框关闭时，清空选中状态
 watch(() => visible.value, (newVisible) => {
     if (newVisible) {
-        console.log('对话框打开，重新加载数据...');
         // 对话框打开时，重新加载数据
         loadConsumableData();
     } else {
-        console.log('对话框关闭，清空选中状态...');
+     
         // 对话框关闭时，清空选中状态
         checkedRowKeys.value = [];
         selectedRows.value = [];
