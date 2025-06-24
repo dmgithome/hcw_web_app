@@ -3,12 +3,12 @@
     <!-- 添加上架入库图标、文字和无单入库标题 -->
     <div class="center-title">
       <div class="stock-in">
-        <h1 class="text-2xl font-bold mb-4">上架入库</h1>
+        <h1 class="text-xl font-bold mb-4">上架入库</h1>
       </div>
     </div>
     <!-- 添加显示数量的文字 -->
     <div class="mt-2 mb-2 flex justify-between items-center">
-      <div class="text-gray-600">
+      <div class="text-gray-400">
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
       <div class="flex gap-2" style="width: 50%" v-if="showScannerInput">
@@ -33,8 +33,7 @@
 
 <script setup lang="ts">
 import { ref, computed, h, onMounted, onUnmounted, watch } from 'vue';
-import { NDataTable, NButton, NIcon, useMessage } from 'naive-ui';
-import { ArrowUpCircle } from '@vicons/ionicons5';
+import { NDataTable, NButton, useMessage } from 'naive-ui';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { useMqttStore } from '@/store';

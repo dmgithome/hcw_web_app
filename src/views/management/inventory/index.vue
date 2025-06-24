@@ -1,4 +1,7 @@
 <template>
+  <div class="flex items-center mb-4">
+      <h2 class="text-xl font-bold">库存盘点</h2>
+      </div>
   <!-- 使用 flex 布局 -->
   <div class="flex h-screen">
     <!-- 现有页面内容，占 4/5 -->
@@ -6,14 +9,16 @@
       <div class="flex justify-end mb-4">
         <n-button type="primary" @click="handleFullInventory">整库盘点</n-button>
       </div>
-      <h1>库存盘点</h1>
-      <n-data-table :columns="columns" :data="tableData" />
+      
+      <div class="-ml-4 mr-0"><!-- 重置右边距，与整库盘点对齐 -->
+        <n-data-table :columns="columns" :data="tableData" />
+      </div>
       <!-- 添加对话框组件 -->
       <Dialog v-model:visible="dialogVisible" :rowData="currentRow" @submit="handleDialogSubmit" />
     </div>
     <!-- 显示当前货柜的在线情况，占 1/5 -->
     <div class="flex-1 p-4 border-l">
-      <h2>货柜在线情况</h2>
+      <h2 class="mb-7">货柜在线情况</h2>
       <!-- 使用 NCard 组件展示货柜在线情况 -->
       <div class="space-y-2">
         <n-card v-for="(cabinet, index) in cabinetOnlineStatus" :key="index"

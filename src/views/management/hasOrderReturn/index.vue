@@ -2,12 +2,11 @@
 	<div>
 		<!-- 添加标题和图标 -->
 		<div class="flex items-center mb-2">
-			<n-icon :component="ShoppingOutlined" class="text-2xl text-blue-600 mr-2" />
 			<h2 class="text-xl font-bold">有单退库</h2>
 		</div>
 		
 		<!-- 添加统计信息提示 -->
-		<div class="text-sm text-gray-600 mb-4">
+		<div class="text-sm text-gray-400 mb-4">
 			涉及退库单数：{{ statisticsData.returnOrderCount }}个，退库货柜数：{{ statisticsData.cabinetCount }}个，退货耗材数：{{ statisticsData.materialCount }}个
 		</div>
 

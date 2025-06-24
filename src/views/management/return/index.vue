@@ -2,7 +2,6 @@
   <div>
     <!-- 添加标题和图标 -->
     <div class="flex items-center mb-4">
-      <n-icon :component="ShoppingOutlined" class="text-2xl text-blue-600 mr-2" />
       <h2 class="text-xl font-bold">新建退库单</h2>
     </div>
     <div class="table-container mt-4 relative">
@@ -24,7 +23,6 @@
 </template>
 
 <script setup lang="ts">
-import { ShoppingOutlined } from '@vicons/antd'; // 导入图标
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { useMessage } from 'naive-ui'

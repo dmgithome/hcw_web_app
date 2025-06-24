@@ -2,7 +2,7 @@
   <div class="flex h-screen flex-col">
     <h1 class="text-xl font-bold mb-4">上架入库</h1>
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-m text-l flex-1">
+      <h2 class="text-sm text-gray-400 flex-1">
         上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{ inboundData?.length || 0 }}个
       </h2>
 
@@ -18,12 +18,13 @@
       <p class="text-center text-2xl text-gray-400">暂无订单数据...</p>
     </div>
 
-    <div class="flex border border-gray-300 ">
+    <!-- 设置固定高度的容器，让左右两边都有相同的高度约束 -->
+    <div class="flex  h-full">
       <!-- 左边：待上架订单名称列表 -->
       <!-- 修改此处宽度类 -->
-      <div class="w-1/5 border-r border-b  border-gray-50 border p-4 overflow-y-auto" style="border-top: 1px;">
+      <div class="w-1/5 p-4 rounded border border-gray-300 dark:border-gray-700 overflow-y-auto h-full" >
         <ul>
-          <li v-for="(order, index) in orders" :key="index" class="p-2 hover:bg-gray-100 cursor-pointer" style="
+          <li v-for="(order, index) in orders" :key="index" class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer" style="
               font-size: 16px;
               text-align: center;
               width: 100%;
@@ -38,9 +39,10 @@
         </ul>
       </div>
       <!-- 右边：待上架订单具体详情 -->
-      <!-- 修改此处宽度类 -->
-      <div class="w-4/5 border-b border-gray-300 border p-4 overflow-y-auto flex flex-col justify-between">
-        <div>
+      <!-- 修改此处宽度类，添加固定高度约束 -->
+      <div class="w-4/5  rounded border border-gray-300 dark:border-gray-700 p-4 flex flex-col justify-between h-full">
+        <!-- 内容区域，设置flex-1让其占据剩余空间 -->
+        <div class="flex-1 overflow-y-auto">
           <n-collapse v-model:expanded-names="activeOrder" accordion>
             <n-collapse-item v-for="(order, orderIndex) in orders" :key="orderIndex" :title="order.orderNo"
               :name="order.orderNo" :title-style="{ fontSize: '18px' }">
@@ -84,7 +86,7 @@
           </n-collapse>
         </div>
         <!-- 修改此处样式，让按钮居中并位于底部 -->
-        <div class="mt-4 flex justify-center items-center h-20 ">
+        <div class="mt-3 flex justify-center items-center h-3 ">
           <n-button type="primary" @click="confirmShelving" :disabled="inboundData.length <= 0">确认上架</n-button>
         </div>
       </div>
