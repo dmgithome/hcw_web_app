@@ -154,14 +154,14 @@ const columns: DataTableColumns<any> = [
     {
         title: '指静脉',
         key: 'vein',
-        render: row => h(NTag, { type: row.vein.id !== null ? 'success' : 'default' },
-            { default: () => row.vein ? '已录入' : '未录入' })
+        render: row => h(NTag, { type: row.vein?.id ? 'success' : 'default' },
+            { default: () => row.vein?.id ? '已录入' : '未录入' })
     },
     {
         title: '人脸',
         key: 'face',
-        render: row => h(NTag, { type: row.face.id !== null ? 'success' : 'default' },
-            { default: () => row.face ? '已录入' : '未录入' })
+        render: row => h(NTag, { type: row.face?.id ? 'success' : 'default' },
+            { default: () => row.face?.id ? '已录入' : '未录入' })
     },
     {
         title: 'NFC',

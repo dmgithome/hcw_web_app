@@ -120,7 +120,7 @@ const deptOptions = ref<SystemManagement.UserRoleList[]>([])
 const dictionaryManagementPermissionOptions = [
   { label: '货柜组', value: 'cabinetGroup' },
   { label: '指定货柜', value: 'specifyCabinet' },
-  { label: '按出库单', value: 'byOutboundOrder' }
+  { label: '按耗材取用权限', value: 'byOutboundOrder' }
 ]
 
 const cabinetOptions = ref<SystemManagement.UserRoleList[]>([])

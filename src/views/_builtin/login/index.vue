@@ -185,6 +185,8 @@ import {
 	PersonCircleOutline,
 	WifiOutline,
 } from "@vicons/ionicons5";
+import { useRouter } from 'vue-router';
+const router = useRouter();
 
 interface Props {
 	/** 登录模块分类 */
@@ -289,6 +291,15 @@ onMounted(async () => {
 const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
   if (enabledLoginMethods.value.includes(moduleKey)) {
     activeModuleKey.value = moduleKey;
+  }
+};
+const handleLogout = () => {
+  const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
+  if (exitPage === 'homepage') {
+    router.push('/');
+  } else {
+    // 默认显示登录页
+    router.push('/login');
   }
 };
 </script>

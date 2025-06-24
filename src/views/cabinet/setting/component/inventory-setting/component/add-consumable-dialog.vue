@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineEmits, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import TablePaginate from '@/components/common/table-paginate.vue'
 import type { DataTableColumns } from 'naive-ui'
 import { fetchConsumableDictionaryList } from '@/service/api/dictionary'

@@ -4,7 +4,7 @@
             <div class="flex flex-col items-center gap-4">
                 <template v-if="!hasFingerprintData">
                     <p class="text-center mb-4">依次点击开始注册按钮，根据语音提示：<br />每个角度都要轻放3次，指尖要碰到前端的凹槽</p>
-                    <img src="/public/fingerprint.jpg" style="width: 420px; height: 150px;" />
+                    <img src="/fingerprint.jpg" style="width: 420px; height: 150px;" />
                     <div class="flex flex-col items-center gap-4 mt-4" style="width: 100%;">
                         <div class="w-full px-6">
                             <n-progress v-if="isRegistering" type="line"
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineEmits, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import { speakText } from '@/utils/speechUtils'
 import { fingerRegisterApi, cancelLastRegisterApi, verifyFingerprintApi, saveFingerprintToDB, unbindFingerprint } from '@/service/api'

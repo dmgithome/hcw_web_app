@@ -32,6 +32,9 @@ interface AuthState {
 	// 当前正在登录的用户和上一次登录的用户是否是同一用户
 	isSameUser: boolean | null;
 }
+interface ResetAuthStoreOptions {
+	redirectToLogin?: boolean;
+  }
 
 export const useAuthStore = defineStore("auth-store", {
 	state: (): AuthState => ({
@@ -56,22 +59,24 @@ export const useAuthStore = defineStore("auth-store", {
 	},
 	actions: {
 		/** 重置auth状态 */
-		resetAuthStore() {
-			const { toLogin } = useRouterPush(false);
-			const { resetTabStore } = useTabStore();
-			const { resetRouteStore } = useRouteStore();
-			const route = unref(router.currentRoute);
+		
 
-			clearAuthStorage();
-			this.$reset();
-
-			if (route.meta.requiresAuth) {
-				toLogin();
-			}
-			nextTick(() => {
-				resetTabStore();
-				resetRouteStore();
-			});
+		resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }) {
+		  const { toLogin } = useRouterPush(false);
+		  const { resetTabStore } = useTabStore();
+		  const { resetRouteStore } = useRouteStore();
+		  const route = unref(router.currentRoute);
+		
+		  clearAuthStorage();
+		  this.$reset();
+		
+		  if (options.redirectToLogin && route.meta.requiresAuth) {
+		    toLogin();
+		  }
+		  nextTick(() => {
+		    resetTabStore();
+		    resetRouteStore();
+		  });
 		},
 		/**
 		 * 处理登录后成功或失败的逻辑

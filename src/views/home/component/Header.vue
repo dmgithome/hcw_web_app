@@ -21,19 +21,26 @@
 						</div>
 					</div>
 				</hover-container>
-				<n-button text @click="handleLogout" class="p-0">
-				  <div class="relative">
-				    <img 
-				      src="/highvalue/exit.png" 
-				      class="w-19 h-8" 
-				      alt="退出登录"
-				    />
-				    <span class="absolute inset-0 flex items-center justify-center text-white text-xs">退出登录</span>
-				  </div>
+				<n-button 
+					v-if="auth.userInfo?.userName" 
+					text @click="handleLogout" 
+					class="p-0"
+				>
+					<div class="relative">
+						<img src="/highvalue/exit.png" class="w-19 h-8" alt="退出登录" />
+						<span class="absolute inset-0 flex items-center justify-center text-white text-xs">退出登录</span>
+					</div>
 				</n-button>
-				<!-- <n-button type="primary" @click="switchToLowValue" class="ml-4">
-					{{ showLowValueLayout ? '高值柜首页' : '低值柜首页' }}
-				</n-button> -->
+				<n-button 
+					v-else 
+					text @click="handleLogin" 
+					class="p-0"
+				>
+					<div class="relative">
+						<img src="/highvalue/login_x1.png" class="w-19 h-8" alt="登录" />
+						<span class="absolute inset-0 flex items-center justify-center text-white text-xs">登录</span>
+					</div>
+				</n-button>
 			</div>
 			
 			<h1
@@ -52,10 +59,13 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, computed } from "vue";
 import DarkModeContainer from "@/components/common/dark-mode-container.vue";
-import { useThemeStore, useAuthStore } from "@/store";
+import { useThemeStore, useAuthStore,useSystemStore } from "@/store";
 import dayjs from "dayjs";
 // import type { DropdownOption } from "naive-ui";
 import { useIconRender } from "@/composables";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
 
 const theme = useThemeStore();
 const auth = useAuthStore();
@@ -64,7 +74,10 @@ const { iconRender } = useIconRender();
 const currentTime = ref("");
 const userRole = ref("管理员");
 // 修改这一行，从 auth store 中获取用户信息
-const userName = computed(() => auth.userInfo?.userName || '');
+const userName = computed(() => {
+  return auth.userInfo?.userName || '未登录';
+});
+
 
 let timer: number | undefined;
 onMounted(() => {
@@ -106,14 +119,31 @@ function handleDropdown(optionKey: string) {
 			break;
 	}
 }
+// 在script setup部分添加
+const isLoggedIn = computed(() => !!auth.userInfo?.userName);
+
+defineExpose({
+  isLoggedIn
+});
+
+// 修改handleLogout函数
 function handleLogout() {
   window.$dialog?.info({
     title: "提示",
     content: "您确定要退出登录吗？",
     positiveText: "确定",
     negativeText: "取消",
-    onPositiveClick: () => {
-      auth.resetAuthStore();
+    onPositiveClick: async () => {
+      const systemStore = useSystemStore();
+      await systemStore.initSystemSettings();
+      
+      if (systemStore.systemSettings?.systemExitLoginDisplayPage === 'loginpage') {
+        auth.resetAuthStore();
+        isLoggedIn.value = false;
+      } else {
+        auth.resetAuthStore({ redirectToLogin: false });
+        isLoggedIn.value = false;
+      }
     },
   });
 }
@@ -126,6 +156,10 @@ function handleLogout() {
 //   showLowValueLayout.value = !showLowValueLayout.value;
 //   emit('toggleLayout', showLowValueLayout.value); // 传递当前状态值
 // };
+function handleLogin() {
+  // 跳转到登录页面的逻辑
+  router.push('/login');
+}
 </script>
 
 <style scoped>

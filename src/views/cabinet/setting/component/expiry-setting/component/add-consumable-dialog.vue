@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineEmits, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import TablePaginate from '@/components/common/table-paginate.vue'
 import type { DataTableColumns } from 'naive-ui'
 // API调用：从字典服务获取耗材字典列表
