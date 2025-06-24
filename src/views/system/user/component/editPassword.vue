@@ -21,7 +21,8 @@
             </n-form>
 
             <template #footer>
-                <div class="flex justify-end gap-3 px-4 py-3 border-t">
+                <n-divider class="!m-0" />
+                <div class="flex justify-end gap-3 px-4 py-3">
                     <n-button @click="showModal = false">取消</n-button>
                     <n-button type="primary" @click="handleSubmit">确认修改</n-button>
                 </div>

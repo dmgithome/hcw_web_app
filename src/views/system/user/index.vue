@@ -427,7 +427,7 @@ const handleClear = () => {
 
 <style scoped>
 .user-management {
-    @apply bg-white rounded-lg shadow;
+    @apply rounded-lg shadow;
 }
 
 .n-form-item {

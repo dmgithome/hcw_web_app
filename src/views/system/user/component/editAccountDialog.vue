@@ -49,7 +49,8 @@
 
         <!-- 对话框底部 -->
         <template #footer>
-          <div class="flex justify-end gap-3 px-4 py-3 border-t">
+          <n-divider class="!m-0" />
+          <div class="flex justify-end gap-3 px-4 py-3">
             <n-button size="medium" @click="handleCancel">返回</n-button>
             <n-button size="medium" type="primary" @click="handleSubmit">
               {{ isEditMode ? '确认修改' : '确认添加' }}

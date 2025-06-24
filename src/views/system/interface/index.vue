@@ -1,5 +1,5 @@
 <template>
-  <div class="system-setting p-6" style="border:1px solid #eee">
+  <div class="system-setting p-4" >
     <!-- 标题部分 -->
     <n-card>
       <div class="flex items-center">
@@ -260,7 +260,7 @@ const handleSubmit = (formData: any) => {
 
 <style scoped>
 .system-setting {
-  @apply bg-gray-50 min-h-screen;
+  @apply min-h-screen;
 }
 
 .n-form-item {
