@@ -25,7 +25,7 @@
 
 <script setup lang="ts">
 import { ShoppingOutlined } from '@vicons/antd'; // 导入图标
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { useMessage } from 'naive-ui'
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
@@ -33,6 +33,14 @@ import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 import { debounce } from 'lodash';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
+
+
+const props = defineProps({
+  selectedMaterial: {
+    type: Object,
+    default: () => ({})
+  }
+})
 
 
 const deviceStore = useDeviceStore()
@@ -46,7 +54,7 @@ const inventoryData = ref<Record<string, {
   isStopInventory: boolean; //是否已经停止盘点
 }>>({}); //key-userID： 货柜MAC地址-userID
 const showDialog = ref<boolean>(false)
-const returnData = ref<{ id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string }[]>([]);
+const returnData = ref<{ id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string, expiryStatus?: string }[]>([]);
 
 const showModal = ref(false);
 const currentCount = ref(0);
@@ -123,7 +131,7 @@ function handletMqttMessage() {
    * 2. scanner模式：通过手动扫码输入条码
    */
   if (systemStore.systemSettings?.inventoryCountingMethod !== 'RFID') {
-    console.log('当前盘点方式不是RFID，跳过MQTT监听');
+
     return;
   }
 
@@ -167,7 +175,6 @@ function handletMqttMessage() {
   // 订阅库存盘点结果消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
     const { ReaderId: MAC } = payload;
-    console.log("退库结果：", payload);
     if (inventoryData.value[MAC]?.isStopInventory === false) {
       debouncedProcess(MAC); // 直接调用外层防抖函数
     }
@@ -184,25 +191,53 @@ const handleConfirm = () => {
   inventoryData.value = {}; // 清空盘点数据
 };
 
+watch(() => props.selectedMaterial, (newVal: any) => {
+
+  if (newVal && newVal.rfid) {
+    // 等待500ms后再执行
+    setTimeout(() => {
+      handleStartReturn()
+    })
+
+    // 改用响应式数组更新
+    returnData.value = [
+      ...returnData.value,
+      {
+        id: newVal.id,
+        rfid: newVal.rfid,
+        number: newVal.number,
+        cabinetID: newVal.cabinetID || 0,
+        name: newVal.name,
+        code: newVal.code,
+        brand: newVal.brand,
+        spec: newVal.spec,
+        manufacture: newVal.manufacture,
+        expiryStatus: newVal.expiryStatus
+      }
+    ]
+  }
+}, {
+  immediate: true,
+})
+
+
 onMounted(async () => {
   systemStore.updateInventoryType("outbound");
-  /**
-   * 确保系统设置已加载
-   * 这是新增功能的关键：需要先获取系统设置中的盘点方式
-   * 以决定使用RFID模式还是扫码模式
-   */
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
-  
-  // 调试：打印系统设置的inventoryCountingMethod值
-  console.log('系统设置的盘点方式 (inventoryCountingMethod):', systemStore.systemSettings?.inventoryCountingMethod);
-  
-  handletMqttMessage()
+  // 判断盘点方式是否为RFID模式
+  if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
+    handletMqttMessage()
+  }
+
 });
 onUnmounted(() => {
   systemStore.updateInventoryType("other");
+  emit('clear-stock')
 })
+
+const emit = defineEmits(['clear-stock']);
 
 </script>
 

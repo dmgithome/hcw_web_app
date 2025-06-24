@@ -157,14 +157,10 @@ const consumableInfo = ref<{
 
 //定义搜索方法
 const search = async () => {
-  console.log('搜索参数:', searchParams.value);
   try {
     const response = await fetchSearchByrfidList({
       rfid: searchParams.value.rfid,
     });
-    console.log('接口返回数据:', response);
-
-
     // 检查响应是否包含错误
     if (response.error) {
       // 存在错误，清空数据

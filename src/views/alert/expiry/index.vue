@@ -13,12 +13,8 @@
 			</div>
 			<n-data-table :columns="columns" :data="tableData" />
 			<!-- 分页组件 -->
-			<TablePaginate
-				:total="pagination.totalItems"
-				:page-size="pagination.pageSize"
-				:current-page="pagination.currentPage"
-				@page-change="handlePageChange"
-			/>
+			<TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+				:current-page="pagination.currentPage" @page-change="handlePageChange" />
 		</div>
 	</div>
 </template>
@@ -44,13 +40,13 @@ const searchParams = ref({
 });
 
 const handlePageChange = (newPage: number) => {
-  pagination.value.currentPage = newPage;
-  search(); // 页码变化时触发搜索
+	pagination.value.currentPage = newPage;
+	search(); // 页码变化时触发搜索
 };
 
 // 添加生命周期钩子
 onMounted(() => {
-  search(); // 组件挂载时自动执行搜索
+	search(); // 组件挂载时自动执行搜索
 });
 
 // 近效期耗材数
@@ -75,13 +71,13 @@ const columns = ref([
 		title: "效期状态",
 		key: "expiryStatus",
 		render: (row: { expiryStatus: 'nearExpiry' | 'expired' | 'normal' }) => {
-            const statusMap = {
-                'nearExpiry': '近效期',
-                'expired': '已过期',
-                'normal': '正常'
-            }as const;  // 添加类型断言
-            return h("span", statusMap[row.expiryStatus] );
-        },
+			const statusMap = {
+				'nearExpiry': '近效期',
+				'expired': '已过期',
+				'normal': '正常'
+			} as const;  // 添加类型断言
+			return h("span", statusMap[row.expiryStatus]);
+		},
 	},
 	{
 		title: "操作",
@@ -105,38 +101,35 @@ const tableData = ref<any[]>([]);
 
 //定义搜索方法
 const search = async () => {
-  try {
-    const response = await fetchExpiryWarningList({
-      page: pagination.value.currentPage, // 使用当前页码
-      pagesize: pagination.value.pageSize,
-      ...searchParams.value
-    });
+	try {
+		const response = await fetchExpiryWarningList({
+			page: pagination.value.currentPage, // 使用当前页码
+			pagesize: pagination.value.pageSize,
+			...searchParams.value
+		});
 
-    if (response.data) {
-      tableData.value = response.data.items;
-      pagination.value.totalItems = response.data.total;
-	// 更新效期统计
-	  nearExpiryCount.value = response.data.expireNum;  // 直接使用接口返回的统计值
-      expiredCount.value = response.data.expiredNum;    // 直接使用接口返回的统计值
-    }
-	console.log('当前近效期耗材:', nearExpiryCount.value);
-	
-  } catch (error) {
-    console.error('获取效期预警列表失败:', error);
-    tableData.value = [];
-    pagination.value.totalItems = 0;
-  }
+		if (response.data) {
+			tableData.value = response.data.items;
+			pagination.value.totalItems = response.data.total;
+			// 更新效期统计
+			nearExpiryCount.value = response.data.expireNum;  // 直接使用接口返回的统计值
+			expiredCount.value = response.data.expiredNum;    // 直接使用接口返回的统计值
+		}
+		console.log('当前近效期耗材:', nearExpiryCount.value);
+
+	} catch (error) {
+		console.error('获取效期预警列表失败:', error);
+		tableData.value = [];
+		pagination.value.totalItems = 0;
+	}
 };
 
-
-
-
-const currentRow = ref<Record<string, any>>({});
-
 function handleReturnStock(row: Record<string, any>) {
-	// 打开对话框并传递当前行数据
-	currentRow.value = row;
+	emit('apply-stock', {type:"management_return", material:row});
 }
+
+
+const emit = defineEmits(['apply-stock']);
 </script>
 
 <style scoped>

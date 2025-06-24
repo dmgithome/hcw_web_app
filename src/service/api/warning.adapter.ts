@@ -100,7 +100,7 @@ export function adapterOfFetchInventoryWarningList(response: any) {
   const processedItems = items.map((item, index) => {
     return {
       index: index + 1,
-      key: item.id.toString(),
+      key: item.code.toString(),
       ...item,
     };
   });

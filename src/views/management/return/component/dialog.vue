@@ -26,20 +26,11 @@
         <div class="flex items-center gap-4">
           <span class="mr-2">扫码输入:</span>
           <!-- 修改：使用n-input-number组件限制只能输入数字，隐藏增减按钮使界面更简洁 -->
-          <n-input-number 
-            ref="scannerInputRef"
-            v-model:value="scannerInput" 
-            placeholder="请扫描条码" 
-            @keyup.enter="handleScannerInput"
-            style="width: 300px;" 
-            clearable
-            :min="0"
-            :step="1"
-            :precision="0"
-            :show-button="false"
-            @update:value="handleScannerInputValidation"
-          />
-          <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput || scannerInput <= 0">添加</n-button>
+          <n-input-number ref="scannerInputRef" v-model:value="scannerInput" placeholder="请扫描条码"
+            @keyup.enter="handleScannerInput" style="width: 300px;" clearable :min="0" :step="1" :precision="0"
+            :show-button="false" @update:value="handleScannerInputValidation" />
+          <n-button type="primary" @click="handleScannerInput"
+            :disabled="!scannerInput || scannerInput <= 0">添加</n-button>
         </div>
         <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮</div>
       </div>
@@ -56,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, onMounted } from "vue";
+import { ref, watch, h, onMounted, nextTick } from "vue";
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { DataTableColumns, useMessage } from 'naive-ui'
@@ -111,7 +102,6 @@ const searchParams = ref({// 修改为新的查询参数
  */
 const checkScannerMode = () => {
   isScannerMode.value = systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
-  console.log('当前盘点方式:', systemStore.systemSettings?.inventoryCountingMethod, '扫码模式:', isScannerMode.value);
 };
 
 /**
@@ -124,7 +114,7 @@ const handleScannerInputValidation = (value: number | null) => {
   if (value === null || value === undefined) {
     return;
   }
-  
+
   // 确保输入值为正整数
   if (value <= 0 || !Number.isInteger(value)) {
     // 如果输入的不是正整数，将其转换为正整数
@@ -167,7 +157,7 @@ const handleScannerInput = async () => {
     if (data) {
       // 处理返回的数据
       const { takeList, errorData, notInStockData, returnList } = data;
-      
+
       // 处理正常的退库数据
       if (takeList && takeList.length > 0) {
         const newItems = takeList.map((item: any) => ({
@@ -175,34 +165,33 @@ const handleScannerInput = async () => {
           cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
           number: 1, // 设置退库数量默认值为1
           returnQuantity: 1
-        })).filter(newItem => 
+        })).filter(newItem =>
           !tableData.value.some(existingItem => existingItem.rfid === newItem.rfid)
         );
-        
+
         if (newItems.length > 0) {
           tableData.value.push(...newItems);
           scannedBarcodes.value.push(barcodeString);
-          
+
           // Scanner模式下自动勾选新添加的耗材
           // 注意：只有在scanner模式下才会自动勾选，RFID模式下需要手动勾选
           // 确保row-key返回string类型以匹配checkedRowKeys的string[]类型
           if (isScannerMode.value) {
             const newItemIds = newItems.map(item => String(item.id));
             checkedRowKeys.value.push(...newItemIds);
-            console.log('Scanner模式：自动勾选新添加的耗材', newItemIds);
+
           }
-          
           message.success(`成功添加 ${newItems.length} 个耗材`);
         } else {
           message.warning('该耗材已存在于列表中');
         }
       }
-      
+
       // 处理异常数据提醒
       if (errorData && errorData.length > 0) {
         message.warning(`发现 ${errorData.length} 个异常耗材`);
       }
-      
+
       if (notInStockData && notInStockData.length > 0) {
         message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
       }
@@ -210,7 +199,7 @@ const handleScannerInput = async () => {
       if (returnList && returnList.length > 0) {
         message.warning(`发现 ${returnList.length} 个已退库耗材`);
       }
-      
+
       // 如果没有任何有效数据
       if ((!takeList || takeList.length === 0) && (!returnList || returnList.length === 0) && (!errorData || errorData.length === 0) && (!notInStockData || notInStockData.length === 0)) {
         message.error('未找到对应的耗材信息');
@@ -232,29 +221,10 @@ const handleScannerInput = async () => {
 const props = defineProps<{
   visible: boolean;
   rowData: {
-    id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string, cabinetName?: string
+    id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacture: string, cabinetName?: string; expiryStatus?: string;
   }[]
 }>();
 
-watch(() => props.rowData, (newVal) => {
-  if (newVal) {
-    // 初始化表格数据
-    tableData.value = props.rowData.map(item => ({
-      ...item,
-      cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
-      number: 1, // 设置退库数量默认值为1
-      returnQuantity: item.number || 1
-    }));
-
-    // 初始化表单数据
-    searchParams.value = {
-      returnPerson: authStore.userInfo.userName,
-      returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-      reason: '',
-    };
-    console.log('自动生成的退库单号:', searchParams.value.returnNumber); // 添加这行
-  }
-}, { deep: true })
 
 
 const emit = defineEmits<{
@@ -262,8 +232,6 @@ const emit = defineEmits<{
   (e: "cancel"): void;
   (e: "confirm"): void; // 新增事件
 }>();
-
-
 
 
 // 定义行选择配置
@@ -308,10 +276,8 @@ watch(() => props.visible, async (newVal) => {
     if (!systemStore.systemSettings) {
       await systemStore.initSystemSettings();
     }
-    
     // 检查扫码模式
     checkScannerMode();
-    
     // 根据模式初始化数据
     if (isScannerMode.value) {
       // 扫码模式：清空表格数据，等待用户扫码
@@ -319,20 +285,26 @@ watch(() => props.visible, async (newVal) => {
       scannedBarcodes.value = [];
       scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
       checkedRowKeys.value = []; // 清空选中状态
-      
+
       // 延迟聚焦到扫码输入框，确保DOM已渲染
       setTimeout(() => {
         if (scannerInputRef.value) {
           scannerInputRef.value.focus();
         }
       }, 200); // 增加延迟时间确保聚焦成功
-    } else {
-      // RFID模式：使用传入的rowData
-      tableData.value = props.rowData.map(item => ({
-        ...item,
-        cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
-      }));
     }
+    if (props.rowData[0]?.expiryStatus) {
+      searchParams.value.reason = props.rowData[0]?.expiryStatus;
+    }
+
+    tableData.value = props.rowData.map(item => ({
+      ...item,
+      cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
+    }));
+
+    await nextTick();
+    checkedRowKeys.value = tableData.value.map(item => String(item.id));
+
   }
 });
 
@@ -342,7 +314,6 @@ watch(() => props.visible, async (newVal) => {
 // 但为了类型安全，仍然进行类型转换
 const handleCheck = (keys: (string | number)[]) => {
   checkedRowKeys.value = keys.map(key => String(key));
-  console.log('选中的行keys:', checkedRowKeys.value);
 };
 
 
@@ -355,12 +326,9 @@ const pagination = ref({
 
 // 处理分页变化
 const handlePageChange = (newPage: number) => {
-  console.log('当前页码:', newPage);
   pagination.value.currentPage = newPage;
   // 这里执行数据加载逻辑
 };
-
-
 // 添加模拟数据
 const tableData = ref<{
   id: number,
@@ -394,7 +362,7 @@ const handleCancel = () => {
  */
 onMounted(async () => {
   checkScannerMode();
-  
+
   // 如果是scanner模式且弹窗已显示，则聚焦到扫码输入框
   if (isScannerMode.value && props.visible) {
     setTimeout(() => {
@@ -441,13 +409,13 @@ const handleSubmit = async () => {
       // 清空数据和关闭弹窗
       tableData.value = [];
       checkedRowKeys.value = [];
-      
+
       // 清空扫码相关数据
       if (isScannerMode.value) {
         scannedBarcodes.value = [];
         scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
       }
-      
+
       searchParams.value = {
         returnPerson: authStore.userInfo.userName,
         returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
@@ -461,6 +429,25 @@ const handleSubmit = async () => {
     console.error('API Error:', error);
   }
 };
+
+watch(() => props.rowData, (newVal) => {
+  if (newVal) {
+    // 初始化表格数据
+    tableData.value = props.rowData.map(item => ({
+      ...item,
+      cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
+      number: 1, // 设置退库数量默认值为1
+      returnQuantity: item.number || 1
+    }));
+    // 初始化表单数据
+    searchParams.value = {
+      returnPerson: authStore.userInfo.userName,
+      returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
+      reason: '',
+    };
+  }
+}, { deep: true, immediate: true })
+
 emit('update:visible', false);
 checkedRowKeys.value = []; // 清空选中
 </script>

@@ -2,7 +2,7 @@
 	<div>
 		<!-- 库存预警界面 -->
 		<div class="table-area">
-			<div style="margin-bottom: 2px">
+			<div style="margin-bottom: 2px ">
 				<!-- 描述 -->
 				<label class="mr-2" style="width: 5rem; color: #797979">
 					当前耗材库存不足: {{ tableData.length }} 种,耗材已申领:
@@ -97,7 +97,7 @@ const columns = ref([
 		title: '操作',
 		key: 'actions',
 		render(row: any) {
-			return row.status === 'unapplied' && row.number <= row.safeStockQuantity
+			return row.status === 'unapplied'
 				? h(
 					NButton,
 					{
@@ -133,7 +133,6 @@ const search = async () => {
 			pagesize: pagination.value.pageSize,
 			...searchParams.value
 		});
-		console.log("接口返回:", response, tableData);
 
 
 		if (response.data) {
@@ -143,7 +142,6 @@ const search = async () => {
 			appliedCount.value = response.data.appliedNum;
 			unappliedCount.value = response.data.unappliedNum;
 		}
-		console.log('当前库存预警:', tableData.value);
 
 
 	} catch (error) {
@@ -157,8 +155,11 @@ const search = async () => {
 
 function handleApplyStock(row: Record<string, any>) {
 	// 打开申领库存对话框并传递当前行数据
-	console.log("申领库存:", row);
+	emit('apply-stock', {type:"apply",material:row});
+	// 调用父组件的
 }
+
+const emit = defineEmits(['apply-stock']);
 </script>
 
 <style scoped>
@@ -168,5 +169,6 @@ function handleApplyStock(row: Record<string, any>) {
 
 .table-area {
 	margin-top: 20px;
+
 }
 </style>
