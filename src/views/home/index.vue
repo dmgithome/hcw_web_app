@@ -109,7 +109,8 @@
         </div>
 
           <!-- 底部菜单栏 -->
-          <div
+          <div 
+            v-if="headerRef?.isLoggedIn"
             style="position: fixed; bottom: 0; width: 100%; height: 70px; background-color: MidnightBlue; margin-left: -20px; display: flex; justify-content: space-around; align-items: center;">
             <button @click="handleFunctionClick(functions[0])"
               style="color: white; background: DodgerBlue; border: none; padding: 5px 10px; cursor: pointer;">库存查询</button>
