@@ -496,7 +496,6 @@ defineExpose({
 /* 描述信息区块 */
 .n-descriptions {
   margin: 16px 0;
-  background: #f8f9fa;
   border-radius: 8px;
   padding: 12px;
 
