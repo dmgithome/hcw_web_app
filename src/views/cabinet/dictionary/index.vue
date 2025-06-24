@@ -341,7 +341,7 @@ onMounted(() => {
 
 <style scoped>
 .dictionary-view {
-    @apply bg-white rounded-lg shadow;
+    @apply rounded-lg;
 }
 </style>
 
