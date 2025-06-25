@@ -29,6 +29,7 @@ const deviceStore = useDeviceStore();
 // 获取系统存储实例
 const systemStore = useSystemStore();
 const veinStore = useVeinStore();
+const auth = useAuthStore();
 
 subscribeStore();
 useGlobalEvents();
@@ -80,6 +81,37 @@ onUnmounted(() => {
 	if (typeof checkInterval === 'number') {
 		clearInterval(checkInterval);
 	}
+});
+
+const lastActivityTime = ref(Date.now());
+let inactivityTimer: NodeJS.Timeout | null = null;
+
+// 重置活动时间的函数
+const resetActivityTimer = () => {
+  lastActivityTime.value = Date.now();
+  if (inactivityTimer) clearTimeout(inactivityTimer);
+  
+  const timeout = systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800; // 默认30分钟
+  inactivityTimer = setTimeout(() => {
+    auth.resetAuthStore();
+  }, timeout * 1000);
+};
+
+onMounted(() => {
+  // 监听用户活动
+  window.addEventListener('mousemove', resetActivityTimer);
+  window.addEventListener('keydown', resetActivityTimer);
+  window.addEventListener('click', resetActivityTimer);
+  
+  // 初始化计时器
+  resetActivityTimer();
+});
+onUnmounted(() => {
+  window.removeEventListener('mousemove', resetActivityTimer);
+  window.removeEventListener('keydown', resetActivityTimer);
+  window.removeEventListener('click', resetActivityTimer);
+  
+  if (inactivityTimer) clearTimeout(inactivityTimer);
 });
 </script>
 
