@@ -1,102 +1,75 @@
 <template>
-    <div>
-      <!-- 搜索框区域 -->
-      <div class="query-area">
-        <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-          <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
-          <div class="grid grid-cols-5 gap-6">
-            <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">确认类型</label>            <!-- 设置下拉框宽度 -->
-              <n-select
-                v-model:value="searchParams.confirmType"
-                :options="ConfirmTypeOptions"
-                placeholder="请选择"
-                style="width: 180px;"
-                clearable
-              />
-            </div>
-            <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">确认人</label>            <!-- 设置下拉框宽度 -->
-              <n-select
-                v-model:value="searchParams.userID"
-                :options="userOptions"
-                placeholder="请选择"
-                style="width: 180px;"
-                clearable
-              />
-            </div>
+  <div>
+    <!-- 搜索框区域 -->
+    <div class="query-area">
+      <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
+        <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
+        <div class="grid grid-cols-5 gap-6">
+          <div class="flex items-center">
+            <label class="mr-2" style="width: 4rem">确认类型</label> <!-- 设置下拉框宽度 -->
+            <n-select v-model:value="searchParams.confirmType" :options="ConfirmTypeOptions" placeholder="请选择"
+              style="width: 180px;" clearable />
+          </div>
+          <div class="flex items-center">
+            <label class="mr-2" style="width: 4rem">确认人</label> <!-- 设置下拉框宽度 -->
+            <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择" style="width: 180px;"
+              clearable />
+          </div>
 
 
+          <div class="flex items-center">
+            <!-- 处理日期标签和日期选择器容器 -->
             <div class="flex items-center">
-              <!-- 处理日期标签和日期选择器容器 -->
-              <div class="flex items-center">
-                <label class="mr-2" style="width: 4rem">确认日期</label>
-                <!-- 修改 type 为 daterange -->
-                <n-date-picker
-                  v-model:value="searchParams.date"
-                  type="daterange"
-                  placeholder="请选择日期范围"
-                  :disabled-date="disableFutureDate"
-                  style="width: 265px;"
-                />
-              </div>
-              <!-- 今日和昨日按钮容器 -->
-              <div class="flex items-center ml-4">
-                <n-button type="primary" style="margin-left: 10px" @click="setTodayRange">今日</n-button>
-                <n-button type="primary" style="margin-left: 5px" @click="setYesterdayRange">昨日</n-button>
-              </div>
+              <label class="mr-2" style="width: 4rem">确认日期</label>
+              <!-- 修改 type 为 daterange -->
+              <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
+                :disabled-date="disableFutureDate" style="width: 265px;" />
+            </div>
+            <!-- 今日和昨日按钮容器 -->
+            <div class="flex items-center ml-4">
+              <n-button type="primary" style="margin-left: 10px" @click="setTodayRange">今日</n-button>
+              <n-button type="primary" style="margin-left: 5px" @click="setYesterdayRange">昨日</n-button>
             </div>
           </div>
-          <!-- 将查询和重置按钮移到新的一行并右对齐 -->
-          <div class="flex justify-end mt-18">
-            <n-button type="primary" @click="search">查询</n-button>
-            <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
-          </div>
-        </n-form>
-      </div>
-      <!-- 添加刷新按钮 -->
-      <div class="mt-2">
-        <n-button type="primary" @click="refreshTable">刷新</n-button>
-      </div>
-      <!-- 表格区域 -->
-      <div class="mt-4">
-      <n-data-table :columns="columns" :data="tableData" />
-      </div>
-      <TablePaginate
-        :total="pagination.totalItems"
-        :page-size="pagination.pageSize"
-        :current-page="pagination.currentPage"
-        @page-change="handlePageChange"
-      />
-      <!-- 添加对话框组件 -->
-      <HandleDialog
-        v-model:visible="dialogVisible"
-        :rowData="currentRow"
-      />
-      
-      <!-- 说明查看对话框 -->
-      <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px;">
-        <n-textarea
-          v-model:value="currentDescription"
-          :rows="8"
-          readonly
-          placeholder="暂无说明内容"
-        />
-      </n-modal>
+        </div>
+        <!-- 将查询和重置按钮移到新的一行并右对齐 -->
+        <div class="flex justify-end mt-18">
+          <n-button type="primary" @click="search">查询</n-button>
+          <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
+        </div>
+      </n-form>
     </div>
-  </template>
-  
-  <script setup lang="tsx">
-  import { ref, h, onMounted } from 'vue';
-  import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
-  import TablePaginate from '@/components/common/table-paginate.vue';
-  import { paginateSize } from '@/settings/table-paginate';
-  import HandleDialog from "./component/dialog.vue";
-  import dayjs from 'dayjs';
-  import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
+    <!-- 添加刷新按钮 -->
+    <div class="mt-2">
+      <n-button type="primary" @click="refreshTable">刷新</n-button>
+    </div>
+    <!-- 表格区域 -->
+    <div class="mt-4">
+      <n-data-table :columns="columns" :data="tableData" />
+    </div>
+    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <!-- 添加对话框组件 -->
+    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
+
+    <!-- 说明查看对话框 -->
+    <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px;">
+      <n-textarea v-model:value="currentDescription" :rows="8" readonly placeholder="暂无说明内容" />
+    </n-modal>
+  </div>
+</template>
+
+<script setup lang="tsx">
+import { ref, h, onMounted } from 'vue';
+import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
+import TablePaginate from '@/components/common/table-paginate.vue';
+import { paginateSize } from '@/settings/table-paginate';
+import HandleDialog from "./component/dialog.vue";
+import dayjs from 'dayjs';
+import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 
-  
+
 // 搜索参数类型定义
 interface SearchParams {
   confirmType: string | null;  // 改为string类型以兼容n-select组件
@@ -104,29 +77,29 @@ interface SearchParams {
   date: [number, number] | null;
 }
 
- // 搜索参数
+// 搜索参数
 const searchParams = ref<SearchParams>({
   confirmType: null,
   userID: null,
   date: null,
 });
-  
-  
-   // 确认类型选项
-   const ConfirmTypeOptions = ref([
-    { label: "有异议", value: "true" },  // 使用字符串"true"表示有异议
-    { label: "确认无误", value: "false" },   // 使用字符串"false"表示确认无误
-    // 可根据实际情况添加更多选项
-  ]);
 
-  // 确认人选项
-  const userOptions = ref<SystemManagement.UserSelectData[]>([]);
+
+// 确认类型选项
+const ConfirmTypeOptions = ref([
+  { label: "有异议", value: "true" },  // 使用字符串"true"表示有异议
+  { label: "确认无误", value: "false" },   // 使用字符串"false"表示确认无误
+  // 可根据实际情况添加更多选项
+]);
+
+// 确认人选项
+const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 
 // 定义获取用户选项方法
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-    
+
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }
@@ -139,31 +112,31 @@ const fetchUserOptions = async () => {
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
-  await fetchUserOptions(); 
+  await fetchUserOptions();
   search();
 });
 
 
-  
-  // 分页配置
-  const pagination = ref({
-    totalItems: 100,
-    pageSize: paginateSize,
-    currentPage: 1
-  });
-  
-  const handlePageChange = (newPage: number) => {
-    pagination.value.currentPage = newPage;
-    search();
-  };
-  
+
+// 分页配置
+const pagination = ref({
+  totalItems: 100,
+  pageSize: paginateSize,
+  currentPage: 1
+});
+
+const handlePageChange = (newPage: number) => {
+  pagination.value.currentPage = newPage;
+  search();
+};
+
 // 表格列配置
 const columns = ref([
-	{ title: "取用日期", key: "takeDate" }, 
-	{ title: "取用数量", key: "takeNum" }, 
-	{ title: "确认时间", key: "confirmDate" }, 
-  { 
-    title: "确认类型", 
+  { title: "取用日期", key: "takeDate" },
+  { title: "取用数量", key: "takeNum" },
+  { title: "确认时间", key: "confirmDate" },
+  {
+    title: "确认类型",
     key: "confirmType",
     // 自定义渲染函数，将确认类型字符串值转换为中文显示
     render: (row: { confirmType: string }) => {
@@ -173,9 +146,9 @@ const columns = ref([
       } as const;  // 添加类型断言确保类型安全
       return h("span", statusMap[row.confirmType as 'true' | 'false']); // 返回对应的中文显示
     },
-  }, 
-  { 
-    title: "说明", 
+  },
+  {
+    title: "说明",
     key: "description",
     render: (row: TakeOrReturnConfirmRecordItem) => {
       return h(
@@ -210,10 +183,10 @@ const columns = ref([
 
 
 ]);
-  
+
 // 表格数据
 const tableData = ref<any[]>([]);
-  
+
 // 查询方法
 // 定义接口类型
 interface TakeOrReturnConfirmRecordItem {
@@ -262,7 +235,7 @@ const search = async () => {
     const response = await fetchTakeOrReturnConfirmRecordList({
       userID: searchParams.value.userID,
       confirmType: convertStringToBoolean(searchParams.value.confirmType),
-      date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : undefined,
+      date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : null,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize
     });
@@ -281,25 +254,25 @@ const search = async () => {
       confirmType: convertBooleanToString(item.confirmType) // 将后端返回的boolean转换为字符串
     }));
     pagination.value.totalItems = response.data.total;
-  } 
+  }
   catch (error) {
     console.error('获取取用归还确认记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
   }
 };
-  
-  // 重置方法
-  const resetSearch = () => {
-    searchParams.value = {
-      confirmType: null,
-      userID: null,
-      date: null,
-    };
-    search();
+
+// 重置方法
+const resetSearch = () => {
+  searchParams.value = {
+    confirmType: null,
+    userID: null,
+    date: null,
   };
-  
-  
+  search();
+};
+
+
 // 设置日期范围为今日
 const setTodayRange = () => {
   const today = dayjs().startOf('day');
@@ -311,13 +284,13 @@ const setYesterdayRange = () => {
   const yesterday = dayjs().subtract(1, 'day').startOf('day');
   searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
 };
-  
-  // 修改禁用未来日期函数以支持日期范围
-  const disableFutureDate = (timestamp: number) => {
-    const today = new Date().setHours(0, 0, 0, 0);
-    return timestamp > today;
-  };
-  
+
+// 修改禁用未来日期函数以支持日期范围
+const disableFutureDate = (timestamp: number) => {
+  const today = new Date().setHours(0, 0, 0, 0);
+  return timestamp > today;
+};
+
 // 定义对话框显示状态和当前行数据
 const dialogVisible = ref(false);
 // 定义说明查看对话框状态
@@ -329,18 +302,18 @@ interface DetailData {
   items: any[];
   total: number;
 }
-  
+
 // 定义当前行数据的响应值类型
 // 修改类型定义，使用交叉类型结合TakeOrReturnConfirmRecordItem和DetailData
 const currentRow = ref<TakeOrReturnConfirmRecordItem & Partial<DetailData>>({} as TakeOrReturnConfirmRecordItem & Partial<DetailData>);
 
-  
+
 // 处理详情点击
 // 简化handleDetail函数，直接传递行数据
 const handleDetail = (row: TakeOrReturnConfirmRecordItem) => {
-// 直接传递行数据
-currentRow.value = row;
-dialogVisible.value = true;
+  // 直接传递行数据
+  currentRow.value = row;
+  dialogVisible.value = true;
 };
 
 // 处理查看说明点击
@@ -355,14 +328,10 @@ const refreshTable = () => {
   search();
 };
 
-  </script>
-  
-  <style scoped>
-  .query-area {
-    margin-bottom: 20px;
-  } 
-  </style>
-  
-  
- 
-  
+</script>
+
+<style scoped>
+.query-area {
+  margin-bottom: 20px;
+}
+</style>
