@@ -12,7 +12,7 @@
             <n-descriptions v-if="dialogType === 'edit'" label-placement="left" :column="2" class="mb-4 pl-10">
                 <!-- 显示当前编辑耗材的基本信息，数据来源于父组件传递的currentItem -->
                 <n-descriptions-item label="耗材名称">{{ currentItem.name }}</n-descriptions-item>
-                <n-descriptions-item label="耗材子编码">{{ currentItem.subCode }}</n-descriptions-item>
+                <n-descriptions-item label="耗材子编码">{{ currentItem.code }}</n-descriptions-item>
                 <n-descriptions-item label="规格型号">{{ currentItem.spec }}</n-descriptions-item>
                 <n-descriptions-item label="品牌">{{ currentItem.brand }}</n-descriptions-item>
             </n-descriptions>
@@ -102,13 +102,12 @@ const open = (type: string, data?: any) => {
     dialogTitle.value = type === 'batch' ? '批量编辑耗材效期预警' : ' 耗材效期预警设置'
     // 保存编辑类型，用于后续逻辑判断
     dialogType.value = type
-    console.log("dialog", data);
-
     // 单个编辑模式：处理单个耗材的编辑
     if (data && type === 'edit') {
         // 将父组件传递的耗材数据复制到表单参数中
         // 使用展开运算符进行浅拷贝，避免直接修改父组件数据
         formParams.value = { ...data }
+        formParams.value.expiryAlertDays = Number(data.expiryWarningTime) || 0;
         // 保存当前耗材信息，用于在对话框中显示耗材详情
         currentItem.value = { ...data }
     } 
@@ -133,8 +132,6 @@ const handleConfirm = async () => {
     }
 
     try {
-        console.log('提交编辑数据:', formParams.value);
-        
         // 根据formParams.value.idList的类型判断是单个编辑还是批量编辑
         if (Array.isArray(formParams.value.idList)) {
             // 批量编辑：调用批量更新API//当前还不支持批量编辑
@@ -142,7 +139,7 @@ const handleConfirm = async () => {
             //     idList: formParams.value.idList,
             //     expiryAlertDays: formParams.value.expiryAlertDays
             // });
-            console.log(`批量更新 ${formParams.value.idList.length} 个耗材的效期预警设置`);
+          
         } else {
             // 单个编辑：调用API更新单个耗材的效期预警设置
             // 构造API请求参数，使用currentItem中的完整信息
@@ -152,7 +149,6 @@ const handleConfirm = async () => {
                 expiryWarningTime: String(formParams.value.expiryAlertDays) // 用户输入的效期预警天数
             };
             
-            console.log('单个编辑API请求参数:', requestData);
             await setExpirationWarningValue(requestData);
             message.success('更新耗材效期预警设置成功');
         }

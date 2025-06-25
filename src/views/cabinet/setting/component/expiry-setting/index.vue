@@ -327,8 +327,6 @@ const handleBatchDelete = () => {
         return;
     }
     
-    console.log('批量删除操作，选中的ID:', selectedRows.value);
-    
     // 弹出确认对话框
     dialog.warning({
         title: '警告',
@@ -359,9 +357,7 @@ const handleBatchDelete = () => {
 
 // 单个删除操作
 // 调用单个删除API删除指定的耗材效期预警设置
-const handleDelete = (row: InventoryItem) => {
-    console.log('删除操作', row);
-    
+const handleDelete = (row: InventoryItem) => { 
     dialog.warning({
         title: '警告',
         content: `是否确认不再监测 ${row.name} 耗材？`,
@@ -394,7 +390,6 @@ const handleDelete = (row: InventoryItem) => {
 // 更新selectedRows数组，为批量编辑做准备
 const handleCheck = (keys: (string | number)[]) => {
     selectedRows.value = keys as number[] // 根据实际id类型进行断言
-    console.log('选中行数据:', keys)
 }
 
 // 完善批量编辑处理函数
