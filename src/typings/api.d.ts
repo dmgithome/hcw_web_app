@@ -1204,7 +1204,7 @@ declare namespace RecordManagement {
 		/** 
 		 * 申领日期范围
 		 */
-		date: string;
+		date: string[]|undefined;
 		/**
 		 * 申领单号
 		 */

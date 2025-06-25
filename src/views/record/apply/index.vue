@@ -214,16 +214,16 @@ interface ApplicationRecordItem {
   type: string;
   result: string;
 }
-
-
 //定义搜索方法
 const search = async () => {
-
   try {
     const response = await fetchApplicationOrderRecordList({
       userID: searchParams.value.userID,
       orderNo: searchParams.value.orderNo,
-      date: searchParams.value.date ? `${dayjs(searchParams.value.date[0]).format('YYYY-MM-DD')},${dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')}` : '',
+      date: searchParams.value.date ? [
+        dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
+        dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+      ] : undefined,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
       type: searchParams.value.type as Type, // 使用类型断言将string转换为Type枚举
