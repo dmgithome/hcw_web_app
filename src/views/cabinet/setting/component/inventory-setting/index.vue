@@ -52,7 +52,8 @@
         <!-- 分页 -->
         <TablePaginate :total="paginate.totalItems" :page-size="paginate.pageSize" :current-page="paginate.currentPage"
             @page-change="handlePageChange" />
-        <add-consumable-dialog ref="addDialog" @confirm="handleAddConsumables" />
+        <add-consumable-dialog ref="addDialog" 
+        @refresh="refreshTableData" @confirm="handleAddConsumables" />
         <EditorDialog ref="editorDialog" @confirm="handleEditorConfirm" />
 
     </div>
@@ -252,8 +253,7 @@ const handleBatchDelete = () => {
         message.warning('请先选择要删除的记录');
         return;
     }
-    console.log('批量删除操作，选中的ID:', selectedRows.value);
-
+  
     // 弹出提示框，dialogType 为 'batch'
     dialog.warning({
         title: '警告',
@@ -317,7 +317,7 @@ const selectedRows = ref<number[]>([])
 // 修改勾选处理函数
 const handleCheck = (keys: (string | number)[]) => {
     selectedRows.value = keys as number[];
-    console.log('选中行数据:', keys)
+   
 }
 
 // 完善批量编辑处理函数

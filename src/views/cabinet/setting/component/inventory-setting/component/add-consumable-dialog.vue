@@ -38,12 +38,8 @@
 
             <!-- 数据表格 -->
             <n-p class="mb-4">已选中 {{ selectedKeys.length }} 项耗材</n-p>
-            <n-data-table 
-                :columns="columns" 
-                :data="consumableList" 
-                :row-key="row => row.id"
-                @update:checked-row-keys="handleCheck" 
-                :loading="loading" />
+            <n-data-table :columns="columns" :data="consumableList" :row-key="row => row.id"
+                @update:checked-row-keys="handleCheck" :loading="loading" />
             <TablePaginate :total="paginate.totalItems" :page-size="paginate.pageSize"
                 :current-page="paginate.currentPage" @page-change="handlePageChange" />
 
@@ -68,9 +64,9 @@ import { addStockWarningConsumable } from '@/service/api/parameter'
 
 const visible = ref(false)
 const selectedKeys = ref<string[]>([])
-    const paginate = ref({ 
-    totalItems: 100, 
-    pageSize: paginateSize, 
+const paginate = ref({
+    totalItems: 100,
+    pageSize: paginateSize,
     currentPage: 1
 })
 
@@ -82,7 +78,7 @@ const consumableList = ref<ConsumableItem[]>([])
 // 修改后的列定义
 function createColumns(): DataTableColumns<ConsumableItem> {
     return [
-        { 
+        {
             type: 'selection',
             fixed: 'left',
         },
@@ -110,7 +106,7 @@ onMounted(() => {
     // 这里不再需要加载数据
 })
 
-const emit = defineEmits(['confirm'])
+const emit = defineEmits(["refresh"])
 
 // 初始化查询参数
 const queryParams = ref({
@@ -125,7 +121,7 @@ const queryParams = ref({
 const handleCheck = (keys: (string | number)[]) => {
     selectedKeys.value = keys as string[] // 根据实际id类型进行断言
     console.log('选中行:', keys);
-    
+
     // 或使用类型转换
     // selectedKeys.value = keys.map(String)
 }
@@ -136,8 +132,7 @@ const handleConfirm = async () => {
         const selected = consumableList.value.filter(item =>
             selectedKeys.value.includes(item.id)
         )
-        console.log('选中的耗材:', selected)
-        
+
         if (selected.length === 0) {
             message.error('请至少选择一项耗材')
             return
@@ -157,13 +152,10 @@ const handleConfirm = async () => {
                 sellPkgUnitNum: item.sellPkgUnitNum
             }))
         });
-
         if (error) {
-            message.error('添加库存预警耗材失败: ' + error);
             return;
         }
-
-        emit('confirm', selected)
+        emit("refresh")
         visible.value = false
         selectedKeys.value = [] // 清空选中
         message.success('添加成功')
@@ -176,14 +168,14 @@ const handleConfirm = async () => {
 
 // 添加类型定义
 interface ConsumableItem {
-    id: string
+    id: string | number
     subCode: string
     name: string
     specifiacation: string
     manufacturer: string
     brand: string
     unit: string
-    sellPkgSpec: string
+    sellPkgSpec: string |undefined
     sellPkgUnitNum: number
     sellPkgUnit: string
 }
@@ -206,21 +198,21 @@ const resetSearch = () => {
 const loadConsumableData = async () => {
     try {
         const { data, error } = await fetchConsumableDictionaryList({
-        ...queryParams.value,
-        page: paginate.value.currentPage,
-        pagesize: paginate.value.pageSize
-    });
-    
-    if (error) {
-        message.error('获取所有耗材字典列表失败: ' + error);
-        return;
-    }
-    
-    if (data) {
-        consumableList.value = data.items; // 将返回的数据项赋值给consumableList
-        paginate.value.totalItems = data.total; // 更新总条数
-        // message.success('获取所有耗材字典列表成功');
-    }
+            ...queryParams.value,
+            page: paginate.value.currentPage,
+            pagesize: paginate.value.pageSize,
+            type: ''
+        });
+
+        if (error) {
+            message.error('获取所有耗材字典列表失败: ' + error);
+            return;
+        }
+
+        if (data) {
+            consumableList.value = data.items; // 将返回的数据项赋值给consumableList
+            paginate.value.totalItems = data.total; // 更新总条数
+        }
     } catch (error) {
         console.error('加载耗材数据失败:', error)
         message.error('加载耗材数据失败')
