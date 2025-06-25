@@ -422,7 +422,7 @@ const handleEditorConfirm = (updatedData: any) => {
 }
 
 .toolbar {
-    @apply p-2 bg-gray-50 rounded;
+    @apply p-2 rounded;
 }
 
 .n-data-table {

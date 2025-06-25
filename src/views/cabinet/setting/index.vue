@@ -77,10 +77,13 @@
                                 </n-space>
                             </n-radio-group>
                         </n-form-item>
-                        <div v-if="formData.isEnableStockWarning === true" class="config-wrapper mb-10">
-                            <label class="text-gray-600 mr-20">请配置库存预警相关参数：</label>
-                            <n-button type="primary" class="w-48"
-                                @click="handleOpenDrawer('inventorySetting')">耗材库存预警设置</n-button>
+                        <!-- 库存预警配置区域 - 添加边框样式形成独立配置块 -->
+                        <div v-if="formData.isEnableStockWarning === true" class="mb-10">
+                            <div class="p-4 rounded border border-gray-300 dark:border-gray-600 inline-block">
+                                <label class="text-gray-600 dark:text-gray-200 mr-20">请配置库存预警相关参数：</label>
+                                <n-button type="primary" class="w-48"
+                                    @click="handleOpenDrawer('inventorySetting')">耗材库存预警设置</n-button>
+                            </div>
                         </div>
                     </div>
                     <!-- 效期预警 -->
@@ -94,10 +97,13 @@
                                 </n-space>
                             </n-radio-group>
                         </n-form-item>
-                        <div v-if="formData.isEnableExpiryWarning === true" class="config-wrapper mb-10">
-                            <label class="text-gray-600 mr-20">请配置效期预警相关参数：</label>
-                            <n-button type="primary" class="w-48"
-                                @click="handleOpenDrawer('expirySetting')">耗材效期预警设置</n-button>
+                        <!-- 效期预警配置区域 - 添加边框样式形成独立配置块 -->
+                        <div v-if="formData.isEnableExpiryWarning === true" class="mb-10">
+                            <div class="p-4 rounded border border-gray-300 dark:border-gray-600 inline-block">
+                                <label class="text-gray-600 dark:text-gray-200 mr-20">请配置效期预警相关参数：</label>
+                                <n-button type="primary" class="w-48"
+                                    @click="handleOpenDrawer('expirySetting')">耗材效期预警设置</n-button>
+                            </div>
                         </div>
                     </div>
                     <div>
@@ -110,10 +116,20 @@
                                 </n-space>
                             </n-radio-group>
                         </n-form-item>
-                        <div v-if="formData.isEnableAutoApplication === true" class="config-wrapper mb-10">
-                            <label class="text-gray-600 mr-20">请配置自动申领相关参数：</label>
-                            <n-button type="primary" class="w-48"
-                                @click="handleOpenDrawer('autoApplySetting')">自动申领方案和周期设置</n-button>
+                        <!-- 
+                            自动申领配置区域 - 更新为bordered容器样式
+                            样式修复：
+                            1. 移除config-wrapper类避免双重padding
+                            2. 添加inline-block让容器根据内容大小自适应
+                            3. 保持mb-10的底部边距
+                            4. 现在边框大小会根据内容自动调整，不再是全宽度
+                        -->
+                        <div v-if="formData.isEnableAutoApplication === true" class="mb-10">
+                            <div class="p-4 rounded border border-gray-300 dark:border-gray-600 inline-block">
+                                <label class="text-gray-600 dark:text-gray-200 mr-20">请配置自动申领相关参数：</label>
+                                <n-button type="primary" class="w-48"
+                                    @click="handleOpenDrawer('autoApplySetting')">自动申领方案和周期设置</n-button>
+                            </div>
                         </div>
                     </div>
 
@@ -247,8 +263,7 @@ onUnmounted(() => {
 .config-wrapper {
     margin-top: 2px;
     padding: 12px;
-    background: #f5f5f5;
-    border-radius: 4px;
+    border-radius: 4px;    
 }
 
 /* 新增加载动画样式 */

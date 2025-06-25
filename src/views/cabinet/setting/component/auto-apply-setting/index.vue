@@ -284,6 +284,6 @@ async function handleConfirm() {
 
 <style scoped>
 .auto-apply-setting {
-    @apply bg-white rounded-lg shadow-sm;
+    @apply rounded-lg shadow-sm;
 }
 </style>
