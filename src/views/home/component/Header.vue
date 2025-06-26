@@ -46,7 +46,7 @@
 			<h1
 				class="text-xl font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent flex-1 text-center"
 			>
-				智能柜管理系统
+				{{ systemName }}
 			</h1>
 			
 			<div class="flex-1 flex justify-end">
@@ -66,6 +66,9 @@ import { useIconRender } from "@/composables";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
+
+const systemStore = useSystemStore();
+const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
 
 const theme = useThemeStore();
 const auth = useAuthStore();
@@ -134,7 +137,7 @@ function handleLogout() {
     positiveText: "确定",
     negativeText: "取消",
     onPositiveClick: async () => {
-      const systemStore = useSystemStore();
+    //   const systemStore = useSystemStore();
       await systemStore.initSystemSettings();
       
       if (systemStore.systemSettings?.systemExitLoginDisplayPage === 'loginpage') {
