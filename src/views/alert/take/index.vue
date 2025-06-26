@@ -17,6 +17,7 @@
 							v-model:value="searchParams.userID"
 							:options="userOptions"
 							placeholder="请选择取用人"
+							style="width: 180px"
 						/>
 					</div>
 					<div class="flex items-center">
@@ -25,6 +26,7 @@
 							v-model:value="searchParams.cabinetID"
 							:options="cabinetOptions"
 							placeholder="请选择取用货柜"
+							style="width: 180px"
 						/>
 					</div>
 					<div class="flex items-center">
@@ -32,6 +34,7 @@
 						<n-input
 							v-model:value="searchParams.name"
 							placeholder="请输入耗材名称"
+							style="width: 180px"
 						/>
 					</div>
 					<div class="flex items-center">
@@ -39,6 +42,7 @@
 						<n-input
 							v-model:value="searchParams.rfid"
 							placeholder="请输入唯一码"
+							style="width: 180px"
 						/>
 					</div>
 					<div class="flex items-center">
@@ -49,6 +53,7 @@
 							type="daterange"
 							placeholder="请选择日期范围"
 							:disabled-date="disableFutureDate"
+							style="width: 245px"
 						/>
 					</div>
 					<div>
@@ -59,17 +64,11 @@
 						<n-button type="primary" @click="handleYesterday">昨天</n-button>
 					</div>
 
-					<!-- 为查询按钮添加跨 4 列的样式 -->
-					<n-form-item class="col-span-4 flex justify-end">
-						<n-button type="primary" @click="search">查询</n-button>
-						<n-button
-							type="primary"
-							style="margin-left: 10px"
-							@click="resetSearch"
-							>重置</n-button
-						>
-					</n-form-item>
 				</div>
+				<div class="flex justify-end mt-18">
+          <n-button type="primary" @click="search">查询</n-button>
+          <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
+        </div>
 			</n-form>
 		</div>
 		<!-- 内容显示区域 -->
