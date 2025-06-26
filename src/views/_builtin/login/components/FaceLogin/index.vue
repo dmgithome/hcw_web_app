@@ -1,26 +1,28 @@
 <template>
 	<div>
 		<h3>人脸登录</h3>
-		<n-button @click="startFaceLogin" style="color: white" v-show="!isLoading">开始人脸识别</n-button>
+		<!-- <n-button @click="startFaceLogin" style="color: white" v-show="!isLoading">开始人脸识别</n-button> -->
 		<div v-if="isLoading">识别中...</div>
 		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
 		<div style="position: relative; margin-top: -60px">
 			<!-- 设置 canvas 样式尺寸 -->
 			<video ref="videoElement" autoplay playsinline></video>
-			<canvas
-				ref="canvasElement"
-				style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"
-			></canvas>
+			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"></canvas>
 		</div>
-		
+
 	</div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue";
 import { NButton } from "naive-ui";
+import { MQTT_TOPICS } from "~/src/settings/mqttTopic";
+import { useMqttStore, useAuthStore } from "~/src/store";
 // tracking 已经全局引入，无需再次引入
 
+
+const authStore = useAuthStore();
+const mqttStore = useMqttStore();
 const isLoading = ref(false);
 const errorMessage = ref("");
 const videoElement = ref<HTMLVideoElement | null>(null);
@@ -30,6 +32,7 @@ let tracker: any = null;
 let trackerTask: any = null;
 let scaleX = 1;
 let scaleY = 1;
+let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 // 打开摄像头
 const openCamera = async () => {
@@ -164,6 +167,35 @@ const startFaceLogin = async () => {
 	}
 };
 
+// 订阅 人脸识别成功 事件
+function handleSucribeMqtt() {
+	mqttStore.subscribe(MQTT_TOPICS.FACE_DETECTED, (message: any) => {
+		try {
+			const data = message; // 直接使用已解析的数据
+
+			if (data.image?.length > 0) {
+				if (closeTimer) clearTimeout(closeTimer);
+
+				closeTimer = setTimeout(() => {
+					authStore.loginByface("data:image/png;base64," + data.image[0])
+						.then((res) => res && closeCamera())
+						.catch((error) => {
+							message.error('登录失败: ' + error.message);
+						})
+						.finally(() => {
+							closeTimer = null;
+						});
+				}, 3000);
+			}
+		} catch (error) {
+			console.error('处理MQTT消息失败:', error);
+			message.error('人脸登录处理异常');
+		}
+	});
+}
+
+handleSucribeMqtt();
+
 // 组件挂载时打开摄像头
 onMounted(() => {
 	openCamera();
@@ -196,11 +228,14 @@ onMounted(() => {
 			startFaceTracking();
 		});
 	}
+	startFaceLogin();
+
 });
 
 // 组件卸载时关闭摄像头
 onUnmounted(() => {
 	closeCamera();
+	if (closeTimer) clearTimeout(closeTimer);
 });
 </script>
 

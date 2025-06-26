@@ -33,8 +33,8 @@
           <template v-if="isEditMode">
             <n-divider class="!mb-6">生物信息录入</n-divider>
             <div class="flex gap-4 justify-center mb-6">
-              <n-button :type="currentUserInfo?.face?.cardNumber ? 'primary' : 'tertiary'"
-                :ghost="!currentUserInfo?.face?.cardNumber" @click="handleFaceRecord">
+              <n-button :type="currentUserInfo?.face?.id ? 'primary' : 'tertiary'"
+                :ghost="!currentUserInfo?.face?.id" @click="handleFaceRecord">
                 人脸录入
               </n-button>
               <n-button :type="currentUserInfo?.vein.id ? 'primary' : 'tertiary'" :ghost="!currentUserInfo?.vein?.id"

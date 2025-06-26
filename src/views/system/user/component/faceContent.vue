@@ -1,0 +1,168 @@
+<template>
+    <n-card title="" class="mt-0 w-[90%] mx-auto" :bordered="false">
+        <n-grid cols="24" x-gap="12" class="h-[50vh]">
+            <!-- 摄像头区域 -->
+            <n-gi v-show="!hasCanvasContent" :span="24" :s-span="24" :m-span="12">
+                <video ref="videoEl" autoplay class="w-[50vw] mx-auto h-[40vh] object-cover" />
+                <div v-if="countdown > 0"
+                    class="text-3xl text-white font-bold text-center absolute inset-0 flex items-center justify-center"
+                    style="width: 46 vw; height: 44vh; text-shadow: 0 1px 1px rgba(0,0,0,0.5); background: rgba(0,0,0,0.3)">
+                    <div class="animate-pulse">
+                        {{ countdown }} 秒
+                        <div class="text-sm mt-2">请保持正对摄像头</div>
+                    </div>
+                </div>
+            </n-gi>
+
+
+            <!-- 截图预览 -->
+            <n-gi v-show="hasCanvasContent" :span="24" :s-span="24" :m-span="12">
+                <canvas ref="canvasEl" class="w-[40vw] mx-auto h-[38vh] object-contain" />
+                <img v-if="resultImage" :src="resultImage" class="mt-4 w-full rounded-lg shadow-md" />
+            </n-gi>
+        </n-grid>
+
+    </n-card>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
+import { registerFaceApi } from '@/service/api/system'
+
+const videoEl = ref<HTMLVideoElement>()
+const canvasEl = ref<HTMLCanvasElement>()
+const stream = ref<MediaStream>()
+const countdown = ref(0)
+const isProcessing = ref(false)
+const hasCanvasContent = ref(false)
+const resultImage = ref('')
+
+
+// 调用注册接口（需要根据实际接口调整参数）
+const props = defineProps<{
+    userId?: number
+}>()
+
+const emit = defineEmits<{
+    (e: 'success', image: string): void
+    (e: 'cancel'): void
+}>()
+
+// 摄像头控制
+const startCamera = async () => {
+    try {
+        stream.value = await navigator.mediaDevices.getUserMedia({
+            video: { width: 480, height: 400 }
+        })
+        if (videoEl.value) {
+            videoEl.value.srcObject = stream.value
+            startFaceDetection()
+        }
+    } catch (err) {
+        console.error('摄像头访问失败:', err)
+    }
+}
+
+// 人脸检测逻辑
+let faceDetectionInterval: number
+const detectFace = (video: HTMLVideoElement) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return false
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+
+    // 简单的人脸区域检测（实际项目建议使用专业库）
+    let faceDetected = false
+    for (let i = 0; i < imageData.data.length; i += 4) {
+        const [r, g, b] = imageData.data.slice(i, i + 3)
+        // 简单肤色检测
+        if (r > 95 && g > 40 && b > 20 && r > g && r > b && Math.abs(r - g) > 15) {
+            faceDetected = true
+            break
+        }
+    }
+    return faceDetected
+}
+
+const startFaceDetection = () => {
+    console.log("开始检测人脸1");
+
+    faceDetectionInterval = window.setInterval(async () => {
+        console.log("开始检测人脸定时器调用");
+        if (!videoEl.value || !canvasEl.value) return
+        console.log("开始检测人脸2");
+
+        const hasFace = detectFace(videoEl.value)
+        console.log("检测到人脸", hasFace);
+
+        if (hasFace && !isProcessing.value) {
+            // 新增：清除可能存在的旧定时器
+            clearInterval(faceDetectionInterval)
+            isProcessing.value = true // 锁定处理状态
+
+            countdown.value = 3
+            const timer = setInterval(() => {
+                if (countdown.value <= 0) {
+                    clearInterval(timer)
+                    captureAndSubmit()
+                    isProcessing.value = false // 重置处理状态
+                    return
+                }
+                countdown.value--
+            }, 1000)
+        }
+    }, 1000)
+}
+
+// 截图并提交
+const captureAndSubmit = async () => {
+    if (!videoEl.value || !canvasEl.value) return
+
+    const ctx = canvasEl.value.getContext('2d')
+    if (ctx) {
+        canvasEl.value.width = videoEl.value.videoWidth
+        canvasEl.value.height = videoEl.value.videoHeight
+        ctx.drawImage(videoEl.value, 0, 0)
+
+        try {
+            isProcessing.value = true
+            const imageBase64 = canvasEl.value.toDataURL('image/jpeg', 0.8)
+
+            // 新增状态更新
+            hasCanvasContent.value = true
+            stopCamera()
+
+            // 修改接口调用参数
+            const { error, data } = await registerFaceApi({
+                userId: props.userId || 0, // 使用传入的userId
+                image: "data:image/jpeg;base64," + imageBase64.split(',')[1]
+            })
+            if (error) {
+                return
+            }
+
+            // if (response.code === 0) {
+            emit('success', imageBase64) // 确保触发success事件
+            // }
+            resultImage.value = imageBase64
+            stopCamera()
+        } finally {
+            isProcessing.value = false
+            countdown.value = 0
+        }
+    }
+}
+
+// 清理资源
+const stopCamera = () => {
+    stream.value?.getTracks().forEach(track => track.stop())
+    clearInterval(faceDetectionInterval)
+}
+
+onUnmounted(stopCamera)
+defineExpose({ startCamera, stopCamera })
+</script>

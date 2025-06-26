@@ -189,7 +189,7 @@ export const getDeviceStatus = (ip: string) => {
 
 
 //硬件- 取消最后一次模版注册，清除缓存 
-export const cancelLastRegisterApi = (params: { ip: string ,value?:number}) => {
+export const cancelLastRegisterApi = (params: { ip: string, value?: number }) => {
   // {"Success":false,"Message":"响应数据不完整","ConfirmCode":null}
   return request.post<{ Success: true, Message: string, ConfirmCode: string }>('/api/vein/cancelLastRegister', params);
 }
@@ -224,7 +224,7 @@ export const fingerDeleteApi = (ip: string, fingerId: number) => {
 
 
 // 保存指静脉信息到数据库 - 调用接口
-export const saveFingerprintToDB = (data: {fingerID: number  }) => {
+export const saveFingerprintToDB = (data: { fingerID: number }) => {
   return request.post<SystemManagement.Response>('/api/vein/saveFingerprintToDB', data);
 }
 
@@ -247,3 +247,18 @@ export const fetchExceptionRecordList = async (data: SystemManagement.ExceptionR
 
 
 
+// 人脸相关接口
+// 注册人脸信息
+export const registerFaceApi = (data: { userId: number, faceID?: number, image: any }) => {
+  return request.post<SystemManagement.Response>('/api/face/registerFace', data);
+}
+
+// 开启人脸识别视频流 
+export const startFaceVideoStreamApi = () => {
+  return request.post(`/api/face/startFaceVideoStream`);
+}
+
+// 关闭人脸识别视频流
+export const stopFaceVideoStreamApi = () => {
+  return request.post(`/api/face/stopFaceVideoStream`);
+}

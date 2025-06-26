@@ -9,7 +9,8 @@ import {
 	fetchLoginByFace,
 	nfcLogin,
 	openDoor,
-	fingerLogin
+	fingerLogin,
+	faceLogin
 } from "@/service";
 import type { XgenResLogin } from "@/store";
 import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore } from "@/store";
@@ -34,7 +35,7 @@ interface AuthState {
 }
 interface ResetAuthStoreOptions {
 	redirectToLogin?: boolean;
-  }
+}
 
 export const useAuthStore = defineStore("auth-store", {
 	state: (): AuthState => ({
@@ -59,24 +60,24 @@ export const useAuthStore = defineStore("auth-store", {
 	},
 	actions: {
 		/** 重置auth状态 */
-		
+
 
 		resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }) {
-		  const { toLogin } = useRouterPush(false);
-		  const { resetTabStore } = useTabStore();
-		  const { resetRouteStore } = useRouteStore();
-		  const route = unref(router.currentRoute);
-		
-		  clearAuthStorage();
-		  this.$reset();
-		
-		  if (options.redirectToLogin && route.meta.requiresAuth) {
-		    toLogin();
-		  }
-		  nextTick(() => {
-		    resetTabStore();
-		    resetRouteStore();
-		  });
+			const { toLogin } = useRouterPush(false);
+			const { resetTabStore } = useTabStore();
+			const { resetRouteStore } = useRouteStore();
+			const route = unref(router.currentRoute);
+
+			clearAuthStorage();
+			this.$reset();
+
+			if (options.redirectToLogin && route.meta.requiresAuth) {
+				toLogin();
+			}
+			nextTick(() => {
+				resetTabStore();
+				resetRouteStore();
+			});
 		},
 		/**
 		 * 处理登录后成功或失败的逻辑
@@ -120,7 +121,7 @@ export const useAuthStore = defineStore("auth-store", {
 				await nextTick();
 
 				await route.initAuthRoute();
-			
+
 				// 跳转登录后的地址
 				toLoginRedirect();
 
@@ -212,7 +213,7 @@ export const useAuthStore = defineStore("auth-store", {
 					}
 
 				} else if (type && (type === "nfc" || type === "vein")) {
-				
+
 					if (loginMac) {
 						inventoryStore.addUserInfo(
 							data.userId.toString(),
@@ -273,7 +274,7 @@ export const useAuthStore = defineStore("auth-store", {
 
 			// 	return true
 			// }
-
+		
 			if (data) {
 				xgenAfterLogin(data as unknown as XgenResLogin);
 				await this.handleActionAfterLogin(data, "password");
@@ -285,19 +286,10 @@ export const useAuthStore = defineStore("auth-store", {
 		 * @param faceServiceUrl - 用户名
 		 * @param img - 密码
 		 */
-		async loginByface(faceServiceUrl: string, faceImg: string) {
+		async loginByface(faceImg: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
-			const { data } = await fetchLoginByFace(faceServiceUrl, faceImg);
-			// if (data && data.status != 0) {
-			// 	this.loginLoading = false;
-
-			//   if (data?.msg) {
-			//     window.$message?.error(data.msg);
-			//   }
-
-			// 	return true
-			// }
+			const { data } = await faceLogin({ image: faceImg });
 
 			if (data) {
 				// console.log(data);
@@ -364,7 +356,7 @@ export const useAuthStore = defineStore("auth-store", {
 				}
 				if (data) {
 					console.log("登录成功", MAC);
-				
+
 					xgenAfterLogin(data as unknown as XgenResLogin);
 					await this.handleActionAfterLogin(data, "nfc", MAC);
 					this.loginLoading = false;

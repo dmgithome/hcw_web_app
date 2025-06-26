@@ -1,35 +1,42 @@
 <template>
     <n-modal v-model:show="visible">
-        <n-card style="width: 535px" title="人脸录入">
-            <div class="flex flex-col items-center gap-4">
-                <template v-if="!hasFaceData">
-                    <n-icon size="150" :component="ExclamationCircleFilled" style="width: 150px; height: 150px; border-radius: 0;" />
-                    <p>未检测到人脸信息，请正对摄像头</p>
+        <n-card style="width: 50vw;height: 60vh;" title="人脸录入"> <!-- 加宽对话框 -->
+            <div class="flex flex-col items-center mt-6" style="width: 46vw; height: 38vh" v-if="!showFaceContent">
+                <template v-if="currentUser?.face?.id">
+                    <img :src="currentUser?.face?.face_img" alt="人脸图片" class="w-45 h-45 rounded-full mb-2"
+                        @error="handleImageError" />
+                    <span class="text-gray-500 text-sm mt-8">已录入人脸信息</span>
                 </template>
 
-                <template v-else>
-                    <n-text strong>已采集人脸信息：</n-text>
-                    <n-tag type="success" size="large">已录入</n-tag>
-                </template>
-
-                <div class="flex gap-3 mt-4">
-                    <n-button :disabled="!hasFaceData" @click="handleUnbind" type="error" ghost>
-                        解绑
-                    </n-button>
-                    <n-button :disabled="!hasFaceData" type="primary" @click="handleSave">保存</n-button>
-                    <n-button @click="close">返回</n-button>
-                </div>
             </div>
+            <div v-else>
+                <face-content ref="faceContentRef" :user-id="currentUser?.id" style="width: 46vw; height: 38vh"
+                    @success="handleRegistrationSuccess" @cancel="showFaceContent = false" />
+                <span class="text-gray-400 text-center text-sm px-2">暂无人脸信息，<br />请点击「开始录入」注册</span>
+            </div>
+
+
+            <!-- 新增操作按钮 -->
+            <n-space justify="center" class="mt-6">
+                
+                <n-button type="primary" @click="startFaceRegistration" class="w-32"
+                    :class="{ 'opacity-75': isRegistering }">
+                    {{ showFaceContent ? '开始录入' : '重新采集' }}
+                </n-button>
+                <n-button @click="close">返回</n-button>
+            </n-space>
         </n-card>
     </n-modal>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import { ExclamationCircleFilled } from '@vicons/antd'
 import { speakText } from '@/utils/speechUtils'
 // import { faceRegister, faceLogout } from '@/service/api'
+
+import FaceContent from './faceContent.vue'
 
 const props = defineProps<{
     userData?: {
@@ -47,58 +54,51 @@ const currentUser = ref<any>(null)
 const close = () => {
     visible.value = false;
     hasFaceData.value = false;
+    // stopCamera 
+    faceContentRef.value?.stopCamera();
+    emit("save-success", currentUser.value)
 }
+
+
+const handleImageError = (e: Event) => {
+    const target = e.target as HTMLImageElement;
+    target.style.display = 'none';
+    // 可以在这里添加默认图片替换逻辑
+};
 
 defineExpose({
     open: (user: any) => {
         console.log('faceDialog open方法被调用', user)
         currentUser.value = user;
-        hasFaceData.value = !!user.faceData;
+        hasFaceData.value = user.face.id ? true : false;
         visible.value = true;
-        speakText(hasFaceData.value ? '已有人脸信息' : '请正对摄像头开始采集');
+        showFaceContent.value = user.face.id ? false : true;
     },
     close
 });
 
-const handleSave = async () => {
-    try {
-        if (!hasFaceData.value) {
-            message.error('请先采集人脸信息');
-            return;
-        }
 
-        const { data, error } = await faceRegister({
-            userId: currentUser.value?.id,
-            faceData: '模拟人脸数据' // 实际项目中这里应该是采集到的人脸特征数据
-        });
+const showFaceContent = ref(false)
+const faceContentRef = ref<InstanceType<typeof FaceContent>>()
+const isRegistering = ref(false)
 
-        if (error) return;
+const startFaceRegistration = () => {
+    speakText('请正对摄像头开始采集人脸信息');
+    showFaceContent.value = true
+    isRegistering.value = true
+    faceContentRef.value?.startCamera()
 
-        visible.value = false
-        emit('save-success', '人脸数据')
-    } catch (error) {
-        message.error('保存失败')
-    }
 }
 
-const handleUnbind = async () => {
-    try {
-        if (!currentUser.value?.id) {
-            message.error('用户信息不完整');
-            return;
-        }
-
-        const { data, error } = await faceLogout({
-            targetUserId: currentUser.value.id
-        });
-
-        if (error) throw new Error();
-
-        message.success('删除成功');
-        hasFaceData.value = false;
-        emit('save-success', '');
-    } catch (error) {
-        message.error('删除失败');
+const handleRegistrationSuccess = (imageData: string) => {
+    currentUser.value.face = {
+        id: Date.now(), // 模拟生成ID
+        face_img: imageData
     }
+    hasFaceData.value = true
+    showFaceContent.value = false
+    isRegistering.value = false
+    message.success('人脸注册成功')
+    emit('save-success', imageData)
 }
 </script>
