@@ -133,108 +133,186 @@
 
 
       <div v-else-if="currentScene === 'highValueCabinet'">
-        <div>
-          <!-- 高值柜首页布局 -->
-          <div class="flex flex-wrap gap-[min(1vw,20px)] justify-center items-center">
-            <!-- 库存查询 -->
+        <div >
+          <!-- 高值柜首页布局 - 主容器 -->
+          <!-- 注意：三行卡片之间的间距控制机制 -->
+          <!-- 更新：现在使用基于视窗高度的响应式间距控制 -->
+          <!-- 1. 第一行与第二行之间：使用margin-bottom: 3vh（视窗高度的3%） -->
+          <!-- 2. 第二行与第三行之间：使用margin-bottom: 3vh（视窗高度的3%） -->
+          <!-- 3. 响应式间距确保在不同屏幕尺寸下保持合适的视觉比例 -->
+          
+          <!-- 第一行：三个功能卡片的水平布局 -->
+          <!-- flex flex-wrap: 弹性布局，允许换行 -->
+          <!-- gap-[min(1vw,20px)]: 卡片间距，响应式设计，最小1vw或20px -->
+          <!-- justify-center items-center: 水平和垂直居中对齐 -->
+          <!-- margin-bottom: 1vh: 与第二行之间的间距为视窗高度的1% -->
+          <div class="flex flex-wrap gap-[min(1vw,20px)] justify-center items-center" style="margin-top: auto; margin-bottom: 1vh;">
+            <!-- 库存查询卡片 -->
+            <!-- w-[13vw]: 宽度为视窗宽度的13% -->
+            <!-- h-[33vh]: 高度为视窗高度的33% -->
+            <!-- hoverable: 鼠标悬停效果 -->
             <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh]"
-              style="background: transparent; border: none; box-shadow: none;">
+              style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
-                <div class="p-4 text-center">
+                <!-- 卡片内容容器，相对定位作为绝对定位元素的参考点 -->
+                <div class="p-4 text-center"
+                style="position: relative; height: 100%;">
+                  <!-- 背景图片，填充整个卡片区域 -->
                   <img src="/highvalue/inventory(x1).png" alt="库存查询"
-                    style="width: 100%; height: 100%; object-fit: cover;" />
+                    style=" width: 100%; height: 100%; object-fit: cover;" />
+                    <!-- 标题文字覆盖在图片上方 -->
+                    <!-- position: absolute: 绝对定位，脱离文档流 -->
+                    <!-- top: 20%: 距离容器顶部20%的位置 -->
+                    <!-- left: 50%; transform: translateX(-50%): 水平居中技巧 -->
+                    <!-- z-index: 10: 确保文字在图片上方显示 -->
+                    <h3 class="text-center text-lg font-medium text-white font-bold" 
+                      style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                      {{ functions[0].meta.title }}
+                    </h3>
                 </div>
-              </template>
-              <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[0].meta.title }}</h3>
+              </template>           
             </n-card>
-            <!-- 记录查询 -->
+            <!-- 记录查询卡片 -->
+            <!-- w-[15vw]: 宽度为视窗宽度的15%，比库存查询卡片稍宽 -->
+            <!-- h-[39vh]: 高度为视窗高度的39%，比库存查询卡片稍高 -->
             <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh]"
-              style="background: transparent; border: none; box-shadow: none;">
+              style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
-                <div class="p-4 text-center">
+                <div class="p-4 text-center"
+                style="position: relative; height: 100%;">
                   <img src="/highvalue/record(x1).png" alt="记录查询"
                     style="width: 100%; height: 100%; object-fit: cover;" />
+                    <!-- 文字定位方式与库存查询卡片相同 -->
+                    <h3 class="text-center text-lg font-medium text-white font-bold" 
+                      style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                      {{ functions[1].meta.title }}
+                    </h3>
                 </div>
               </template>
-              <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -29vh !important">{{
-                functions[1].meta.title }}</h3>
             </n-card>
-            <!-- 科室申领 -->
+            <!-- 科室申领卡片 -->
+            <!-- w-[13vw] h-[33vh]: 尺寸与库存查询卡片相同 -->
             <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh]"
-              style="background: transparent; border: none; box-shadow: none;">
+              style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
-                <div class="p-4 text-center">
+                <div class="p-4 text-center"
+                style="position: relative; height: 100%;">
                   <img src="/highvalue/apply(x1).png" alt="科室申领"
                     style="width: 100%; height: 100%; object-fit: cover;" />
+                    <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
+                    <h3 class="text-center text-lg font-medium text-white font-bold" 
+                      style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                      {{ functions[2].meta.title }}
+                    </h3>
                 </div>
-              </template>
-              <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[2].meta.title }}</h3>
+              </template>          
             </n-card>
           </div>
 
 
-          <!-- 第二行卡片（横跨） -->
-          <div class="flex flex-wrap gap-4 justify-center">
-            <!-- 预警 -->
+          <!-- 第二行：预警卡片（横跨整行） -->
+          <!-- 行间距说明：现在使用显式的margin-bottom控制与下一行的间距 -->
+          <!-- margin-bottom: 1vh: 与第三行之间的间距为视窗高度的1% -->
+          <!-- 这样可以确保在不同屏幕尺寸下保持一致的视觉比例 -->
+          <!-- gap-4: 固定间距4个单位（1rem） -->
+          <div class="flex flex-wrap justify-center" style="margin-bottom: 1vh;">
+            <!-- 预警卡片 -->
+            <!-- w-[42vw]: 宽度为视窗宽度的42%，横跨较大区域 -->
+            <!-- h-[11vh]: 高度为视窗高度的11%，相对较矮的横条形状 -->
             <n-card hoverable @click="handleFunctionClick(functions[3])" class="w-[42vw] h-[11vh]"
-              style="background: transparent; border: none; box-shadow: none;">
+              style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
+                <!-- height: 9vh !important: 强制设置高度为视窗高度的9% -->
                 <div class="p-4 text-center" style="position: relative; height: 9vh !important;">
+                  <!-- 背景图片使用绝对定位填充整个容器 -->
                   <img src="/highvalue/alert(x1).png" alt="预警"
                     style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;" />
+                  <!-- 图标元素，绝对定位在卡片中央偏上位置 -->
+                  <!-- top: 30%: 距离顶部30%的位置 -->
+                  <!-- transform: translate(-50%, -50%): 完全居中对齐 -->
+                  <!-- clamp(1.5rem, 3vw, 2.5rem): 响应式字体大小，最小1.5rem，理想3vw，最大2.5rem -->
                   <n-icon :component="functions[3].meta.icon" class="text-3xl text-white"
-                    style="position: relative; z-index: 1;margin-top: -1.5vh !important; font-size: clamp(1.5rem, 3vw, 2.5rem) !important" />
-                </div>
+                    style="position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%); z-index: 1; font-size: clamp(1.5rem, 3vw, 2.5rem) !important" />
+                              <!-- 标题文字位于图标下方 -->
+                              <!-- top: 50%: 距离顶部50%的位置，在图标下方 -->
+                    <h3 class="text-center text-lg font-medium text-white font-bold"
+                      style="position: absolute; top: 50%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 1;">
+                      {{ functions[3].meta.title }}
+                    </h3>
+                  </div>
               </template>
-              <h3 class="text-center text-lg font-medium text-white font-bold"
-                style="position: relative; z-index: 1;margin-top: -4vh !important">{{ functions[3].meta.title }}</h3>
+
             </n-card>
           </div>
 
-          <!-- 第三行卡片 -->
-          <div class="flex flex-wrap gap-4 justify-center items-center">
-            <!-- 入库退库 -->
+          <!-- 第三行：三个功能卡片的水平布局 -->
+          <!-- 行间距说明：此div与第二行div之间的垂直间距控制方式相同 -->
+          <!-- 依靠浏览器默认的块级元素间距，没有额外的margin或padding设置 -->
+          <!-- 布局方式与第一行相同 -->
+          <div class="flex flex-wrap gap-[min(1vw,20px)] justify-center items-center">
+            <!-- 入库退库卡片 -->
+            <!-- 尺寸与第一行的库存查询、科室申领卡片相同 -->
             <n-card hoverable @click="handleFunctionClick(functions[4])" class="w-[13vw] h-[33vh]"
-              style="background: transparent; border: none; box-shadow: none;">
+              style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
-                <div class="p-4 text-center">
+                <div class="p-4 text-center"
+                style="position: relative; height: 100%;">
                   <img src="/highvalue/management(x1).png" alt="入库退库"
                     style="width: 100%; height: 100%; object-fit: cover;" />
+                    <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
+                    <h3 class="text-center text-lg font-medium text-white font-bold" 
+                      style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                      {{ functions[4].meta.title }}
+                    </h3>
                 </div>
-              </template>
-              <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[4].meta.title }}</h3>
+              </template>               
             </n-card>
             <!-- 系统管理 -->
             <n-card hoverable @click="handleFunctionClick(functions[5])" class="w-[15vw] h-[39vh]"
-              style="background: transparent; border: none; box-shadow: none;">
+              style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
-                <div class="p-4 text-center">
+                <div class="p-4 text-center"
+                style="position: relative; height: 100%;">
                   <img src="/highvalue/system(x1).png" alt="系统管理"
                     style="width: 100%; height: 100%; object-fit: cover;" />
+                    <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
+                    <h3 class="text-center text-lg font-medium text-white font-bold" 
+                      style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                      {{ functions[5].meta.title }}
+                    </h3>
                 </div>
               </template>
-              <h3 class="text-center text-lg font-medium text-white font-bold" style="margin-top: -29vh !important">{{
-                functions[5].meta.title }}</h3>
             </n-card>
             <!-- 货柜设置 -->
             <n-card hoverable @click="handleFunctionClick(functions[6])" class="w-[13vw] h-[33vh]"
-              style="background: transparent; border: none; box-shadow: none;">
+              style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
-                <div class="p-4 text-center">
+                <div class="p-4 text-center"
+                style="position: relative; height: 100%;">
                   <img src="/highvalue/cabinet(x1).png" alt="货柜设置"
                     style="width: 100%; height: 100%; object-fit: cover;" />
+                    <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
+                    <h3 class="text-center text-lg font-medium text-white font-bold" 
+                      style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                      {{ functions[6].meta.title }}
+                    </h3>
                 </div>
-              </template>
-              <h3 class="text-center text-lg font-medium text-white font-bold">{{ functions[6].meta.title }}</h3>
+              </template>           
             </n-card>
           </div>
 
-          <!-- 开门模块（保持fixed定位） -->
+          <!-- 开门模块：固定定位在页面右下角 -->
+          <!-- fixed: 固定定位，相对于浏览器视窗定位 -->
+          <!-- bottom-8: 距离底部8个单位（2rem） -->
+          <!-- right-8: 距离右侧8个单位（2rem） -->
+          <!-- z-10: 层级为10，确保在其他元素上方 -->
           <div class="fixed bottom-8 right-8 z-10">
+            <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
             <n-card hoverable @click="handleFunctionClick(functions[7])" class="w-[12vw] h-[12vw]"
               style="background: transparent; border: none; box-shadow: none;">
               <template #cover>
                 <div class="p-4 text-center">
+                  <!-- 开门按钮图片，填充整个卡片 -->
                   <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
                 </div>
               </template>
@@ -736,8 +814,8 @@ const handleRecordClick = (index: number) => {
   }
 }
 
+/* 移除原有的负边距样式，改用绝对定位 */
 .n-card h3 {
-  margin-top: -22vh !important;
   font-size: 1.2vw !important;
 }
 
