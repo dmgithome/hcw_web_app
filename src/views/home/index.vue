@@ -274,15 +274,9 @@
 
             <!-- 记录查询页面 -->
             <div v-else>
-              <RecordQuery :images="recordImages" :titles="subMenus.map(m => m?.meta.title || '')"
-                @item-click="handleRecordClick">
-                <template #item="{ item, index }">
-                  <img :src="item" :alt="'image-' + index" class="w-full h-full object-cover" />
-                  <div class="text-center text-white font-bold" style="margin-top: -30px;font-size: 14px">
-                    {{ subMenus[index]?.meta.title || '' }}
-                  </div>
-                </template>
-              </RecordQuery>
+              <!-- 移除slot覆盖，使用RecordQuery组件的默认样式 -->
+              <RecordQuery :images="recordImages" :titles="subMenus.map(m => m?.meta.title || '')" 
+                @item-click="handleRecordClick" />
               <component :is="activeComponent" :selectedMaterial="selectedMaterial" @clear-stock="clearSelectedMaterial"
                 @apply-stock="handleMaterialSelect" />
             </div>
