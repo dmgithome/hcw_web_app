@@ -17,7 +17,7 @@
       <div>
         <!-- 修改字体大小 -->
         <p style="text-align: center; font-weight: bold; font-size: 1.2em;">耗材{{ props.rowData.name
-          }}耗材XXX不受当前智能柜管理，该耗材一码追溯记录如下： </p>
+        }}耗材XXX不受当前智能柜管理，该耗材一码追溯记录如下： </p>
         <p>当前状态：{{ props.rowData.checkStatus || '未知' }}</p>
         <n-descriptions :column="4" class=" mb-2">
           <n-descriptions-item label="耗材子编码">{{ props.rowData.code || '无' }}</n-descriptions-item>
@@ -33,14 +33,16 @@
       <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData"
         @update:checked-row-keys="handleCheck" />
       <!-- 修改此处，添加 flex 布局 -->
+
       <div class="mt-4 flex items-center">
         <span class="mr-2">校正方式：</span>
-        <n-select v-model="searchParams.method" :options="methodOptions" placeholder="请选择校正方式" style="width: 170px;" />
+        <n-select v-model:value="searchParams.method" :options="methodOptions" placeholder="请选择校正方式"
+          style="width: 170px;" />
       </div>
       <!-- 添加校正说明及文本框 -->
       <div class="mt-4">
         <span class="mr-2">校正说明：</span>
-        <n-input v-model="correctionDescription" type="textarea" placeholder="请输入校正说明" />
+        <n-input v-model:value="correctionDescription" type="textarea" placeholder="请输入校正说明" />
       </div>
     </n-card>
     <!-- 将按钮移到弹窗右下角 -->
@@ -60,6 +62,7 @@ import { ManagementInventory } from "@/typings/stock.d";
 import { fetchSearchByrfidList, handleInventoryApi } from "@/service/api";
 import { useAuthStore, useDeviceStore } from "~/src/store";
 import { speakText } from "~/src/utils";
+import dayjs from "dayjs";
 const message = useMessage();
 const authStore = useAuthStore();
 const deviceStore = useDeviceStore();
@@ -120,8 +123,9 @@ const methodOptions = ref([
 ]);
 
 // 定义 searchParams
+// 确保searchParams.method默认值为methodOptions的第一项
 const searchParams = ref({
-  method: ''
+  method: methodOptions.value[0].value
 });
 
 // 重新定义表格列
@@ -173,6 +177,13 @@ const correctionDescription = ref('');
 const handleSubmit = async () => {
   if (searchParams.value.method === "takeout") {
     speakText("请取走该耗材");
+    emit('submit', {
+      method: searchParams.value.method,
+      id: props.rowData.id,
+    });
+    emit('update:visible', false);
+    checkedRowKeys.value = []; // 清空选中
+    return;
   }
   const cabinetID = deviceStore.getDeviceByName(props.cabinetName);
   if (!cabinetID) {
@@ -185,10 +196,15 @@ const handleSubmit = async () => {
     rfid: props.rowData.rfid,
     type: searchParams.value.method,
     remark: correctionDescription.value,
-    cabinetID: cabinetID
+    cabinetID: cabinetID,
+    inventoryTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    errorType: "overData"
   });
 
-  if (error) return;
+  if (error) {
+    return
+  }
+
 
   message.success('状态修改成功');
   emit('submit', {

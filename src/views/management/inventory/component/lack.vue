@@ -32,6 +32,7 @@
       </div>
       <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData" />
       <!-- 修改此处，添加 flex 布局 -->
+    
       <div class="mt-4 flex items-center">
         <span class="mr-2">校正方式：</span>
         <n-select v-model:value="searchParams.method" :options="methodOptions" placeholder="请选择校正方式"
@@ -59,6 +60,7 @@ import { NButton, useMessage } from 'naive-ui';
 import { fetchSearchByrfidList, handleInventoryApi } from "@/service/api";
 import { useAuthStore,useDeviceStore } from "~/src/store";
 import { ManagementInventory } from "@/typings/stock.d";
+import dayjs from "dayjs";
 
 const props = defineProps<{
   visible: boolean;
@@ -180,7 +182,9 @@ const handleSubmit = async () => {
     rfid: props.rowData.rfid,
     type: searchParams.value.method,
     remark: correctionDescription.value,
-    cabinetID
+    cabinetID,
+    inventoryTime:dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    errorType:"missingData"
   })
   if (error) {
     return

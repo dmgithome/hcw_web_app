@@ -172,14 +172,21 @@ onUnmounted(() => {
 const addOutOfStockMaterial = async () => {
   try {
     const response = await fetchInventoryConsumables();
+    console.log("response:", response);
+
 
     // 修正：按照成功案例，应该访问 response.data.items
-    if (response && response.data && response.data.items && Array.isArray(response.data.items)) {
+    if (response && response.data && Array.isArray(response.data)) {
 
+      if (response.data.length === 0) {
+        window.$message?.warning('暂无缺货耗材')
+        return
+      }
       // 使用handleAddConsumables处理数据，合并重复项
-      handleAddConsumables(response.data.items);
+      handleAddConsumables(response.data);
     } else {
-      console.log('响应数据格式不正确或items为空:', response);
+
+      window.$message?.info('暂无缺货耗材')
     }
   } catch (error) {
     console.error('获取货柜数据失败:', error);
@@ -193,7 +200,7 @@ const addOtherMaterial = () => {
 };
 // 更新申领耗材种类和总申领数统计
 function updateConsumablesSummary() {
-  const totalTypes = tableData.value.length; 
+  const totalTypes = tableData.value.length;
   const totalQuantity = tableData.value.reduce((sum, item) => sum + Number(item.applyQuantity || 0), 0);
 
   // 更新页面上的统计信息

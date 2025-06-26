@@ -31,7 +31,7 @@ export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
 }
 
 // 根据耗材ID处理校正库存盘点结果
-export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark?: string, cabinetID: number }) => {
+export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark?: string, cabinetID: number,inventoryTime:string,errorType:string }) => {
      const data = await request.post("/api/stock/handleInventoryCorrection", params);
      return data;
 }

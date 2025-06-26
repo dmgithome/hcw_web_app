@@ -4,9 +4,9 @@
 declare namespace ApiAuth {
 	/** 返回的token和刷新token */
 	interface Token {
-		user?:{
-			id:number; 
-			name:string;
+		user?: {
+			id: number;
+			name: string;
 		}
 		token: string;
 		msg: string;
@@ -69,7 +69,7 @@ declare namespace InventoryManagement {
 		manufacturer?: string; // 厂家
 		batch?: string; // 批号
 		brand?: string; // 品牌
-		type?: string|null; // 类型
+		type?: string | null; // 类型
 		expiryDateRange: number | null; // 有效期范围
 		rfid?: string; // 唯一码
 		total?: number; // 总条数
@@ -123,7 +123,7 @@ declare namespace SystemManagement {
 	export interface getSystemSettingList {
 		systemName: string | null; // 系统名称
 		systemApplicationScene: string; // 系统应用场景
-		systemLoginMethods: []|null; // 系统登录方式
+		systemLoginMethods: [] | null; // 系统登录方式
 		systemExitLoginDisplayPage: string; // 系统退出登录后显示的页面
 		inventoryCountingMethod: string; // 库存盘点方式
 		previousDayTakeConfirm: boolean; // 前一天取货签字确认
@@ -137,9 +137,9 @@ declare namespace SystemManagement {
 		dictionaryTime: number;//设定更新字典时间
 		ExpiryStatusTime: string | null;//设定更新耗材效期状态的时间
 		consumeRecord: number;//获取商品消耗记录的时间间隔，分钟
-	    lastConsumeFetchTime: string;//查看上次更新消耗记录的时间
+		lastConsumeFetchTime: string;//查看上次更新消耗记录的时间
 		pendingTime: number;//获取待上架单的时间间隔，单位：分钟
-	    lastPendingFetchTime: string;//查看上次更新待上架单的时间
+		lastPendingFetchTime: string;//查看上次更新待上架单的时间
 		takeOrReturnConfirmTime: string | null;//设定更新取用归还确认时间
 	}
 
@@ -392,27 +392,27 @@ declare namespace CabinetManagement {
 		setTakeUnconsumedPromptTime: number;//设置取用未消费提示时间
 	}
 
-	
+
 	//耗材字典查询参数
 	export interface ConsumablesDictionarySearchParams {
-		code?: string| null;//耗材子编码
-		name?: string| null;//耗材名称
-		spec?: string| null;//规格
-		manufacturer?: string| null;//厂家
-		brand?: string| null;//品牌
+		code?: string | null;//耗材子编码
+		name?: string | null;//耗材名称
+		spec?: string | null;//规格
+		manufacturer?: string | null;//厂家
+		brand?: string | null;//品牌
 		type: Type | string;//耗材字典使用状态，stop-停用；enable - 使用中
 		page: number;//当前页码
 		pagesize: number;//分页大小	
 
 	}
-/**
- * 耗材字典使用状态，stop-停用；enable - 使用中
- */
-export enum Type {
-    Enable = "enable",
-    Stop = "stop",
-}
-//获取所有耗材字典响应信息
+	/**
+	 * 耗材字典使用状态，stop-停用；enable - 使用中
+	 */
+	export enum Type {
+		Enable = "enable",
+		Stop = "stop",
+	}
+	//获取所有耗材字典响应信息
 	export interface DictionaryTableColumn {
 		/** 响应数据 */
 		data: {
@@ -428,69 +428,65 @@ export enum Type {
 				brand: string;
 				manufacturer: string;
 				unit: string;
-				
+
 				// 补充采购包装信息
 				procPkgSpec: string;
 				procPkgUnit: string;
 				procPkgUnitNum: number;
-				
+
 				// 完善状态类型
 				dictionaryStatus: DictionaryStatus;
-				
+
 				// 新增时间戳
 				createdAt: string;
 				updatedAt: string;
-				}[];
-				
+			}[];
+
 			/** 当前页码 */
 			page: number;
 			/** 每页条数 */
 			pagesize: number;
 			total: number;
-		};	
-				
+		};
+
 		/** 响应消息 */
 		message: string;
 		/** 状态码 */
 		status: number;
-				
+
 	}
 
-//获取库存缺货未申领耗材列表（不分页）响应信息
-export interface getInventoryConsumablesTableColumn {
-	/** 响应数据 */
-	data: {
-		/** 记录列表 */
-		items: {
-			    /**
-     * 申领数量
-     */
-				applyNumber: number;
-				/**
-				 * 耗材子编码
-				 */
-				code: string;
-				/**
-				 * 耗材名称，名称
-				 */
-				name: string;
-				/**
-				 * 规格型号
-				 */
-				spec: string;
-				/**
-				 * 当前货柜耗材库存数量
-				 */
-				stockNumber: number;
-				/**
-				 * 单位
-				 */
-				unit: string;
-			}[];			
+	//获取库存缺货未申领耗材列表（不分页）响应信息
+	export interface getInventoryConsumablesTableColumn {
+		/** 响应数据 */
 
-	};	
+		/**
+* 申领数量
+*/
+		applyNumber: number;
+		/**
+		 * 耗材子编码
+		 */
+		code: string;
+		/**
+		 * 耗材名称，名称
+		 */
+		name: string;
+		/**
+		 * 规格型号
+		 */
+		spec: string;
+		/**
+		 * 当前货柜耗材库存数量
+		 */
+		stockNumber: number;
+		/**
+		 * 单位
+		 */
+		unit: string;
+	}[];
 
-			
+
 }
 
 
@@ -502,271 +498,271 @@ export interface getInventoryConsumablesTableColumn {
 
 
 
+/**
+ * 自动申领设置API响应接口
+ */
+export interface AutoApplySettingResponse {
 	/**
-	 * 自动申领设置API响应接口
+	 * 响应体
 	 */
-	export interface AutoApplySettingResponse {
-		/**
-		 * 响应体
-		 */
-		data: null | AutoApplySetting;
-		/**
-		 * 响应提示信息
-		 */
-		message: string;
-		/**
-		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
-		 */
-		status: number;	
-	}
-
+	data: null | AutoApplySetting;
 	/**
-	 * AutoApplySetting 自动审批设置
+	 * 响应提示信息
 	 */
-	export interface AutoApplySetting {
-		/**
-		 * 固定时间申领定时周期，周一-周日
-		 */
-		fixedWeek: FixedWeek[];
-		/**
-		 * 固定时间申领定时规则
-		 */
-		fixtime: string;
-		/**
-		 * ID，ID 编号
-		 */
-		id: string;
-		/**
-		 * 是否再订货点触发，1-触发，0-不触发
-		 */
-		isTriggerAtLowStock: string |null;
-		/**
-		 * 是否固定时间触发，1-触发，0-不触发
-		 */
-		isTriggerByFixtime: string;
-		/**
-		 * 最后一次修改人ID
-		 */
-		lastModifiedBy: string;
-		/**
-		 * 最后一次修改人名字，名称
-		 */
-		lastModifiedName: string;
-		/**
-		 * 再订货触发订货时间
-		 */
-		lowStockTime: string;
-		/**
-		 * 自动申领方式，1-定量补货，0-最大库存补货
-		 */
-		triggerType: string | null;
+	message: string;
+	/**
+	 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
+	 */
+	status: number;
+}
 
-	}
-
-	export enum FixedWeek {
-		Friday = "Friday",
-		Monday = "Monday",
-		Saturday = "Saturday",
-		Sunday = "Sunday",
-		Thursday = "Thursday",
-		Tuesday = "Tuesday",
-		Wednesday = "Wednesday",
-	}
-
+/**
+ * AutoApplySetting 自动审批设置
+ */
+export interface AutoApplySetting {
+	/**
+	 * 固定时间申领定时周期，周一-周日
+	 */
+	fixedWeek: FixedWeek[];
+	/**
+	 * 固定时间申领定时规则
+	 */
+	fixtime: string;
+	/**
+	 * ID，ID 编号
+	 */
+	id: string;
 	/**
 	 * 是否再订货点触发，1-触发，0-不触发
+	 */
+	isTriggerAtLowStock: string | null;
+	/**
+	 * 是否固定时间触发，1-触发，0-不触发
+	 */
+	isTriggerByFixtime: string;
+	/**
+	 * 最后一次修改人ID
+	 */
+	lastModifiedBy: string;
+	/**
+	 * 最后一次修改人名字，名称
+	 */
+	lastModifiedName: string;
+	/**
+	 * 再订货触发订货时间
+	 */
+	lowStockTime: string;
+	/**
 	 * 自动申领方式，1-定量补货，0-最大库存补货
 	 */
-	export enum IsTriggerAtLowStock {
-		The0 = "0",
-		The1 = "1",
-	}
+	triggerType: string | null;
+
+}
+
+export enum FixedWeek {
+	Friday = "Friday",
+	Monday = "Monday",
+	Saturday = "Saturday",
+	Sunday = "Sunday",
+	Thursday = "Thursday",
+	Tuesday = "Tuesday",
+	Wednesday = "Wednesday",
+}
+
+/**
+ * 是否再订货点触发，1-触发，0-不触发
+ * 自动申领方式，1-定量补货，0-最大库存补货
+ */
+export enum IsTriggerAtLowStock {
+	The0 = "0",
+	The1 = "1",
+}
 
 
 
 //耗材效期预警设置
-	export interface ConsumableExpiryWarningSettingParams   {
-		page?: number;//当前页码
-		pagesize?: number;//分页大小
-	}
+export interface ConsumableExpiryWarningSettingParams {
+	page?: number;//当前页码
+	pagesize?: number;//分页大小
+}
 
 //耗材效期预警设置响应信息
 export interface ConsumableExpiryWarningSettingList {
-    brand: string;//品牌
-    code: string;//耗材子编码
-    id: number;
-    manufacturer: string;//生产厂家
-    name: string;//耗材名称
-    spec: string;//规格型号
-    unit: string;//单位
+	brand: string;//品牌
+	code: string;//耗材子编码
+	id: number;
+	manufacturer: string;//生产厂家
+	name: string;//耗材名称
+	spec: string;//规格型号
+	unit: string;//单位
 	expiryWarningTime: number | null;//效期预警时间
 }
 
 //添加效期预警耗材请求参数
 export interface AddConsumableExpiryWarningSettingParams {
-    brand: string;//品牌
-    code: string;//耗材子编码
-    manufacturer: string;//生产厂家
-    name: string;//耗材名称
-    spec: string;//规格型号
-    unit: string;//单位
+	brand: string;//品牌
+	code: string;//耗材子编码
+	manufacturer: string;//生产厂家
+	name: string;//耗材名称
+	spec: string;//规格型号
+	unit: string;//单位
 	expiryWarningTime: number | null;//效期预警时间
 }
 
 //设置耗材效期预警值请求参数
 export interface setExpirationWarningValueSettingParams {
-    id: string;//耗材id
-    code: string;//耗材子编码
+	id: string;//耗材id
+	code: string;//耗材子编码
 	expiryWarningTime: string | null;//效期预警时间
 }
 
 //更新/获取耗材效期预警默认缺省预警时间的请求/响应信息
 export interface DefaultWarningTimeSettingList {
-    expiryWarningDefaultValue: number;
+	expiryWarningDefaultValue: number;
 }
 
 //根据ID删除耗材效期预警值的请求参数
 export interface deleteExpirationWarningValueByIDSettingParams {
-    ID: number;
+	ID: number;
 }
 
 //根据ID批量删除耗材效期预警值的请求参数（简化版本，在API调用时进行包装）
 export interface batchDeleteNearExpiryWarningValueSettingList {
-    IDList: number[];
+	IDList: number[];
 }
 
 
 
-	/**
- * 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
- */
+/**
+* 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
+*/
 export enum DictionaryStatus {
-    Enable = "enable",
-    Stop = "stop",
+	Enable = "enable",
+	Stop = "stop",
 }
 
 
 
 
 
-	export interface Response {
-		data: null | string;//响应替
-		message: string;//响应信息
-		status: number;//请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
-	}
+export interface Response {
+	data: null | string;//响应替
+	message: string;//响应信息
+	status: number;//请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+}
 
-	//从本地耗材字典中删除耗材信息
-	export interface Request {
-		idList: number[];//目标ID列表
-	}
+//从本地耗材字典中删除耗材信息
+export interface Request {
+	idList: number[];//目标ID列表
+}
 
-	// 创建申领单相关接口定义
-	export interface CreateApplyOrderRequest {
-		/**
-		 * 申领数量
-		 */
-		number: number;
-		/**
-		 * 申领耗材
-		 */
-		suppliesList: SuppliesList[];
-		/**
-		 * 申领类型，manual -手动申领；auto - 自动申领
-		 */
-		type: ApplyType;
-		/**
-		 * 申领人ID
-		 */
-		userID: number;
-	}
-
-	export interface SuppliesList {
-		/**
-		 * 耗材子编码
-		 */
-		code?: null | string;
-		/**
-		 * 申领数量
-		 */
-		num: number;
-	}
-
+// 创建申领单相关接口定义
+export interface CreateApplyOrderRequest {
+	/**
+	 * 申领数量
+	 */
+	number: number;
+	/**
+	 * 申领耗材
+	 */
+	suppliesList: SuppliesList[];
 	/**
 	 * 申领类型，manual -手动申领；auto - 自动申领
 	 */
-	export enum ApplyType {
-		Auto = "auto",
-		Manual = "manual",
-	}
-	export interface IdList {
-		code: string;//耗材子编码
-		id: number;
-	}
+	type: ApplyType;
+	/**
+	 * 申领人ID
+	 */
+	userID: number;
+}
+
+export interface SuppliesList {
+	/**
+	 * 耗材子编码
+	 */
+	code?: null | string;
+	/**
+	 * 申领数量
+	 */
+	num: number;
+}
+
+/**
+ * 申领类型，manual -手动申领；auto - 自动申领
+ */
+export enum ApplyType {
+	Auto = "auto",
+	Manual = "manual",
+}
+export interface IdList {
+	code: string;//耗材子编码
+	id: number;
+}
 
 
-	// 耗材字典接口返回items 数据类型
-	interface DictionItemsParams  {
-		// 商品简称
-		abbreviation?: string;
-		// 品牌
-		brand: string;
-		// 商品分类
-		classTypeString?: string;
-		// 说明
-		comment?: string;
-		createdAt?: string;
-		// 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
-		dictionaryStatus: "enable" | "stop";
-		// 近效期停售
-		haltSaleDay?: string;
-		// ID
-		id: number;
-		// 是否进口，0- 非进口；1-进口
-		isImport?: number | null;
-		// 医疗器械大类
-		mainClass?: string;
-		// 商品主编码
-		mainCode?: string;
-		// 生产商名称
-		manufacturer: string;
-		// 商品通用名称
-		name: string;
-		// 拼音
-		pinyin?: string;
-		// 采购包装规格
-		procPkgSpec: string;
-		// 采购包装单位
-		procPkgUnit: string;
-		// 采购包装数量
-		procPkgUnitNum: number;
-		// 销售包装数量
-		sellPkgSpec?: string;
-		// 销售包装单位
-		sellPkgUnit?: string;
-		// 销售包装数量
-		sellPkgUnitNum?: number;
-		// 规格型号
-		specifiacation: string;
-		// 商品主编码ID
-		spmId?: number;
-		// 医院商品名称
-		spsHospName?: string;
-		// 医院商品规格
-		spsHospSpec?: string;
-		// 商品子ID
-		spsId?: number;
-		// 存储条件(存入文本)
-		storageAmbient?: string;
-		// 医疗器械小类(关联医疗器械分类目录)
-		subClass?: string;
-		// 耗材子编码
-		subCode: string;
-		// 医疗器械分类
-		typeString?: string;
-		// 单位
-		unit: string;
-		updatedAt?: string;
-	}
+// 耗材字典接口返回items 数据类型
+interface DictionItemsParams {
+	// 商品简称
+	abbreviation?: string;
+	// 品牌
+	brand: string;
+	// 商品分类
+	classTypeString?: string;
+	// 说明
+	comment?: string;
+	createdAt?: string;
+	// 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
+	dictionaryStatus: "enable" | "stop";
+	// 近效期停售
+	haltSaleDay?: string;
+	// ID
+	id: number;
+	// 是否进口，0- 非进口；1-进口
+	isImport?: number | null;
+	// 医疗器械大类
+	mainClass?: string;
+	// 商品主编码
+	mainCode?: string;
+	// 生产商名称
+	manufacturer: string;
+	// 商品通用名称
+	name: string;
+	// 拼音
+	pinyin?: string;
+	// 采购包装规格
+	procPkgSpec: string;
+	// 采购包装单位
+	procPkgUnit: string;
+	// 采购包装数量
+	procPkgUnitNum: number;
+	// 销售包装数量
+	sellPkgSpec?: string;
+	// 销售包装单位
+	sellPkgUnit?: string;
+	// 销售包装数量
+	sellPkgUnitNum?: number;
+	// 规格型号
+	specifiacation: string;
+	// 商品主编码ID
+	spmId?: number;
+	// 医院商品名称
+	spsHospName?: string;
+	// 医院商品规格
+	spsHospSpec?: string;
+	// 商品子ID
+	spsId?: number;
+	// 存储条件(存入文本)
+	storageAmbient?: string;
+	// 医疗器械小类(关联医疗器械分类目录)
+	subClass?: string;
+	// 耗材子编码
+	subCode: string;
+	// 医疗器械分类
+	typeString?: string;
+	// 单位
+	unit: string;
+	updatedAt?: string;
+}
 }
 
 //记录查询（取用、归还、入库、退库、申领、唯一码追溯、越权取用预警处理、盘点异常处理、取用归还确认）
@@ -781,7 +777,7 @@ declare namespace RecordManagement {
 		/**
 		 * 日期范围
 		 */
-		date?: string[] | null |undefined;
+		date?: string[] | null | undefined;
 		/**
 		 * 当前页
 		 */
@@ -990,7 +986,7 @@ declare namespace RecordManagement {
 		/**
 		 * 申领日期范围
 		 */
-		date: string[] | null |undefined;
+		date: string[] | null | undefined;
 		/**
 		 * 耗材名称，名称
 		 */
@@ -1204,7 +1200,7 @@ declare namespace RecordManagement {
 		/** 
 		 * 申领日期范围
 		 */
-		date: string[]|undefined;
+		date: string[] | undefined;
 		/**
 		 * 申领单号
 		 */
@@ -1441,34 +1437,34 @@ declare namespace RecordManagement {
 	/** 查询越权取用预警处理记录信息列表（分页） */
 	//越权取用预警处理记录查询参数
 	export interface overtakeHandleRecordSearchParams {
-    /**
-     * 货柜ID
-     */
-    cabinetID?: number | null;
-    /**
-     * 取用耗材
-     */
-    consumable?: null | string;
-    /**
-     * 申领日期范围
-     */
-    date?: null | string[];
-    /**
-     * 处理方式
-     */
-    handlingMethod?: HandlingMethod;
-    /**
-     * 当前页码
-     */
-    page: number;
-    /**
-     * 分页大小
-     */
-    pagesize: number;
-    /**
-     * 取用人ID
-     */
-    userID?: number | null;
+		/**
+		 * 货柜ID
+		 */
+		cabinetID?: number | null;
+		/**
+		 * 取用耗材
+		 */
+		consumable?: null | string;
+		/**
+		 * 申领日期范围
+		 */
+		date?: null | string[];
+		/**
+		 * 处理方式
+		 */
+		handlingMethod?: HandlingMethod;
+		/**
+		 * 当前页码
+		 */
+		page: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize: number;
+		/**
+		 * 取用人ID
+		 */
+		userID?: number | null;
 	}
 
 	/**
@@ -1485,56 +1481,56 @@ declare namespace RecordManagement {
 		data: {
 			/** 记录列表 */
 			items: {
-    	/**
-    	 * 耗材子编码
-    	 */
-    	code: string;
-    	/**
-    	 * 处理时间
-    	 */
-    	handleTime: string;
-    	/**
-    	 * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
-   		*/
-    	handlingMethod: HandlingMethod;
-    	/**
-    	 * ID，ID 编号
-    	 */
-    	id: number;
-    	/**
-    	 * 耗材名称，名称
-    	 */
-    	name: string;
-    	/**
-    	 * 唯一码
-    	 */
-    	rfid: string;
-    	/**
-    	 * 规格型号
-    	 */
-   		spec: string;
-    	takeTime: string;
-    	/**
-    	 * 单位
-    	 */
-    	unit: string;
-    	/**
-    	 * 取用人
-    	 */
-    	/** 用户信息 */
-		user: {
-		/** 操作人ID */
-			id: number;
-		/** 操作人名称 */
-			name: string;
-		};
-		/** 处理人信息 */
-		handler: {
-			/** 操作人ID */
+				/**
+				 * 耗材子编码
+				 */
+				code: string;
+				/**
+				 * 处理时间
+				 */
+				handleTime: string;
+				/**
+				 * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
+						*/
+				handlingMethod: HandlingMethod;
+				/**
+				 * ID，ID 编号
+				 */
 				id: number;
-			/** 操作人名称 */
+				/**
+				 * 耗材名称，名称
+				 */
 				name: string;
-			};
+				/**
+				 * 唯一码
+				 */
+				rfid: string;
+				/**
+				 * 规格型号
+				 */
+				spec: string;
+				takeTime: string;
+				/**
+				 * 单位
+				 */
+				unit: string;
+				/**
+				 * 取用人
+				 */
+				/** 用户信息 */
+				user: {
+					/** 操作人ID */
+					id: number;
+					/** 操作人名称 */
+					name: string;
+				};
+				/** 处理人信息 */
+				handler: {
+					/** 操作人ID */
+					id: number;
+					/** 操作人名称 */
+					name: string;
+				};
 			}[];
 			/** 当前页码 */
 			page: number;
@@ -1554,201 +1550,201 @@ declare namespace RecordManagement {
 	/** 查询盘点异常处理记录信息列表（分页） */
 	//盘点异常处理记录查询参数
 	export interface callInventoryErrorHandleRecordSearchParams {
-	    /**
-	     * 货柜
-	     */
-	    cabinet: {
-			/** 货柜ID */
-				id: number;
-
-			};
-	    /**
-	     * 处理日期范围
-	     */
-	    date?: string;
-	    /**
-	     * 异常类型
-	     */
-	    errorType?: ErrorType;
-	    /**
-	     * 处理方式
-	     */
-	    handleType: HandleType;
-	    /**
-	     * 当前页码
-	     */
-	    page: number;
-	    /**
-	     * 分页大小
-	     */
-	    pagesize: number;
-
-}
-
-/**
- * 异常类型，excess - 超量， shortage - 缺失
- */
-export enum ErrorType {
-    Excess = "excess",
-    Shortage = "shortage",
-}
-		
 		/**
-		 * 处理方式，takeAway-取走耗材， return - 放回耗材， correctRecord - 修正记录
+		 * 货柜
 		 */
-		export enum HandleType {
-			TakeAway = "takeAway",
-			Return = "return",
-			CorrectRecord = "correctRecord"
-		}
-	
-// 盘点异常处理记录查询响应
-export interface callInventoryErrorHandleRecordTableColumn {
-	/** 响应数据 */
-	data: {
-		/** 记录列表 */
-		items: {
-    /**
-     * 货柜
-     */
-    cabinet: Cabinet;
-    /**
-     * 盘点时间
-     */
-    callInventoryTime: string;
-    /**
-     * 说明
-     */
-    description: string;
-    /**
-     * 异常类型
-     */
-    errorType: ErrorType;
-    /**
-     * 处理人员
-     */
-    handler: {
-		/** 处理人ID */
+		cabinet: {
+			/** 货柜ID */
 			id: number;
-		/** 处理人名称 */
-			name: string;
-		};
-    /**
-     * 处理时间
-     */
-    handleTime: string;
-    /**
-     * 处理方式
-     */
-    handleType: HandleType;
-    /**
-     * 耗材名称
-     */
-    name: string;
-    /**
-     * 唯一码
-     */
-    rfid: string;
-				
-		}[];
-				/** 当前页码 */
-				page: number;
-				/** 每页条数 */
-				pagesize: number;
-				/** 总记录数 */
-				total: number;
-	
-			};
-			/** 响应消息 */
-			message: string;
-			/** 状态码 */
-			status: number;
-	
-		}
 
-		
+		};
+		/**
+		 * 处理日期范围
+		 */
+		date?: string;
+		/**
+		 * 异常类型
+		 */
+		errorType?: ErrorType;
+		/**
+		 * 处理方式
+		 */
+		handleType: HandleType;
+		/**
+		 * 当前页码
+		 */
+		page: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize: number;
+
+	}
+
+	/**
+	 * 异常类型，excess - 超量， shortage - 缺失
+	 */
+	export enum ErrorType {
+		Excess = "excess",
+		Shortage = "shortage",
+	}
+
+	/**
+	 * 处理方式，takeAway-取走耗材， return - 放回耗材， correctRecord - 修正记录
+	 */
+	export enum HandleType {
+		TakeAway = "takeAway",
+		Return = "return",
+		CorrectRecord = "correctRecord"
+	}
+
+	// 盘点异常处理记录查询响应
+	export interface callInventoryErrorHandleRecordTableColumn {
+		/** 响应数据 */
+		data: {
+			/** 记录列表 */
+			items: {
+				/**
+				 * 货柜
+				 */
+				cabinet: Cabinet;
+				/**
+				 * 盘点时间
+				 */
+				callInventoryTime: string;
+				/**
+				 * 说明
+				 */
+				description: string;
+				/**
+				 * 异常类型
+				 */
+				errorType: ErrorType;
+				/**
+				 * 处理人员
+				 */
+				handler: {
+					/** 处理人ID */
+					id: number;
+					/** 处理人名称 */
+					name: string;
+				};
+				/**
+				 * 处理时间
+				 */
+				handleTime: string;
+				/**
+				 * 处理方式
+				 */
+				handleType: HandleType;
+				/**
+				 * 耗材名称
+				 */
+				name: string;
+				/**
+				 * 唯一码
+				 */
+				rfid: string;
+
+			}[];
+			/** 当前页码 */
+			page: number;
+			/** 每页条数 */
+			pagesize: number;
+			/** 总记录数 */
+			total: number;
+
+		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
+
+	}
+
+
 	/** 查询取用归还确认记录信息列表（分页） */
 	//取用归还确认记录查询参数
 	export interface takeOrReturnConfirmRecordSearchParams {
-	    /**
-	     * 当前页码
-	     */
-	    page: number;
-	    /**
-	     * 分页大小
-	     */
-	    pagesize: number;
-	    /**
-	     * 取用人ID
-	     */
-	    userID?: number;
-	    /**
-	     * 确认类型，true-有异议，false-正常
-	     */
-	    confirmType?: boolean;
 		/**
-	     * 处理日期范围
-	     */
-	    date?: string | null;
+		 * 当前页码
+		 */
+		page: number;
+		/**
+		 * 分页大小
+		 */
+		pagesize: number;
+		/**
+		 * 取用人ID
+		 */
+		userID?: number;
+		/**
+		 * 确认类型，true-有异议，false-正常
+		 */
+		confirmType?: boolean;
+		/**
+		 * 处理日期范围
+		 */
+		date?: string | null;
 
-}
-		
+	}
 
-	
-// 取用归还确认记录查询响应
-export interface takeOrReturnConfirmRecordTableColumn {
-	/** 响应数据 */
-	data: {
-		/** 记录列表 */
-		items: {
-    /**
-     * 确认时间
-     */
-    confirmDate: string;
-    /**
-     * 确认类型，true-有异议，false-正常
-     */
-    confirmType: boolean;
-    /**
-     * 说明
-     */
-    description: null | string;
-    /**
-     * 取用确认记录ID，ID 编号
-     */
-    id: string;
-    /**
-     * 取用日期
-     */
-    takeDate: string;
-    /**
-     * 取用数量
-     */
-    takeNum: number;
-    /**
-     * 处理人员
-     */
-    user: {
-		/** 确认人名称 */
-			name: string;
+
+
+	// 取用归还确认记录查询响应
+	export interface takeOrReturnConfirmRecordTableColumn {
+		/** 响应数据 */
+		data: {
+			/** 记录列表 */
+			items: {
+				/**
+				 * 确认时间
+				 */
+				confirmDate: string;
+				/**
+				 * 确认类型，true-有异议，false-正常
+				 */
+				confirmType: boolean;
+				/**
+				 * 说明
+				 */
+				description: null | string;
+				/**
+				 * 取用确认记录ID，ID 编号
+				 */
+				id: string;
+				/**
+				 * 取用日期
+				 */
+				takeDate: string;
+				/**
+				 * 取用数量
+				 */
+				takeNum: number;
+				/**
+				 * 处理人员
+				 */
+				user: {
+					/** 确认人名称 */
+					name: string;
+				};
+
+
+			}[];
+			/** 当前页码 */
+			page: number;
+			/** 每页条数 */
+			pagesize: number;
+			/** 总记录数 */
+			total: number;
+
 		};
+		/** 响应消息 */
+		message: string;
+		/** 状态码 */
+		status: number;
 
-				
-		}[];
-				/** 当前页码 */
-				page: number;
-				/** 每页条数 */
-				pagesize: number;
-				/** 总记录数 */
-				total: number;
-	
-			};
-			/** 响应消息 */
-			message: string;
-			/** 状态码 */
-			status: number;
-	
-		}
+	}
 
 	/** 根据取用归还确认记录ID获取详情列表（分页） */
 	//根据取用归还确认记录ID获取详情查询参数
@@ -1783,60 +1779,60 @@ export interface takeOrReturnConfirmRecordTableColumn {
 	}
 
 	interface Datum {
-    /**
-     * 批号，*
-     */
-    batch: string;
-    /**
-     * 品牌
-     */
-    brand: string;
-    /**
-     * 耗材子编码，
-     */
-    code: string;
-    /**
-     * id!=0
-     */
-    id: number;
-    /**
-     * 生产厂家
-     */
-    manufacturer: string;
-    /**
-     * 耗材名称
-     */
-    name: string;
-    /**
-     * 数量
-     */
-    number: number;
-    /**
-     * 操作时间
-     */
-    operationDate: string;
-    /**
-     * 操作类型，take-取用；
-     * return-归还
-     */
-    operationType: string;
-    /**
-     * 唯一码，*
-     */
-    rfid: string;
-    /**
-     * 规格型号
-     */
-    spec: string;
-    /**
-     * 单位
-     */
-    unit: string;
-    /**
-     * 操作人
-     */
-    user: {
-		/** 操作人名称 */
+		/**
+		 * 批号，*
+		 */
+		batch: string;
+		/**
+		 * 品牌
+		 */
+		brand: string;
+		/**
+		 * 耗材子编码，
+		 */
+		code: string;
+		/**
+		 * id!=0
+		 */
+		id: number;
+		/**
+		 * 生产厂家
+		 */
+		manufacturer: string;
+		/**
+		 * 耗材名称
+		 */
+		name: string;
+		/**
+		 * 数量
+		 */
+		number: number;
+		/**
+		 * 操作时间
+		 */
+		operationDate: string;
+		/**
+		 * 操作类型，take-取用；
+		 * return-归还
+		 */
+		operationType: string;
+		/**
+		 * 唯一码，*
+		 */
+		rfid: string;
+		/**
+		 * 规格型号
+		 */
+		spec: string;
+		/**
+		 * 单位
+		 */
+		unit: string;
+		/**
+		 * 操作人
+		 */
+		user: {
+			/** 操作人名称 */
 			name: string;
 		};
 
@@ -2136,13 +2132,13 @@ declare namespace WarningManagement {
 
 	}
 
-		/**
-	 * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
-	 */
-		export enum HandlingMethod {
-			NegotiateReturn = "negotiateReturn",
-			AllowThisTime = "thisTimeAllowed ",
-		}
+	/**
+ * 处理方式，negotiateReturn-协商退回， thisTimeAllowed - 本次允许
+ */
+	export enum HandlingMethod {
+		NegotiateReturn = "negotiateReturn",
+		AllowThisTime = "thisTimeAllowed ",
+	}
 
 	// 越权取用预警处理提交参数
 	export interface OvertakeListHandleParams {
