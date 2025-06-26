@@ -198,20 +198,6 @@ const getFontSizeByLines = (lineCount: number): string => {
   transition: opacity 0.3s ease;
 }
 
-/* 卡片内阴影效果 - 增强立体感 */
-.compact-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-
-  border-radius: 4px;
-  pointer-events: none;  /* 不影响点击事件 */
-  z-index: 1;
-}
-
 /* 强制覆盖n-card的默认样式 */
 /* 解决第三方UI组件默认样式问题 */
 .compact-card :deep(.n-card__content) {
@@ -241,28 +227,7 @@ const getFontSizeByLines = (lineCount: number): string => {
     0 5px 10px rgba(255, 255, 255, 0.1);  /* 深色模式下的白色阴影增强 */
 }
 
-/* 激活状态的边缘增强 */
-.compact-card.card-active::before {
-  opacity: 1;  /* 激活时边缘效果更明显 */
-  background: linear-gradient(
-    45deg,
-    rgba(64, 158, 255, 0.4) 0%,      /* 激活状态蓝色高光 */
-    rgba(255, 255, 255, 0.3) 25%,    /* 白色过渡 */
-    rgba(64, 158, 255, 0.2) 50%,     /* 中间蓝色 */
-    rgba(255, 255, 255, 0.3) 75%,    /* 白色过渡 */
-    rgba(64, 158, 255, 0.4) 100%     /* 激活状态蓝色高光 */
-  );
-}
 
-/* 激活状态的内阴影增强 */
-.compact-card.card-active::after {
-  box-shadow: 
-    inset 0 1px 3px rgba(255, 255, 255, 0.6),    /* 更强的顶部内高光 */
-    inset 0 -1px 3px rgba(0, 0, 0, 0.3),         /* 更强的底部内阴影 */
-    inset 1px 0 3px rgba(255, 255, 255, 0.4),    /* 更强的左侧内高光 */
-    inset -1px 0 3px rgba(0, 0, 0, 0.2),         /* 更强的右侧内阴影 */
-    inset 0 0 0 1px rgba(64, 158, 255, 0.3);     /* 激活状态内边框 */
-}
 
 /* 3D悬停效果 - 保持弧形排列的同时增强交互 */
 .compact-card:hover:not(.card-active) {
@@ -299,14 +264,7 @@ const getFontSizeByLines = (lineCount: number): string => {
   );
 }
 
-/* 悬停状态的内阴影增强 */
-.compact-card:hover:not(.card-active)::after {
-  box-shadow: 
-    inset 0 1px 4px rgba(255, 255, 255, 0.7),    /* 悬停时更强的顶部内高光 */
-    inset 0 -1px 4px rgba(0, 0, 0, 0.25),        /* 悬停时更强的底部内阴影 */
-    inset 1px 0 4px rgba(255, 255, 255, 0.3),    /* 悬停时更强的左侧内高光 */
-    inset -1px 0 4px rgba(0, 0, 0, 0.15);        /* 悬停时更强的右侧内阴影 */
-}
+
 
 /* 激活状态的卡片悬停时稍微增强效果 */
 .compact-card.card-active:hover {
@@ -547,28 +505,7 @@ const getFontSizeByLines = (lineCount: number): string => {
       rgba(255, 255, 255, 0.15) 75%,   /* 渐变过渡 */
       rgba(255, 255, 255, 0.4) 100%    /* 移动端悬停时的白色高光 */
     );
-  }
-  
-  .compact-card.card-active::before {
-    opacity: 0.8;  /* 移动端激活状态适中的边缘效果 */
-    background: linear-gradient(
-      45deg,
-      rgba(64, 158, 255, 0.35) 0%,     /* 移动端激活状态蓝色高光 */
-      rgba(255, 255, 255, 0.25) 25%,   /* 白色过渡 */
-      rgba(64, 158, 255, 0.15) 50%,    /* 中间蓝色 */
-      rgba(255, 255, 255, 0.25) 75%,   /* 白色过渡 */
-      rgba(64, 158, 255, 0.35) 100%    /* 移动端激活状态蓝色高光 */
-    );
-  }
-  
-  /* 移动端内阴影效果调整 */
-  .compact-card::after {
-    box-shadow: 
-      inset 0 1px 1px rgba(255, 255, 255, 0.3),    /* 移动端较弱的顶部内高光 */
-      inset 0 -1px 1px rgba(0, 0, 0, 0.15),        /* 移动端较弱的底部内阴影 */
-      inset 1px 0 1px rgba(255, 255, 255, 0.15),   /* 移动端较弱的左侧内高光 */
-      inset -1px 0 1px rgba(0, 0, 0, 0.08);        /* 移动端较弱的右侧内阴影 */
-  }
+  }  
   
   /* 移动端激活状态的卡片 */
   .compact-card.card-active {
@@ -684,7 +621,6 @@ const getFontSizeByLines = (lineCount: number): string => {
     box-shadow: 
       0 20px 40px rgba(0, 0, 0, 0.8),  /* 更深的黑色阴影 */
       0 0 20px rgba(255, 255, 255, 0.15),  /* 白色光晕效果 */
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);  /* 内部高光 */
   }
   
   /* 深色模式下激活状态的阴影 */
@@ -692,7 +628,6 @@ const getFontSizeByLines = (lineCount: number): string => {
     box-shadow: 
       0 20px 40px rgba(0, 0, 0, 0.8),  /* 更深的黑色阴影 */
       0 0 20px rgba(255, 255, 255, 0.15),  /* 白色光晕效果 */
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);  /* 内部高光 */
   }
   
   /* 深色模式下激活状态悬停效果 */
@@ -700,7 +635,6 @@ const getFontSizeByLines = (lineCount: number): string => {
     box-shadow: 
       0 25px 50px rgba(0, 0, 0, 0.9),  /* 更强的黑色阴影 */
       0 0 25px rgba(255, 255, 255, 0.2),  /* 更强的白色光晕 */
-      inset 0 1px 0 rgba(255, 255, 255, 0.15);  /* 更强的内部高光 */
   }
   
   /* 深色模式下的文字渲染优化 */
@@ -745,16 +679,6 @@ const getFontSizeByLines = (lineCount: number): string => {
     opacity: 1;  /* 深色模式悬停时最强边缘效果 */
   }
   
-  .compact-card.card-active::before {
-    background: linear-gradient(
-      45deg,
-      rgba(64, 158, 255, 0.5) 0%,      /* 深色模式激活状态更强的蓝色高光 */
-      rgba(255, 255, 255, 0.2) 25%,    /* 白色过渡 */
-      rgba(64, 158, 255, 0.3) 50%,     /* 中间蓝色 */
-      rgba(255, 255, 255, 0.2) 75%,    /* 白色过渡 */
-      rgba(64, 158, 255, 0.5) 100%     /* 深色模式激活状态更强的蓝色高光 */
-    );
-    opacity: 1;  /* 深色模式激活时最强边缘效果 */
-  }
+
 }
 </style>
