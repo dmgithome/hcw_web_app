@@ -5,6 +5,7 @@ import { consumeOrReturnConsumablesApi, batchInventoryAPI } from "@/service/api"
 import { ManagementTakeOrReturn } from "@/typings/stock.d";
 import { DebouncedFunc } from 'lodash-es';
 import { speakText } from '~/src/utils/speechUtils';
+import { useSystemStore } from '../system';
 
 
 interface InventoryInfo {
@@ -288,6 +289,7 @@ export const useInventoryStore = defineStore('inventory', {
         async startInventory(MAC: string) {
             const deviceStore = useDeviceStore();
             const device = deviceStore.getDeviceBymac(MAC);
+            const systemStore = useSystemStore();
             if (!device) return false;
             this.currentRFIDCount = 0;
 
@@ -316,9 +318,11 @@ export const useInventoryStore = defineStore('inventory', {
                 return false;
             }
             this.inventoryInfo[MAC].isInventory = true;
-
+           const duration =  systemStore.systemSettings?.inventoryCountingTime ||5
             try {
-                let response = await batchInventoryAPI(device.ipAddress as string);
+                console.log("盘点时长",duration);
+                
+                let response = await batchInventoryAPI(device.ipAddress as string,duration);
                 return true;
             } catch (e) {
                 console.error("启动盘点失败:", e);

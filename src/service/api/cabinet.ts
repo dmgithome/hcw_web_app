@@ -25,6 +25,6 @@ export const batchAddCabinetInfoAPI = (data: CabinetManagement.CabinetList[]) =>
 // 与货柜相关的硬件接口
 
 // 盘点程序
-export const batchInventoryAPI = (IP:string) => {
-  return request.get("/api/inventory/callInventory", {params:{IP}});
+export const batchInventoryAPI = (IP:string,duration?:number) => {
+  return request.get("/api/inventory/callInventory", {params:{IP,duration}});
 }

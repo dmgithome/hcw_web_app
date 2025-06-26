@@ -1,7 +1,7 @@
 <template>
   <div class="flex items-center mb-4">
-      <h2 class="text-xl font-bold">库存盘点</h2>
-      </div>
+    <h2 class="text-xl font-bold">库存盘点</h2>
+  </div>
   <!-- 使用 flex 布局 -->
   <div class="flex h-screen">
     <!-- 现有页面内容，占 4/5 -->
@@ -9,7 +9,7 @@
       <div class="flex justify-end mb-4">
         <n-button type="primary" @click="handleFullInventory">整库盘点</n-button>
       </div>
-      
+
       <div class="-ml-4 mr-0"><!-- 重置右边距，与整库盘点对齐 -->
         <n-data-table :columns="columns" :data="tableData" />
       </div>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, h, onMounted, onUnmounted } from 'vue';
+import { ref, h, onMounted, onUnmounted, computed } from 'vue';
 import { NDataTable, NButton, useMessage } from 'naive-ui';
 // 引入对话框组件
 import Dialog from './component/dialog.vue';
@@ -62,6 +62,9 @@ const authStore = useAuthStore();
 const mqttStore = useMqttStore();
 const systemStore = useSystemStore();
 const message = useMessage();
+const duration = computed(() => {
+  return systemStore.systemSettings?.inventoryCountingTime || 5
+});
 
 const EPCList = ref<string[]>([]);
 // 新增货柜RFID存储结构
@@ -173,7 +176,7 @@ const handleFullInventory = async () => {
     for (const cabinet of cabinetOnlineStatus.value) {
       if (cabinet.status === 'online') {
         // 使用 await 会阻塞循环，形成同步执行
-        const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string);
+        const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
         if (!error) {
           cabinet.isLoading = true;
         }
@@ -189,7 +192,7 @@ const handleFullInventory = async () => {
 const handleCabinetClick = async (cabinet: any) => {
   // cabinet.status === 'online'
   if (cabinet.status === 'online') {
-    const { error } = batchInventoryAPI(cabinet.ipAddress as string);
+    const { error } = batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
 
     if (!error) {
       cabinet.isLoading = true;
