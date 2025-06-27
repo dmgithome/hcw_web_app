@@ -16,8 +16,6 @@ export const initMqttConnection = () => {
     initNFCListener();
     initCabinetDoorStatus();
     initCabinetAlarm();
-    // initInventoryEvent();// 盘点时间
-    // uninitInventoryEvent();
     initHeartbeatEvent();// 心跳事件
     initVeinLoginEvent();// 指静脉登录事件
 
@@ -133,7 +131,7 @@ export function initCabinetDoorStatus() {
             inventoryStore.addOpenTime(currentTimestamp, MAC);
 
             // 扫码模式下打开弹窗
-            if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
+            if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner' && (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other')) {
                 inventoryStore.showScanDialog = true;
                 inventoryStore.updateScanProgress(1); // 开门步骤
             }
@@ -179,25 +177,33 @@ export function initHeartbeatEvent() {
     const mqttStore = useMqttStore();
     const deviceStore = useDeviceStore();
 
-    // 心跳检测定时器
     checkInterval = window.setInterval(() => {
         const now = Date.now();
         deviceStore.devices.forEach(device => {
             if (now - device.lastHeartbeat > 30000) { // 30秒未收到心跳
-                deviceStore.updateDeviceStatus(device.macAddress, 'offline');
+                if (device.status === 'online') { // 仅在当前在线时更新
+                    deviceStore.updateDevice({
+                        mac: device.macAddress,
+                        status: 'offline'
+                    });
+                }
             }
         });
     }, 1000);
 
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_TEMPERATURE, (payload) => {
-        const { MacAddress } = payload;
+        console.log("收到设备温度消息：", payload);
+        const { MacAddress, IpAddress } = payload;
+        // 更新store中的心跳设备信息
+        deviceStore.updateHeartbeatDevice({ IpAddress, MacAddress });
+
         const device = deviceStore.getDeviceBymac(MacAddress);
         if (device) {
-            // 更新最后心跳时间和状态
+            const newStatus = device.status === 'offline' ? 'online' : device.status;
             deviceStore.updateDevice({
                 mac: MacAddress,
                 lastHeartbeat: Date.now(),
-                status: 'online'
+                status: newStatus
             });
         }
     });

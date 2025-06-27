@@ -186,7 +186,7 @@ function handleSucribeMqtt() {
 						.finally(() => {
 							closeTimer = null;
 						});
-				}, 3000);
+				}, 2000);
 			}
 		} catch (error) {
 			console.error('处理MQTT消息失败:', error);
@@ -199,8 +199,8 @@ handleSucribeMqtt();
 
 // 组件挂载时打开摄像头
 onMounted(() => {
-	openCamera();
 	startFaceVideoStreamApi()
+	openCamera();
 	if (videoElement.value && canvasElement.value) {
 		// 监听视频元数据加载完成事件
 		videoElement.value.addEventListener("loadedmetadata", () => {

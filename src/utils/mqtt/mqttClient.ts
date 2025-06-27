@@ -160,6 +160,20 @@ class MQTTClient {
 
     return patternSegments.length === topicSegments.length;
   }
+
+  // 添加消息发布方法
+  publish(topic: string, message: any) {
+    if (!this.client?.connected) {
+      console.error('MQTT client not connected');
+      return;
+    }
+    const payload = JSON.stringify(message);
+    this.client.publish(topic, payload, { qos: 1 }, (err) => {
+      if (err) {
+        console.error('Publish error:', err);
+      }
+    });
+  }
 }
 
 export default MQTTClient

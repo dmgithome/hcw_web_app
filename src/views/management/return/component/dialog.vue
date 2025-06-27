@@ -34,7 +34,7 @@
         </div>
         <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮</div>
       </div>
-      <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="tableData"
+      <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData"
         :checked-row-keys="checkedRowKeys" @update:checked-row-keys="handleCheck" />
     </n-card>
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, onMounted, nextTick } from "vue";
+import { ref, watch, h, onMounted, nextTick, computed } from "vue";
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { DataTableColumns, useMessage } from 'naive-ui'
@@ -297,13 +297,22 @@ watch(() => props.visible, async (newVal) => {
       searchParams.value.reason = props.rowData[0]?.expiryStatus;
     }
 
-    tableData.value = props.rowData.map(item => ({
+    tableData.value = props.rowData.filter((item, index, self) =>
+      index === self.findIndex(t =>
+        t.id === item.id &&
+        t.rfid === item.rfid
+      )
+    ).map(item => ({
       ...item,
       cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
     }));
+    checkedRowKeys.value = tableData.value.map(item => String(item.id)); // 保持全量选中
 
-    await nextTick();
-    checkedRowKeys.value = tableData.value.map(item => String(item.id));
+    // 添加分页初始化
+    pagination.value.totalItems = tableData.value.length;
+    console.log("初始化分页信息：", pagination.value);
+
+    pagination.value.currentPage = 1;
 
   }
 });
@@ -314,20 +323,6 @@ watch(() => props.visible, async (newVal) => {
 // 但为了类型安全，仍然进行类型转换
 const handleCheck = (keys: (string | number)[]) => {
   checkedRowKeys.value = keys.map(key => String(key));
-};
-
-
-// 分页配置
-const pagination = ref({
-  totalItems: 100,
-  pageSize: paginateSize,
-  currentPage: 1
-});
-
-// 处理分页变化
-const handlePageChange = (newPage: number) => {
-  pagination.value.currentPage = newPage;
-  // 这里执行数据加载逻辑
 };
 // 添加模拟数据
 const tableData = ref<{
@@ -345,6 +340,33 @@ const tableData = ref<{
 
   // 可以根据需要添加更多模拟数据
 ]);
+
+// 分页配置
+const pagination = ref({
+  totalItems: tableData.value.length, // 修改为动态获取数据长度
+  pageSize: paginateSize,
+  currentPage: 1
+});
+
+// 添加分页数据计算
+const paginatedData = computed(() => {
+  const start = (pagination.value.currentPage - 1) * pagination.value.pageSize;
+  const end = start + pagination.value.pageSize;
+  // 添加跨页选中保持逻辑
+  return tableData.value.slice(start, end).map(item => ({
+    ...item,
+    _checked: checkedRowKeys.value.includes(String(item.id))
+  }));
+});
+
+// 处理分页变化（添加数据长度更新）
+const handlePageChange = (newPage: number) => {
+  pagination.value.currentPage = newPage;
+  // 增加去重逻辑
+  pagination.value.totalItems = [...new Set(tableData.value)].length;
+};
+
+
 const handleCancel = () => {
   // 清空扫码相关数据
   if (isScannerMode.value) {
@@ -439,12 +461,19 @@ watch(() => props.rowData, (newVal) => {
       number: 1, // 设置退库数量默认值为1
       returnQuantity: item.number || 1
     }));
+    nextTick(() => {
+      checkedRowKeys.value = tableData.value.map(item => String(item.id));
+    });
+
     // 初始化表单数据
     searchParams.value = {
       returnPerson: authStore.userInfo.userName,
       returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
       reason: '',
     };
+
+    pagination.value.totalItems = tableData.value.length;
+    pagination.value.currentPage = 1;
   }
 }, { deep: true, immediate: true })
 

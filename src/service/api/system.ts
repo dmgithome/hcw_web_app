@@ -246,6 +246,11 @@ export const fetchExceptionRecordList = async (data: SystemManagement.ExceptionR
   return adapter(adapterOfFetchExceptionRecordList, response);
 };
 
+// 创建异常记录 
+// cabinetID = "", reason, status, type, position
+export const addErrorLogApi = (data: { cabinetID: number; reason: string; status: string; type: string; position: string; datetime: string }) => {
+  return request.post<SystemManagement.Response>('/api/error/addErrorLog', data);
+}
 
 
 // 人脸相关接口

@@ -247,7 +247,7 @@ export const useInventoryStore = defineStore('inventory', {
                             RFID: []
                         }; // 保存盘点结果到
                         // 新增清理inStockCabinet
-                        this.inStockCabinet[MAC].RFID = [];
+                       
                         return true;
                     }
                     else {
@@ -265,7 +265,7 @@ export const useInventoryStore = defineStore('inventory', {
                         }; // 保存盘点结果到
                         this.currentRFIDCount = 0;
                         // 新增清理inStockCabinet
-                        this.inStockCabinet[MAC].RFID = [];
+                        // this.inStockCabinet[MAC].RFID = [];
                     }
                 }
                 return false;

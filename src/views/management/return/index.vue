@@ -105,7 +105,6 @@ const debouncedProcess = debounce(async (MAC) => {
       }).filter(newItem =>
         !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid)
       );
-
       returnData.value.push(..._rs);
     }
   } catch (e) {
@@ -171,8 +170,10 @@ function handletMqttMessage() {
   })
 
   // 订阅库存盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT,(payload) => {
+
     const { ReaderId: MAC } = payload;
+  
     if (inventoryData.value[MAC]?.isStopInventory === false) {
       debouncedProcess(MAC); // 直接调用外层防抖函数
     }
@@ -197,6 +198,8 @@ watch(() => props.selectedMaterial, (newVal: any) => {
       handleStartReturn()
     })
 
+    console.log("接收到选中的耗材信息：", newVal);
+    
     // 改用响应式数组更新
     returnData.value = [
       ...returnData.value,
@@ -220,6 +223,7 @@ watch(() => props.selectedMaterial, (newVal: any) => {
 
 
 onMounted(async () => {
+  // returnData.value = []
   systemStore.updateInventoryType("outbound");
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();

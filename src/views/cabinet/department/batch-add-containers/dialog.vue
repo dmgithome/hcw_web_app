@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, h, onMounted } from "vue";
+import { ref, h, onMounted, computed } from "vue";
 import { useMessage } from 'naive-ui';
 import { watch } from 'vue';
 import { NDataTable, NButton, NCheckbox } from 'naive-ui';
@@ -102,50 +102,21 @@ const columns = [
     }
 ];
 
-
-onMounted(() => {
-    mqttStore.subscribe(MQTT_TOPICS. CABINET_TEMPERATURE, (payload) => handleHeartbeatMessage(payload))
-})
-
-
-const mqttStore = useMqttStore();
-const heartbeatMessages = ref<Set<string>>(new Set());
-
-const handleHeartbeatMessage = (payload: any) => {
-    try {
-        // 直接使用payload对象
-        const { IpAddress: IP, MacAddress: MAC } = payload;
-        const uniqueKey = `${IP}-${MAC || ''}`;
-
-        // 检查是否已存在（包括父组件传递的和当前表格中的）
-        const isExisting = props.existingCabinets?.some(c => c.ipAddress === IP) ||
-            tableData.value.some(c => c.ipAddress === IP);
-
-        if (!isExisting && !heartbeatMessages.value.has(uniqueKey)) {
-            heartbeatMessages.value.add(uniqueKey);
-            tableData.value.push({
-                cabinetGroupID: props.cabinetGroupId,
-                id: uniqueKey,
-                name: `货柜-${tableData.value.length + 1}`,
-                ipAddress: IP,
-                macAddress: MAC || '',
-                status: 'online',
-                selected: false
-            });
-        }
-
-    } catch (error) {
-        console.error('处理心跳消息失败:', error, payload);
-    }
-};
+const heartbeatDevices = computed(() => deviceStore.getHeartbeatDevices);
 
 watch(() => props.visible, (newVal) => {
     if (newVal) {
-
-
+        tableData.value = Object.values(heartbeatDevices.value).map(device => ({
+            cabinetGroupID: props.cabinetGroupId,
+            id: `${device.ipAddress}-${device.macAddress}`,
+            name: device.name || `货柜-${tableData.value.length + 1}`,
+            ipAddress: device.ipAddress,
+            macAddress: device.macAddress,
+            status: device.status,
+            selected: false
+        }));
     } else {
-        mqttStore.unsubscribe(MQTT_TOPICS.CABINET_TEMPERATURE);
-        heartbeatMessages.value.clear();
+        tableData.value = [];
     }
 });
 
