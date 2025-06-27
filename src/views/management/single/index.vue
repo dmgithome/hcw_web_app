@@ -24,11 +24,10 @@
       <!-- 修改此处宽度类 -->
       <div class="w-1/5 p-4 rounded border border-gray-300 dark:border-gray-700 overflow-y-auto h-full" >
         <ul>
-          <li v-for="(order, index) in orders" :key="index" class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer" style="
+          <li v-for="(order, index) in orders" :key="index" class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer border-b border-gray-300 dark:border-gray-600" style="
               font-size: 16px;
               text-align: center;
               width: 100%;
-              border-bottom: 1px solid #ddd;
               padding-bottom: 4px;
               white-space: nowrap;
               overflow: hidden;
