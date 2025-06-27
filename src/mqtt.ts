@@ -18,6 +18,7 @@ export const initMqttConnection = () => {
     initCabinetAlarm();
     initHeartbeatEvent();// 心跳事件
     initVeinLoginEvent();// 指静脉登录事件
+    initFaceLoginEvent();// 人脸识别登录事件
 
     const inventoryStore = useInventoryStore();
     const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
@@ -34,7 +35,6 @@ export const initMqttConnection = () => {
 // Move store initializations inside functions NFC
 export const initNFCListener = () => {
     const mqttStore = useMqttStore();
-    const systemStore = useSystemStore();
     const deviceStore = useDeviceStore();
     const lastLoginTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
 
@@ -123,13 +123,10 @@ export function initCabinetDoorStatus() {
         const deviceAddress = topicParts[2];
         let MAC = deviceAddress
         let { Status } = payload; // 移除了Timestamp解构
-
         // 使用dayjs获取当前时间 2023-10-19 14:32:00
         const currentTimestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
-
         if (Status === "opened") {
             inventoryStore.addOpenTime(currentTimestamp, MAC);
-
             // 扫码模式下打开弹窗
             if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner' && (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other')) {
                 inventoryStore.showScanDialog = true;
@@ -155,22 +152,6 @@ export const uninitCabinetDoorStatus = () => {
     return mqttStore.unsubscribe(MQTT_TOPICS.CABINET_DOOR_STATUS);
 }
 
-// // 订阅盘点事件
-// export function initInventoryEvent() {
-//     const mqttStore = useMqttStore();
-//     return mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-//         console.log("收到盘点消息：", payload, topic);
-//     })
-// }
-
-// // 订阅盘点停止事件
-// export function uninitInventoryEvent() {
-//     const mqttStore = useMqttStore();
-//     return mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
-//         // console.log("收到盘点停止消息：", payload);
-//     })
-// }
-
 // 订阅设备心跳消息 / 湿度
 // 修改后的initHeartbeatEvent方法
 export function initHeartbeatEvent() {
@@ -192,7 +173,7 @@ export function initHeartbeatEvent() {
     }, 1000);
 
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_TEMPERATURE, (payload) => {
-        console.log("收到设备温度消息：", payload);
+
         const { MacAddress, IpAddress } = payload;
         // 更新store中的心跳设备信息
         deviceStore.updateHeartbeatDevice({ IpAddress, MacAddress });
@@ -304,4 +285,43 @@ export function initInventoryHandlers() {
         handleRFIDTags,
         handleInventoryResult
     };
+}
+
+
+// 在已有导入后添加以下代码
+export function initFaceLoginEvent() {
+    const mqttStore = useMqttStore();
+    const authStore = useAuthStore();
+    const message = useMessage();
+    let isLogging = false; // 新增请求状态标志
+    let lastCallTime = 0;  // 新增时间戳记录
+
+    return mqttStore.subscribe(MQTT_TOPICS.FACE_DETECTED, debounce((payload: any) => {
+        try {
+            // 防重复调用检查
+            if (isLogging || Date.now() - lastCallTime < 1000) {
+                console.log('请求处理中或1秒内已触发，跳过本次请求');
+                return;
+            }
+            if (payload.image?.length > 0) {
+                isLogging = true; // 设置请求状态
+                lastCallTime = Date.now(); // 记录请求时间 
+                authStore.loginByface("data:image/png;base64," + payload.image[0])
+                    .then((res) => res)
+                    .catch((error) => {
+                        message.error('登录失败: ' + error.message);
+                    })
+                    .finally(() => {
+                        // 1秒后重置状态，确保最小间隔
+                        setTimeout(() => {
+                            isLogging = false;
+                        }, 1000);
+                    });
+            }
+        } catch (error) {
+            console.error('处理MQTT消息失败:', error);
+            message.error('人脸登录处理异常');
+            isLogging = false;
+        }
+    }, 1000, { leading: true, trailing: false })); // 配置防抖参数
 }

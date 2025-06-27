@@ -48,60 +48,60 @@ const openCamera = async () => {
 };
 
 // 开始人脸追踪
-const startFaceTracking = () => {
-	if (videoElement.value && canvasElement.value) {
-		const ctx = canvasElement.value.getContext("2d");
-		tracker = new tracking.ObjectTracker("face");
-		tracker.setInitialScale(4);
-		tracker.setStepSize(2);
-		tracker.setEdgesDensity(0.1);
+// const startFaceTracking = () => {
+// 	if (videoElement.value && canvasElement.value) {
+// 		const ctx = canvasElement.value.getContext("2d");
+// 		tracker = new tracking.ObjectTracker("face");
+// 		tracker.setInitialScale(4);
+// 		tracker.setStepSize(2);
+// 		tracker.setEdgesDensity(0.1);
 
-		if (videoElement.value) {
-			trackerTask = tracking.track(videoElement.value, tracker);
-		}
+// 		if (videoElement.value) {
+// 			trackerTask = tracking.track(videoElement.value, tracker);
+// 		}
 
-		tracker.on("track", (event: any) => {
-			if (ctx && canvasElement.value) {
-				ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
-				event.data.forEach((rect: any) => {
-					// 保存上下文状态
-					ctx.save();
-					// 设置绘制线宽
-					ctx.lineWidth = 2;
-					// 转换坐标
+// 		tracker.on("track", (event: any) => {
+// 			if (ctx && canvasElement.value) {
+// 				ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
+// 				event.data.forEach((rect: any) => {
+// 					// 保存上下文状态
+// 					ctx.save();
+// 					// 设置绘制线宽
+// 					ctx.lineWidth = 2;
+// 					// 转换坐标
 
-					const scaledX = rect.x;
-					const scaledY = rect.y;
-					const scaledWidth = rect.width;
-					const scaledHeight = rect.height;
+// 					const scaledX = rect.x;
+// 					const scaledY = rect.y;
+// 					const scaledWidth = rect.width;
+// 					const scaledHeight = rect.height;
 
-					// 使用转换后的坐标绘制人脸矩形框
-					ctx.strokeStyle = "#a64ceb";
-					ctx.strokeRect(scaledX, scaledY, scaledWidth, scaledHeight);
-					// 显示人脸位置信息
-					ctx.font = "11px Helvetica";
-					ctx.fillStyle = "#fff";
-					ctx.fillText(
-						`x: ${scaledX.toFixed(0)}px`,
-						scaledX + scaledWidth + 5,
-						scaledY + 11,
-					);
-					ctx.fillText(
-						`y: ${scaledY.toFixed(0)}px`,
-						scaledX + scaledWidth + 5,
-						scaledY + 22,
-					);
-					// 恢复上下文状态
-					ctx.restore();
-					if (rect.width > 0) {
-						isLoading.value = true; // 添加这行代码，当检测到人脸时隐藏按钮
-						startFaceLogin();
-					}
-				});
-			}
-		});
-	}
-};
+// 					// 使用转换后的坐标绘制人脸矩形框
+// 					ctx.strokeStyle = "#a64ceb";
+// 					ctx.strokeRect(scaledX, scaledY, scaledWidth, scaledHeight);
+// 					// 显示人脸位置信息
+// 					ctx.font = "11px Helvetica";
+// 					ctx.fillStyle = "#fff";
+// 					ctx.fillText(
+// 						`x: ${scaledX.toFixed(0)}px`,
+// 						scaledX + scaledWidth + 5,
+// 						scaledY + 11,
+// 					);
+// 					ctx.fillText(
+// 						`y: ${scaledY.toFixed(0)}px`,
+// 						scaledX + scaledWidth + 5,
+// 						scaledY + 22,
+// 					);
+// 					// 恢复上下文状态
+// 					ctx.restore();
+// 					if (rect.width > 0) {
+// 						isLoading.value = true; // 添加这行代码，当检测到人脸时隐藏按钮
+// 						startFaceLogin();
+// 					}
+// 				});
+// 			}
+// 		});
+// 	}
+// };
 
 // 关闭摄像头
 const closeCamera = () => {
@@ -169,33 +169,33 @@ const startFaceLogin = async () => {
 };
 
 // 订阅 人脸识别成功 事件
-function handleSucribeMqtt() {
-	mqttStore.subscribe(MQTT_TOPICS.FACE_DETECTED, (message: any) => {
-		try {
-			const data = message; // 直接使用已解析的数据
+// function handleSucribeMqtt() {
+// 	mqttStore.subscribe(MQTT_TOPICS.FACE_DETECTED, (message: any) => {
+// 		try {
+// 			const data = message; // 直接使用已解析的数据
 
-			if (data.image?.length > 0) {
-				if (closeTimer) clearTimeout(closeTimer);
+// 			if (data.image?.length > 0) {
+// 				if (closeTimer) clearTimeout(closeTimer);
 
-				closeTimer = setTimeout(() => {
-					authStore.loginByface("data:image/png;base64," + data.image[0])
-						.then((res) => res && closeCamera())
-						.catch((error) => {
-							message.error('登录失败: ' + error.message);
-						})
-						.finally(() => {
-							closeTimer = null;
-						});
-				}, 2000);
-			}
-		} catch (error) {
-			console.error('处理MQTT消息失败:', error);
-			message.error('人脸登录处理异常');
-		}
-	});
-}
+// 				closeTimer = setTimeout(() => {
+// 					authStore.loginByface("data:image/png;base64," + data.image[0])
+// 						.then((res) => res && closeCamera())
+// 						.catch((error) => {
+// 							message.error('登录失败: ' + error.message);
+// 						})
+// 						.finally(() => {
+// 							closeTimer = null;
+// 						});
+// 				}, 2000);
+// 			}
+// 		} catch (error) {
+// 			console.error('处理MQTT消息失败:', error);
+// 			message.error('人脸登录处理异常');
+// 		}
+// 	});
+// }
 
-handleSucribeMqtt();
+// handleSucribeMqtt();
 
 // 组件挂载时打开摄像头
 onMounted(() => {
@@ -227,7 +227,7 @@ onMounted(() => {
 			scaleX = styleWidth / videoWidth;
 			scaleY = styleHeight / videoHeight;
 
-			startFaceTracking();
+			// startFaceTracking();
 		});
 	}
 	startFaceLogin();
