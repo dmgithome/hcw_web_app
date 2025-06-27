@@ -9,30 +9,29 @@
       <div class="grid grid-cols-3 gap-4 mb-4">
         <div class="flex items-center">
           <span class="mr-6">退库人:</span>
-          <n-input v-model:value="searchParams.returnPerson" placeholder="退库人" style="width: 120px;" disabled />
+          <n-input v-model:value="searchParams.returnPerson" placeholder="退库人" style="width: 180px;" disabled />
         </div>
         <div class="flex items-center">
           <span class="mr-4">退库单号:</span>
-          <n-input v-model:value="searchParams.returnNumber" placeholder="自动生成" style="width: 120px;" disabled />
+          <n-input v-model:value="searchParams.returnNumber" placeholder="自动生成" style="width: 180px;" disabled />
         </div>
         <div class="flex items-center">
           <span class="mr-4">退库原因:</span>
           <n-select v-model:value="searchParams.reason" :options="reasonOptions" placeholder="请选择"
-            style="width: 150px;" />
+            style="width: 180px;" />
         </div>
       </div>
       <!-- 扫码模式下的扫码输入框 -->
-      <div v-if="isScannerMode" class="mb-4">
+      <div v-if="showScannerInput" class="mb-4">
         <div class="flex items-center gap-4">
           <span class="mr-2">扫码输入:</span>
-          <!-- 修改：使用n-input-number组件限制只能输入数字，隐藏增减按钮使界面更简洁 -->
-          <n-input-number ref="scannerInputRef" v-model:value="scannerInput" placeholder="请扫描条码"
-            @keyup.enter="handleScannerInput" style="width: 300px;" clearable :min="0" :step="1" :precision="0"
-            :show-button="false" @update:value="handleScannerInputValidation" />
-          <n-button type="primary" @click="handleScannerInput"
-            :disabled="!scannerInput || scannerInput <= 0">添加</n-button>
+          <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
+          <n-input ref="inputRef" v-model:value.trim="searchBarcode"
+            placeholder="请输入院内码" clearable 
+            style="width: 300px;" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+          <n-button type="primary" @click="handleSearch">查询</n-button>
         </div>
-        <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮</div>
+        <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击查询按钮</div>
       </div>
       <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData"
         :checked-row-keys="checkedRowKeys" @update:checked-row-keys="handleCheck" />
@@ -47,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, onMounted, nextTick, computed } from "vue";
+import { ref, watch, h, onMounted, onUnmounted, nextTick, computed } from "vue";
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { DataTableColumns, useMessage } from 'naive-ui'
@@ -69,17 +68,21 @@ const reasonOptions = ref([
 
 // 扫码模式相关变量
 /**
- * 新增扫码模式功能变量
- * isScannerMode: 是否为扫码模式（根据系统设置中的inventoryCountingMethod判断）
- * scannerInput: 扫码输入框的值
- * scannerInputRef: 扫码输入框的引用，用于自动聚焦
+ * 扫码模式功能变量
+ * showScannerInput: 是否显示扫码输入框（根据系统设置中的inventoryCountingMethod判断）
+ * searchBarcode: 扫码输入框的值
+ * inputRef: 扫码输入框的引用，用于自动聚焦和软键盘控制
+ * scanBuffer: 扫码缓冲区，用于全局键盘监听
+ * isInputFocused: 输入框是否聚焦状态
  * scannedBarcodes: 已扫描的条码列表，用于防重复扫描
  */
-const isScannerMode = ref(false);
-// 修改：将scannerInput类型从字符串改为数字，配合n-input-number组件使用
-// 初始化为null，避免在组件初始化时出现类型错误
-const scannerInput = ref<number | null>(null);
-const scannerInputRef = ref();
+const showScannerInput = computed(() => {
+  return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
+});
+const searchBarcode = ref('');
+const inputRef = ref<HTMLInputElement>();
+const scanBuffer = ref('');  // 扫码缓冲区
+const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
 
 // 定义查询参数
@@ -89,69 +92,79 @@ const searchParams = ref({// 修改为新的查询参数
   reason: 'nearExpiry'
 });
 
-// 检查是否为扫码模式
-/**
- * 检查当前是否为扫码模式
- * 根据系统设置中的inventoryCountingMethod字段判断
- * 'scanner': 扫码模式 - 显示扫码输入框，调用扫码API，自动勾选新添加的耗材
- * 'RFID': RFID模式 - 隐藏扫码输入框，使用MQTT监听，需要手动勾选耗材
- * 
- * 自动勾选功能限制：
- * - 只在scanner模式下生效
- * - 确保用户体验的一致性和操作的便捷性
- */
-const checkScannerMode = () => {
-  isScannerMode.value = systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
-};
-
-/**
- * 处理扫码输入验证
- * 确保输入的数字符合条码格式要求（正整数）
- * @param value 输入的数字值
- */
-const handleScannerInputValidation = (value: number | null) => {
-  // 如果输入值为null或undefined，保持原值
-  if (value === null || value === undefined) {
-    return;
-  }
-
-  // 确保输入值为正整数
-  if (value <= 0 || !Number.isInteger(value)) {
-    // 如果输入的不是正整数，将其转换为正整数
-    scannerInput.value = Math.max(1, Math.floor(Math.abs(value)));
+// 全局扫码监听方法
+const handleGlobalKeydown = (e: KeyboardEvent) => {
+  if (!isInputFocused.value) {
+    // 仅在非聚焦状态处理扫码枪输入
+    if (e.key === 'Enter') {
+      if (scanBuffer.value.length > 0) {
+        searchBarcode.value = scanBuffer.value;
+        handleSearch();
+        scanBuffer.value = '';
+      }
+    } else if (e.key.length === 1) {
+      scanBuffer.value += e.key;
+    }
   }
 };
 
-// 处理扫码输入
+// 输入框聚焦处理
+const handleInputFocus = () => {
+  isInputFocused.value = true;
+  // 激活软件盘（移除只读属性）
+  if (inputRef.value) {
+    inputRef.value.readOnly = false;
+    inputRef.value.focus({ preventScroll: true }); // 防止页面滚动
+  }
+};
+
+// 输入框失焦处理
+const handleInputBlur = () => {
+  isInputFocused.value = false;
+  // 设置只读属性阻止软件盘弹出
+  if (inputRef.value) {
+    inputRef.value.readOnly = true;
+    // 触发虚拟键盘隐藏（Android/iOS通用方案）
+    inputRef.value.blur();
+  }
+};
+
+// 初始化输入框为只读状态（禁用软键盘）
+const initInputReadonly = () => {
+  if (inputRef.value) {
+    inputRef.value.readOnly = true;
+  }
+};
+
+// 扫码查询处理函数
 /**
- * 处理扫码输入的核心函数
+ * 处理扫码查询的核心函数
  * 1. 验证输入是否为空
  * 2. 检查是否重复扫描
  * 3. 调用getConsumeOrReturnConsumablesByBarcodeApi API
  * 4. 处理返回数据：takeList(正常数据)、errorData(异常数据)、notInStockData(未入库数据)
  * 5. 更新表格数据并提供用户反馈
  */
-const handleScannerInput = async () => {
-  // 修改：验证数字输入而不是字符串输入
-  if (!scannerInput.value || scannerInput.value <= 0) {
-    message.warning('请输入有效的条码数字');
+const handleSearch = async () => {
+  if (!searchBarcode.value) {
+    message.error('请输入院内码或条形码');
     return;
   }
-
-  // 将数字转换为字符串进行后续处理
-  const barcodeString = String(scannerInput.value);
+  
+  // 新增自动清空逻辑
+  const currentBarcode = searchBarcode.value;
+  searchBarcode.value = ''; // 清空输入框以便下次扫码
 
   // 检查是否已经扫描过
-  if (scannedBarcodes.value.includes(barcodeString)) {
+  if (scannedBarcodes.value.includes(currentBarcode)) {
     message.warning('该条码已经扫描过了');
-    scannerInput.value = null;
     return;
   }
 
   try {
     // 调用扫码API
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-      dataList: [barcodeString]
+      dataList: [currentBarcode]
     });
 
     if (data) {
@@ -171,15 +184,14 @@ const handleScannerInput = async () => {
 
         if (newItems.length > 0) {
           tableData.value.push(...newItems);
-          scannedBarcodes.value.push(barcodeString);
+          scannedBarcodes.value.push(currentBarcode);
 
           // Scanner模式下自动勾选新添加的耗材
           // 注意：只有在scanner模式下才会自动勾选，RFID模式下需要手动勾选
           // 确保row-key返回string类型以匹配checkedRowKeys的string[]类型
-          if (isScannerMode.value) {
+          if (showScannerInput.value) {
             const newItemIds = newItems.map(item => String(item.id));
             checkedRowKeys.value.push(...newItemIds);
-
           }
           message.success(`成功添加 ${newItems.length} 个耗材`);
         } else {
@@ -208,12 +220,6 @@ const handleScannerInput = async () => {
   } catch (error) {
     console.error('扫码查询失败:', error);
     message.error('扫码查询失败，请重试');
-  } finally {
-    // 清空输入框并聚焦
-    scannerInput.value = null;
-    if (scannerInputRef.value) {
-      scannerInputRef.value.focus();
-    }
   }
 };
 
@@ -276,22 +282,14 @@ watch(() => props.visible, async (newVal) => {
     if (!systemStore.systemSettings) {
       await systemStore.initSystemSettings();
     }
-    // 检查扫码模式
-    checkScannerMode();
+    
     // 根据模式初始化数据
-    if (isScannerMode.value) {
+    if (showScannerInput.value) {
       // 扫码模式：清空表格数据，等待用户扫码
       tableData.value = [];
       scannedBarcodes.value = [];
-      scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
+      searchBarcode.value = ''; // 清空扫码输入框
       checkedRowKeys.value = []; // 清空选中状态
-
-      // 延迟聚焦到扫码输入框，确保DOM已渲染
-      setTimeout(() => {
-        if (scannerInputRef.value) {
-          scannerInputRef.value.focus();
-        }
-      }, 200); // 增加延迟时间确保聚焦成功
     }
     if (props.rowData[0]?.expiryStatus) {
       searchParams.value.reason = props.rowData[0]?.expiryStatus;
@@ -369,9 +367,9 @@ const handlePageChange = (newPage: number) => {
 
 const handleCancel = () => {
   // 清空扫码相关数据
-  if (isScannerMode.value) {
+  if (showScannerInput.value) {
     scannedBarcodes.value = [];
-    scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
+    searchBarcode.value = ''; // 清空扫码输入框
   }
   emit('update:visible', false);
   emit('cancel');
@@ -380,18 +378,35 @@ const handleCancel = () => {
 // 组件挂载时初始化
 /**
  * 确保系统设置已加载，并检查当前的盘点模式
- * 如果是scanner模式且弹窗可见，则自动聚焦到扫码输入框
+ * 注释：移除在挂载时就添加全局监听的逻辑，改为在弹窗显示时才添加
  */
 onMounted(async () => {
-  checkScannerMode();
+  // 初始化输入框为只读状态，禁用软键盘
+  if (showScannerInput.value) {
+    nextTick(() => {
+      initInputReadonly();
+    });
+  }
+});
 
-  // 如果是scanner模式且弹窗已显示，则聚焦到扫码输入框
-  if (isScannerMode.value && props.visible) {
-    setTimeout(() => {
-      if (scannerInputRef.value) {
-        scannerInputRef.value.focus();
-      }
-    }, 300);
+onUnmounted(() => {
+  // 组件卸载时移除全局键盘监听（如果存在）
+  if (showScannerInput.value) {
+    document.removeEventListener('keydown', handleGlobalKeydown);
+  }
+});
+
+// 监听弹窗显示状态
+watch(() => props.visible, (newVisible) => {
+  // 根据弹窗显示状态和扫码模式控制全局键盘监听
+  if (showScannerInput.value) {
+    if (newVisible) {
+      // 弹窗显示时添加全局键盘监听
+      document.addEventListener('keydown', handleGlobalKeydown);
+    } else {
+      // 弹窗隐藏时移除全局键盘监听
+      document.removeEventListener('keydown', handleGlobalKeydown);
+    }
   }
 });
 // 定义提交申领单方法
@@ -433,9 +448,9 @@ const handleSubmit = async () => {
       checkedRowKeys.value = [];
 
       // 清空扫码相关数据
-      if (isScannerMode.value) {
+      if (showScannerInput.value) {
         scannedBarcodes.value = [];
-        scannerInput.value = null; // 修改：使用null而不是空字符串，配合n-input-number组件
+        searchBarcode.value = ''; // 清空扫码输入框
       }
 
       searchParams.value = {
@@ -476,9 +491,6 @@ watch(() => props.rowData, (newVal) => {
     pagination.value.currentPage = 1;
   }
 }, { deep: true, immediate: true })
-
-emit('update:visible', false);
-checkedRowKeys.value = []; // 清空选中
 </script>
 
 <style>

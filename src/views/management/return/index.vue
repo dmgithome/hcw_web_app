@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
 import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { useMessage } from 'naive-ui'
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
@@ -63,11 +63,29 @@ const exposedData = {
   }
 }
 
+// 扫码模式相关变量
+const scanBuffer = ref('');
+const scannedBarcodes = ref<string[]>([]);
+
+// 计算属性：判断是否为扫码模式
+const showScannerInput = computed(() => {
+  return systemStore.systemSettings?.inventoryCountingMethod !== 'RFID';
+});
+
+// 注释：移除父组件的全局键盘监听，改为在弹窗组件中处理
+// 这样可以确保只有在弹窗打开时才进行扫码监听，避免在父页面误触发
+
+// 注释：移除父组件的扫码查询函数，该功能已移至弹窗组件中处理
+
 // 开始退库按钮点击事件处理函数
 const handleStartReturn = () => {
   // 显示弹窗
   showDialog.value = true;
-  message.info('请打开柜门,取出要退库的耗材')
+  if (showScannerInput.value) {
+    message.info('请使用扫码枪扫描要退库的耗材条码');
+  } else {
+    message.info('请打开柜门,取出要退库的耗材');
+  }
 };
 
 const debouncedProcess = debounce(async (MAC) => {
@@ -188,6 +206,8 @@ const handleConfirm = () => {
   returnData.value = []; // 清空表格数据
   EPCList.value = []; // 清空EPC列表
   inventoryData.value = {}; // 清空盘点数据
+  scannedBarcodes.value = []; // 清空已扫描条码列表
+  scanBuffer.value = ''; // 清空扫码缓冲区
 };
 
 watch(() => props.selectedMaterial, (newVal: any) => {
@@ -228,15 +248,18 @@ onMounted(async () => {
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
-  // 判断盘点方式是否为RFID模式
+  
+  // 根据盘点方式设置不同的监听
   if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
-    handletMqttMessage()
+    handletMqttMessage();
   }
-
+  // 注释：移除扫码模式的全局键盘监听，改为在弹窗组件中处理
 });
+
 onUnmounted(() => {
   systemStore.updateInventoryType("other");
-  emit('clear-stock')
+  // 注释：移除扫码模式的全局键盘监听移除逻辑，现在在弹窗组件中处理
+  emit('clear-stock');
 })
 
 const emit = defineEmits(['clear-stock']);
