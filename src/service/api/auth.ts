@@ -1,3 +1,4 @@
+import { ApiAuth, ApiRoute } from "~/src/typings/api";
 import { mockRequest, request } from "../request";
 
 /**
@@ -94,3 +95,7 @@ export function faceLogin(params: { image: string, }) {
 	return request.post<ApiAuth.Token>("/api/face/faceLogin", params);
 }
 
+// 判断是否是当天第一个登录的人
+export function isFirstLogin() {
+	return request.get<{isFirstLogin:boolean}>("/api/user/isFirstLogin");
+}

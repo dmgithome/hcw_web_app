@@ -35,6 +35,7 @@ export const useDeviceStore = defineStore('device', {
   }),
 
   actions: {
+    // 修改fetchDevices时的初始化逻辑
     async fetchDevices() {
       try {
         const { data } = await fetchDevicesApi(1);
@@ -46,7 +47,7 @@ export const useDeviceStore = defineStore('device', {
         this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
           ...d,
           offlineCount: 0,
-          lastHeartbeat: 0, // 初始化最后心跳时间
+          lastHeartbeat: Date.now(), // 初始化为当前时间
         }));
 
         this.convertArrayToObject(); // 转换数组为对象
@@ -115,11 +116,13 @@ export const useDeviceStore = defineStore('device', {
     },
     updateHeartbeatDevice(payload: { IpAddress: string; MacAddress: string }) {
       const deviceKey = `${payload.IpAddress}-${payload.MacAddress}`;
+      const actualDevice = this.devices.find(d => d.macAddress === payload.MacAddress);
+
       this.heartbeatDevices[deviceKey] = {
         ...this.heartbeatDevices[deviceKey],
         ipAddress: payload.IpAddress,
         macAddress: payload.MacAddress,
-        status: 'online',
+        status: actualDevice?.status || 'offline', // 同步实际状态
         lastHeartbeat: Date.now()
       };
     }

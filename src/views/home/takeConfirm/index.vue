@@ -1,66 +1,71 @@
 <template>
-  <div>
-    <!-- 操作区域 -->
-    <div class="operation-area">
-      <!-- 页面标题 -->
-      <h2 class="text-xl font-semibold text-gray-800 mb-4">取用归还操作确认</h2>
-      <!-- 将有异议和签字确认按钮与统计信息放在同一行 -->
-      <div class="flex justify-between items-center mt-18">
-        <!-- 按钮显示在左侧 -->
-        <div class="flex items-center">
-          <n-button type="primary" @click="handleObjection">有异议</n-button>
-          <n-button type="primary" style="margin-left: 10px" @click="handleSignature">签字确认</n-button>
-        </div>
-        <!-- 统计信息显示在整行的最右侧 -->
-        <div class="flex items-center text-gray-600 text-sm">
-          <n-icon color="#F0A020" size="16" class="mr-1"><WarningOutline /></n-icon>
-          <span>出库耗材{{ takeNum }}种，归还耗材{{ returnNum }}种</span>
+  <n-drawer v-model:show="showDrawer" placement="right" :auto-focus="false" style="width: 100%">
+    <n-drawer-content title="取用归还确认" closable>
+      <!-- 操作区域 -->
+      <div class="operation-area">
+        <div class="flex justify-between items-center">
+          <!-- 按钮显示在左侧 -->
+          <div class="flex items-center">
+            <n-button :disabled="tableData.length <= 0" type="primary" @click="handleObjection">有异议</n-button>
+            <n-button :disabled="tableData.length <= 0" type="primary" style="margin-left: 10px"
+              @click="handleSignature">签字确认</n-button>
+          </div>
+          <!-- 统计信息显示在整行的最右侧 -->
+          <div class="flex items-center text-gray-600 text-sm">
+            <n-icon color="#F0A020" size="16" class="mr-1">
+              <WarningOutline />
+            </n-icon>
+            <span>出库耗材{{ takeNum }}种，归还耗材{{ returnNum }}种</span>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- 表格区域 -->
-    <div class="mt-4">
-      <n-data-table :columns="columns" :data="tableData" />
-    </div>
-<!-- 分页组件区域 -->
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
-    <!-- 添加对话框组件 -->
-    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
-    
-    <!-- 有异议确认对话框 -->
-    <HandleDialog 
-      v-model:visible="objectionDialogVisible" 
-      :rowData="{}" 
-      :isObjectionDialog="true"
-      @confirm-objection="handleConfirmObjection"
-    />
-    
-    <!-- 签字确认对话框 -->
-    <HandleDialog 
-      v-model:visible="signatureDialogVisible" 
-      :rowData="{}" 
-      :isSignatureDialog="true"
-      @confirm-signature="handleConfirmSignature"
-    />
-  </div>
+      <!-- 表格区域 -->
+      <div class="mt-4">
+        <n-data-table :columns="columns" :data="tableData" />
+      </div>
+      <!-- 分页组件区域 -->
+      <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
+        :current-page="pagination.currentPage" @page-change="handlePageChange" />
+      <!-- 添加对话框组件 -->
+      <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
+      <!-- 有异议确认对话框 -->
+      <HandleDialog v-model:visible="objectionDialogVisible" :rowData="{}" :isObjectionDialog="true"
+        @confirm-objection="handleConfirmObjection" />
+      <!-- 签字确认对话框 -->
+      <HandleDialog v-model:visible="signatureDialogVisible" :rowData="{}" :isSignatureDialog="true"
+        @confirm-signature="handleConfirmSignature" />
+
+      <template #footer>
+        <n-button type="primary" style="margin-right: 8px" @click="takeConfirmStore.toggleDrawer(false)">
+          返回
+        </n-button>
+      </template>
+    </n-drawer-content>
+  </n-drawer>
 </template>
 
 <script setup lang="tsx">
-import { ref, h, onMounted, computed } from 'vue';
-import {  NButton,  NDataTable,  } from 'naive-ui';
+import { ref, h, onMounted, computed, watch } from 'vue';
+import { NButton, NDataTable, useMessage } from 'naive-ui';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
 import { fetchPreviousDateTakeAndReturnList, confirmOrDenyTakeAndReturn, } from '@/service/api/record';
 // 新增代码（假设使用Pinia）
-import { useAuthStore } from '@/store';
+import { useAuthStore, useTakeConfirmStore } from '@/store';
+
+
+const takeConfirmStore = useTakeConfirmStore();
+const showDrawer = computed({
+  get: () => takeConfirmStore.showDrawer,
+  set: (value) => takeConfirmStore.toggleDrawer(value)
+});
+
 const authStore = useAuthStore();
 const userId = computed(() => authStore.userInfo?.userId);
-
-
+const message = useMessage();
 
 // 存储API返回的id，后续会用到
 const recordId = ref<any>(null);
@@ -74,11 +79,15 @@ const objectionDialogVisible = ref(false);
 const signatureDialogVisible = ref(false);
 
 
-// 在组件挂载时调用search方法
-onMounted(async () => {
-  search();
+watch(() => takeConfirmStore.showDrawer, (newVal) => {
+  if (newVal) {
+    search();
+  } else {
+    // 可选：关闭时重置数据
+    tableData.value = [];
+    pagination.value.currentPage = 1;
+  }
 });
-
 
 // 分页配置
 const pagination = ref({
@@ -175,14 +184,12 @@ interface OutboundRecordItem {
   outboundNum: number;
 }
 
-
-
 //定义搜索方法 - 使用新的API函数
 const search = async () => {
   try {
     // 计算前一天的日期
     const previousDate = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
-    
+
     const response = await fetchPreviousDateTakeAndReturnList({
       // 根据新API的参数要求设置
       page: pagination.value.currentPage,
@@ -209,7 +216,7 @@ const search = async () => {
     pagination.value.pageSize = response.data.pagesize; // pagesize赋值到相应变量
     pagination.value.currentPage = response.data.page; // page赋值到相应变量
     recordId.value = response.data.id; // id进行储存，在之后会用到
-    
+
     // 更新统计数据
     takeNum.value = response.data.takeNum || 0; // 出库耗材种数
     returnNum.value = response.data.returnNum || 0; // 归还耗材种数
@@ -250,7 +257,7 @@ const handleConfirmObjection = async () => {
       console.error('记录ID不存在');
       return;
     }
-    
+
     if (!userId.value) {
       console.error('用户ID不存在');
       return;
@@ -266,12 +273,10 @@ const handleConfirmObjection = async () => {
       console.error('提交异议失败:', response.error);
       return;
     }
-
-    console.log('异议提交成功');
+    message.success('提交异议成功');
     // 关闭对话框
     objectionDialogVisible.value = false;
-    // 刷新数据
-    search();
+    takeConfirmStore.toggleDrawer(false);
   } catch (error) {
     console.error('提交异议时发生错误:', error);
   }
@@ -289,29 +294,27 @@ const handleConfirmSignature = async (signatureData: string) => {
       console.error('记录ID不存在');
       return;
     }
-    
+
     if (!userId.value) {
       console.error('用户ID不存在');
       return;
     }
 
     const response = await confirmOrDenyTakeAndReturn({
-        id: recordId.value, // 前一日取用归还记录的表的ID
-        isObjection: false, // 签字确认设置为false（无异议）
-        signImage: signatureData, // 签字图片的base64数据
-        userID: Number(userId.value) // 确认人ID
-      });
+      id: recordId.value, // 前一日取用归还记录的表的ID
+      isObjection: false, // 签字确认设置为false（无异议）
+      signImage: signatureData, // 签字图片的base64数据
+      userID: Number(userId.value) // 确认人ID
+    });
 
     if (response.error) {
       console.error('签字确认失败:', response.error);
       return;
     }
-
-    console.log('签字确认成功');
+    message.success('签字确认成功');
     // 关闭对话框
     signatureDialogVisible.value = false;
-    // 刷新数据
-    search();
+    takeConfirmStore.toggleDrawer(false);
   } catch (error) {
     console.error('签字确认时发生错误:', error);
   }

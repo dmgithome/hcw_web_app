@@ -10,16 +10,18 @@ import {
 	nfcLogin,
 	openDoor,
 	fingerLogin,
-	faceLogin
+	faceLogin,
+	isFirstLogin
 } from "@/service";
 import type { XgenResLogin } from "@/store";
-import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore } from "@/store";
+import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore, useSystemStore, useTakeConfirmStore } from "@/store";
 import { useRouterPush } from "@/composables";
 import { localStg, settings, speakText } from "@/utils";
 import { $t, setLocale } from "@/locales";
 import { useTabStore } from "../tab";
 import { useRouteStore } from "../route";
 import { getToken, getUserInfo, clearAuthStorage } from "./helpers";
+import { ApiAuth } from "~/src/typings/api";
 
 const dateLocale = ref(dateZhCN);
 // subscribeStore();
@@ -86,30 +88,20 @@ export const useAuthStore = defineStore("auth-store", {
 		async handleActionAfterLogin(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
 			const deviceStore = useDeviceStore();
 
-			// 如果type 存在且password 或 face
-			if (type && (type === "password" || type === "face")) {
-				// 调用库存模块记录用户信息
+			// 统一处理开门逻辑
+			const handleOpenDoor = async () => {
 				const currentDevice = deviceStore.getMainCabinet;
-				if (currentDevice?.ipAddress) {
-					// 调用开门接口
-					const { data, error } = await openDoor(currentDevice.ipAddress);
-					if (error) {
-						// 播报开门失败
-						window.$message?.error("开门失败");
-					}
-					// 记录开门时间
+				if (!currentDevice?.ipAddress) return;
+				try {
+					await openDoor(currentDevice.ipAddress);
+				} catch (error) {
+					window.$message?.error("开门失败");
 				}
-			}
-			else if (type === "nfc" || type === "vein") {
-				// 调用库存模块记录用户信息
-				const currentDevice = deviceStore.getMainCabinet;
-				if (currentDevice?.ipAddress) {
-					const { data, error } = await openDoor(currentDevice.ipAddress);
-					if (error) {
-						// 播报开门失败
-						window.$message?.error("开门失败");
-					}
-				}
+			};
+
+			if (type && ["password", "face", "nfc", "vein"].includes(type)) {
+				// 所有需要开门的登录方式统一处理
+				handleOpenDoor();
 			}
 
 			const route = useRouteStore();
@@ -119,12 +111,9 @@ export const useAuthStore = defineStore("auth-store", {
 			if (loginSuccess) {
 				// 新增：确保用户信息已同步到库存模块
 				await nextTick();
-
 				await route.initAuthRoute();
-
 				// 跳转登录后的地址
 				toLoginRedirect();
-
 				// 登录成功弹出欢迎提示
 				if (route.isInitAuthRoute) {
 					window.$notification?.success({
@@ -135,7 +124,24 @@ export const useAuthStore = defineStore("auth-store", {
 						duration: 3000,
 					});
 				}
+				// 判断用户是否有超时未归还耗材 /api/unreturn/getOverTimeUnreturnNumberByID
 
+
+				// 判断是否是当天第一个登录的用户
+				const systemStore = useSystemStore();
+				const takeConfirmStore = useTakeConfirmStore();
+
+				if (systemStore.systemSettings?.previousDayTakeConfirm) {
+					try {
+						const { data } = await isFirstLogin();
+						
+						if (data && data.isFirstLogin) {
+							takeConfirmStore.toggleDrawer(true);
+						}
+					} catch (error) {
+						console.error('检查首次登录状态失败:', error);
+					}
+				}
 				return;
 			}
 
@@ -274,7 +280,7 @@ export const useAuthStore = defineStore("auth-store", {
 
 			// 	return true
 			// }
-		
+
 			if (data) {
 				xgenAfterLogin(data as unknown as XgenResLogin);
 				await this.handleActionAfterLogin(data, "password");
