@@ -58,8 +58,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: "update:visible", value: boolean): void;
-    (e: "submit", payload: FormData): void;
-    (e: "cancel"): void;
+    (e: "refresh"): void;  
 }>();
 
 const formData = ref<FormData>({
@@ -107,41 +106,19 @@ watch(
 
 const handleCancel = () => {
     emit("update:visible", false);
-    emit("cancel");
-    // 移除 resetForm() 调用，保留表单数据
 };
-
-// 修改 watch 监听逻辑
-watch(
-    () => props.visible,
-    (newVal) => {
-        if (newVal && props.rowData) {
-            formData.value = {
-                id: props.rowData.id,
-                name: props.rowData.name || '',
-                type: props.rowData.type || '',
-                ipAddress: props.rowData.ipAddress || '',
-                macAddress: props.rowData.macAddress || ''
-            };
-        }
-    }
-);
 
 const handleSubmit = async () => {
     try {
         isSubmitting.value = true;
-        console.log("---",formData.value);
         let {ipAddress,macAddress,...params} = formData.value;
-     let {error} =  await updateCabinetInfoByID(params);
+        let {error} = await updateCabinetInfoByID(params);
 
-        if(error){
-            return;
-        }
+        if(error) return;
         
         message.success('货柜信息更新成功');
-        emit('submit', formData.value);
-        emit('update:visible', false);
-
+        emit("update:visible", false);
+        emit("refresh");  // 新增：触发refresh事件
         resetForm();
     } catch (error) {
         console.error('更新货柜信息失败:', error);
