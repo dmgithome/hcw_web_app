@@ -151,7 +151,7 @@
             <!-- w-[13vw]: 宽度为视窗宽度的13% -->
             <!-- h-[33vh]: 高度为视窗高度的33% -->
             <!-- hoverable: 鼠标悬停效果 -->
-            <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh]"
+            <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh] justify-center"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <!-- 卡片内容容器，相对定位作为绝对定位元素的参考点 -->
@@ -159,7 +159,7 @@
                 style="position: relative; height: 100%;">
                   <!-- 背景图片，填充整个卡片区域 -->
                   <img src="/highvalue/inventory(x1).png" alt="库存查询"
-                    style=" width: 100%; height: 100%; object-fit: cover;" />
+                    style=" width: 100%; height: 100%; object-fit: cover; " />
                     <!-- 标题文字覆盖在图片上方 -->
                     <!-- position: absolute: 绝对定位，脱离文档流 -->
                     <!-- top: 20%: 距离容器顶部20%的位置 -->
@@ -175,7 +175,7 @@
             <!-- 记录查询卡片 -->
             <!-- w-[15vw]: 宽度为视窗宽度的15%，比库存查询卡片稍宽 -->
             <!-- h-[39vh]: 高度为视窗高度的39%，比库存查询卡片稍高 -->
-            <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh]"
+            <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh] justify-center"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center"
@@ -192,7 +192,7 @@
             </n-card>
             <!-- 科室申领卡片 -->
             <!-- w-[13vw] h-[33vh]: 尺寸与库存查询卡片相同 -->
-            <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh]"
+            <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh] justify-center"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center"
@@ -215,7 +215,7 @@
           <!-- margin-bottom: 1vh: 与第三行之间的间距为视窗高度的1% -->
           <!-- 这样可以确保在不同屏幕尺寸下保持一致的视觉比例 -->
           <!-- gap-4: 固定间距4个单位（1rem） -->
-          <div class="flex flex-wrap justify-center" style="margin-bottom: 1vh;">
+          <div class="flex flex-wrap justify-center" >
             <!-- 预警卡片 -->
             <!-- w-[42vw]: 宽度为视窗宽度的42%，横跨较大区域 -->
             <!-- h-[11vh]: 高度为视窗高度的11%，相对较矮的横条形状 -->
@@ -252,7 +252,7 @@
           <div class="flex flex-wrap gap-[min(1vw,20px)] justify-center items-center">
             <!-- 入库退库卡片 -->
             <!-- 尺寸与第一行的库存查询、科室申领卡片相同 -->
-            <n-card hoverable @click="handleFunctionClick(functions[4])" class="w-[13vw] h-[33vh]"
+            <n-card hoverable @click="handleFunctionClick(functions[4])" class="w-[13vw] h-[33vh] justify-center"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center"
@@ -268,7 +268,7 @@
               </template>               
             </n-card>
             <!-- 系统管理 -->
-            <n-card hoverable @click="handleFunctionClick(functions[5])" class="w-[15vw] h-[39vh]"
+            <n-card hoverable @click="handleFunctionClick(functions[5])" class="w-[15vw] h-[39vh] justify-center"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center"
@@ -284,7 +284,7 @@
               </template>
             </n-card>
             <!-- 货柜设置 -->
-            <n-card hoverable @click="handleFunctionClick(functions[6])" class="w-[13vw] h-[33vh]"
+            <n-card hoverable @click="handleFunctionClick(functions[6])" class="w-[13vw] h-[33vh] justify-center"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center"
