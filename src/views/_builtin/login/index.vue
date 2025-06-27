@@ -94,7 +94,6 @@
 								<!-- 密码登录内容 -->
 							</div>
 							
-							<!-- 其他登录方式也做类似修改 -->
 							<div 
 								class="login-method" 
 								@click="handleLoginModuleClick('face-login')"

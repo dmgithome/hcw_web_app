@@ -253,6 +253,7 @@ const resetSearch = () => {
 	rfid: null,
     date: null,
   };
+  search();
 };
 
 // 处理今天操作

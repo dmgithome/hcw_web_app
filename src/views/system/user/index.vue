@@ -110,8 +110,8 @@ const queryParams = ref({
 // 修改权限选项配置
 const dictionaryManagementPermissionOptions = [
     { label: '货柜组', value: 'cabinetGroup' },
-    { label: '指定货柜', value: 'specifyCabinet' },
-    { label: '按出库单', value: 'byOutboundOrder' }
+    { label: '按耗材取用权限', value: 'specifyCabinet' },
+    { label: '按耗材取用权限', value: 'byOutboundOrder' }
 ];
 
 // 表格列定义
@@ -137,7 +137,7 @@ const columns: DataTableColumns<any> = [
             const permissionMap = {
                 'byOutboundOrder': '按出库单',
                 'cabinetGroup': '货柜组',
-                'specifyCabinet': '指定货柜'
+                'specifyCabinet': '按耗材取用权限'
             };
             // 为了避免隐式的 'any' 类型错误，先对 row.dictionaryManagementPermission 进行类型检查
             const knownPermissions: Array<keyof typeof permissionMap> = ['byOutboundOrder', 'cabinetGroup', 'specifyCabinet'];
@@ -166,8 +166,8 @@ const columns: DataTableColumns<any> = [
     {
         title: 'NFC',
         key: 'nfc',
-        render: row => h(NTag, { type: row.nfc.id ? 'success' : 'default' },
-            { default: () => row.nfc !== null ? '已录入' : '未录入' })
+        render: row => h(NTag, { type: row.nfc?.id ? 'success' : 'default' },
+            { default: () => row.nfc?.id  ? '已录入' : '未录入' })
     },
     {
         title: '操作',
@@ -224,7 +224,7 @@ const loadUserData = async () => {
             dept: item.dept?.name || '',
             deptID: item.deptID || '',
             dictionaryManagementPermission: item.dictionaryManagementPermission,
-            specifyCabinetID: item.specifyCabinetID, // 新增指定货柜ID
+            specifyCabinetID: item.specifyCabinetID, // 新增按耗材取用权限ID
             vein: item.vein,
             face: item.face,
             nfc: item.nfc,
