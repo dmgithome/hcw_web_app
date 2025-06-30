@@ -18,10 +18,10 @@
             <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[15.7vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-lg font-bold text-left w-full">今日入库：xxx耗材</p>
-                <p class="text-lg text-left w-full">耗材:6种</p>
-                <p class="text-lg text-left w-full">总计:21个</p>
-                <p class="text-lg text-left w-full">金额:2345.3</p>
+                <p class="text-lg font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种耗材</p>
+                <p class="text-lg text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
+                <p class="text-lg text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
+                <p class="text-lg text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
               </div>
             </n-card>
 
@@ -29,10 +29,10 @@
             <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[15.7vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-lg font-bold text-left w-full">今日出库：xxx耗材</p>
-                <p class="text-lg text-left w-full">耗材:6种</p>
-                <p class="text-lg text-left w-full">总计:21个</p>
-                <p class="text-lg text-left w-full">金额:2345.3</p>
+                <p class="text-lg font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种耗材</p>
+                <p class="text-lg text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
+                <p class="text-lg text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
+                <p class="text-lg text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
               </div>
             </n-card>
 
@@ -41,7 +41,7 @@
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">库存预警</p>
-                <p class="text-lg text-left w-full">耗材:6种</p>
+                <p class="text-lg text-left w-full">耗材:{{ homeData?.inventoryAlert?.consumableTypeCount || 0 }}种</p>
               </div>
             </n-card>
 
@@ -50,63 +50,30 @@
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">近效期提醒：</p>
-                <p class="text-lg text-left w-full">耗材:6种</p>
-                <p class="text-lg text-left w-full">总计:21个</p>
+                <p class="text-lg text-left w-full">耗材:{{ homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
+                <p class="text-lg text-left w-full">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0 }}个</p>
               </div>
             </n-card>
           </div>
 
           <!-- 第二行卡片 -->
-          <div class="card-row flex-wrap gap-12 justify-center items-center">
-            <!-- 卡片5 -->
-            <n-card v-for="(item, index) in functions.slice(4, 5)" :key="index + 5" class="w-[15.7vw] h-[24vh]"
-              style="background: white; border: none; box-shadow: none;">
-              <div>
-                <img src="/lowvalue/consumable1.jpg"
-                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-              </div>
-              <div
-                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-                <span style="color: white; font-weight: bold;font-size:medium">采血针 3包</span>
-              </div>
-            </n-card>
-            <!-- 卡片6 -->
-            <n-card v-for="(item, index) in functions.slice(5, 6)" :key="index + 6" class="w-[15.7vw] h-[24vh]"
-              style="background: white; border: none; box-shadow: none;">
-              <div>
-                <img src="/lowvalue/consumable2.jpg"
-                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-              </div>
-              <div
-                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left:  -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-                <span style="color: white; font-weight: bold;font-size:medium">无菌胶布 10包</span>
-              </div>
-            </n-card>
-            <!-- 卡片7 -->
-            <n-card v-for="(item, index) in functions.slice(6, 7)" :key="index + 7" class="w-[15.7vw] h-[24vh]"
-              style="background: white; border: none; box-shadow: none;">
-              <div>
-                <img src="/lowvalue/consumable3.jpg"
-                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-              </div>
-              <div
-                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-                <span style="color: white; font-weight: bold;font-size:medium">医用耗材 10包</span>
-              </div>
-            </n-card>
-            <!-- 卡片8 -->
-            <n-card v-for="(item, index) in functions.slice(7, 8)" :key="index + 8" class="w-[15.7vw] h-[24vh]"
-              style="background: white; border: none; box-shadow: none;">
-              <div>
-                <img src="/lowvalue/consumable4.jpg"
-                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-              </div>
-              <div
-                style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; display: flex; justify-content: center; align-items: center;">
-                <span style="color: white; font-weight: bold;font-size:medium">采血管 200只</span>
-              </div>
-            </n-card>
+         <!-- 第二行卡片 - 耗材展示 -->
+      <div class="card-row flex-wrap gap-12 justify-center items-center">
+        <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[15.7vw] h-[24vh]" 
+                style="background: white; border: none; box-shadow: none;">
+          <div>
+            <img :src="item.picture || getDefaultImage(index)" 
+                 style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
           </div>
+          <div style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; 
+                      display: flex; justify-content: center; align-items: center;">
+            <span style="color: white; font-weight: bold;font-size:medium">
+              {{ item.name }} {{ item.number }}{{ item.unit }}
+            </span>
+          </div>
+        </n-card>
+      </div>
+
 
           <!-- 底部菜单栏 -->
           <div v-if="headerRef?.isLoggedIn"
@@ -406,6 +373,7 @@ import LoadingDialog from './component/loadingDialog.vue';  // 新增导入
 import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 import ScanDialog from "./component/scanDialog.vue";
+import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
 
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
@@ -417,7 +385,38 @@ onMounted(async () => {
   if (currentScene.value === 'consumableHouse') {
     router.push('/404');
   }
+  if (currentScene.value === 'lowValueCabinet') {
+    loadHomeData();
+  }
 });
+const homeData = ref();
+
+// 获取默认图片
+const getDefaultImage = (index: number) => {
+  const defaultImages = [
+    new URL('@/assets/lowvalue/consumable1.jpg', import.meta.url).href,
+    new URL('@/assets/lowvalue/consumable2.jpg', import.meta.url).href,
+    new URL('@/assets/lowvalue/consumable3.jpg', import.meta.url).href,
+    new URL('@/assets/lowvalue/consumable4.jpg', import.meta.url).href
+  ];
+  return defaultImages[index] || new URL('@/assets/lowvalue/consumable1.jpg', import.meta.url).href;
+};
+
+// 加载首页数据
+const loadHomeData = async () => {
+  try {
+    const res = await fetchlvCabinetHomeInfoAPI();
+    if (res.data) {
+      homeData.value = res.data;
+    }
+  } catch (error) {
+    console.error('获取低值柜首页数据失败:', error);
+  }
+};
+
+
+
+
 const headerRef = ref<InstanceType<typeof Header>>();
 // 新增记录图片数组
 const recordImages = ref<string[]>([]);
