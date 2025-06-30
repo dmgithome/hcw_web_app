@@ -72,6 +72,8 @@ import { ref, onMounted, watch } from 'vue'
 import { useMessage } from 'naive-ui';
 import { addOrEditUserInfoList, fetchUserRoleList, fetchUserDepartmentList, fetchCabinetSelectData } from '@/service/api'; // 新增API引入
 import { number } from 'echarts/core';
+import { SystemManagement } from '~/src/typings/api';
+
 // 新增引入
 import NfcDialog from './nfcDialog.vue'
 import FaceDialog from './faceDialog.vue'
@@ -79,6 +81,7 @@ import FingerprintDialog from './fingerprintDialog.vue'
 const fingerprintDialogRef = ref<InstanceType<typeof FingerprintDialog>>()
 const nfcDialogRef = ref<InstanceType<typeof NfcDialog>>()
 const faceDialogRef = ref<InstanceType<typeof FaceDialog>>()
+  
 
 const props = defineProps<{
   currentUser?: any
