@@ -68,6 +68,7 @@ import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
 import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
+import { SystemManagement } from '~/src/typings/api';
 
 
 // 搜索参数类型定义

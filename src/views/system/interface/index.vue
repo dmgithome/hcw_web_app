@@ -54,6 +54,8 @@ import { useDialog} from 'naive-ui';
 // 在onMounted中添加初始化加载
 import { onMounted } from 'vue';
 import { isArray } from "~/src/utils";
+import { SystemManagement } from '~/src/typings/api';
+
 
 // 定义行选择配置
 const checkedRowKeys = ref<string[]>([]);

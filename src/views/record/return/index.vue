@@ -87,6 +87,7 @@
   import { fetchInboundRecordList, Type } from '@/service/api/record';
   import { fetchUserSelectData } from '@/service/api/system';
   import { fetchCabinetSelectData } from '@/service/api/cabinet';
+  import { SystemManagement } from '~/src/typings/api';
 
   
 // 搜索参数类型定义

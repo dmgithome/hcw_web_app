@@ -53,6 +53,8 @@
   import { paginateSize } from '@/settings/table-paginate';
   import dayjs from 'dayjs';
   import { fetchExceptionRecordList } from '@/service/api/system';
+  import { SystemManagement } from '~/src/typings/api';
+
   
   const searchParams = ref({
     date: null as unknown as [number, number] | null, // 初始化为null
