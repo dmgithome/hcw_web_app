@@ -27,7 +27,7 @@
           <span class="mr-2">扫码输入:</span>
           <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
           <n-input ref="inputRef" v-model:value.trim="searchBarcode"
-            placeholder="请输入院内码" clearable 
+            placeholder="请输入院内码" clearable :allow-input="(value: string) => /^\d*$/.test(value)"
             style="width: 300px;" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
           <n-button type="primary" @click="handleSearch">查询</n-button>
         </div>
