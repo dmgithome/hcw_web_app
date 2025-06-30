@@ -17,8 +17,10 @@
                     <!-- 系统名称和系统应用场景在同一行 -->
                     <div class="flex gap-8">
                         <n-form-item label="系统名称" class="flex-1">
-                            <n-input v-model:value="formData.systemName" placeholder="请输入系统名称" class="w-full"
-                                style="width: 180px" />
+                            <n-input ref="firstInputRef" v-model:value="formData.systemName" placeholder="请输入系统名称" 
+                                class="w-full" style="width: 180px" 
+                                @focus="handleFirstInputFocus" 
+                                @blur="handleFirstInputBlur" />
                         </n-form-item>
 
                         <n-form-item label="系统应用场景" class="flex-1">
@@ -240,6 +242,13 @@ import { useMessage } from 'naive-ui'
 import { useSystemStore } from '@/store'
 const message = useMessage()
 const systemStore = useSystemStore() // 初始化系统状态管理
+
+// 第一个输入框的引用
+const firstInputRef = ref()
+// 标记是否是首次自动聚焦
+const isFirstAutoFocus = ref(true)
+// 标记是否正在处理自动聚焦
+const isHandlingAutoFocus = ref(false)
 // 初始化 formData 时添加类型声明
 const formData = ref({
     systemName: '', // 系统名称
@@ -262,6 +271,30 @@ const formData = ref({
     pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
     takeOrReturnConfirmTime: '00:00' as string | null // 设定更新取用归还确认时间
 });
+
+// 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
+const handleFirstInputFocus = () => {
+    // 如果是首次自动聚焦，则阻止软键盘弹出
+    if (isFirstAutoFocus.value && !isHandlingAutoFocus.value) {
+        isHandlingAutoFocus.value = true
+        // 立即失去焦点，防止软键盘弹出
+        nextTick(() => {
+            if (firstInputRef.value && firstInputRef.value.blur) {
+                firstInputRef.value.blur()
+            }
+            isFirstAutoFocus.value = false
+            isHandlingAutoFocus.value = false
+        })
+    }
+}
+
+// 处理第一个输入框失去焦点事件
+const handleFirstInputBlur = () => {
+    // 重置处理状态
+    if (isHandlingAutoFocus.value) {
+        isHandlingAutoFocus.value = false
+    }
+}
 
 // 在页面加载时调用 fetchSystemSettingList 方法
 onMounted(async () => {
@@ -291,12 +324,6 @@ onMounted(async () => {
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null // 设定更新取用归还确认时间
             };
-        }
-        
-        // 移除自动聚焦 - 等待DOM更新完成后移除焦点
-        await nextTick();
-        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
-            (document.activeElement as HTMLElement).blur();
         }
     } catch (error) {
         console.log('获取系统设置列表失败:', error);

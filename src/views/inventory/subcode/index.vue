@@ -7,10 +7,12 @@
         <div class="grid grid-cols-6 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材子编码</label>
-            <n-input 
+            <n-input ref="firstInputRef"
               v-model:value="searchParams.code" 
               placeholder="请输入耗材子编码" 
               style="width: 180px"
+              @focus="handleFirstInputFocus" 
+              @blur="handleFirstInputBlur"
             />
           </div>
           <div class="flex items-center">
@@ -74,13 +76,20 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h, onMounted} from 'vue';
+import { ref, h, onMounted, nextTick} from 'vue';
 
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchInventoryList } from '@/service/api/inventory'
 import type { DataTableColumns } from 'naive-ui'
+import { InventoryManagement } from '~/src/typings/api';
 
+// 第一个输入框的引用
+const firstInputRef = ref()
+// 标记是否是首次自动聚焦
+const isFirstAutoFocus = ref(true)
+// 标记是否正在处理自动聚焦
+const isHandlingAutoFocus = ref(false)
 
 // 耗材状态选项
 const typeOptions = [
@@ -235,6 +244,30 @@ const resetSearch = () => {
 };
 // 库存列表
 const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);
+
+// 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
+const handleFirstInputFocus = () => {
+    // 如果是首次自动聚焦，则阻止软键盘弹出
+    if (isFirstAutoFocus.value && !isHandlingAutoFocus.value) {
+        isHandlingAutoFocus.value = true
+        // 立即失去焦点，防止软键盘弹出
+        nextTick(() => {
+            if (firstInputRef.value && firstInputRef.value.blur) {
+                firstInputRef.value.blur()
+            }
+            isFirstAutoFocus.value = false
+            isHandlingAutoFocus.value = false
+        })
+    }
+}
+
+// 处理第一个输入框失去焦点事件
+const handleFirstInputBlur = () => {
+    // 重置处理状态
+    if (isHandlingAutoFocus.value) {
+        isHandlingAutoFocus.value = false
+    }
+}
 
 // 在组件挂载时调用 search 方法
 onMounted(() => {
