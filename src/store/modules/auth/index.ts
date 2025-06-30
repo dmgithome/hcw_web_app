@@ -98,7 +98,6 @@ export const useAuthStore = defineStore("auth-store", {
 					window.$message?.error("开门失败");
 				}
 			};
-
 			if (type && ["password", "face", "nfc", "vein"].includes(type)) {
 				// 所有需要开门的登录方式统一处理
 				handleOpenDoor();
@@ -134,7 +133,7 @@ export const useAuthStore = defineStore("auth-store", {
 				if (systemStore.systemSettings?.previousDayTakeConfirm) {
 					try {
 						const { data } = await isFirstLogin();
-						
+
 						if (data && data.isFirstLogin) {
 							takeConfirmStore.toggleDrawer(true);
 						}
@@ -300,7 +299,7 @@ export const useAuthStore = defineStore("auth-store", {
 			if (data) {
 				// console.log(data);
 				xgenAfterLogin(data as unknown as XgenResLogin);
-				await this.handleActionAfterLogin(data);
+				await this.handleActionAfterLogin(data, "face");
 				this.loginLoading = false;
 				return true;
 			}

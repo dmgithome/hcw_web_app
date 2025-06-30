@@ -1,5 +1,5 @@
 <template>
-  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;">
+  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;"  @keydown.enter.prevent>
     <template #header>
       <div class="flex justify-between items-center w-full">
         <h2 class="text-xl font-bold">退库耗材</h2>
@@ -94,6 +94,7 @@ const searchParams = ref({// 修改为新的查询参数
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
+  
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
