@@ -221,7 +221,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import { Settings } from '@vicons/ionicons5'
 // 引入 API 方法
 import { fetchSystemSettingList, updateSystemSettingList } from '@/service/api/system'
@@ -279,6 +279,12 @@ onMounted(async () => {
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null // 设定更新取用归还确认时间
             };
+        }
+        
+        // 移除自动聚焦 - 等待DOM更新完成后移除焦点
+        await nextTick();
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+            (document.activeElement as HTMLElement).blur();
         }
     } catch (error) {
         console.log('获取系统设置列表失败:', error);
