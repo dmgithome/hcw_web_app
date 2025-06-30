@@ -66,6 +66,7 @@ import { paginateSize } from '@/settings/table-paginate';
 // 引入 fetchInventoryList 方法
 import { fetchInventoryList } from '@/service/api/inventory'
 import type { DataTableColumns } from 'naive-ui'
+import { InventoryManagement } from '~/src/typings/api';
 
 
 
