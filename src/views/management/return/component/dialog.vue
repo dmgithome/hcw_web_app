@@ -219,7 +219,6 @@ const handleSearch = async () => {
       }
     }
   } catch (error) {
-    console.error('扫码查询失败:', error);
     message.error('扫码查询失败，请重试');
   }
 };

@@ -1,5 +1,5 @@
 <template>
-	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 80%;height: 45rem; margin: 0 auto;">
+	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 80%;height: 45rem; margin: 0 auto;" @keydown.enter.prevent>
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<div class="flex items-center">
@@ -27,21 +27,11 @@
 			<div v-if="isScannerMode" class="mb-4">
 				<div class="flex items-center gap-4">
 					<span class="mr-2">扫码输入:</span>
-					<!-- 修改：使用n-input-number组件限制只能输入数字，防止用户输入英文、汉字或特殊字符 -->
-					<n-input-number 
-						ref="scannerInputRef"
-						v-model:value="scannerInput" 
-						placeholder="请扫描条码" 
-						@keyup.enter="handleScannerInput"
-						style="width: 300px;" 
-						clearable
-						:min="0"
-						:step="1"
-						:precision="0"
-						:show-button="false"
-						@update:value="handleScannerInputValidation"
-					/>
-					<n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput || scannerInput <= 0">添加</n-button>
+					<!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
+					<n-input ref="scannerInputRef" v-model:value.trim="scannerInput"
+						placeholder="请输入院内码" clearable 
+						style="width: 300px;" @keyup.enter="handleScannerInput" @focus="handleInputFocus" @blur="handleInputBlur" />
+					<n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput">添加</n-button>
 				</div>
 				<div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮，只能扫描当前退库单中的耗材</div>
 			</div>
@@ -69,7 +59,7 @@
 
 <script setup lang="ts">
 // 导入所需的组件和API
-import { ref, watch, toRefs, h, computed, onMounted, onUnmounted } from "vue";
+import { ref, watch, toRefs, h, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { ShoppingOutlined } from '@vicons/antd';
 import { useMessage, NButton } from 'naive-ui'; // 导入消息组件和按钮组件
 import { submitHasOrderReturnApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service'; // 导入API函数
@@ -90,16 +80,19 @@ const userName = computed(() => authStore.userInfo?.userName);
 
 // 扫码模式相关变量
 /**
- * 新增扫码模式功能变量
+ * 扫码模式功能变量
  * isScannerMode: 是否为扫码模式（根据系统设置中的inventoryCountingMethod判断）
- * scannerInput: 扫码输入框的值 - 修改：改为数字类型，限制只能输入数字
- * scannerInputRef: 扫码输入框的引用，用于自动聚焦
+ * scannerInput: 扫码输入框的值
+ * scannerInputRef: 扫码输入框的引用，用于自动聚焦和软键盘控制
+ * scanBuffer: 扫码缓冲区，用于全局键盘监听
+ * isInputFocused: 输入框是否聚焦状态
  * scannedBarcodes: 已扫描的条码列表，用于防重复扫描
  */
 const isScannerMode = ref(false);
-// 修改：将scannerInput改为数字类型，配合n-input-number组件使用
-const scannerInput = ref<number | null>(null);
-const scannerInputRef = ref();
+const scannerInput = ref('');
+const scannerInputRef = ref<HTMLInputElement>();
+const scanBuffer = ref('');  // 扫码缓冲区
+const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
 
 // 定义表单数据类型
@@ -177,18 +170,47 @@ const checkScannerMode = () => {
 	console.log('有单退库 - 当前盘点方式:', systemStore.systemSettings?.inventoryCountingMethod, '扫码模式:', isScannerMode.value);
 };
 
-/**
- * 处理扫码输入验证
- * 确保输入的数字符合条码格式要求
- * 参考系统设置页面的数字输入验证逻辑
- */
-const handleScannerInputValidation = (val: number | null) => {
-	// 如果输入为null或负数，重置为null
-	if (val === null || val < 0) {
-		scannerInput.value = null;
-	} else {
-		// 确保输入的是正整数
-		scannerInput.value = Math.floor(val);
+// 全局扫码监听方法
+const handleGlobalKeydown = (e: KeyboardEvent) => {
+	if (!isInputFocused.value) {
+		// 仅在非聚焦状态处理扫码枪输入
+		if (e.key === 'Enter') {
+			if (scanBuffer.value.length > 0) {
+				scannerInput.value = scanBuffer.value;
+				handleScannerInput();
+				scanBuffer.value = '';
+			}
+		} else if (e.key.length === 1) {
+			scanBuffer.value += e.key;
+		}
+	}
+};
+
+// 输入框聚焦处理
+const handleInputFocus = () => {
+	isInputFocused.value = true;
+	// 激活软件盘（移除只读属性）
+	if (scannerInputRef.value) {
+		scannerInputRef.value.readOnly = false;
+		scannerInputRef.value.focus({ preventScroll: true }); // 防止页面滚动
+	}
+};
+
+// 输入框失焦处理
+const handleInputBlur = () => {
+	isInputFocused.value = false;
+	// 设置只读属性阻止软件盘弹出
+	if (scannerInputRef.value) {
+		scannerInputRef.value.readOnly = true;
+		// 触发虚拟键盘隐藏
+		scannerInputRef.value.blur();
+	}
+};
+
+// 初始化输入框为只读状态（禁用软键盘）
+const initInputReadonly = () => {
+	if (scannerInputRef.value) {
+		scannerInputRef.value.readOnly = true;
 	}
 };
 
@@ -201,33 +223,27 @@ const handleScannerInputValidation = (val: number | null) => {
  * 4. 处理返回数据：takeList(正常数据)、errorData(异常数据)、notInStockData(未入库数据)
  * 5. 更新表格数据并提供用户反馈
  * 6. 验证扫描的耗材是否在退库单中
- * 
- * 修改说明：
- * - 改为数字类型输入，使用n-input-number组件限制只能输入数字
- * - 防止用户输入英文、汉字或特殊字符
  */
 const handleScannerInput = async () => {
-	// 修改：验证数字输入，确保scannerInput.value存在且为有效的正数
-	if (!scannerInput.value || scannerInput.value <= 0) {
-		message.warning('请输入有效的条码数字');
+	if (!scannerInput.value) {
+		message.error('请输入院内码或条形码');
 		return;
 	}
 
-	// 将数字转换为字符串进行后续处理
-	const barcodeString = scannerInput.value.toString();
+	// 新增自动清空逻辑
+	const currentBarcode = scannerInput.value;
+	scannerInput.value = ''; // 清空输入框以便下次扫码
 
 	// 检查是否已经扫描过
-	if (scannedBarcodes.value.includes(barcodeString)) {
+	if (scannedBarcodes.value.includes(currentBarcode)) {
 		message.warning('该条码已经扫描过了');
-		// 修改：清空输入框时设置为null
-		scannerInput.value = null;
 		return;
 	}
 
 	try {
-		// 调用扫码API，使用转换后的字符串
+		// 调用扫码API
 		const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-			dataList: [barcodeString]
+			dataList: [currentBarcode]
 		});
 
 		if (data) {
@@ -272,13 +288,12 @@ const handleScannerInput = async () => {
 					);
 					
 					if (newItems.length > 0) {
-						formData.value.items.push(...newItems);
-						// 修改：记录已扫描的条码字符串
-						scannedBarcodes.value.push(barcodeString);
-						message.success(`成功添加 ${newItems.length} 个耗材`);
-					} else {
-						message.warning('该耗材已存在于列表中');
-					}
+					formData.value.items.push(...newItems);
+					scannedBarcodes.value.push(currentBarcode);
+					message.success(`成功添加 ${newItems.length} 个耗材`);
+				} else {
+					message.warning('该耗材已存在于列表中');
+				}
 				} else if (invalidItems.length === 0) {
 					// 如果没有无效耗材但也没有有效耗材，说明可能是其他问题
 					message.warning('扫描的耗材不在当前退库单中');
@@ -307,8 +322,7 @@ const handleScannerInput = async () => {
 		console.error('扫码查询失败:', error);
 		message.error('扫码查询失败，请重试');
 	} finally {
-		// 修改：清空输入框时设置为null，配合n-input-number组件
-		scannerInput.value = null;
+		// 输入框已在开始时清空，这里只需要重新聚焦
 		if (scannerInputRef.value) {
 			scannerInputRef.value.focus();
 		}
@@ -501,7 +515,7 @@ const handleConfirmReturn = async () => {
 // 组件挂载时初始化
 /**
  * 确保系统设置已加载，并检查当前的盘点模式
- * 如果是scanner模式且弹窗可见，则自动聚焦到扫码输入框
+ * 注释：移除在挂载时就添加全局监听的逻辑，改为在弹窗显示时才添加
  */
 onMounted(async () => {
   console.log('有单退库对话框组件已挂载');
@@ -514,13 +528,11 @@ onMounted(async () => {
   // 检查扫码模式
   checkScannerMode();
   
-  // 如果是scanner模式且弹窗已显示，则聚焦到扫码输入框
-  if (isScannerMode.value && visible.value) {
-    setTimeout(() => {
-      if (scannerInputRef.value) {
-        scannerInputRef.value.focus();
-      }
-    }, 300);
+  // 初始化输入框为只读状态，禁用软键盘
+  if (isScannerMode.value) {
+    nextTick(() => {
+      initInputReadonly();
+    });
   }
   
   // 注释：MQTT监听已移至父组件，子组件不再自行处理MQTT消息
@@ -529,7 +541,25 @@ onMounted(async () => {
 // 组件卸载时清理
 onUnmounted(() => {
   console.log('对话框组件已卸载，清理资源');
+  // 组件卸载时移除全局键盘监听（如果存在）
+  if (isScannerMode.value) {
+    document.removeEventListener('keydown', handleGlobalKeydown);
+  }
   // 注释：MQTT取消订阅已移至父组件，子组件不再自行处理MQTT消息
+});
+
+// 监听弹窗显示状态
+watch(() => props.visible, (newVisible) => {
+	// 根据弹窗显示状态和扫码模式控制全局键盘监听
+	if (isScannerMode.value) {
+		if (newVisible) {
+			// 弹窗显示时添加全局键盘监听
+			document.addEventListener('keydown', handleGlobalKeydown);
+		} else {
+			// 弹窗隐藏时移除全局键盘监听
+			document.removeEventListener('keydown', handleGlobalKeydown);
+		}
+	}
 });
 
 // 监听props变化，当对话框打开时根据模式初始化数据
@@ -548,20 +578,11 @@ watch(visible, async (isVisible) => {
 			// 扫码模式：清空表格数据，等待用户扫码
 			formData.value.items = [];
 			scannedBarcodes.value = [];
-			// 修改：初始化时设置为null，配合n-input-number组件
-			scannerInput.value = null;
-			console.log('有单退库对话框打开 - 扫码模式，等待用户扫码');
+			scannerInput.value = ''; // 清空扫码输入框
 			
-			// 延迟聚焦到扫码输入框，确保DOM已渲染
-			setTimeout(() => {
-				if (scannerInputRef.value) {
-					scannerInputRef.value.focus();
-				}
-			}, 200);
 		} else {
 			// RFID模式：清空表格数据，等待父组件传递MQTT数据
 			formData.value.items = [];
-			console.log('有单退库对话框打开 - RFID模式，等待父组件传递MQTT数据');
 		}
 	} else {
 		// 对话框关闭时，清空数据
@@ -570,11 +591,9 @@ watch(visible, async (isVisible) => {
 		// 清空扫码相关数据
 		if (isScannerMode.value) {
 			scannedBarcodes.value = [];
-			// 修改：关闭对话框时设置为null，配合n-input-number组件
-			scannerInput.value = null;
+			scannerInput.value = ''; // 清空扫码输入框
 		}
 		
-		console.log('有单退库对话框关闭，清空数据');
 	}
 });
 

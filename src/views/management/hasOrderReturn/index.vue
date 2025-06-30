@@ -109,9 +109,9 @@ const currentCount = ref(0); // 当前扫描到的耗材数量
 // API数据相关的响应式变量
 // 统计信息数据
 const statisticsData = ref({
-  returnOrderCount: 4,    // 退库单数量
-  cabinetCount: 1,        // 退库货柜数
-  materialCount: 3        // 退货耗材数
+  returnOrderCount: 0,    // 退库单数量
+  cabinetCount: 0,        // 退库货柜数
+  materialCount: 0        // 退货耗材数
 });
 
 // 表单数据
