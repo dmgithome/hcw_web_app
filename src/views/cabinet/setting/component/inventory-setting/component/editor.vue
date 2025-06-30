@@ -14,22 +14,22 @@
                 <n-grid :cols="2" :x-gap="24" :item-responsive="true">
                     <n-gi :span="1">
                         <n-form-item label="安全库存">
-                            <n-input-number v-model:value="formParams.safeStockQuantity" clearable />
+                            <n-input-number v-model:value="formParams.safeStockQuantity" :min="0" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="定量补货数">
-                            <n-input-number v-model:value="formParams.quantityReplenishment" clearable />
+                            <n-input-number v-model:value="formParams.quantityReplenishment" :min="0" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="最大库存量">
-                            <n-input-number v-model:value="formParams.maxStockQuantity" clearable />
+                            <n-input-number v-model:value="formParams.maxStockQuantity" :min="0" clearable />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="再订货点">
-                            <n-input-number v-model:value="formParams.reorderPointQuantity" clearable />
+                            <n-input-number v-model:value="formParams.reorderPointQuantity" :min="0" clearable />
                         </n-form-item>
                     </n-gi>
                 </n-grid>
@@ -41,6 +41,7 @@
                         </n-space>
                     </n-radio-group>
                 </n-form-item>
+                <span style="color: red">注:定量补货数、安全库存、最大库存量、再订货点均不能为负</span>
             </n-form>
 
             <template #footer>

@@ -28,13 +28,14 @@
                         <n-form-item label="效期预警时间：">
                             <!-- 数字输入框，双向绑定formParams.expiryAlertDays -->
                             <!-- 这是核心编辑字段，用户可以修改耗材的效期预警天数 -->
-                            <n-input-number v-model:value="formParams.expiryAlertDays" >
+                            <n-input-number v-model:value="formParams.expiryAlertDays" :min="0" clearable >
                                 <!-- 输入框后缀显示"天"单位 -->
                                 <template #suffix>
                                     天
                                 </template>
                             </n-input-number>
                         </n-form-item>
+                        <span style="color: red">注:效期预警天数不能为负</span>
                     </n-gi>
                 </n-grid>
                 
