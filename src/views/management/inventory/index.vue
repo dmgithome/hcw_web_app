@@ -172,6 +172,7 @@ const cabinetOnlineStatus = ref(deviceStore.devices.map((device) => {
 
 const handleFullInventory = async () => {
   try {
+    message.info('开始正在启动盘点程序...');
     // 遍历所有货柜
     for (const cabinet of cabinetOnlineStatus.value) {
       if (cabinet.status === 'online') {

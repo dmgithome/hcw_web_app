@@ -134,7 +134,8 @@ declare namespace SystemManagement {
 		//isEnableInStationMessage: boolean; // 是否启用站内消息
 		isEnableScheduledRestart: boolean; // 是否启用定时重启
 		restartTime: string | null; // 每日重启时间
-		dictionaryTime: number;//设定更新字典时间
+		dictionaryTime: string | null;//设定更新字典时间
+		dictionaryInterval: number;//设定更新字典时间间隔
 		ExpiryStatusTime: string | null;//设定更新耗材效期状态的时间
 		consumeRecord: number;//获取商品消耗记录的时间间隔，分钟
 		lastConsumeFetchTime: string;//查看上次更新消耗记录的时间
@@ -484,7 +485,7 @@ declare namespace CabinetManagement {
 		 * 单位
 		 */
 		unit: string;
-	}[];
+	}
 
 
 }
@@ -762,7 +763,7 @@ interface DictionItemsParams {
 	// 单位
 	unit: string;
 	updatedAt?: string;
-}
+
 }
 
 //记录查询（取用、归还、入库、退库、申领、唯一码追溯、越权取用预警处理、盘点异常处理、取用归还确认）

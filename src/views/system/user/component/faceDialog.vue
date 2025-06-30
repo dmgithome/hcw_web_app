@@ -7,21 +7,23 @@
                         @error="handleImageError" />
                     <span class="text-gray-500 text-sm mt-8">已录入人脸信息</span>
                 </template>
-
             </div>
             <div v-else>
                 <face-content ref="faceContentRef" :user-id="currentUser?.id" style="width: 46vw; height: 38vh"
                     @success="handleRegistrationSuccess" @cancel="showFaceContent = false" />
-                <span class="text-gray-400 text-center text-sm px-2">暂无人脸信息，<br />请点击「开始录入」注册</span>
+                <span class="text-gray-400 text-center text-sm px-2" style="display: block;">暂无人脸信息，请点击「开始录入」注册</span>
             </div>
 
 
             <!-- 新增操作按钮 -->
             <n-space justify="center" class="mt-6">
-                
+
                 <n-button type="primary" @click="startFaceRegistration" class="w-32"
                     :class="{ 'opacity-75': isRegistering }">
                     {{ showFaceContent ? '开始录入' : '重新采集' }}
+                </n-button>
+                <n-button v-if="currentUser?.face?.id" type="error" @click="handleUnbindFace" class="w-32">
+                    解绑人脸
                 </n-button>
                 <n-button @click="close">返回</n-button>
             </n-space>
@@ -32,11 +34,11 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { useMessage } from 'naive-ui'
-import { ExclamationCircleFilled } from '@vicons/antd'
 import { speakText } from '@/utils/speechUtils'
 // import { faceRegister, faceLogout } from '@/service/api'
 
 import FaceContent from './faceContent.vue'
+import { unbindFaceInfoByUserIdApi } from '~/src/service';
 
 const props = defineProps<{
     userData?: {
@@ -44,6 +46,7 @@ const props = defineProps<{
         id?: number;
     }
 }>()
+
 const emit = defineEmits(['submit', "save-success"])
 
 const visible = ref(false)
@@ -56,7 +59,7 @@ const close = () => {
     hasFaceData.value = false;
     // stopCamera 
     faceContentRef.value?.stopCamera();
-    emit("save-success", currentUser.value)
+    // emit("save-success", currentUser.value)
 }
 
 
@@ -68,7 +71,6 @@ const handleImageError = (e: Event) => {
 
 defineExpose({
     open: (user: any) => {
-        console.log('faceDialog open方法被调用', user)
         currentUser.value = user;
         hasFaceData.value = user.face.id ? true : false;
         visible.value = true;
@@ -86,8 +88,10 @@ const startFaceRegistration = () => {
     speakText('请正对摄像头开始采集人脸信息');
     showFaceContent.value = true
     isRegistering.value = true
-    faceContentRef.value?.startCamera()
-
+    // faceContentRef.value?.startCamera()
+    nextTick(() => {
+        faceContentRef.value?.startCamera()
+    })
 }
 
 const handleRegistrationSuccess = (imageData: string) => {
@@ -99,6 +103,27 @@ const handleRegistrationSuccess = (imageData: string) => {
     showFaceContent.value = false
     isRegistering.value = false
     message.success('人脸注册成功')
+    // 关闭对话框
     emit('save-success', imageData)
+    close()
 }
+
+
+// 新增人脸解绑方法
+const handleUnbindFace = async () => {
+    try {
+        if (!currentUser.value?.id) return;
+
+        const { error } = await unbindFaceInfoByUserIdApi(currentUser.value.id);
+        if (error) return;
+
+        message.success('人脸解绑成功');
+        currentUser.value.face = null;
+        hasFaceData.value = false;
+        showFaceContent.value = false;
+    } catch (error) {
+        console.error('人脸解绑失败:', error);
+        message.error('解绑请求失败');
+    }
+};
 </script>

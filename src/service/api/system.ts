@@ -268,3 +268,12 @@ export const startFaceVideoStreamApi = () => {
 export const stopFaceVideoStreamApi = () => {
   return request.post(`/api/face/stopFaceVideoStream`);
 }
+
+// 根据人脸ID删除人脸信息
+export const deleteFaceApi = (id: number) => {
+  return request.post<SystemManagement.Response>(`/api/face/deleteFaceInfo`, { id });
+}
+// 根据用户ID 解绑人脸信息
+export const unbindFaceInfoByUserIdApi = (userId: number) => {
+  return request.post<SystemManagement.Response>(`/api/face/unbindFaceInfoByUserId`, { userId });
+}

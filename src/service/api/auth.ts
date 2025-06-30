@@ -99,3 +99,8 @@ export function faceLogin(params: { image: string, }) {
 export function isFirstLogin() {
 	return request.get<{isFirstLogin:boolean}>("/api/user/isFirstLogin");
 }
+
+// /api/user/setLastLoginDate 设置登录最时间
+export function setLastLoginDate() {
+	return request.get("/api/user/setLastLoginDate");
+}

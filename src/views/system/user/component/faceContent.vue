@@ -89,16 +89,10 @@ const detectFace = (video: HTMLVideoElement) => {
 }
 
 const startFaceDetection = () => {
-    console.log("开始检测人脸1");
 
     faceDetectionInterval = window.setInterval(async () => {
-        console.log("开始检测人脸定时器调用");
         if (!videoEl.value || !canvasEl.value) return
-        console.log("开始检测人脸2");
-
         const hasFace = detectFace(videoEl.value)
-        console.log("检测到人脸", hasFace);
-
         if (hasFace && !isProcessing.value) {
             // 新增：清除可能存在的旧定时器
             clearInterval(faceDetectionInterval)
@@ -145,7 +139,6 @@ const captureAndSubmit = async () => {
                 return
             }
 
-            // if (response.code === 0) {
             emit('success', imageBase64) // 确保触发success事件
             // }
             resultImage.value = imageBase64

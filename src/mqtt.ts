@@ -99,7 +99,7 @@ export const initCabinetAlarm = () => {
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload, topic) => {
         console.log("收到货柜报警消息：", payload);
         if (typeof window.$message !== 'undefined') {
-            window.$message.error("货柜报警");
+            // window.$message.error("货柜报警");
         }
     });
 }

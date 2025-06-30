@@ -11,13 +11,14 @@
         </n-card>
         <!-- 设置表单 -->
         <n-card>
-            <n-form :model="formData" label-placement="left" label-width="230" :label-style="{ marginRight: '30px' }" label-align="left" class="px-16">
+            <n-form :model="formData" label-placement="left" label-width="230" :label-style="{ marginRight: '30px' }"
+                label-align="left" class="px-16">
                 <div class="space-y-1">
                     <!-- 系统名称和系统应用场景在同一行 -->
                     <div class="flex gap-8">
                         <n-form-item label="系统名称" class="flex-1">
-                            <n-input v-model:value="formData.systemName" placeholder="请输入系统名称" 
-                                class="w-full" style="width: 180px" />
+                            <n-input v-model:value="formData.systemName" placeholder="请输入系统名称" class="w-full"
+                                style="width: 180px" />
                         </n-form-item>
 
                         <n-form-item label="系统应用场景" class="flex-1">
@@ -43,8 +44,8 @@
                     <div class="flex gap-8">
                         <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
                             <div class="flex items-center">
-                                <n-input-number v-model:value="formData.noOperationExitLoginWaitTime" :min="0" :max="10800" :step="1"
-                                    class="w-full max-w-[180px]" @update:value="(val) => {
+                                <n-input-number v-model:value="formData.noOperationExitLoginWaitTime" :min="0"
+                                    :max="10800" :step="1" class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val === null || val < 0) {
                                             formData.noOperationExitLoginWaitTime = 0;
                                         } else if (val > 10800) {
@@ -74,8 +75,8 @@
 
                         <n-form-item label="库存盘点轮次" class="flex-1">
                             <div class="flex items-center">
-                                <n-input-number v-model:value="formData.inventoryCountingCycle" :min="0" :max="10" :step="1"
-                                    class="w-full max-w-[180px]" @update:value="(val) => {
+                                <n-input-number v-model:value="formData.inventoryCountingCycle" :min="0" :max="10"
+                                    :step="1" class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val !== null && val > 10) {
                                             formData.inventoryCountingCycle = 10;
                                         }
@@ -89,8 +90,8 @@
                     <div class="flex gap-8">
                         <n-form-item label="库存盘点时长(秒)" class="flex-1">
                             <div class="flex items-center">
-                                <n-input-number v-model:value="formData.inventoryCountingTime" :min="0" :max="100" :step="1"
-                                    class="w-full max-w-[180px]" @update:value="(val) => {
+                                <n-input-number v-model:value="formData.inventoryCountingTime" :min="0" :max="100"
+                                    :step="1" class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val !== null && val > 100) {
                                             formData.inventoryCountingTime = 100;
                                         }
@@ -101,8 +102,8 @@
 
                         <n-form-item label="上报数据间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
-                                <n-input-number v-model:value="formData.reportCabinetDataInterval" :min="0" :max="10080" :step="1"
-                                    class="w-full max-w-[180px]" @update:value="(val) => {
+                                <n-input-number v-model:value="formData.reportCabinetDataInterval" :min="0" :max="10080"
+                                    :step="1" class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val !== null && val > 10080) {
                                             formData.reportCabinetDataInterval = 10080;
                                         }
@@ -145,28 +146,32 @@
 
                     <!-- 更新字典时间设置 和 更新耗材效期状态时间设置 同一行 -->
                     <div class="flex gap-8">
+                        <n-form-item label="全量更新字典时间" class="flex-1">
+                            <n-time-picker v-model:formatted-value="formData.dictionaryTime" format="HH:mm"
+                                value-format="HH:mm" class="w-[160px]" />
+                        </n-form-item>
                         <n-form-item label="更新字典间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
-                                <n-input-number v-model:value="formData.dictionaryTime" :min="0" :max="10080" :step="1"
-                                    class="w-full max-w-[180px]" @update:value="(val) => {
+                                <n-input-number v-model:value="formData.dictionaryInterval" :min="0" :max="10080"
+                                    :step="1" class="w-full max-w-[180px]" @update:value="(val) => {
                                         if (val === null || val < 0) {
-                                            formData.dictionaryTime = 0;
+                                            formData.dictionaryInterval = 0;
                                         } else if (val > 10080) {
-                                            formData.dictionaryTime = 10080;
+                                            formData.dictionaryInterval = 10080;
                                         }
                                     }" />
                                 <span class="hint-text ml-3">0表示不更新</span>
                             </div>
                         </n-form-item>
 
-                        <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
-                            <n-time-picker v-model:formatted-value="formData.ExpiryStatusTime" format="HH:mm"
-                                value-format="HH:mm" class="w-[160px]" />
-                        </n-form-item>
                     </div>
-
-                    <!-- 前一日取货签字确认 和 是否开启定时重启 同一行 -->
                     <div class="flex gap-8">
+                        <div class="flex-1">
+                            <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
+                                <n-time-picker v-model:formatted-value="formData.ExpiryStatusTime" format="HH:mm"
+                                    value-format="HH:mm" class="w-[160px]" />
+                            </n-form-item>
+                        </div>
                         <div class="flex-1">
                             <n-form-item label="前一日取货签字确认">
                                 <n-radio-group v-model:value="formData.previousDayTakeConfirm">
@@ -174,19 +179,24 @@
                                     <n-radio :value="false">停用</n-radio>
                                 </n-radio-group>
                             </n-form-item>
-                            
+
                             <!-- 更新取用归还确认时间设置 - 条件显示 -->
                             <n-form-item v-if="formData.previousDayTakeConfirm" label="">
                                 <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
                                     <div class="text-sm mb-3">取用归还确认时间设置 - 每日按设定时间更新确认状态</div>
                                     <div class="flex items-center">
                                         <span class="mr-3">更新时间：</span>
-                                        <n-time-picker v-model:formatted-value="formData.takeOrReturnConfirmTime" format="HH:mm"
-                                            value-format="HH:mm" class="w-[160px]" />
+                                        <n-time-picker v-model:formatted-value="formData.takeOrReturnConfirmTime"
+                                            format="HH:mm" value-format="HH:mm" class="w-[160px]" />
                                     </div>
                                 </div>
                             </n-form-item>
                         </div>
+                    </div>
+
+                    <!-- 前一日取货签字确认 和 是否开启定时重启 同一行 -->
+                    <div class="flex gap-8">
+
 
                         <div class="flex-1">
                             <n-form-item label="是否开启定时重启">
@@ -195,7 +205,7 @@
                                     <n-radio :value="false">否</n-radio>
                                 </n-radio-group>
                             </n-form-item>
-                            
+
                             <!-- 重启软件系统设置 - 条件显示 -->
                             <n-form-item v-if="formData.isEnableScheduledRestart" label="">
                                 <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
@@ -245,7 +255,8 @@ const formData = ref({
     //isEnableInStationMessage: false, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
     isEnableScheduledRestart: false, // 是否开启定时重启
     restartTime: '00:00' as string | null, // 重启时间
-    dictionaryTime: 0, // 设定更新字典时间
+    dictionaryTime: '00:00' as string | null, // 设定更新字典时间
+    dictionaryInterval: 0, // 设定更新字典时间间隔，单位：分钟
     ExpiryStatusTime: '00:00' as string | null, // 设定更新耗材效期状态的时间
     consumeRecord: 0, // 获取商品消耗记录的时间间隔，分钟
     pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
@@ -273,7 +284,8 @@ onMounted(async () => {
                 //isEnableInStationMessage: response.data!.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
                 isEnableScheduledRestart: Boolean(response.data!.isEnableScheduledRestart),
                 restartTime: response.data!.restartTime?.substring(0, 5) || null, // 截取前5位HH:mm格式
-                dictionaryTime: response.data!.dictionaryTime, // 设定更新字典时间
+                dictionaryTime: response.data!.dictionaryTime?.substring(0, 5) || null, // 设定更新字典时间
+                dictionaryInterval: response.data!.dictionaryInterval, // 设定更新字典时间间隔，单位：分钟
                 ExpiryStatusTime: response.data!.ExpiryStatusTime?.substring(0, 5) || null, // 设定更新耗材效期状态的时间
                 consumeRecord: response.data!.consumeRecord || 0, // 获取商品消耗记录的时间间隔，分钟
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
@@ -308,10 +320,10 @@ const handleSave = async () => {
             isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
             restartTime: formData.value.restartTime ? formData.value.restartTime : null, // 补全秒数，处理空值情况
             dictionaryTime: formData.value.dictionaryTime, // 设定更新字典时间
-            ExpiryStatusTime: formData.value.ExpiryStatusTime ? formData.value.ExpiryStatusTime  : null, // 设定更新耗材效期状态的时间
+            ExpiryStatusTime: formData.value.ExpiryStatusTime ? formData.value.ExpiryStatusTime : null, // 设定更新耗材效期状态的时间
             consumeRecord: formData.value.consumeRecord, // 获取商品消耗记录的时间间隔，分钟
             pendingTime: formData.value.pendingTime, // 获取待上架单的时间间隔，单位：分钟
-            takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime  : null // 设定更新取用归还确认时间
+            takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null // 设定更新取用归还确认时间
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
         if (error) {
@@ -319,7 +331,7 @@ const handleSave = async () => {
             return
         }
         message.success("修改系统设置成功")
-        
+
         // 保存成功后，更新全局系统设置
         await systemStore.initSystemSettings()
 

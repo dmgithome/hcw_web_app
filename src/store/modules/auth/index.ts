@@ -11,7 +11,8 @@ import {
 	openDoor,
 	fingerLogin,
 	faceLogin,
-	isFirstLogin
+	isFirstLogin,
+	setLastLoginDate
 } from "@/service";
 import type { XgenResLogin } from "@/store";
 import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore, useSystemStore, useTakeConfirmStore } from "@/store";
@@ -62,8 +63,6 @@ export const useAuthStore = defineStore("auth-store", {
 	},
 	actions: {
 		/** 重置auth状态 */
-
-
 		resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }) {
 			const { toLogin } = useRouterPush(false);
 			const { resetTabStore } = useTabStore();
@@ -134,8 +133,9 @@ export const useAuthStore = defineStore("auth-store", {
 					try {
 						const { data } = await isFirstLogin();
 
-						if (data && data.isFirstLogin) {
+						if (data && data.isFirstLogin === true) {
 							takeConfirmStore.toggleDrawer(true);
+							setLastLoginDate() //
 						}
 					} catch (error) {
 						console.error('检查首次登录状态失败:', error);

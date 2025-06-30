@@ -33,8 +33,8 @@
           <template v-if="isEditMode">
             <n-divider class="!mb-6">生物信息录入</n-divider>
             <div class="flex gap-4 justify-center mb-6">
-              <n-button :type="currentUserInfo?.face?.id ? 'primary' : 'tertiary'"
-                :ghost="!currentUserInfo?.face?.id" @click="handleFaceRecord">
+              <n-button :type="currentUserInfo?.face?.id ? 'primary' : 'tertiary'" :ghost="!currentUserInfo?.face?.id"
+                @click="handleFaceRecord">
                 人脸录入
               </n-button>
               <n-button :type="currentUserInfo?.vein.id ? 'primary' : 'tertiary'" :ghost="!currentUserInfo?.vein?.id"
@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import { useMessage } from 'naive-ui';
 import { addOrEditUserInfoList, fetchUserRoleList, fetchUserDepartmentList, fetchCabinetSelectData } from '@/service/api'; // 新增API引入
 import { number } from 'echarts/core';
@@ -78,6 +78,10 @@ import { SystemManagement } from '~/src/typings/api';
 import NfcDialog from './nfcDialog.vue'
 import FaceDialog from './faceDialog.vue'
 import FingerprintDialog from './fingerprintDialog.vue'
+import { useDeviceStore } from '~/src/store';
+
+
+const deviceStore = useDeviceStore();
 const fingerprintDialogRef = ref<InstanceType<typeof FingerprintDialog>>()
 const nfcDialogRef = ref<InstanceType<typeof NfcDialog>>()
 const faceDialogRef = ref<InstanceType<typeof FaceDialog>>()
@@ -130,6 +134,10 @@ const cabinetOptions = ref<SystemManagement.UserRoleList[]>([])
 
 // 操作方法
 const handleFaceRecord = () => {
+  if (checkMainCabinetExists.value === false) {
+    message.warning('未查询到主柜信息，请先设置主柜')
+    return
+  }
   if (Object.keys(currentUserInfo.value).length === 0) {
     message.warning('请先保存用户信息');
     return;
@@ -138,6 +146,10 @@ const handleFaceRecord = () => {
 }
 
 const handleFingerprintRecord = () => {
+  if (checkMainCabinetExists.value === false) {
+    message.warning('未查询到主柜信息，请先设置主柜')
+    return
+  }
   if (Object.keys(currentUserInfo.value).length === 0) {
     message.warning('请先保存用户信息');
     return;
@@ -152,6 +164,11 @@ const handleVeinUpdate = (veinData: { id?: number }) => {
   }
 }
 const handleNfcRecord = () => {
+  if (checkMainCabinetExists.value === false) {
+    message.warning('未查询到主柜信息，请先设置主柜')
+    return
+  }
+  
   const nfcData = currentUserInfo.value
   // 如果currentUserInfo是空对象，说明是新增用户，无需传入nfcCard
   if (Object.keys(currentUserInfo.value).length === 0) {
@@ -201,6 +218,8 @@ const handleSubmit = async () => {
     const { data, error } = await addOrEditUserInfoList({
       ...formData.value,
       dictionaryManagementPermission: formData.value.dictionaryManagementPermission,
+      status: SystemManagement.Status.Enable,
+      type: ''
     });
 
     if (error) {
@@ -307,6 +326,12 @@ defineExpose({
   open, close
 })
 
+const checkMainCabinetExists = computed(() => {
+  return deviceStore.devices.some(device =>
+    device.type === 'main' && device.status === 'online'
+  );
+});
+
 const handleNfcUpdate = (newCard: string) => {
   if (currentUserInfo.value) {
     currentUserInfo.value.nfc = newCard
@@ -324,8 +349,11 @@ const handleNfcUpdate = (newCard: string) => {
 }
 
 const handleFaceUpdate = (faceData: string) => {
+
   if (currentUserInfo.value) {
-    currentUserInfo.value.face = faceData
+    currentUserInfo.value.face.face_img = faceData
+  } else {
+    message.warning('用户信息获取失败，请先保存用户信息')
   }
 }
 const handleFingerprintUpdate = (fingerprintData: string) => {

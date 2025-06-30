@@ -184,7 +184,6 @@ async function handleFingerprintRegister() {
 
                     } catch (error: any) {
                         speakText('缓冲区清除失败，请重试', 1.5);
-                        console.log("清除缓冲区异常", error);
                         message.error(`清除缓冲区异常：${error.message}`);
                         return;
                     }
@@ -241,8 +240,6 @@ async function handleFingerprintRegister() {
         }
 
     } catch (error: any) {
-        console.log("调用录入接口异常", error);
-
         errorMessage.value = error.message || '注册流程异常';
         speakText('录入失败，请重试', 1.5);
     } finally {
