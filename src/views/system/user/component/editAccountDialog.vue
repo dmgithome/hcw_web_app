@@ -72,7 +72,6 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { useMessage } from 'naive-ui';
 import { addOrEditUserInfoList, fetchUserRoleList, fetchUserDepartmentList, fetchCabinetSelectData } from '@/service/api'; // 新增API引入
 import { number } from 'echarts/core';
-import { SystemManagement } from '~/src/typings/api';
 
 // 新增引入
 import NfcDialog from './nfcDialog.vue'
