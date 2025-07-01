@@ -101,13 +101,13 @@ const formData = ref<{
   name: string
   role: string
   password?: string
-  deptID: number
+  deptID: number | null
   dictionaryManagementPermission: string
   specifyCabinetID: number[]
 }>({
   name: '',
   role: '',
-  deptID: 0,
+  deptID: null,
   password: 'A123456p+',
   dictionaryManagementPermission: '',
   specifyCabinetID: [],
@@ -181,7 +181,7 @@ const resetForm = () => {
   formData.value = {
     name: '',
     role: '',
-    deptID: 0,
+    deptID: null,
     password: 'A123456p+',
     dictionaryManagementPermission: '',
     specifyCabinetID: [],
@@ -216,6 +216,7 @@ const handleSubmit = async () => {
     // 添加API调用
     const { data, error } = await addOrEditUserInfoList({
       ...formData.value,
+      deptID: formData.value.deptID as number,
       dictionaryManagementPermission: formData.value.dictionaryManagementPermission,
     });
 
