@@ -1,7 +1,6 @@
 import { adapter } from "~/src/utils";
 import { request } from "../request";
 import { adapterOfFetchExceptionRecordList, adapterOfFetchUserInfoList, adapterOfFetchAutoApplyRule } from "./system.adapter";
-import { SystemManagement } from "~/src/typings/api";
 
 type responseType = { items: Array<any>, page: number, pagesize: number, total: number }
 

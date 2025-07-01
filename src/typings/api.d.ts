@@ -76,6 +76,8 @@ declare namespace InventoryManagement {
 		page: number; // 页码
 		searchType?: string; // 搜索类型
 		pagesize: number; // 每页条数
+		orderbyName: string[]; //排序方式,数组包含排序字段，可以是1个或多个：[code,batch,rifd]
+		orderbyDirection: number[]; //排序方向，方向使用0和21表示：0:asc,1:desc,[1,0,0]
 	}
 	export interface Cabinet {
 		name: string;// 货柜名称
@@ -488,7 +490,6 @@ declare namespace CabinetManagement {
 	}
 
 
-}
 
 
 
@@ -499,273 +500,275 @@ declare namespace CabinetManagement {
 
 
 
-/**
- * 自动申领设置API响应接口
- */
-export interface AutoApplySettingResponse {
+
 	/**
-	 * 响应体
+	 * 自动申领设置API响应接口
 	 */
-	data: null | AutoApplySetting;
-	/**
-	 * 响应提示信息
-	 */
-	message: string;
-	/**
-	 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
-	 */
-	status: number;
-}
+	export interface AutoApplySettingResponse {
+		/**
+		 * 响应体
+		 */
+		data: null | AutoApplySetting;
+		/**
+		 * 响应提示信息
+		 */
+		message: string;
+		/**
+		 * 请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权限
+		 */
+		status: number;
+	}
 
-/**
- * AutoApplySetting 自动审批设置
- */
-export interface AutoApplySetting {
 	/**
-	 * 固定时间申领定时周期，周一-周日
+	 * AutoApplySetting 自动审批设置
 	 */
-	fixedWeek: FixedWeek[];
-	/**
-	 * 固定时间申领定时规则
-	 */
-	fixtime: string;
-	/**
-	 * ID，ID 编号
-	 */
-	id: string;
+	export interface AutoApplySetting {
+		/**
+		 * 固定时间申领定时周期，周一-周日
+		 */
+		fixedWeek: FixedWeek[];
+		/**
+		 * 固定时间申领定时规则
+		 */
+		fixtime: string;
+		/**
+		 * ID，ID 编号
+		 */
+		id: string;
+		/**
+		 * 是否再订货点触发，1-触发，0-不触发
+		 */
+		isTriggerAtLowStock: string | null;
+		/**
+		 * 是否固定时间触发，1-触发，0-不触发
+		 */
+		isTriggerByFixtime: string;
+		/**
+		 * 最后一次修改人ID
+		 */
+		lastModifiedBy: string;
+		/**
+		 * 最后一次修改人名字，名称
+		 */
+		lastModifiedName: string;
+		/**
+		 * 再订货触发订货时间
+		 */
+		lowStockTime: string;
+		/**
+		 * 自动申领方式，1-定量补货，0-最大库存补货
+		 */
+		triggerType: string | null;
+
+	}
+
+	export enum FixedWeek {
+		Friday = "Friday",
+		Monday = "Monday",
+		Saturday = "Saturday",
+		Sunday = "Sunday",
+		Thursday = "Thursday",
+		Tuesday = "Tuesday",
+		Wednesday = "Wednesday",
+	}
+
 	/**
 	 * 是否再订货点触发，1-触发，0-不触发
-	 */
-	isTriggerAtLowStock: string | null;
-	/**
-	 * 是否固定时间触发，1-触发，0-不触发
-	 */
-	isTriggerByFixtime: string;
-	/**
-	 * 最后一次修改人ID
-	 */
-	lastModifiedBy: string;
-	/**
-	 * 最后一次修改人名字，名称
-	 */
-	lastModifiedName: string;
-	/**
-	 * 再订货触发订货时间
-	 */
-	lowStockTime: string;
-	/**
 	 * 自动申领方式，1-定量补货，0-最大库存补货
 	 */
-	triggerType: string | null;
-
-}
-
-export enum FixedWeek {
-	Friday = "Friday",
-	Monday = "Monday",
-	Saturday = "Saturday",
-	Sunday = "Sunday",
-	Thursday = "Thursday",
-	Tuesday = "Tuesday",
-	Wednesday = "Wednesday",
-}
-
-/**
- * 是否再订货点触发，1-触发，0-不触发
- * 自动申领方式，1-定量补货，0-最大库存补货
- */
-export enum IsTriggerAtLowStock {
-	The0 = "0",
-	The1 = "1",
-}
+	export enum IsTriggerAtLowStock {
+		The0 = "0",
+		The1 = "1",
+	}
 
 
 
-//耗材效期预警设置
-export interface ConsumableExpiryWarningSettingParams {
-	page?: number;//当前页码
-	pagesize?: number;//分页大小
-}
+	//耗材效期预警设置
+	export interface ConsumableExpiryWarningSettingParams {
+		page?: number;//当前页码
+		pagesize?: number;//分页大小
+	}
 
-//耗材效期预警设置响应信息
-export interface ConsumableExpiryWarningSettingList {
-	brand: string;//品牌
-	code: string;//耗材子编码
-	id: number;
-	manufacturer: string;//生产厂家
-	name: string;//耗材名称
-	spec: string;//规格型号
-	unit: string;//单位
-	expiryWarningTime: number | null;//效期预警时间
-}
+	//耗材效期预警设置响应信息
+	export interface ConsumableExpiryWarningSettingList {
+		brand: string;//品牌
+		code: string;//耗材子编码
+		id: number;
+		manufacturer: string;//生产厂家
+		name: string;//耗材名称
+		spec: string;//规格型号
+		unit: string;//单位
+		expiryWarningTime: number | null;//效期预警时间
+	}
 
-//添加效期预警耗材请求参数
-export interface AddConsumableExpiryWarningSettingParams {
-	brand: string;//品牌
-	code: string;//耗材子编码
-	manufacturer: string;//生产厂家
-	name: string;//耗材名称
-	spec: string;//规格型号
-	unit: string;//单位
-	expiryWarningTime: number | null;//效期预警时间
-}
+	//添加效期预警耗材请求参数
+	export interface AddConsumableExpiryWarningSettingParams {
+		brand: string;//品牌
+		code: string;//耗材子编码
+		manufacturer: string;//生产厂家
+		name: string;//耗材名称
+		spec: string;//规格型号
+		unit: string;//单位
+		expiryWarningTime: number | null;//效期预警时间
+	}
 
-//设置耗材效期预警值请求参数
-export interface setExpirationWarningValueSettingParams {
-	id: string;//耗材id
-	code: string;//耗材子编码
-	expiryWarningTime: string | null;//效期预警时间
-}
+	//设置耗材效期预警值请求参数
+	export interface setExpirationWarningValueSettingParams {
+		id: string;//耗材id
+		code: string;//耗材子编码
+		expiryWarningTime: string | null;//效期预警时间
+	}
 
-//更新/获取耗材效期预警默认缺省预警时间的请求/响应信息
-export interface DefaultWarningTimeSettingList {
-	expiryWarningDefaultValue: number;
-}
+	//更新/获取耗材效期预警默认缺省预警时间的请求/响应信息
+	export interface DefaultWarningTimeSettingList {
+		expiryWarningDefaultValue: number;
+	}
 
-//根据ID删除耗材效期预警值的请求参数
-export interface deleteExpirationWarningValueByIDSettingParams {
-	ID: number;
-}
+	//根据ID删除耗材效期预警值的请求参数
+	export interface deleteExpirationWarningValueByIDSettingParams {
+		ID: number;
+	}
 
-//根据ID批量删除耗材效期预警值的请求参数（简化版本，在API调用时进行包装）
-export interface batchDeleteNearExpiryWarningValueSettingList {
-	IDList: number[];
-}
-
-
-
-/**
-* 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
-*/
-export enum DictionaryStatus {
-	Enable = "enable",
-	Stop = "stop",
-}
+	//根据ID批量删除耗材效期预警值的请求参数（简化版本，在API调用时进行包装）
+	export interface batchDeleteNearExpiryWarningValueSettingList {
+		IDList: number[];
+	}
 
 
 
-
-
-export interface Response {
-	data: null | string;//响应替
-	message: string;//响应信息
-	status: number;//请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
-}
-
-//从本地耗材字典中删除耗材信息
-export interface Request {
-	idList: number[];//目标ID列表
-}
-
-// 创建申领单相关接口定义
-export interface CreateApplyOrderRequest {
 	/**
-	 * 申领数量
-	 */
-	number: number;
-	/**
-	 * 申领耗材
-	 */
-	suppliesList: SuppliesList[];
+	* 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
+	*/
+	export enum DictionaryStatus {
+		Enable = "enable",
+		Stop = "stop",
+	}
+
+
+
+
+
+	export interface Response {
+		data: null | string;//响应替
+		message: string;//响应信息
+		status: number;//请求状态，200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权
+	}
+
+	//从本地耗材字典中删除耗材信息
+	export interface Request {
+		idList: number[];//目标ID列表
+	}
+
+	// 创建申领单相关接口定义
+	export interface CreateApplyOrderRequest {
+		/**
+		 * 申领数量
+		 */
+		number: number;
+		/**
+		 * 申领耗材
+		 */
+		suppliesList: SuppliesList[];
+		/**
+		 * 申领类型，manual -手动申领；auto - 自动申领
+		 */
+		type: ApplyType;
+		/**
+		 * 申领人ID
+		 */
+		userID: number;
+	}
+
+	export interface SuppliesList {
+		/**
+		 * 耗材子编码
+		 */
+		code?: null | string;
+		/**
+		 * 申领数量
+		 */
+		num: number;
+	}
+
 	/**
 	 * 申领类型，manual -手动申领；auto - 自动申领
 	 */
-	type: ApplyType;
-	/**
-	 * 申领人ID
-	 */
-	userID: number;
-}
-
-export interface SuppliesList {
-	/**
-	 * 耗材子编码
-	 */
-	code?: null | string;
-	/**
-	 * 申领数量
-	 */
-	num: number;
-}
-
-/**
- * 申领类型，manual -手动申领；auto - 自动申领
- */
-export enum ApplyType {
-	Auto = "auto",
-	Manual = "manual",
-}
-export interface IdList {
-	code: string;//耗材子编码
-	id: number;
-}
+	export enum ApplyType {
+		Auto = "auto",
+		Manual = "manual",
+	}
+	export interface IdList {
+		code: string;//耗材子编码
+		id: number;
+	}
 
 
-// 耗材字典接口返回items 数据类型
-interface DictionItemsParams {
-	// 商品简称
-	abbreviation?: string;
-	// 品牌
-	brand: string;
-	// 商品分类
-	classTypeString?: string;
-	// 说明
-	comment?: string;
-	createdAt?: string;
-	// 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
-	dictionaryStatus: "enable" | "stop";
-	// 近效期停售
-	haltSaleDay?: string;
-	// ID
-	id: number;
-	// 是否进口，0- 非进口；1-进口
-	isImport?: number | null;
-	// 医疗器械大类
-	mainClass?: string;
-	// 商品主编码
-	mainCode?: string;
-	// 生产商名称
-	manufacturer: string;
-	// 商品通用名称
-	name: string;
-	// 拼音
-	pinyin?: string;
-	// 采购包装规格
-	procPkgSpec: string;
-	// 采购包装单位
-	procPkgUnit: string;
-	// 采购包装数量
-	procPkgUnitNum: number;
-	// 销售包装数量
-	sellPkgSpec?: string;
-	// 销售包装单位
-	sellPkgUnit?: string;
-	// 销售包装数量
-	sellPkgUnitNum?: number;
-	// 规格型号
-	specifiacation: string;
-	// 商品主编码ID
-	spmId?: number;
-	// 医院商品名称
-	spsHospName?: string;
-	// 医院商品规格
-	spsHospSpec?: string;
-	// 商品子ID
-	spsId?: number;
-	// 存储条件(存入文本)
-	storageAmbient?: string;
-	// 医疗器械小类(关联医疗器械分类目录)
-	subClass?: string;
-	// 耗材子编码
-	subCode: string;
-	// 医疗器械分类
-	typeString?: string;
-	// 单位
-	unit: string;
-	updatedAt?: string;
+	// 耗材字典接口返回items 数据类型
+	interface DictionItemsParams {
+		// 商品简称
+		abbreviation?: string;
+		// 品牌
+		brand: string;
+		// 商品分类
+		classTypeString?: string;
+		// 说明
+		comment?: string;
+		createdAt?: string;
+		// 字典状态，* 用于标记该耗材字典是否处于正常使用的状态 ；enable-启用，stop - 停用
+		dictionaryStatus: "enable" | "stop";
+		// 近效期停售
+		haltSaleDay?: string;
+		// ID
+		id: number;
+		// 是否进口，0- 非进口；1-进口
+		isImport?: number | null;
+		// 医疗器械大类
+		mainClass?: string;
+		// 商品主编码
+		mainCode?: string;
+		// 生产商名称
+		manufacturer: string;
+		// 商品通用名称
+		name: string;
+		// 拼音
+		pinyin?: string;
+		// 采购包装规格
+		procPkgSpec: string;
+		// 采购包装单位
+		procPkgUnit: string;
+		// 采购包装数量
+		procPkgUnitNum: number;
+		// 销售包装数量
+		sellPkgSpec?: string;
+		// 销售包装单位
+		sellPkgUnit?: string;
+		// 销售包装数量
+		sellPkgUnitNum?: number;
+		// 规格型号
+		specifiacation: string;
+		// 商品主编码ID
+		spmId?: number;
+		// 医院商品名称
+		spsHospName?: string;
+		// 医院商品规格
+		spsHospSpec?: string;
+		// 商品子ID
+		spsId?: number;
+		// 存储条件(存入文本)
+		storageAmbient?: string;
+		// 医疗器械小类(关联医疗器械分类目录)
+		subClass?: string;
+		// 耗材子编码
+		subCode: string;
+		// 医疗器械分类
+		typeString?: string;
+		// 单位
+		unit: string;
+		updatedAt?: string;
+
+	}
 
 }
-
 //记录查询（取用、归还、入库、退库、申领、唯一码追溯、越权取用预警处理、盘点异常处理、取用归还确认）
 declare namespace RecordManagement {
 	/** 查询归还记录信息列表（分页） */
