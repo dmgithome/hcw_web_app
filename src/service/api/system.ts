@@ -265,7 +265,7 @@ export const startFaceVideoStreamApi = () => {
 
 // 关闭人脸识别视频流
 export const stopFaceVideoStreamApi = () => {
-  return request.post(`/api/face/stopFaceVideoStream`);
+  return request.post(`/api/face/closeVideoStream`);
 }
 
 // 根据人脸ID删除人脸信息

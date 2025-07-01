@@ -18,7 +18,7 @@ import { ref, onMounted, onUnmounted } from "vue";
 import { NButton } from "naive-ui";
 import { MQTT_TOPICS } from "~/src/settings/mqttTopic";
 import { useMqttStore, useAuthStore } from "~/src/store";
-import { startFaceVideoStreamApi } from "~/src/service";
+import { startFaceVideoStreamApi, stopFaceVideoStreamApi } from "~/src/service";
 // tracking 已经全局引入，无需再次引入
 
 
@@ -197,9 +197,10 @@ const startFaceLogin = async () => {
 
 // handleSucribeMqtt();
 
+// 启动人脸识别视频流
+startFaceVideoStreamApi()
 // 组件挂载时打开摄像头
 onMounted(() => {
-	startFaceVideoStreamApi()
 	openCamera();
 	if (videoElement.value && canvasElement.value) {
 		// 监听视频元数据加载完成事件
@@ -237,6 +238,8 @@ onMounted(() => {
 // 组件卸载时关闭摄像头
 onUnmounted(() => {
 	closeCamera();
+	// 关闭视屏流
+	stopFaceVideoStreamApi();
 	if (closeTimer) clearTimeout(closeTimer);
 });
 </script>
