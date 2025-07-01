@@ -22,7 +22,7 @@
 					:size="28"
 					style="font-size: clamp(1rem, 4vw, 1.8rem)"
 				>
-					{{ $t("system.title") }}
+				{{ systemName }}
 				</n-gradient-text>
 			</div>
 			<n-card
@@ -264,10 +264,12 @@ const speakText = () => {
 
 // 处理登录模块点击事件
 const systemStore = useSystemStore();
+const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
 const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
 
 onMounted(async () => {
   await systemStore.initSystemSettings();
+  document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
   if (systemStore.systemSettings?.systemLoginMethods) {
     enabledLoginMethods.value = [
       ...enabledLoginMethods.value,

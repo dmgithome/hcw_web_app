@@ -380,7 +380,7 @@ const currentScene = computed(() => systemStore.systemSettings?.systemApplicatio
 
 onMounted(async () => {
   await systemStore.initSystemSettings();
-
+  document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
   // 如果是耗材屋，跳转到404页面
   if (currentScene.value === 'consumableHouse') {
     router.push('/404');
