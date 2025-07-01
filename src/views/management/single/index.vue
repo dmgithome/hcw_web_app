@@ -3,7 +3,8 @@
     <h1 class="text-xl font-bold mb-4">上架入库</h1>
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-sm text-gray-400 flex-1">
-        上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{ inboundData?.length || 0 }}个
+        上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{Object.values(inboundData).reduce((total,
+          item) => total + item.list.length, 0) || 0}}个
       </h2>
 
       <div class="flex gap-2" style="width: 40%">
@@ -22,9 +23,11 @@
     <div class="flex  h-full">
       <!-- 左边：待上架订单名称列表 -->
       <!-- 修改此处宽度类 -->
-      <div class="w-1/5 p-4 rounded border border-gray-300 dark:border-gray-700 overflow-y-auto h-full" >
+      <div class="w-1/5 p-4 rounded border border-gray-300 dark:border-gray-700 overflow-y-auto h-full">
         <ul>
-          <li v-for="(order, index) in orders" :key="index" class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer border-b border-gray-300 dark:border-gray-600" style="
+          <li v-for="(order, index) in orders" :key="index"
+            class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer border-b border-gray-300 dark:border-gray-600"
+            style="
               font-size: 16px;
               text-align: center;
               width: 100%;
@@ -86,7 +89,8 @@
         </div>
         <!-- 修改此处样式，让按钮居中并位于底部 -->
         <div class="mt-3 flex justify-center items-center h-3 ">
-          <n-button type="primary" @click="confirmShelving" :disabled="inboundData.length <= 0">确认上架</n-button>
+          <n-button type="primary" @click="confirmShelving"
+            :disabled="Object.values(inboundData).length <= 0">确认上架</n-button>
         </div>
       </div>
     </div>
@@ -107,6 +111,11 @@ import { ManagementSingle } from '@/typings/stock.d';
 import WarningDialog from './components/warningDialog.vue'; // 新增导入
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 
+interface OrderInboundData {
+  orderNumber: number;
+  list: ManagementSingle.Consumable[];
+}
+
 
 const deviceStore = useDeviceStore();
 const authStore = useAuthStore();
@@ -121,7 +130,8 @@ const cabinet = ref<{ number: number; cabinetlist: Array<string> }>({
   number: 0, // 货柜数
   cabinetlist: [] // 货柜列表
 }); // 上架货柜数
-const inboundData = ref<ManagementSingle.Consumable[]>([]); // 上架耗材数
+
+const inboundData = ref<Record<string, OrderInboundData>>({});
 const cabinetList = ref(deviceStore.getDevicesObj); // 新增货柜列表
 const rfidMap = ref();
 // 异常标签
@@ -150,36 +160,60 @@ function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
 }
 
 async function confirmShelving() {
-  // 这里可以添加确认上架逻辑
-  if (inboundData.value.length === 0) {
-    message.error('没有需要上架的耗材');
-    return
+  const pendingOrders: string[] = [];
+
+  // 先过滤掉未完成的订单
+  const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
+    const isValid = data.list.length === data.orderNumber;
+    if (!isValid) {
+      pendingOrders.push(orderNo);
+    }
+    return isValid;
+  });
+
+  if (validEntries.length === 0) {
+    message.error('待上架单中耗材未全部入库，该单据的耗材暂时不能入库上架');
+    return;
   }
+
   if (!authStore.userInfo.userId) {
     message.error('获取用户信息失败，请先登录');
-    return
+    return;
   }
 
-  // 需要判断这个订单中的耗材是否已经全部上架了，如果是，能提交确认入库请求，如果不是，不能提交该订单确认入库请求
-
+  const allItems = validEntries.flatMap(([_, data]) => data.list);
 
   const { data, error, message: msg } = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
     type: "hasOrder",
-    items: inboundData.value
-  })
-  if (error) {
-    return
-  }
+    items: allItems
+  });
+
+  if (error) return;
+
   if (data) {
+    // 处理未完成的订单
+    if (pendingOrders.length > 0) {
+      message.warning(`${pendingOrders.join(', ')} 待上架入库单上的耗材未全部入库，上述单据的耗材暂时不能入库上架`);
+      // 移除未完成的条目
+      pendingOrders.forEach(orderNo => {
+        delete inboundData.value[orderNo];
+      });
+    }
+
     message.success(msg + '');
-    inboundData.value = [];
+    // 仅清空已提交的数据
+    validEntries.forEach(([orderNo]) => {
+      delete inboundData.value[orderNo];
+    });
+
+    // 其他清理逻辑保持不变
     cabinet.value.number = 0;
     cabinet.value.cabinetlist = [];
     orders.value = [];
     EPCList.value = [];
   }
-  // 重新调用获取订单数据
+
   await fetchOrders();
 }
 
@@ -239,7 +273,13 @@ function handleTagData(tagData: any) {
       price: null
     };
 
-    inboundData.value.push(consumable);
+    if (!inboundData.value[order.orderNo]) {
+      inboundData.value[order.orderNo] = {
+        orderNumber: order.number,
+        list: []
+      };
+    }
+    inboundData.value[order.orderNo].list.push(consumable);
   } else {
     errorTags.value.push({ RFID: tagData.EPC, CabinetName: cabinetList.value[tagData.IP]?.name });
 
@@ -339,7 +379,13 @@ async function handleSearch() {
         unit: null,
         price: null
       };
-      inboundData.value.push(consumable);
+      if (!inboundData.value[order.orderNo]) {
+        inboundData.value[order.orderNo] = {
+          orderNumber: order.number,
+          list: []
+        };
+      }
+      inboundData.value[order.orderNo].list.push(consumable);
     }
   }
 
@@ -385,7 +431,7 @@ const handleInputBlur = () => {
 onMounted(async () => {
   systemStore.updateInventoryType("inbound")
   // 清空数据
-  inboundData.value = [];
+  inboundData.value = {};
   cabinet.value.number = 0;
   cabinet.value.cabinetlist = [];
   orders.value = [];

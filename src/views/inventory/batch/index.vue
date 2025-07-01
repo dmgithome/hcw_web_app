@@ -16,13 +16,8 @@
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 9rem">失效日期范围</label>
-            <n-select
-              v-model:value="searchParams.expiryDateRange"
-              :options="dateRangeOptions"
-              placeholder="请选择日期范围"
-              @update:value="handleDateRangeChange"
-              style="width: 245px"
-            />
+            <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
+              @update:value="handleDateRangeChange" style="width: 245px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">规格型号</label>
@@ -42,13 +37,8 @@
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材状态</label>
-            <n-select
-              v-model:value="searchParams.type"
-              :options="statusOptions"
-              placeholder="请选择耗材状态"
-              @update:value="handleStatusChange"
-              style="width: 180px"
-            />
+            <n-select v-model:value="searchParams.type" :options="statusOptions" placeholder="请选择耗材状态"
+              @update:value="handleStatusChange" style="width: 180px" />
           </div>
         </div>
         <div class="flex justify-end mt-18">
@@ -58,17 +48,10 @@
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table 
-    :columns="columns" :data="inventoryList" 
-    :row-key="row => row.id" 
-    />
+    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" @update:sorter="handleSorter"/>
   </div>
-  <TablePaginate
-    :total="pagination.totalItems"
-    :page-size="pagination.pageSize"
-    :current-page="pagination.currentPage"
-    @page-change="handlePageChange"
-  />
+  <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize" :current-page="pagination.currentPage"
+    @page-change="handlePageChange" />
 </template>
 
 <script setup lang="tsx">
@@ -77,8 +60,7 @@ import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 // 引入 fetchInventoryList 方法
 import { fetchInventoryList } from '@/service/api/inventory'
-import type { DataTableColumns } from 'naive-ui'
-import { InventoryManagement } from '~/src/typings/api';
+import type { DataTableColumns,SortOrder } from 'naive-ui'
 
 // 耗材状态选项
 const statusOptions = [
@@ -100,7 +82,7 @@ const dateRangeOptions = [
 const handleDateRangeChange = (value: string | null) => {
   if (value !== 'custom') {
     const endDate = dayjs();
-const startDate = value ? endDate.subtract(parseInt(value), 'day') : endDate;
+    const startDate = value ? endDate.subtract(parseInt(value), 'day') : endDate;
     // 这里可以将转换后的日期范围传递给后端
     console.log('选择的日期范围：', startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD'));
   }
@@ -124,7 +106,9 @@ const searchParams = ref({
   expiryDateRange: null,
   page: pagination.value.currentPage,
   pagesize: pagination.value.pageSize,
-  searchType: 'batch'
+  searchType: 'batch',
+  orderbyName: ["code"],
+  orderbyDirection: [0]
 });
 
 
@@ -149,13 +133,17 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
   // 如果 cabinet 是嵌套对象
   {
     title: '货柜名称',
-    key: 'cabinet.name', 
+    key: 'cabinet.name',
     // 更建议使用 render 函数明确访问
     render: (row) => row.cabinet?.name || '-'
   },
   {
     title: '耗材子编码',
-    key: 'code'
+    key: 'code',
+    sorter: {
+      multiple: 1  // 设置排序优先级为最高
+    },
+    sortOrder: () => getSortOrder('code')
   },
   {
     title: '耗材名称',
@@ -175,7 +163,11 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
   },
   {
     title: '批号',
-    key: 'batch'
+    key: 'batch',
+    sorter: {
+      multiple: 2  // 设置排序优先级次之
+    },
+    sortOrder: () => getSortOrder('batch')
   },
   {
     title: '生产日期',
@@ -192,7 +184,7 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
   {
     title: '耗材状态',
     key: 'type',
-    render: (row:any) => {
+    render: (row: any) => {
       if (!row || !row.type) {
         return null;
       }
@@ -213,6 +205,15 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
   }
 ]
 
+function getSortOrder(columnKey: string):SortOrder {
+  const index = searchParams.value.orderbyName.indexOf(columnKey)
+  return index !== -1
+    ? searchParams.value.orderbyDirection[index] === 0
+      ? 'ascend'
+      : 'descend'
+    : false
+}
+
 // 修改搜索方法，调用 fetchInventoryList API
 const search = async () => {
 
@@ -220,7 +221,7 @@ const search = async () => {
     const result = await fetchInventoryList(searchParams.value);
     pagination.value.totalItems = result.data!.total;
 
-    inventoryList.value = result.data!.items ;
+    inventoryList.value = result.data!.items;
   } catch (error) {
     console.error('获取库存列表失败:', error);
   }
@@ -230,6 +231,7 @@ const search = async () => {
 const handleStatusChange = (value: any) => {
   console.log('选择的耗材状态：', value);
 };
+
 
 // 重置方法
 const resetSearch = () => {
@@ -244,11 +246,29 @@ const resetSearch = () => {
     type: null,
     page: 1,
     pagesize: pagination.value.pageSize,
-    searchType: 'batch'
+    searchType: 'batch',
+    orderbyName: ["code"],
+    orderbyDirection: [0]
   };
   // 同时重置分页器的当前页
   pagination.value.currentPage = 1;
   search();
+};
+
+const handleSorter = (sorter: { columnKey: string; order: 'ascend' | 'descend' | false }[]) => {
+  const newOrderbyName: string[] = []
+  const newOrderbyDirection: number[] = []
+
+  sorter.forEach(sort => {
+    if (sort.order) {
+      newOrderbyName.push(sort.columnKey)
+      newOrderbyDirection.push(sort.order === 'ascend' ? 0 : 1)
+    }
+  })
+
+  searchParams.value.orderbyName = newOrderbyName
+  searchParams.value.orderbyDirection = newOrderbyDirection
+  search()
 };
 // 库存列表
 const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);

@@ -30,7 +30,7 @@
             <label class="mr-2" style="width: 5rem">生产厂家</label>
             <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" style="width: 180px" />
           </div>
-          
+
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">批号</label>
             <n-input v-model:value="searchParams.batch" placeholder="请输入批号" style="width: 180px" />
@@ -44,7 +44,7 @@
             <n-select v-model:value="searchParams.type" :options="statusOptions" placeholder="请选择耗材状态"
               @update:value="handleStatusChange" style="width: 180px" />
           </div>
-          
+
         </div>
         <div class="flex justify-end mt-18">
           <n-button type="primary" @click="search">查询</n-button>
@@ -53,7 +53,7 @@
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" />
+    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" @update:sorter="handleSorter" />
   </div>
   <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize" :current-page="pagination.currentPage"
     @page-change="handlePageChange" />
@@ -65,10 +65,8 @@ import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 // 引入 fetchInventoryList 方法
 import { fetchInventoryList } from '@/service/api/inventory'
-import type { DataTableColumns } from 'naive-ui'
-import { InventoryManagement } from '~/src/typings/api';
-
-
+import type { DataTableColumns} from 'naive-ui'
+import { SortOrder } from 'naive-ui/es/data-table/src/interface';
 
 // 耗材状态选项
 const statusOptions = [
@@ -116,10 +114,12 @@ const searchParams = ref({
   expiryDateRange: null,
   page: pagination.value.currentPage,
   pagesize: pagination.value.pageSize,
-  searchType: 'rfid'
+  searchType: 'rfid',
+  orderbyName: ["code"],
+  orderbyDirection: [0]
 });
 const handlePageChange = (newPage: number) => {
-  
+
   pagination.value.currentPage = newPage;
   searchParams.value.page = newPage; // 添加这行同步参数
   searchParams.value.pagesize = pagination.value.pageSize; // 保持pagesize同步
@@ -140,15 +140,15 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
     },
     {
       title: '耗材子编码',
-      key: 'code'
+      key: 'code',
+      sorter: {
+        multiple: 1  // 设置排序优先级为最高
+      },
+      sortOrder:()=> getSortOrder('code') 
     },
     {
       title: '耗材名称',
       key: 'name'
-    },
-    {
-      title: '唯一码',
-      key: 'rfid'
     },
     {
       title: '规格型号',
@@ -164,7 +164,19 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
     },
     {
       title: '批号',
-      key: 'batch'
+      key: 'batch',
+      sorter: {
+        multiple: 2  // 设置排序优先级次之
+      },
+      sortOrder: () => getSortOrder('batch')
+    },
+    {
+      title: '唯一码',
+      key: 'rfid',
+      sorter: {
+        multiple: 3  // 设置排序优先级次之
+      },
+      sortOrder: () => getSortOrder('rfid')
     },
     {
       title: '生产日期',
@@ -208,6 +220,32 @@ const search = async () => {
   }
 };
 
+function getSortOrder(columnKey: string): SortOrder {
+  const index = searchParams.value.orderbyName.indexOf(columnKey)
+  
+  return index !== -1
+    ? searchParams.value.orderbyDirection[index] === 0
+      ? 'ascend'
+      : 'descend'
+    : false
+}
+
+const handleSorter = (sorter: { columnKey: string; order: 'ascend' | 'descend' | false }[]) => {
+  const newOrderbyName: string[] = []
+  const newOrderbyDirection: number[] = []
+
+  sorter.forEach(sort => {
+    if (sort.order) {
+      newOrderbyName.push(sort.columnKey)
+      newOrderbyDirection.push(sort.order === 'ascend' ? 0 : 1)
+    }
+  })
+
+  searchParams.value.orderbyName = newOrderbyName
+  searchParams.value.orderbyDirection = newOrderbyDirection
+  search()
+};
+
 // 处理耗材状态选择变化
 const handleStatusChange = (value: any) => {
   console.log('选择的耗材状态：', value);
@@ -226,7 +264,9 @@ const resetSearch = () => {
     type: null,
     page: 1, // 重置时应回到第一页
     pagesize: pagination.value.pageSize,
-    searchType: 'rfid'
+    searchType: 'rfid',
+    orderbyName: ["code"],
+    orderbyDirection: [0]
   };
   // 同时重置分页器的当前页
   pagination.value.currentPage = 1;
