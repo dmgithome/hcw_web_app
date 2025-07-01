@@ -84,7 +84,7 @@ const deviceStore = useDeviceStore();
 const fingerprintDialogRef = ref<InstanceType<typeof FingerprintDialog>>()
 const nfcDialogRef = ref<InstanceType<typeof NfcDialog>>()
 const faceDialogRef = ref<InstanceType<typeof FaceDialog>>()
-  
+
 
 const props = defineProps<{
   currentUser?: any
@@ -101,13 +101,13 @@ const formData = ref<{
   name: string
   role: string
   password?: string
-  deptID: number | null
+  deptID: number
   dictionaryManagementPermission: string
   specifyCabinetID: number[]
 }>({
   name: '',
   role: '',
-  deptID: null,
+  deptID: 0,
   password: 'A123456p+',
   dictionaryManagementPermission: '',
   specifyCabinetID: [],
@@ -167,7 +167,7 @@ const handleNfcRecord = () => {
     message.warning('未查询到主柜信息，请先设置主柜')
     return
   }
-  
+
   const nfcData = currentUserInfo.value
   // 如果currentUserInfo是空对象，说明是新增用户，无需传入nfcCard
   if (Object.keys(currentUserInfo.value).length === 0) {
@@ -181,7 +181,7 @@ const resetForm = () => {
   formData.value = {
     name: '',
     role: '',
-    deptID: null,
+    deptID: 0,
     password: 'A123456p+',
     dictionaryManagementPermission: '',
     specifyCabinetID: [],
@@ -217,8 +217,6 @@ const handleSubmit = async () => {
     const { data, error } = await addOrEditUserInfoList({
       ...formData.value,
       dictionaryManagementPermission: formData.value.dictionaryManagementPermission,
-      status: SystemManagement.Status.Enable,
-      type: ''
     });
 
     if (error) {

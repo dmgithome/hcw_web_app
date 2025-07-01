@@ -258,9 +258,9 @@ declare namespace SystemManagement {
 		name?: string;//用户名
 		password?: string;//密码，加密存储
 		roleID?: number;//角色ID
-		specifyCabinetID: string;//指定货柜ID，外键
-		status: Status;//用户状态， enabled 有效, disabled 无效
-		type: string;
+		specifyCabinetID: number[];//指定货柜ID，外键
+		status?: Status;//用户状态， enabled 有效, disabled 无效
+		type?: string;
 	}
 	//新建/修改用户账号返回参数
 	export interface addOrUpdateUserInfoResponse {
