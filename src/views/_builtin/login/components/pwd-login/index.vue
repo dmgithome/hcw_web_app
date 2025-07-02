@@ -7,9 +7,12 @@
 		:show-label="false"
 	>
 		<n-form-item path="userName">
+			<!-- 去除前后空格 -->
 			<n-input
+				type="text"
 				v-model:value="model.userName"
 				:placeholder="$t('page.login.common.userNamePlaceholder')"
+				:allow-input="(value: string) =>!value.startsWith(' ') && !value.endsWith(' ')"
 			/>
 		</n-form-item>
 		<n-form-item path="password">
@@ -18,6 +21,7 @@
 				type="password"
 				show-password-on="click"
 				:placeholder="$t('page.login.common.passwordPlaceholder')"
+				:allow-input="(value: string) =>!value.startsWith(' ') && !value.endsWith(' ')"
 			/>
 		</n-form-item>
 		<n-space :vertical="true" :size="24">
