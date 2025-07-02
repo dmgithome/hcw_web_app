@@ -393,13 +393,7 @@ const homeData = ref();
 
 // 获取默认图片
 const getDefaultImage = (index: number) => {
-  const defaultImages = [
-    new URL('@/assets/lowvalue/consumable1.jpg', import.meta.url).href,
-    new URL('@/assets/lowvalue/consumable2.jpg', import.meta.url).href,
-    new URL('@/assets/lowvalue/consumable3.jpg', import.meta.url).href,
-    new URL('@/assets/lowvalue/consumable4.jpg', import.meta.url).href
-  ];
-  return defaultImages[index] || new URL('@/assets/lowvalue/consumable1.jpg', import.meta.url).href;
+  return homeData.value?.items?.[index]?.picture || '';
 };
 
 // 加载首页数据

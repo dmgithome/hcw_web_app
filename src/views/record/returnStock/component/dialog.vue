@@ -15,7 +15,7 @@
 					<strong>退库单号:</strong> {{ rowData.orderNo }}
 				</div>
 				<div>
-					<strong>退库类型:</strong> {{ rowData.orderType === 'hasOrder' ? '有单入库' : '无单入库' }}
+					<strong>退库类型:</strong> {{ rowData.orderType === 'hasOrder' ? '有单退库' : '无单退库' }}
 				</div>
 				<div>
 					<strong>退库原因:</strong> {{reasonOptions.find(option => option.value === rowData.reason)?.label ||
