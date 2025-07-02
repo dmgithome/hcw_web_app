@@ -38,6 +38,7 @@
 				:block="true"
 				:round="true"
 				:loading="auth.loginLoading"
+				:disabled="isSubmitDisabled"
 				@click="handleSubmit"
 			>
 				{{ $t("page.login.common.confirm") }}
@@ -57,12 +58,13 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { reactive, ref, computed } from "vue";
 import type { FormInst, FormRules } from "naive-ui";
 import { loginModuleLabels } from "@/constants";
 import { useAuthStore } from "@/store";
 import { useRouterPush } from "@/composables";
 import { formRules } from "@/utils";
+import { REGEXP_PWD } from "@/config";
 // import { OtherAccount } from './components';
 
 const auth = useAuthStore();
@@ -82,7 +84,27 @@ const rules: FormRules = {
 
 const rememberMe = ref(false);
 
+// 计算属性：当用户名、密码为空或密码格式不正确时禁用确定按钮
+const isSubmitDisabled = computed(() => {
+	// 检查用户名和密码是否为空
+	if (!model.userName.trim() || !model.password.trim()) {
+		return true;
+	}
+	
+	// 检查密码格式是否符合要求
+	if (!REGEXP_PWD.test(model.password)) {
+		return true;
+	}
+	
+	return false;
+});
+
 async function handleSubmit() {
+	// 如果按钮被禁用，直接返回
+	if (isSubmitDisabled.value) {
+		return;
+	}
+	
 	await formRef.value?.validate();
 
 	const { userName, password } = model;
