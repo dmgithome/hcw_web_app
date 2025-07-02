@@ -169,199 +169,90 @@ watch(showModal, (isVisible) => {
 
 // API接口函数
 // 获取退库单详情的API函数
-// const fetchReturnOrderDetail = async (orderNo?: string) => {
-//   try {
-//     // 清空现有数据，确保刷新时数据正确
-//     returnOrderList.value = [];
-//     tabDataMap.value = {};
-//     warehouseMap.value = {};
-//     tabStepStatus.value = {};
-//     activeTab.value = '';
-//     formData.value.items = [];
+const fetchReturnOrderDetail = async (orderNo?: string) => {
+  try {
+    // 清空现有数据，确保刷新时数据正确
+    returnOrderList.value = [];
+    tabDataMap.value = {};
+    warehouseMap.value = {};
+    tabStepStatus.value = {};
+    activeTab.value = '';
+    formData.value.items = [];
     
-//     const response = await getHasOrderReturnDetail({ orderNo });
-//     if (response && response.orders && response.orders.length > 0) {
-//       // 更新退库单数据
-//       const orders = response.orders;
+    const response = await getHasOrderReturnDetail({ orderNo });
+    if (response && response.orders && response.orders.length > 0) {
+      // 更新退库单数据
+      const orders = response.orders;
       
-//       // 更新统计信息
-//       statisticsData.value = {
-//         returnOrderCount: orders.length,
-//         cabinetCount: new Set(orders.flatMap(order => 
-//           order.items.map((item: { cabinet: { name: any; }; }) => item.cabinet?.name || '')
-//         ).filter(name => name)).size,
-//         materialCount: orders.reduce((total, order) => 
-//           total + order.items.reduce((sum: any, item: { number: any; }) => sum + (item.number || 0), 0), 0
-//         )
-//       };
+      // 更新统计信息
+      statisticsData.value = {
+        returnOrderCount: orders.length,
+        cabinetCount: new Set(orders.flatMap(order => 
+          order.items.map((item: { cabinet: { name: any; }; }) => item.cabinet?.name || '')
+        ).filter(name => name)).size,
+        materialCount: orders.reduce((total, order) => 
+          total + order.items.reduce((sum: any, item: { number: any; }) => sum + (item.number || 0), 0), 0
+        )
+      };
       
-//       // 动态生成标签页数据
-//       tabDataMap.value = {};
-//       warehouseMap.value = {};
-//       returnOrderList.value = [];
-//       tabStepStatus.value = {};
+      // 动态生成标签页数据
+      tabDataMap.value = {};
+      warehouseMap.value = {};
+      returnOrderList.value = [];
+      tabStepStatus.value = {};
       
-//       orders.forEach((order, index) => {
-//         const tabKey = `退库单${index + 1}`;
+      orders.forEach((order, index) => {
+        const tabKey = `退库单${index + 1}`;
         
-//         // 添加到标签页列表
-//         returnOrderList.value.push({
-//           id: tabKey,
-//           name: tabKey
-//         });
+        // 添加到标签页列表
+        returnOrderList.value.push({
+          id: tabKey,
+          name: tabKey
+        });
         
-//         // 设置标签页数据
-//         tabDataMap.value[tabKey] = {
-//           orderNo: order.orderNo,
-//           orderType: 'hasOrder',
-//           reason: order.reason || 'other',
-//           time: order.createAt,
-//           items: order.items.map((item: { cabinet: { name: any; }; }) => ({
-//             ...item,
-//             cabinet: { name: item.cabinet?.name || '未知货柜' }
-//           }))
-//         };
+        // 设置标签页数据
+        tabDataMap.value[tabKey] = {
+          orderNo: order.orderNo,
+          orderType: 'hasOrder',
+          reason: order.reason || 'other',
+          time: order.createAt,
+          items: order.items.map((item: { cabinet: { name: any; }; }) => ({
+            ...item,
+            cabinet: { name: item.cabinet?.name || '未知货柜' }
+          }))
+        };
         
-//         // 设置仓库映射
-//         warehouseMap.value[tabKey] = order.warehouse || '未知仓库';
+        // 设置仓库映射
+        warehouseMap.value[tabKey] = order.warehouse || '未知仓库';
         
-//         // 初始化步骤状态
-//         tabStepStatus.value[tabKey] = {
-//           currentStep: 1,
-//           stepStatus: 'process' as StepsProps['status']
-//         };
-//       });
+        // 初始化步骤状态
+        tabStepStatus.value[tabKey] = {
+          currentStep: 1,
+          stepStatus: 'process' as StepsProps['status']
+        };
+      });
       
-//       // 设置默认激活的标签页为第一个
-//       if (returnOrderList.value.length > 0) {
-//         activeTab.value = returnOrderList.value[0].id;
-//       }
+      // 设置默认激活的标签页为第一个
+      if (returnOrderList.value.length > 0) {
+        activeTab.value = returnOrderList.value[0].id;
+      }
       
-//       // 更新当前显示的表格数据
-//       const currentTabData = tabDataMap.value[activeTab.value];
-//       if (currentTabData) {
-//         formData.value.items = currentTabData.items;
-//       }
+      // 更新当前显示的表格数据
+      const currentTabData = tabDataMap.value[activeTab.value];
+      if (currentTabData) {
+        formData.value.items = currentTabData.items;
+      }
       
-//       console.log('退库单数据加载成功:', orders.length, '个退库单');
-//     } else {
-//       console.log('未获取到退库单数据，使用默认数据');
-      
-//       // 添加模拟数据用于测试接口
-//       const mockOrders = [
-//         {
-//           orderNo: 'TK20230001',
-//           reason: 'nearExpiry',
-//           createAt: '2023-10-01 08:30:00',
-//           warehouse: '中心仓库',
-//           items: [
-//             {
-//               code: 'HC001',
-//               name: '一次性手术包',
-//               spec: '标准型',
-//               manufacturer: '医疗器械有限公司',
-//               brand: '康泰',
-//               unit: '包',
-//               rfid: 'RFID00000001',
-//               batch: 'B20230101',
-//               number: 2,
-//               cabinet: { name: '高值柜A' }
-//             },
-//             {
-//               code: 'HC002',
-//               name: '医用缝合针',
-//               spec: '5-0',
-//               manufacturer: '精密医疗器械厂',
-//               brand: '华医',
-//               unit: '盒',
-//               rfid: 'RFID00000002',
-//               batch: 'B20230102',
-//               number: 1,
-//               cabinet: { name: '高值柜A' }
-//             }
-//           ]
-//         },
-//         {
-//           orderNo: 'TK20230002',
-//           reason: 'expired',
-//           createAt: '2023-10-02 09:15:00',
-//           warehouse: '外科仓库',
-//           items: [
-//             {
-//               code: 'HC003',
-//               name: '医用敷料',
-//               spec: '10cm×10cm',
-//               manufacturer: '卫生材料厂',
-//               brand: '洁康',
-//               unit: '包',
-//               rfid: 'RFID00000003',
-//               batch: 'B20230103',
-//               number: 3,
-//               cabinet: { name: '高值柜B' }
-//             }
-//           ]
-//         }
-//       ];
-      
-//       // 使用模拟数据更新界面
-//       // 更新统计信息
-//       statisticsData.value = {
-//         returnOrderCount: mockOrders.length,
-//         cabinetCount: new Set(mockOrders.flatMap(order => 
-//           order.items.map(item => item.cabinet?.name || '')
-//         ).filter(name => name)).size,
-//         materialCount: mockOrders.reduce((total, order) => 
-//           total + order.items.reduce((sum, item) => sum + (item.number || 0), 0), 0
-//         )
-//       };
-      
-//       // 动态生成标签页数据
-//       mockOrders.forEach((order, index) => {
-//         const tabKey = `退库单${index + 1}`;
-        
-//         // 添加到标签页列表
-//         returnOrderList.value.push({
-//           id: tabKey,
-//           name: tabKey
-//         });
-        
-//         // 设置标签页数据
-//         tabDataMap.value[tabKey] = {
-//           orderNo: order.orderNo,
-//           orderType: 'hasOrder',
-//           reason: order.reason,
-//           time: order.createAt,
-//           items: order.items
-//         };
-        
-//         // 设置仓库映射
-//         warehouseMap.value[tabKey] = order.warehouse;
-        
-//         // 初始化步骤状态
-//         tabStepStatus.value[tabKey] = {
-//           currentStep: 1,
-//           stepStatus: 'process' as StepsProps['status']
-//         };
-//       });
-      
-//       // 设置默认激活的标签页为第一个
-//       if (returnOrderList.value.length > 0) {
-//         activeTab.value = returnOrderList.value[0].id;
-//       }
-      
-//       // 更新当前显示的表格数据
-//       const currentTabData = tabDataMap.value[activeTab.value];
-//       if (currentTabData) {
-//         formData.value.items = currentTabData.items;
-//       }
-      
-//       console.log('模拟数据加载成功:', mockOrders.length, '个退库单');
-//     }
-//   } catch (error) {
-//     console.error('获取退库单详情失败:', error);
-//     message.error('获取退库单详情失败');
-//   }
-// };
+      console.log('退库单数据加载成功:', orders.length, '个退库单');
+    } else {
+      console.log('暂无退库单');
+      message.warning('暂无退库单');
+    }
+  } catch (error) {
+    console.error('获取退库单详情失败:', error);
+    message.error('获取退库单详情失败');
+  }
+};
 
 // 初始化数据的函数
 const initializeData = async () => {
@@ -769,7 +660,7 @@ onMounted(async () => {
   console.log('有单退库父组件已挂载，开始初始化数据');
   // 设置库存类型为出库
   systemStore.updateInventoryType("outbound");
-  
+  fetchReturnOrderDetail();
   /**
    * 确保系统设置已加载
    * 这是新增功能的关键：需要先获取系统设置中的盘点方式
