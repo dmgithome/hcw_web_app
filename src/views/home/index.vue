@@ -351,19 +351,56 @@ import RecordQuery from '@/components/common/record-query.vue';
 import ScanDialog from "./component/scanDialog.vue";
 import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
 
+
+// 订阅mqtt 消息
+const mqttStore = useMqttStore();
+const systemStore = useSystemStore();
+const authStore = useAuthStore();
+const message = useMessage();
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
+const lowValueTimer = ref<NodeJS.Timeout | null>(null); // 新增定时器变量
 
+// 监听当前场景变化
+watch(currentScene, (newScene) => {
+  if (newScene === 'lowValueCabinet') {
+    setLowValueTimer()
+  } else {
+    clearLowValueTimer()
+  }
+});
+
+function clearLowValueTimer() {
+  // 清除定时器
+  if (lowValueTimer.value) {
+    clearInterval(lowValueTimer.value);
+    lowValueTimer.value = null;
+  }
+}
+
+// 跟新低值柜首页数据定时器
+function setLowValueTimer() {
+  loadHomeData();
+  if (lowValueTimer.value) {
+    clearInterval(lowValueTimer.value);
+    lowValueTimer.value = null;
+  }
+  lowValueTimer.value = setInterval(loadHomeData, 30 * 1000);
+}
+
+// 组件卸载时清除定时器
+onBeforeUnmount(() => {
+  clearLowValueTimer()
+});
 onMounted(async () => {
   await systemStore.initSystemSettings();
-
   document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
   // 如果是耗材屋，跳转到404页面
   if (currentScene.value === 'consumableHouse') {
     router.push('/404');
   }
   if (currentScene.value === 'lowValueCabinet') {
-    loadHomeData();
+    setLowValueTimer()
   }
 });
 const homeData = ref();
@@ -462,13 +499,6 @@ const activeComponent = computed(() => {
 // 实时时间显示
 const currentTime = ref('');
 let timer: NodeJS.Timer;
-
-// 订阅mqtt 消息
-const mqttStore = useMqttStore();
-const systemStore = useSystemStore();
-const authStore = useAuthStore();
-const message = useMessage();
-
 
 // 控制盘库弹窗显示
 const showInventory = computed({
