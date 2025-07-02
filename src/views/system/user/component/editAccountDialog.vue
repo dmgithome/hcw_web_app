@@ -7,7 +7,8 @@
           <!-- 用户基本信息 -->
           <n-divider class="!mb-6">用户基本信息</n-divider>
           <n-form-item label="用户名" required>
-            <n-input v-model:value="formData.name" />
+            <n-input v-model:value.trim="formData.name" @blur="validateName" :minlength="2" :maxlength="20"
+              placeholder="请输入用户名" />
           </n-form-item>
           <n-form-item label="用户角色" required>
             <n-select v-model:value="formData.role" :options="roleOptions" />
@@ -131,6 +132,15 @@ const dictionaryManagementPermissionOptions = [
 
 const cabinetOptions = ref<SystemManagement.UserRoleList[]>([])
 
+const validateName = () => {
+  const trimmed = formData.value.name.trim();
+  if (trimmed.length < 2 || trimmed.length > 20) {
+    message.error('用户名长度需在2-20个字符之间');
+    return false;
+  }
+  return true;
+};
+
 // 操作方法
 const handleFaceRecord = () => {
   if (checkMainCabinetExists.value === false) {
@@ -189,6 +199,14 @@ const resetForm = () => {
 }
 
 const handleSubmit = async () => {
+  const trimmedName = formData.value.name.trim()
+  formData.value.name = trimmedName
+
+  // 新增用户名长度校验
+  if (trimmedName.length < 2 || trimmedName.length > 20) {
+    message.error('用户名长度需在2-20个字符之间')
+    return
+  }
   // 增强校验逻辑
   const requiredFields = [
     { field: 'name', label: '用户名', type: 'string' },
@@ -205,7 +223,7 @@ const handleSubmit = async () => {
 
   // 增强类型校验
   for (const { field, label, type } of requiredFields) {
-    const value = formData.value[field];
+    const value = formData.value[field as keyof typeof formData.value];
     if (!value || (typeof value !== type && type !== 'array')) {
       message.error(`请正确填写${label}`);
       return;

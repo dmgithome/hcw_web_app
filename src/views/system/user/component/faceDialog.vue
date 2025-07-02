@@ -11,7 +11,7 @@
             <div v-else>
                 <face-content ref="faceContentRef" :user-id="currentUser?.id" style="width: 46vw; height: 38vh"
                     @success="handleRegistrationSuccess" @cancel="showFaceContent = false" />
-                <span class="text-gray-400 text-center text-sm px-2" style="display: block;">暂无人脸信息，请点击「开始录入」注册</span>
+                <span class="text-gray-400 text-center text-sm px-2" style="display: block;">暂无人脸信息，请点击「开始录入」录入人脸信息</span>
             </div>
 
 

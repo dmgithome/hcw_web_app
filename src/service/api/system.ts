@@ -232,9 +232,15 @@ export const saveFingerprintToDB = (data: { fingerID: number }) => {
 export const unbindFingerprint = (data: { userFID: number }) => {
   return request.post<SystemManagement.Response>('/api/vein/unbindFingerprint', data);
 }
+// 同步指静脉信息
+export const syncFingerprint = () => {
+  return request.post<SystemManagement.Response>('/api/vein/syncFingerprintFeature', {});
+}
 
-
-
+// 根据用户ID 同步该用户指静脉信息
+export const syncFingerprintByUserId = (data: { userId: number }) => {
+  return request.post<SystemManagement.Response>('/api/vein/syncFingerprintFeatureByUserId', data);
+}
 
 // 清空指静脉
 

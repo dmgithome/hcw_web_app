@@ -110,7 +110,7 @@ const queryParams = ref({
 // 修改权限选项配置
 const dictionaryManagementPermissionOptions = [
     { label: '货柜组', value: 'cabinetGroup' },
-    { label: '按耗材取用权限', value: 'specifyCabinet' },
+    { label: '指定货柜', value: 'specifyCabinet' },
     { label: '按耗材取用权限', value: 'byOutboundOrder' }
 ];
 

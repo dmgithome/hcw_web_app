@@ -37,10 +37,11 @@
                 </template>
 
                 <div class="flex gap-3 mt-4">
+
                     <n-button :disabled="!hasFingerprintData" @click="handleUnbind" type="error" ghost>
                         解绑
                     </n-button>
-                    <n-button :disabled="hasFingerprintData" type="primary" @click="handleSynce">同步指静脉</n-button>
+                    <n-button :disabled="!hasFingerprintData" type="primary" @click="handleSynce">同步指静脉</n-button>
                     <n-button @click="close">返回</n-button>
                 </div>
             </div>
@@ -52,7 +53,7 @@
 import { ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import { speakText } from '@/utils/speechUtils'
-import { fingerRegisterApi, cancelLastRegisterApi, verifyFingerprintApi, saveFingerprintToDB, unbindFingerprint } from '@/service/api'
+import { fingerRegisterApi, cancelLastRegisterApi, verifyFingerprintApi, saveFingerprintToDB, unbindFingerprint, syncFingerprintByUserId } from '@/service/api'
 import { useDeviceStore, useMqttStore, useSystemStore, useVeinStore } from '~/src/store'
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic'
 
@@ -202,7 +203,7 @@ async function handleFingerprintRegister() {
                 message.warning(registerRes.data?.Message || '录入失败，请重新放置手指')
                 continue; // 跳过后续代码，重新尝试当前次
             }
-          
+
             // 仅在成功时更新进度
             successCount.value++;
             registerProgress.value = attempt;
@@ -268,6 +269,18 @@ async function handleSynce() {
     if (!currentUser.value?.id) {
         message.error('用户信息不完整');
         return;
+    }
+    try {
+        const { data, error } = await syncFingerprintByUserId({
+            userId: currentUser.value.id
+        });
+        if (error) {
+            return;
+        } else {
+            message.success('同步成功');
+        }
+    } catch (error: any) {
+        message.error(`同步异常：${error.message}`);
     }
 }
 
