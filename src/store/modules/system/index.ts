@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { fetchSystemSettingList } from '@/service/api/system'; 
+import { fetchBusinessSettingList, fetchSystemSettingList } from '@/service/api/system';
 
 
 interface SystemState {
@@ -19,12 +19,23 @@ interface SystemState {
         systemExitLoginDisplayPage: string;
         systemLoginMethods: string[] | null;
         systemName: string | null;
-		consumeRecord: number;//消耗记录，获取商品消耗记录的时间间隔，分钟
-	    lastConsumeFetchTime: string;//更新消耗记录时间，上次更新消耗记录的时间
-	    pendingTime: number;//待上架时间间隔，获取待上架时间的间隔，单位：分钟
-	    lastPendingFetchTime: string;//更新待上架单时间，上次更新待上架单的时间
-		takeOrReturnConfirmTime: string;//更新取用归还确认时间，上次更新取用归还确认的时间
+        consumeRecord: number;//消耗记录，获取商品消耗记录的时间间隔，分钟
+        lastConsumeFetchTime: string;//更新消耗记录时间，上次更新消耗记录的时间
+        pendingTime: number;//待上架时间间隔，获取待上架时间的间隔，单位：分钟
+        lastPendingFetchTime: string;//更新待上架单时间，上次更新待上架单的时间
+        takeOrReturnConfirmTime: string;//更新取用归还确认时间，上次更新取用归还确认的时间
     } | null; // 允许为null
+    businessSettings: {
+        isEnableAutoApplication: boolean;
+        isEnableExpiryWarning: boolean;
+        isEnableOverprivilegeWarning: boolean;
+        isEnableStockWarning: boolean;
+        isEnableTakeUnreturnWarning: boolean;
+        isShowInventoryResult: boolean;
+        onShelfInboundMethod: string;
+        outboundMethod: string;
+        setTakeUnconsumedPromptTime: number;
+    } | null;
 }
 
 export const useSystemStore = defineStore('system', {
@@ -33,6 +44,7 @@ export const useSystemStore = defineStore('system', {
         nfcAuthStatus: 'logging',
         nfcCardNumber: '',
         systemSettings: null, // 初始化为null
+        businessSettings: null
     }),
     getters: {
         // h获取nfc状态
@@ -46,6 +58,10 @@ export const useSystemStore = defineStore('system', {
         // 获取盘点状态
         getInventoryType(): SystemState['inventoryType'] {
             return this.inventoryType;
+        },
+        // 获取业务设置
+        getBusinessSettings(): SystemState['businessSettings'] {
+            return this.businessSettings;
         }
     },
 
@@ -70,6 +86,14 @@ export const useSystemStore = defineStore('system', {
                 this.systemSettings = res.data;
             } catch (error) {
                 console.error('Failed to load system settings:', error);
+            }
+        },
+        async initBusinessSettings() {
+            try {
+                const res = await fetchBusinessSettingList();
+                this.businessSettings = res.data;
+            } catch (error) {
+                console.error('Failed to load business settings:', error);
             }
         }
     }

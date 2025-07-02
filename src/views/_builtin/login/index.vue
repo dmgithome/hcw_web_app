@@ -277,6 +277,7 @@ const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码�
 
 onMounted(async () => {
   await systemStore.initSystemSettings();
+  systemStore.initBusinessSettings()
   document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
   if (systemStore.systemSettings?.systemLoginMethods) {
     enabledLoginMethods.value = [

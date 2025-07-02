@@ -38,6 +38,7 @@ deviceStore.fetchDevices();
 
 // //调用初始化系统设置方法
 systemStore.initSystemSettings();
+systemStore.initBusinessSettings()
 // 获取设置
 // if (getToken()) {
 //   fetchSettings().then((res: any) => {

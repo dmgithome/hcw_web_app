@@ -134,7 +134,8 @@
                     </div>
 
                     <n-form-item label="设置取用未消耗提示时间（天）：" path="setTakeUnconsumedPromptTime">
-                        <n-input-number v-model:value="formData.setTakeUnconsumedPromptTime" min="0"  class="w-full max-w-[180px]">
+                        <n-input-number v-model:value="formData.setTakeUnconsumedPromptTime" min="0"
+                            class="w-full max-w-[180px]">
 
                             <template #suffix>
                                 天
@@ -163,7 +164,9 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { SettingsSharp } from "@vicons/ionicons5"
 import SettingDrawer from './component/index.vue'
 import { fetchBusinessSettingList, updateBusinessSettingList } from '@/service/api/system'
+import { useSystemStore } from '@/store'
 
+const systemStore = useSystemStore();
 // 抽屉组件
 const settingDrawerRef = ref<InstanceType<typeof SettingDrawer>>()
 const currentSetting = ref<string>('')
@@ -199,6 +202,7 @@ async function submitForm() {
         if (data) {
             window.$message?.success('保存成功');
         }
+        systemStore.initBusinessSettings();
     } catch (error) {
         console.error('保存业务设置失败:', error);
         window.$message?.error('保存失败，请重试');
@@ -263,7 +267,7 @@ onUnmounted(() => {
 .config-wrapper {
     margin-top: 2px;
     padding: 12px;
-    border-radius: 4px;    
+    border-radius: 4px;
 }
 
 /* 新增加载动画样式 */

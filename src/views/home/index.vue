@@ -19,7 +19,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p class="text-lg text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-lg text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
                 <p class="text-lg text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
@@ -31,7 +31,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p class="text-lg text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-lg text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
                 <p class="text-lg text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
@@ -356,6 +356,7 @@ const currentScene = computed(() => systemStore.systemSettings?.systemApplicatio
 
 onMounted(async () => {
   await systemStore.initSystemSettings();
+
   document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
   // 如果是耗材屋，跳转到404页面
   if (currentScene.value === 'consumableHouse') {
@@ -422,7 +423,34 @@ const activeFunction = ref<any>(null);
 const activeTab = ref<string>('');
 
 
-const subMenus = computed(() => activeFunction.value?.children || []);
+const subMenus = computed(() => {
+  // activeFunction.value?.children || []
+  // 如果是入库退库，需要计算显示那些菜单
+  if (activeFunction.value?.name === 'management' && activeFunction.value.children.length > 0) {
+    let subMenus = activeFunction.value?.children
+    // 需要根据业务设置中onShelfInboundMethod和onShelfOutboundMethod的值来决定显示哪些菜单
+    const inboundMethod = systemStore.businessSettings?.onShelfInboundMethod || 'all';
+    const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
+
+    // 如果inboundMethod === "hasOrder"，从subMenus中过滤掉name为"management_none"的菜单
+    if (inboundMethod === "noOrder") {
+      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_single') || [];
+    }
+    else if (inboundMethod === "hasOrder") {
+      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_none') || [];
+    }
+    if (outboundMethod === 'hasOrder') {
+      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_return') || [];
+    }
+    else if (outboundMethod === 'noOrder') {
+      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_hasOrderReturn') || [];
+    }
+
+    return subMenus
+  }
+
+  return activeFunction.value?.children || [];
+});
 const hasSubComponents = computed(() => subMenus.value.length > 0);
 const activeComponent = computed(() => {
   if (hasSubComponents.value) {
@@ -478,6 +506,7 @@ watch(() => authStore.getIsSameUser, (newVal) => {
 });
 
 const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
+
 
 const isCardVisible = (index: number) => {
   if (!currentUserRole.value) return false;
