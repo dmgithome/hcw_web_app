@@ -58,29 +58,6 @@
 							</n-gradient-text>
 						</h3>
 						<div class="pt-24px">
-							<!-- 
-								问题分析：指静脉提示文字闪现问题的根本原因
-								
-								1. transition动画机制：
-								   - 使用了 fade-slide transition，mode="out-in" 表示先执行离开动画，再执行进入动画
-								   - 动画持续时间为 0.3s（在 transition.css 中定义）
-								   
-								2. 组件切换过程：
-								   - 当点击指静脉登录按钮时，activeModule.component 从其他组件切换到 FingerprintLogin
-								   - 旧组件先执行 fade-slide-leave-to 动画（0.3s），透明度变为0，向右移动30px
-								   - 然后新的 FingerprintLogin 组件执行 fade-slide-enter-from 动画（0.3s），从左侧滑入
-								   
-								3. 提示文字闪现的原因：
-								   - FingerprintLogin 组件中的提示文字"请将手指放在指静脉模块上"在组件挂载时立即显示
-								   - 但由于 fade-slide 动画的存在，文字会在 0.3s 内从透明度0渐变到1
-								   - 如果有其他样式或布局问题导致文字被遮挡，就会出现"闪现一瞬间就消失"的现象
-								   
-								4. 可能的解决方案：
-								   - 检查 FingerprintLogin 组件的 z-index 层级
-								   - 确保提示文字不被背景图片或其他元素覆盖
-								   - 调整动画时长或类型
-								   - 为提示文字添加更高的 z-index 值
-							-->
 							<transition name="fade-slide" mode="out-in" appear>
 								<component :is="activeModule.component" />
 							</transition>
