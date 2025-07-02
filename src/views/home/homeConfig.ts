@@ -46,12 +46,28 @@ export const functions = [
         meta: {
             title: '库存查询',
             icon: PieChartOutlined,
-            component: 'InventoryIndex'
+            component: 'InventoryIndex',
+            permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
         },
         children: [
-            { name: 'inventory_subcode', meta: { title: '按耗材子编码展示', component: SubcodeQuery } },
-            { name: 'inventory_batch', meta: { title: '按批号展示', component: BatchQuery } },
-            { name: 'inventory_unique', meta: { title: '按唯一码展示', component: UniqueQuery } }
+            {
+                name: 'inventory_subcode', meta: {
+                    title: '按耗材子编码展示', component: SubcodeQuery,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'inventory_batch', meta: {
+                    title: '按批号展示', component: BatchQuery,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'inventory_unique', meta: {
+                    title: '按唯一码展示', component: UniqueQuery,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            }
         ]
     },
     {
@@ -60,18 +76,59 @@ export const functions = [
         meta: {
             title: '记录查询',
             icon: FileSearchOutlined,
-            component: 'RecordIndex'
+            component: 'RecordIndex',
+            permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
         },
         children: [
-            { name: 'record_take', meta: { title: '取用记录', component: TakeRecord } },
-            { name: 'record_return', meta: { title: '归还记录', component: ReturnRecord } },
-            { name: 'record_put', meta: { title: '上架入库记录', component: PutRecord } },
-            { name: 'record_returnStock', meta: { title: '退库记录', component: ReturnStockRecord } },
-            { name: 'record_overtakeHandle', meta: { title: '越权处理记录', component: overtakeHandleRecord } },
-            { name: 'record_callInventoryErrorHandle', meta: { title: '盘点异常处理记录', component: callInventoryErrorHandleRecord } },
+            {
+                name: 'record_take', meta: {
+                    title: '取用记录', component: TakeRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'record_return', meta: {
+                    title: '归还记录', component: ReturnRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'record_put', meta: {
+                    title: '上架入库记录', component: PutRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'record_returnStock', meta: {
+                    title: '退库记录', component: ReturnStockRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'record_overtakeHandle', meta: {
+                    title: '越权处理记录', component: overtakeHandleRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'record_callInventoryErrorHandle', meta: {
+                    title: '盘点异常处理记录', component: callInventoryErrorHandleRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
             { name: 'record_takeOrReturnConfirm', meta: { title: '取用归还确认记录', component: takeOrReturnConfirm } },
-            { name: 'record_apply', meta: { title: '申领记录', component: ApplyRecord } },
-            { name: 'record_trace', meta: { title: '唯一码追溯', component: TraceRecord } },          
+            {
+                name: 'record_apply', meta: {
+                    title: '申领记录', component: ApplyRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'record_trace', meta: {
+                    title: '唯一码追溯', component: TraceRecord,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
         ]
     },
     {
@@ -79,7 +136,8 @@ export const functions = [
         meta: {
             title: '科室申领',
             icon: ShoppingOutlined,
-            component: ApplyIndex
+            component: ApplyIndex,
+            permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
         }
     },
     // 第二行
@@ -89,13 +147,34 @@ export const functions = [
         meta: {
             title: '预警',
             icon: AlertFilled,
-            component: 'AlertIndex'
+            component: 'AlertIndex',
+            permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
         },
         children: [
-            { name: 'alert_take', meta: { title: '取用未归还预警', component: TakeAlert } },
-            { name: 'alert_inventory', meta: { title: '库存预警', component: InventoryAlert } },
-            { name: 'alert_expiry', meta: { title: '效期预警', component: ExpiryAlert } },
-            { name: 'alert_overtake', meta: { title: '越权取用预警', component: OvertakeAlert } }
+            {
+                name: 'alert_take', meta: {
+                    title: '取用未归还预警', component: TakeAlert,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'alert_inventory', meta: {
+                    title: '库存预警', component: InventoryAlert,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'alert_expiry', meta: {
+                    title: '效期预警', component: ExpiryAlert,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'alert_overtake', meta: {
+                    title: '越权取用预警', component: OvertakeAlert,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            }
         ]
     },
     // 第三行
@@ -105,14 +184,15 @@ export const functions = [
         meta: {
             title: '入库退库',
             icon: AppstoreOutlined,
-            component: 'ManagementIndex'
+            component: 'ManagementIndex',
+            permissions: ['admin', '管理员', '运维人员', '库管员',]
         },
         children: [
-            { name: 'management_single', meta: { title: '有单入库', component: SinglePutManagement } },
-            { name: 'management_none', meta: { title: '无单入库', component: NonePutManagement } },
-            { name: 'management_return', meta: { title: '无单退库', component: ReturnManagement } },
-            { name: 'management_hasOrderReturn', meta: { title: '有单退库', component: hasOrderReturnManagement } },
-            { name: 'management_inventory', meta: { title: '库存盘点', component: InventoryManagement } }
+            { name: 'management_single', meta: { title: '有单入库', component: SinglePutManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
+            { name: 'management_none', meta: { title: '无单入库', component: NonePutManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
+            { name: 'management_return', meta: { title: '无单退库', component: ReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
+            { name: 'management_hasOrderReturn', meta: { title: '有单退库', component: hasOrderReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
+            { name: 'management_inventory', meta: { title: '库存盘点', component: InventoryManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } }
 
         ]
     },
@@ -122,13 +202,34 @@ export const functions = [
         meta: {
             title: '系统管理',
             icon: SafetyCertificateFilled,
-            component: 'SystemIndex'
+            component: 'SystemIndex',
+            permissions: ['admin', '管理员', '运维人员']
         },
         children: [
-            { name: 'system_setting', meta: { title: '系统设置', component: SystemSetting } },
-            { name: 'system_user', meta: { title: '用户管理', component: UserManagement } },
-            { name: 'system_interface', meta: { title: '接口管理', component: InterfaceManagement } },
-            { name: 'system_error', meta: { title: '异常记录查询', component: ErrorRecord } }
+            {
+                name: 'system_setting', meta: {
+                    title: '系统设置', component: SystemSetting,
+                    permissions: ['admin', '管理员', '运维人员']
+                }
+            },
+            {
+                name: 'system_user', meta: {
+                    title: '用户管理', component: UserManagement,
+                    permissions: ['admin', '管理员', '运维人员']
+                }
+            },
+            {
+                name: 'system_interface', meta: {
+                    title: '接口管理', component: InterfaceManagement,
+                    permissions: ['admin', '管理员', '运维人员']
+                }
+            },
+            {
+                name: 'system_error', meta: {
+                    title: '异常记录查询', component: ErrorRecord,
+                    permissions: ['admin', '管理员', '运维人员']
+                }
+            }
         ]
     },
     {
@@ -137,12 +238,28 @@ export const functions = [
         meta: {
             title: '货柜设置',
             icon: SettingFilled,
-            component: 'CabinetIndex'
+            component: 'CabinetIndex',
+            permissions: ['admin', '管理员', '运维人员', "库管员"]
         },
         children: [
-            { name: 'cabinet_business', meta: { title: '业务设置', component: BusinessSetting } },
-            { name: 'cabinet_consumable', meta: { title: '耗材字典', component: ConsumableDictionary } },
-            { name: 'cabinet_department', meta: { title: '科室与货柜组', component: DepartmentCabinet } }
+            {
+                name: 'cabinet_business', meta: {
+                    title: '业务设置', component: BusinessSetting,
+                    permissions: ['admin', '管理员', '运维人员', "库管员"]
+                }
+            },
+            {
+                name: 'cabinet_consumable', meta: {
+                    title: '耗材字典', component: ConsumableDictionary,
+                    permissions: ['admin', '管理员', '运维人员', "库管员"]
+                }
+            },
+            {
+                name: 'cabinet_department', meta: {
+                    title: '科室与货柜组', component: DepartmentCabinet,
+                    permissions: ['admin', '管理员', '运维人员', "库管员"]
+                }
+            }
         ]
     },
     // 开门模块放在右下角
@@ -151,7 +268,8 @@ export const functions = [
         meta: {
             title: '开门',
             icon: UnlockFilled,
-            component: 'OpenIndex'
+            component: 'OpenIndex',
+            permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
         }
     }
 ];

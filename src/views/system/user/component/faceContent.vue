@@ -1,12 +1,12 @@
 <template>
-    <n-card title="" class="mt-0 w-[90%] mx-auto" :bordered="false">
-        <n-grid cols="24" x-gap="12" class="h-[50vh]">
+    <n-card title="" class="mt-0 w-100 mx-auto" :bordered="false">
+        <n-grid cols="24" x-gap="12" class="h-100">
             <!-- 摄像头区域 -->
             <n-gi v-show="!hasCanvasContent" :span="24" :s-span="24" :m-span="12">
-                <video ref="videoEl" autoplay class="w-[50vw] mx-auto h-[40vh] object-cover" />
+                <video ref="videoEl" autoplay class="w-100 mx-auto h-100 object-cover" />
                 <div v-if="countdown > 0"
                     class="text-3xl text-white font-bold text-center absolute inset-0 flex items-center justify-center"
-                    style="width: 46 vw; height: 44vh; text-shadow: 0 1px 1px rgba(0,0,0,0.5); background: rgba(0,0,0,0.3)">
+                    style="width: 30rem; height: 30rem; text-shadow: 0 1px 1px rgba(0,0,0,0.5); background: rgba(0,0,0,0.3)">
                     <div class="animate-pulse">
                         {{ countdown }} 秒
                         <div class="text-sm mt-2">请保持正对摄像头</div>
@@ -17,8 +17,8 @@
 
             <!-- 截图预览 -->
             <n-gi v-show="hasCanvasContent" :span="24" :s-span="24" :m-span="12">
-                <canvas ref="canvasEl" class="w-[40vw] mx-auto h-[38vh] object-contain" />
-                <img v-if="resultImage" :src="resultImage" class="mt-4 w-full rounded-lg shadow-md" />
+                <img v-if="resultImage" :src="resultImage" class="mx-auto object-contain rounded-lg"
+                    style="width: 30rem;height: 30rem;" />
             </n-gi>
         </n-grid>
 
@@ -51,11 +51,14 @@ const emit = defineEmits<{
 // 摄像头控制
 const startCamera = async () => {
     try {
+        resultImage.value = ''
+
         stream.value = await navigator.mediaDevices.getUserMedia({
-            video: { width: 480, height: 400 }
+            video: { width: 460, height: 390 }
         })
         if (videoEl.value) {
             videoEl.value.srcObject = stream.value
+            hasCanvasContent.value = false
             startFaceDetection()
         }
     } catch (err) {
@@ -89,7 +92,6 @@ const detectFace = (video: HTMLVideoElement) => {
 }
 
 const startFaceDetection = () => {
-
     faceDetectionInterval = window.setInterval(async () => {
         if (!videoEl.value || !canvasEl.value) return
         const hasFace = detectFace(videoEl.value)
@@ -142,10 +144,10 @@ const captureAndSubmit = async () => {
             emit('success', imageBase64) // 确保触发success事件
             // }
             resultImage.value = imageBase64
-            stopCamera()
         } finally {
             isProcessing.value = false
             countdown.value = 0
+            stopCamera()
         }
     }
 }

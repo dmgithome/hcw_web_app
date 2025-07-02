@@ -1,17 +1,21 @@
 <template>
     <n-modal v-model:show="visible">
-        <n-card style="width: 50vw;height: 60vh;" title="人脸录入"> <!-- 加宽对话框 -->
-            <div class="flex flex-col items-center mt-6" style="width: 46vw; height: 38vh" v-if="!showFaceContent">
+        <n-card style="width: 40rem;height: 40rem;" title="人脸录入"> <!-- 加宽对话框 -->
+            <div class="flex flex-col items-center mt-6" style="width: 30rem; height: 30rem" v-if="!showFaceContent">
                 <template v-if="currentUser?.face?.id">
                     <img :src="currentUser?.face?.face_img" alt="人脸图片" class="w-45 h-45 rounded-full mb-2"
                         @error="handleImageError" />
                     <span class="text-gray-500 text-sm mt-8">已录入人脸信息</span>
                 </template>
+                <template v-else>
+
+                </template>
             </div>
             <div v-else>
-                <face-content ref="faceContentRef" :user-id="currentUser?.id" style="width: 46vw; height: 38vh"
-                    @success="handleRegistrationSuccess" @cancel="showFaceContent = false" />
-                <span class="text-gray-400 text-center text-sm px-2" style="display: block;">暂无人脸信息，请点击「开始录入」录入人脸信息</span>
+                <face-content ref="faceContentRef" :user-id="currentUser?.id" style="width:30rem; height: 30rem"
+                    @success="handleRegistrationSuccess" @cancel="handleRegistrationError" />
+                <span class="text-gray-400 text-center text-sm px-2"
+                    style="display: block;">暂无人脸信息，请点击「开始录入」录入人脸信息</span>
             </div>
 
 
@@ -72,9 +76,9 @@ const handleImageError = (e: Event) => {
 defineExpose({
     open: (user: any) => {
         currentUser.value = user;
-        hasFaceData.value = user.face.id ? true : false;
+        hasFaceData.value = user.face?.id ? true : false;
         visible.value = true;
-        showFaceContent.value = user.face.id ? false : true;
+        showFaceContent.value = user.face?.id ? false : true;
     },
     close
 });
@@ -108,6 +112,15 @@ const handleRegistrationSuccess = (imageData: string) => {
     close()
 }
 
+// 注册失败，重新采集
+const handleRegistrationError = () => {
+    hasFaceData.value = false;
+    setTimeout(() => {
+        showFaceContent.value = false;
+    }, 800)
+
+}
+
 
 // 新增人脸解绑方法
 const handleUnbindFace = async () => {
@@ -120,7 +133,7 @@ const handleUnbindFace = async () => {
         message.success('人脸解绑成功');
         currentUser.value.face = null;
         hasFaceData.value = false;
-        showFaceContent.value = false;
+        showFaceContent.value = true;
     } catch (error) {
         console.error('人脸解绑失败:', error);
         message.error('解绑请求失败');
