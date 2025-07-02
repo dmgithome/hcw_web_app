@@ -1,21 +1,18 @@
 <template>
     <n-modal v-model:show="visible">
-        <n-card style="width: 40rem;height: 40rem;" title="人脸录入"> <!-- 加宽对话框 -->
-            <div class="flex flex-col items-center mt-6" style="width: 30rem; height: 30rem" v-if="!showFaceContent">
+        <n-card style="width: 37.5rem;height: 43rem;display: flex;justify-content: center;align-items: center;" title="人脸录入"> <!-- 加宽对话框 -->
+            <div class="flex flex-col items-center" style="width: 30rem; height: 30rem;align-items: center;justify-content: center;" v-if="!showFaceContent">
                 <template v-if="currentUser?.face?.id">
-                    <img :src="currentUser?.face?.face_img" alt="人脸图片" class="w-45 h-45 rounded-full mb-2"
+                    <img :src="currentUser?.face?.face_img" alt="人脸图片" class="w-100 h-100 rounded-1 mb-1 mt-0"
                         @error="handleImageError" />
-                    <span class="text-gray-500 text-sm mt-8">已录入人脸信息</span>
-                </template>
-                <template v-else>
-
+                    <span class="text-gray-500 text-sm mt-5">该用户已采集人脸信息</span>
                 </template>
             </div>
             <div v-else>
                 <face-content ref="faceContentRef" :user-id="currentUser?.id" style="width:30rem; height: 30rem"
                     @success="handleRegistrationSuccess" @cancel="handleRegistrationError" />
                 <span class="text-gray-400 text-center text-sm px-2"
-                    style="display: block;">暂无人脸信息，请点击「开始录入」录入人脸信息</span>
+                    style="display: block;">暂无人脸信息，请点击「开始采集」录入人脸信息</span>
             </div>
 
 
@@ -24,7 +21,7 @@
 
                 <n-button type="primary" @click="startFaceRegistration" class="w-32"
                     :class="{ 'opacity-75': isRegistering }">
-                    {{ showFaceContent ? '开始录入' : '重新采集' }}
+                    {{ showFaceContent ? '开始采集' : '重新采集' }}
                 </n-button>
                 <n-button v-if="currentUser?.face?.id" type="error" @click="handleUnbindFace" class="w-32">
                     解绑人脸
@@ -43,6 +40,7 @@ import { speakText } from '@/utils/speechUtils'
 
 import FaceContent from './faceContent.vue'
 import { unbindFaceInfoByUserIdApi } from '~/src/service';
+
 
 const props = defineProps<{
     userData?: {

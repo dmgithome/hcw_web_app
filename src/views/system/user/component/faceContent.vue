@@ -1,27 +1,32 @@
 <template>
-    <n-card title="" class="mt-0 w-100 mx-auto" :bordered="false">
-        <n-grid cols="24" x-gap="12" class="h-100">
+    <n-card title="" class="mt-0 w-[90%] mx-auto" :bordered="false">
+        <n-grid cols="24" x-gap="12" class="h-[50vh]">
             <!-- 摄像头区域 -->
             <n-gi v-show="!hasCanvasContent" :span="24" :s-span="24" :m-span="12">
-                <video ref="videoEl" autoplay class="w-100 mx-auto h-100 object-cover" />
+                <div class="relative" style="width: 100%; height: 400px">
+                    <video ref="videoEl" autoplay style="width: 100%; height: 100%"
+                        class="absolute top-0 left-0 object-cover" v-show="!!videoEl?.srcObject" />
+                    <img src="/highvalue/user1.png" alt="人脸图片"
+                        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/2 object-contain"
+                        style="transform: translate(-50%, -50%);" v-show="!videoEl?.srcObject" />
+                </div>
                 <div v-if="countdown > 0"
                     class="text-3xl text-white font-bold text-center absolute inset-0 flex items-center justify-center"
-                    style="width: 30rem; height: 30rem; text-shadow: 0 1px 1px rgba(0,0,0,0.5); background: rgba(0,0,0,0.3)">
+                    style=" width: 480px;height: 440px; text-shadow: 0 1px 1px rgba(0,0,0,0.5); background: rgba(0,0,0,0.3)">
                     <div class="animate-pulse">
                         {{ countdown }} 秒
                         <div class="text-sm mt-2">请保持正对摄像头</div>
                     </div>
                 </div>
             </n-gi>
-
-
             <!-- 截图预览 -->
             <n-gi v-show="hasCanvasContent" :span="24" :s-span="24" :m-span="12">
-                <img v-if="resultImage" :src="resultImage" class="mx-auto object-contain rounded-lg"
-                    style="width: 30rem;height: 30rem;" />
+                <canvas ref="canvasEl" v-if="!resultImage" style="width: 100%; height: 100%" class="object-contain" />
+                <!-- <img :src="resultImage" class="mx-auto rounded-lg shadow-md "
+                    style=" width: 480px;height: 400px" /> -->
+
             </n-gi>
         </n-grid>
-
     </n-card>
 </template>
 
@@ -52,9 +57,8 @@ const emit = defineEmits<{
 const startCamera = async () => {
     try {
         resultImage.value = ''
-
         stream.value = await navigator.mediaDevices.getUserMedia({
-            video: { width: 460, height: 390 }
+            video: { width: 480, height: 400 }
         })
         if (videoEl.value) {
             videoEl.value.srcObject = stream.value
@@ -92,6 +96,7 @@ const detectFace = (video: HTMLVideoElement) => {
 }
 
 const startFaceDetection = () => {
+
     faceDetectionInterval = window.setInterval(async () => {
         if (!videoEl.value || !canvasEl.value) return
         const hasFace = detectFace(videoEl.value)
@@ -144,10 +149,10 @@ const captureAndSubmit = async () => {
             emit('success', imageBase64) // 确保触发success事件
             // }
             resultImage.value = imageBase64
+            stopCamera()
         } finally {
             isProcessing.value = false
             countdown.value = 0
-            stopCamera()
         }
     }
 }
