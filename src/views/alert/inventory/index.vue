@@ -66,8 +66,8 @@ const statusMap = ref<{
 		color: string;
 	}
 }>({
-	applied: { text: '已申领', color: '#67C23A' },
-	unapplied: { text: '未申领', color: '#F56C6C' },
+	applied: { text: '缺货已申领', color: '#67C23A' },
+	unapplied: { text: '缺货未申领', color: '#F56C6C' },
 	normal: { text: '库存正常', color: '#67C23A' },
 });
 
@@ -82,15 +82,10 @@ const columns = ref([
 	{ title: '库存预警值', key: 'safeStockQuantity' },
 	{
 		title: '库存预警',
-		key: 'stockAlert',
-		render(row: any) {
-			const alertText =
-				row.number <= row.safeStockQuantity
-					? row.status
-						? "缺货已申领"
-						: h("span", { style: { color: "red" } }, "缺货未申领")
-					: "正常";
-			return h("span", alertText);
+		key: 'status',
+		render(row: { status: string }) {
+
+			return h('span', { style: { color: statusMap.value[row.status].color } }, statusMap.value[row.status].text);
 		}
 	},
 	{
@@ -107,14 +102,6 @@ const columns = ref([
 					"申领"
 				)
 				: null;
-		}
-	},
-	{
-		title: '库存状态',
-		key: 'status',
-		render(row: { status: string }) {
-
-			return h('span', { style: { color: statusMap.value[row.status].color } }, statusMap.value[row.status].text);
 		}
 	}
 ]);
