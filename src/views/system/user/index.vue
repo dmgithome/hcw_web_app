@@ -32,7 +32,19 @@
             <n-button @click="handleRefresh">刷新</n-button>
             <n-button type="primary" @click="handleAdd">添加用户</n-button>
             <n-button type="info" @click="handleSync">同步SPD人员信息</n-button>
-            <n-button type="warning" @click="handleClear">清空用户</n-button>
+            <n-popconfirm
+                :show-icon="false"
+                @positive-click="handleConfirmClear"
+                positive-text="确认清空"
+                negative-text="取消"
+                trigger="click"
+                v-model:show="showClearConfirm" >
+                <template #trigger>
+                    <n-button type="warning">清空用户</n-button>
+                </template>
+                <div class="text-base font-medium">清空用户确认</div>
+                <div class="text-gray-500">确定要清空所有用户数据吗？此操作不可恢复！</div>
+            </n-popconfirm>
         </div>
 
         <!-- 数据表格 -->
@@ -391,40 +403,33 @@ const handleRefresh = async () => {
     }
 };
 
-const handleClear = () => {
-    let loadingReactive:any;
-    dialog.warning({
-        title: '清空用户确认',
-        content: '确定要清空所有用户数据吗？此操作不可恢复！',
-        positiveText: '确认清空',
-        negativeText: '取消',
-        onPositiveClick: async () => {
-            try {
-                loadingReactive = message.loading('正在清空数据中，请稍等...', { duration: 0 });
-                const { data, error } = await clearUserInfo();
-                if (error) {
-                    // message.error(error.msg || '用户数据清空失败');
-                    return;
-                }
-                // 清空后重新加载数据
-                await loadUserData();  // 新增数据加载
-                const successMessage = data.data || '用户数据清空成功';
-                message.success(successMessage);
+// 在setup上下文中添加状态控制
+const showClearConfirm = ref(false);
 
-            } catch (error) {
-                console.error('清空失败:', error);
-                let errorMessage = '用户数据清空失败: 未知错误';
-                if (error instanceof Error) {
-                    errorMessage = '用户数据清空失败: ' + error.message;
-                }
-                message.error(errorMessage);
-            } finally {
-                loadingReactive.destroy();
-                await loadUserOptions();  // 新增加载用户选项
-            }
-        }
-    });
+// 修改后的清空方法
+const handleConfirmClear = async () => {
+    let loadingReactive: any;
+    showClearConfirm.value = false; // 显示确认框
+    try {
+        loadingReactive = message.loading('正在清空数据中，请稍等...', { duration: 0 });
+        const { data, error } = await clearUserInfo();
+        if (error) return;
+        
+        await loadUserData();
+        message.success(data.data || '用户数据清空成功');
+    } catch (error) {
+        console.error('清空失败:', error);
+        message.error(error instanceof Error ? 
+          '用户数据清空失败: ' + error.message : 
+          '用户数据清空失败: 未知错误');
+    } finally {
+        loadingReactive?.destroy();
+        await loadUserOptions();
+        showClearConfirm.value = false; // 强制关闭确认框
+    }
 };
+
+// 删除原有的 handleClear 方法
 </script>
 
 
