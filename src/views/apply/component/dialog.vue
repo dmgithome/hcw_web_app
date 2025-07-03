@@ -1,5 +1,5 @@
 <template>
-  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;">
+  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 85%;height: 35rem; margin: 0 auto;">
     <template #header>
       <div class="flex justify-between items-center w-full">
         <h2 class="text-xl font-bold">添加其他耗材</h2>
@@ -8,26 +8,26 @@
     </template>
     <n-card>
       <!-- 修改为 flex 布局 -->
-      <div class="grid grid-cols-5 gap-4 mb-4">
+      <div class="grid grid-cols-5 gap-2 mb-4">
         <div class="flex items-center">
-          <span class="mr-6">耗材子编码:</span>
-          <n-input v-model:value="searchParams.code" placeholder="耗材子编码" style="width: 120px;" />
+          <span class="mr-2" style="width: 6rem">耗材子编码:</span>
+          <n-input v-model:value="searchParams.code" placeholder="耗材子编码" style="width: 180px;" />
         </div>
         <div class="flex items-center">
-          <span class="mr-4">耗材名称:</span>
-          <n-input v-model:value="searchParams.name" placeholder="耗材名称" style="width: 120px;" />
+          <span class="mr-2" style="width: 5rem">耗材名称:</span>
+          <n-input v-model:value="searchParams.name" placeholder="耗材名称" style="width: 180px;" />
         </div>
         <div class="flex items-center">
-          <span class="mr-4">规格型号:</span>
-          <n-input v-model:value="searchParams.spec" placeholder="规格型号" style="width: 120px;" />
+          <span class="mr-2" style="width: 5rem">规格型号:</span>
+          <n-input v-model:value="searchParams.spec" placeholder="规格型号" style="width: 180px;" />
         </div>
         <div class="flex items-center">
-          <span class="mr-4">生产厂家:</span>
-          <n-input v-model:value="searchParams.manufacturer" placeholder="生产厂家" style="width: 120px;" />
+          <span class="mr-2" style="width: 5rem">生产厂家:</span>
+          <n-input v-model:value="searchParams.manufacturer" placeholder="生产厂家" style="width: 180px;" />
         </div>
         <div class="flex items-center">
-          <span class="mr-3">品牌:</span>
-          <n-input v-model:value="searchParams.brand" placeholder="品牌" style="width: 120px;" />
+          <span class="mr-2" style="width: 2.5rem">品牌:</span>
+          <n-input v-model:value="searchParams.brand" placeholder="品牌" style="width: 180px;" />
         </div>
       </div>
       <!-- 将查询和重置按钮移动到表格上方并右对齐 -->
