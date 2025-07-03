@@ -76,7 +76,7 @@
 			<div>
 				<!-- 描述 -->
 				<label class="mr-2" style="width: 5rem; color: #797979">
-					未归还耗材数：{{ tableData.length }}
+					未归还耗材数：{{ pagination.totalItems }} 种
 				</label>
 			</div>
 			<n-data-table :columns="columns" :data="tableData" />
