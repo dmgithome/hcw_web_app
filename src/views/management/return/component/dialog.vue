@@ -1,5 +1,6 @@
 <template>
-  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;"  @keydown.enter.prevent>
+  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;"
+    @keydown.enter.prevent>
     <template #header>
       <div class="flex justify-between items-center w-full">
         <h2 class="text-xl font-bold">退库耗材</h2>
@@ -26,9 +27,9 @@
         <div class="flex items-center gap-4">
           <span class="mr-2">扫码输入:</span>
           <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
-          <n-input ref="inputRef" v-model:value.trim="searchBarcode"
-            placeholder="请输入院内码" clearable :allow-input="(value: string) => /^\d*$/.test(value)"
-            style="width: 300px;" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+          <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码" clearable
+            :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleSearch"
+            @focus="handleInputFocus" @blur="handleInputBlur" />
           <n-button type="primary" @click="handleSearch">查询</n-button>
         </div>
         <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击查询按钮</div>
@@ -94,7 +95,7 @@ const searchParams = ref({// 修改为新的查询参数
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
-  
+
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
@@ -151,7 +152,7 @@ const handleSearch = async () => {
     message.error('请输入院内码或条形码');
     return;
   }
-  
+
   // 新增自动清空逻辑
   const currentBarcode = searchBarcode.value;
   searchBarcode.value = ''; // 清空输入框以便下次扫码
@@ -186,7 +187,6 @@ const handleSearch = async () => {
         if (newItems.length > 0) {
           tableData.value.push(...newItems);
           scannedBarcodes.value.push(currentBarcode);
-
           // Scanner模式下自动勾选新添加的耗材
           // 注意：只有在scanner模式下才会自动勾选，RFID模式下需要手动勾选
           // 确保row-key返回string类型以匹配checkedRowKeys的string[]类型
@@ -194,25 +194,23 @@ const handleSearch = async () => {
             const newItemIds = newItems.map(item => String(item.id));
             checkedRowKeys.value.push(...newItemIds);
           }
+          pagination.value.totalItems = tableData.value.length;
+          pagination.value.currentPage = 1;
           message.success(`成功添加 ${newItems.length} 个耗材`);
         } else {
           message.warning('该耗材已存在于列表中');
         }
       }
-
       // 处理异常数据提醒
       if (errorData && errorData.length > 0) {
         message.warning(`发现 ${errorData.length} 个异常耗材`);
       }
-
       if (notInStockData && notInStockData.length > 0) {
         message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
       }
-
       if (returnList && returnList.length > 0) {
         message.warning(`发现 ${returnList.length} 个已退库耗材`);
       }
-
       // 如果没有任何有效数据
       if ((!takeList || takeList.length === 0) && (!returnList || returnList.length === 0) && (!errorData || errorData.length === 0) && (!notInStockData || notInStockData.length === 0)) {
         message.error('未找到对应的耗材信息');
@@ -282,7 +280,7 @@ watch(() => props.visible, async (newVal) => {
     if (!systemStore.systemSettings) {
       await systemStore.initSystemSettings();
     }
-    
+
     // 根据模式初始化数据
     if (showScannerInput.value) {
       // 扫码模式：清空表格数据，等待用户扫码
@@ -308,8 +306,6 @@ watch(() => props.visible, async (newVal) => {
 
     // 添加分页初始化
     pagination.value.totalItems = tableData.value.length;
-    console.log("初始化分页信息：", pagination.value);
-
     pagination.value.currentPage = 1;
 
   }

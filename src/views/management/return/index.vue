@@ -227,7 +227,7 @@ watch(() => props.selectedMaterial, (newVal: any) => {
         id: newVal.id,
         rfid: newVal.rfid,
         number: newVal.number,
-        cabinetID: newVal.cabinetID || 0,
+        cabinetID: newVal.cabinet.id || 0,
         name: newVal.name,
         code: newVal.code,
         brand: newVal.brand,

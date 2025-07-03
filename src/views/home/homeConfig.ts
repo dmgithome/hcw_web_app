@@ -143,7 +143,7 @@ export const functions = [
     // 第二行
     {
         name: 'alert',
-        redirect: 'alert_take',
+        redirect: 'alert_inventory',
         meta: {
             title: '预警',
             icon: AlertFilled,
@@ -151,12 +151,6 @@ export const functions = [
             permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
         },
         children: [
-            {
-                name: 'alert_take', meta: {
-                    title: '取用未归还预警', component: TakeAlert,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
-                }
-            },
             {
                 name: 'alert_inventory', meta: {
                     title: '库存预警', component: InventoryAlert,
@@ -172,6 +166,12 @@ export const functions = [
             {
                 name: 'alert_overtake', meta: {
                     title: '越权取用预警', component: OvertakeAlert,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'alert_take', meta: {
+                    title: '取用未归还预警', component: TakeAlert,
                     permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
                 }
             }

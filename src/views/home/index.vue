@@ -461,7 +461,9 @@ const subMenus = computed(() => {
     else if (outboundMethod === 'noOrder') {
       subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_hasOrderReturn') || [];
     }
-    activeTab.value = subMenus[0]?.name || '';
+    if(selectedMaterial.value===null){
+      activeTab.value = subMenus[0]?.name || '';
+    }
     return subMenus
   } else if (activeFunction.value?.name === "alert") {
     type BusinessSettingKeys = keyof typeof systemStore.businessSettings;
