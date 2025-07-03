@@ -6,7 +6,8 @@
         <!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
       </div>
     </template>
-    <n-card>
+    <!-- 为n-card设置固定高度，确保表格数据变化时不影响整体布局 -->
+    <n-card class="dialog-table-card">
       <!-- 修改为 flex 布局 -->
       <div class="grid grid-cols-5 gap-2 mb-4">
         <div class="flex items-center">
@@ -35,15 +36,18 @@
         <n-button @click="handleReset">重置</n-button>
         <n-button type="primary" style="margin-left: 10px" @click="search">查询</n-button>
       </div>
-      <n-data-table :columns="columns" :row-key="row => String(row.id)" :checked-row-keys="checkedRowKeys"
-        :data="tableData" @update:checked-row-keys="handleCheck" :default-checked-row-keys="checkedRowKeys"
-        :single-line="false" :row-props="rowProps" />
+      <!-- 表格容器设置固定高度和滚动，确保表格区域高度固定 -->
+      <div style="flex: 1; overflow: auto; min-height: 180px;">
+        <n-data-table :columns="columns" :row-key="row => String(row.id)" :checked-row-keys="checkedRowKeys"
+          :data="tableData" @update:checked-row-keys="handleCheck" :default-checked-row-keys="checkedRowKeys"
+          :single-line="false" :row-props="rowProps" />
+      </div>
     </n-card>
     <!-- 添加分页组件 -->
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
     <!-- 添加居中的确定按钮 -->
-    <div class="flex justify-center mt-4">
+    <div class="flex justify-center">
       <n-button type="primary" @click="handleConfirm">确定</n-button>
       <!-- 调试按钮已移除 -->
     </div>
@@ -433,4 +437,15 @@ const handleCancel = () => {
   visibility: visible !important;
   z-index: 1000 !important;
 }
+
+/* 对话框中表格卡片的固定高度样式 */
+.dialog-table-card {
+  /* 确保n-card有固定的最小高度，防止表格数据变化影响整体布局 */
+  min-height: 340px;
+  /* 使用flex布局使表格容器能够自适应填充剩余空间 */  
+  display: flex;
+  flex-direction: column;
+}
+
+
 </style>
