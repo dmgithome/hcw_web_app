@@ -36,18 +36,18 @@
           </div>
 
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5.5rem">入库上架货柜</label>
+            <label class="mr-2" style="width: 6rem">入库上架货柜</label>
             <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择"
               style="width: 180px;" clearable />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5.5rem">入库上架类型</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 6rem">入库上架类型</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择" style="width: 180px;"
               clearable />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5.5rem">入库上架单号</label>
+            <label class="mr-2" style="width: 6rem">入库上架单号</label>
             <!-- 设置输入框宽度 -->
             <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px;" />
           </div>
@@ -98,7 +98,6 @@ import dayjs from 'dayjs';
 import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
-import { SystemManagement } from '~/src/typings/api';
 
 
 // 搜索参数类型定义

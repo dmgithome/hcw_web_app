@@ -4,7 +4,7 @@
     <div class="query-area">
       <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
         <!-- 修改为网格布局 -->
-        <div class="grid grid-cols-6 gap-6">
+        <div class="grid grid-cols-5 gap-6">
           <!-- 统一设置输入框和选择框的宽度 -->
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材子编码</label>
@@ -15,9 +15,9 @@
             <n-input v-model:value="searchParams.name" placeholder="请输入耗材名称" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 9rem">失效日期范围</label>
+            <label class="mr-2" style="width: 6rem">失效日期范围</label>
             <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
-              @update:value="handleDateRangeChange" style="width: 245px" />
+              @update:value="handleDateRangeChange" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">规格型号</label>
@@ -28,7 +28,7 @@
             <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 2.5rem">批号</label>
+            <label class="mr-2" style="width: 5rem">批号</label>
             <n-input v-model:value="searchParams.batch" placeholder="请输入批号" style="width: 180px" />
           </div>
           <div class="flex items-center">
@@ -36,7 +36,7 @@
             <n-input v-model:value="searchParams.brand" placeholder="请输入品牌" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">耗材状态</label>
+            <label class="mr-2" style="width: 6rem">耗材状态</label>
             <n-select v-model:value="searchParams.type" :options="statusOptions" placeholder="请选择耗材状态"
               @update:value="handleStatusChange" style="width: 180px" />
           </div>
