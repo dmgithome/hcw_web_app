@@ -298,7 +298,8 @@
             <!-- 记录查询页面 -->
             <div v-else>
               <!-- 移除slot覆盖，使用RecordQuery组件的默认样式 -->
-              <RecordQuery :images="recordImages" :titles="subMenus.map(m => m?.meta.title || '')"
+              <RecordQuery :images="recordImages"
+                :titles="subMenus.map((m: { meta: { title: any; }; }) => m?.meta.title || '')"
                 @item-click="handleRecordClick" />
               <component :is="activeComponent" :selectedMaterial="selectedMaterial" @clear-stock="clearSelectedMaterial"
                 @apply-stock="handleMaterialSelect" />
@@ -462,6 +463,35 @@ const subMenus = computed(() => {
     }
     activeTab.value = subMenus[0]?.name || '';
     return subMenus
+  } else if (activeFunction.value?.name === "alert") {
+    type BusinessSettingKeys = keyof typeof systemStore.businessSettings;
+    const filterConditions = [
+      {
+        settingKey: 'isEnableTakeUnreturnWarning' as BusinessSettingKeys,
+        menuName: 'alert_take'
+      },
+      {
+        settingKey: 'isEnableOverprivilegeWarning' as BusinessSettingKeys,
+        menuName: 'alert_overtake'
+      },
+      {
+        settingKey: 'isEnableExpiryWarning' as BusinessSettingKeys,
+        menuName: 'alert_expiry'
+      },
+      {
+        settingKey: 'isEnableStockWarning' as BusinessSettingKeys,
+        menuName: 'alert_inventory'
+      }
+    ];
+
+    let subMenus = activeFunction.value?.children?.filter((menu: { name: string; }) =>
+      !filterConditions.some(condition =>
+        systemStore.businessSettings?.[condition.settingKey] === false &&
+        menu.name === condition.menuName
+      )
+    ) ?? [];
+    activeTab.value = subMenus[0]?.name || '';
+    return subMenus;
   }
   activeTab.value = (activeFunction.value?.children && activeFunction.value?.children.length) > 0 ? activeFunction.value?.children[0].name : activeFunction.value?.meta.component;
   return activeFunction.value?.children || [];
