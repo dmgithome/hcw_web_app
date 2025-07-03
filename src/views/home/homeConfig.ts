@@ -42,7 +42,7 @@ export const functions = [
     // 第一行
     {
         name: 'inventory',
-        redirect: 'inventory_department',
+        redirect: 'inventory_subcode',
         meta: {
             title: '库存查询',
             icon: PieChartOutlined,

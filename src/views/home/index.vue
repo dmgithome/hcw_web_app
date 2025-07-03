@@ -280,7 +280,9 @@
                 @click="backHome" />
               <!-- 子菜单 -->
               <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line">
+
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
+
                   {{ menu.meta.title }}
                 </n-tab>
               </n-tabs>
@@ -359,48 +361,25 @@ const authStore = useAuthStore();
 const message = useMessage();
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
-const lowValueTimer = ref<NodeJS.Timeout | null>(null); // 新增定时器变量
-
 // 监听当前场景变化
 watch(currentScene, (newScene) => {
   if (newScene === 'lowValueCabinet') {
-    setLowValueTimer()
-  } else {
-    clearLowValueTimer()
+    console.log("低值柜环境");
+
+    loadHomeData();
   }
 });
 
-function clearLowValueTimer() {
-  // 清除定时器
-  if (lowValueTimer.value) {
-    clearInterval(lowValueTimer.value);
-    lowValueTimer.value = null;
-  }
-}
-
-// 跟新低值柜首页数据定时器
-function setLowValueTimer() {
-  loadHomeData();
-  if (lowValueTimer.value) {
-    clearInterval(lowValueTimer.value);
-    lowValueTimer.value = null;
-  }
-  lowValueTimer.value = setInterval(loadHomeData, 30 * 1000);
-}
-
-// 组件卸载时清除定时器
-onBeforeUnmount(() => {
-  clearLowValueTimer()
-});
 onMounted(async () => {
   await systemStore.initSystemSettings();
+
   document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
   // 如果是耗材屋，跳转到404页面
   if (currentScene.value === 'consumableHouse') {
     router.push('/404');
   }
   if (currentScene.value === 'lowValueCabinet') {
-    setLowValueTimer()
+    loadHomeData();
   }
 });
 const homeData = ref();
@@ -459,7 +438,6 @@ const selectedMaterial = ref<any>(null)
 const activeFunction = ref<any>(null);
 const activeTab = ref<string>('');
 
-
 const subMenus = computed(() => {
   // activeFunction.value?.children || []
   // 如果是入库退库，需要计算显示那些菜单
@@ -482,13 +460,16 @@ const subMenus = computed(() => {
     else if (outboundMethod === 'noOrder') {
       subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_hasOrderReturn') || [];
     }
-
+    activeTab.value = subMenus[0]?.name || '';
     return subMenus
   }
-
+  activeTab.value = (activeFunction.value?.children && activeFunction.value?.children.length) > 0 ? activeFunction.value?.children[0].name : activeFunction.value?.meta.component;
   return activeFunction.value?.children || [];
 });
-const hasSubComponents = computed(() => subMenus.value.length > 0);
+
+const hasSubComponents = computed(() => {
+  return subMenus.value.length > 0
+});
 const activeComponent = computed(() => {
   if (hasSubComponents.value) {
     const found = subMenus.value.find((m: { name: string }) => m.name === activeTab.value);
@@ -543,7 +524,6 @@ const isCardVisible = (index: number) => {
 
   // 管理员和运维人员可见全部
   if (['admin', '管理员', '运维人员'].includes(currentUserRole.value)) return true;
-
   const cardPermissions = {
     0: true, // 库存查询
     1: ['库管员', '护士'].includes(currentUserRole.value), // 记录查询
@@ -554,7 +534,6 @@ const isCardVisible = (index: number) => {
     6: ['库管员'].includes(currentUserRole.value), // 货柜设置
     7: ['库管员', '护士'].includes(currentUserRole.value) // 开门
   };
-
   return cardPermissions[index as keyof typeof cardPermissions] ?? false;
 };
 
@@ -595,8 +574,9 @@ const handleFunctionClick = (item: any, child?: any) => {
   activeFunction.value = item;
   if (child) {
     activeTab.value = child.name
-  } else
+  } else {
     activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : item.meta.component);
+  }
   currentComponent.value = item.meta.component
   showDrawer.value = true;
 };
@@ -643,6 +623,7 @@ const clearSelectedMaterial = () => {
 function backHome() {
   showDrawer.value = false;
   // 跳转到首页功能模块
+  activeFunction.value = null;
   router.push({ name: 'home' });
 }
 
