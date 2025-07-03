@@ -392,6 +392,7 @@ const handleRefresh = async () => {
 };
 
 const handleClear = () => {
+    let loadingReactive:any;
     dialog.warning({
         title: '清空用户确认',
         content: '确定要清空所有用户数据吗？此操作不可恢复！',
@@ -399,6 +400,7 @@ const handleClear = () => {
         negativeText: '取消',
         onPositiveClick: async () => {
             try {
+                loadingReactive = message.loading('正在清空数据中，请稍等...', { duration: 0 });
                 const { data, error } = await clearUserInfo();
                 if (error) {
                     // message.error(error.msg || '用户数据清空失败');
@@ -409,7 +411,6 @@ const handleClear = () => {
                 const successMessage = data.data || '用户数据清空成功';
                 message.success(successMessage);
 
-
             } catch (error) {
                 console.error('清空失败:', error);
                 let errorMessage = '用户数据清空失败: 未知错误';
@@ -417,6 +418,9 @@ const handleClear = () => {
                     errorMessage = '用户数据清空失败: ' + error.message;
                 }
                 message.error(errorMessage);
+            } finally {
+                loadingReactive.destroy();
+                await loadUserOptions();  // 新增加载用户选项
             }
         }
     });
