@@ -23,7 +23,8 @@
 
                     <div class="flex gap-2 mb-4">
                         <n-input id="scanInput" ref="inputRef" v-model:value="searchKeyword" placeholder="输入耗材名称或RFID查询"
-                            clearable @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+                            clearable @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur"
+                            @keyup.enter.prevent="handleSearch" />
                         <n-button type="primary" @click="handleSearch">查询</n-button>
                     </div>
 
@@ -34,8 +35,8 @@
                     <!-- 底部按钮 -->
                     <div class="mt-4 flex justify-between">
                         <div>
-                            <n-button type="primary" @click="handleTake" @keydown.enter.prevent>取用</n-button>
-                            <n-button type="info" class="ml-2" @click="handleReturn"
+                            <n-button type="primary" :disabled="activeStep === 'take'?true:false" @click="handleTake" @keydown.enter.prevent>取用</n-button>
+                            <n-button  :disabled="activeStep === 'return'?true:false" type="info" class="ml-2" @click="handleReturn"
                                 @keydown.enter.prevent>归还</n-button>
                         </div>
                         <div>
@@ -210,22 +211,21 @@ const debouncedHandleSearch = debounce(async () => {
                         !tableData.value.some(existing => existing.rfid === newItem.rfid)
                     ));
             }
-
-            // // 修改归还模式的数据处理
-
-            if (data.returnList.length > 0 || data.notInStockData.length > 0) {
-                window.$dialog?.warning({
-                    title: '异常提醒',
-                    content: `${data.returnList.map(item =>
+            if (data.returnList.length > 0) {
+                window.$message?.error(
+                    '异常提醒：\n' +
+                    `${data.returnList.map(item =>
                         `${item.name} (${item.rfid}) 耗材已被取用无法再次出库`
-                    ).join('\n')
-                        }${data.notInStockData.length > 0 ?
-                            '\n' + data.notInStockData.map(d =>
-                                `${d} 耗材未入库，请先上架入库`
-                            ).join('\n') : ''
-                        }`,
-                    positiveText: '确定'
-                });
+                    ).join('\n')}`
+                );
+            } else if (data.notInStockData.length > 0) {
+                window.$message?.error(
+                    '异常提醒：\n' +
+                    `${data.notInStockData.length > 0 ?
+                        '\n' + data.notInStockData.map(d =>
+                            `${d} 耗材未入库，请先上架入库`
+                        ).join('\n') : ''}`
+                );
             }
         } else if (activeStep.value === 'return' && data) {
             // 归还模式：显示returnList，弹窗提示notInStockData
@@ -235,17 +235,22 @@ const debouncedHandleSearch = debounce(async () => {
                     type: 'return' as const,
                     userID: Number(authStore.userInfo?.userId),
                     userName: authStore.userInfo?.userName
-                })))
+                })).filter(newItem =>
+                    !tableData.value.some(existing => existing.rfid === newItem.rfid)
+                ))
             }
 
             if (data && data.notInStockData.length > 0) {
-                window.$dialog?.error({
-                    title: '异常提醒',
-                    content: data.notInStockData.map(d =>
-                        `${d} 耗材未入库，请先上架入库`
-                    ).join('\n'),
-                    positiveText: '明白'
-                });
+                window.$message?.error(
+                    '异常提醒：\n' +
+                    data.notInStockData.map(d => `${d}`).join('\n') + '耗材未入库，请先上架入库\n'
+                );
+            }
+            else if (data && data.takeList.length > 0) {
+                window.$message?.error(
+                    '异常提醒：\n' +
+                    data.takeList.map(d => `${d.name} (${d.rfid})`).join('\n') + '耗材未被取用，暂时无法进行归还操作\n'
+                );
             }
         }
 
