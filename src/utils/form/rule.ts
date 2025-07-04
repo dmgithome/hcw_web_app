@@ -37,8 +37,8 @@ export const formRules: CustomFormRules = {
 		createRequiredFormRule("请输入密码"),
 		{
 			pattern: REGEXP_PWD,
-			message: "密码为6-18位数字/字符/符号，至少2种组合",
-			trigger: "input",
+			message: "密码为6-18位，数字、大小写字母、特殊符号 !@#$&*+的组合",
+			trigger: 'blur',
 		},
 	],
 	code: [
