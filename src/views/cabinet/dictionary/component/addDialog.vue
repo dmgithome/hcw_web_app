@@ -172,7 +172,8 @@ const handleSelect = async (row: any) => {
             return
         }
         emit('confirm', [row]);  // 触发确认事件
-        showModal.value = false;
+        // 移除关闭对话框的代码，让用户可以继续添加
+        // showModal.value = false;
     } catch (error) {
         console.error('添加失败:', error);
         window.$message?.error('添加失败');

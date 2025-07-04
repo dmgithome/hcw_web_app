@@ -53,7 +53,7 @@
 
         <!-- 数据表格 -->
         <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData"
-            @update:checked-row-keys="handleCheck" />
+            :checked-row-keys="selectedRows" @update:checked-row-keys="handleCheck" />
         <TablePaginate :total="pagination.totalItems" :page-size="pagination.pagesize"
             :current-page="pagination.currentPage" @page-change="handlePageChange" />
         <!-- 添加/编辑对话框 -->
