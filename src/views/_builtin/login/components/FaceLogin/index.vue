@@ -1,6 +1,6 @@
 <template>
 	<div>
-		<h3>人脸登录</h3>
+		<!--<h3>人脸登录</h3> -->
 		<!-- <n-button @click="startFaceLogin" style="color: white" v-show="!isLoading">开始人脸识别</n-button> -->
 		<div v-if="isLoading">识别中...</div>
 		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
@@ -246,8 +246,22 @@ onUnmounted(() => {
 
 <style scoped>
 .error-message {
-	color: red;
+	/* 参考指纹登录组件的样式解决方案 */
+	background: linear-gradient(to right, #FF6B6B, #DC143C);
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+	background-clip: text;
+	color: #DC143C; /* 兜底颜色，防止不支持背景裁剪的浏览器 */
+	position: relative;
+	z-index: 9999;
+	display: block;
+	font-size: 16px;
+	font-weight: bold;
 	margin-top: 10px;
+	padding: 8px 12px;
+	min-height: 20px; /* 确保有最小高度 */
+	visibility: visible !important; /* 强制可见 */
+	opacity: 1 !important; /* 强制不透明 */
 }
 
 video {
