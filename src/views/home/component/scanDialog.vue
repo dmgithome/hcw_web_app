@@ -374,6 +374,10 @@ const handleSubmit = async () => {
 
         window.$message?.success('提交成功');
         tableData.value = []; // 清空表格数据
+        removeEventListener('keydown', handleGlobalKeydown); // 移除全局键盘事件监听
+        // 关闭抽屉
+        inventoryStore.setShowScanDialog(false);
+
 
     } catch (error) {
         window.$message?.error('提交失败');
