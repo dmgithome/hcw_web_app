@@ -177,15 +177,17 @@ const handleFullInventory = async () => {
     for (const cabinet of cabinetOnlineStatus.value) {
       if (cabinet.status === 'online') {
         // 使用 await 会阻塞循环，形成同步执行
+        cabinet.isLoading = true;
         const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
-        if (!error) {
-          cabinet.isLoading = true;
+        if (error) {
+          cabinet.isLoading = false;
         }
       }
     }
     message.success('整库盘点指令已发送');
   } catch (error: any) {
     message.error('整库盘点失败: ' + error.message);
+  } finally {
   }
 };
 
@@ -252,49 +254,60 @@ onMounted(() => {
   });
 
   // 在防抖函数中添加空值检查
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
-
+  // MQTT_TOPICS.RFID_INVENTORY_RESULT
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, (payload, topic) => {
+    // 监测topic这个主题的table/rfid/inventory_result/后面是否带Mac地址,如果是获取到mac地址,如table/rfid/inventory_result/00:E0:B4:60:35:A3获取到00:E0:B4:60:35:A3,
     let { ReaderId: IP } = payload;
+    const macAddress = topic.split('/').pop();
+    if (macAddress !== "inventory_result") {
+      if (!debounceFnMap.value[IP]) {
+     
+        debounceFnMap.value[IP] = debounce((ip: string) => {
+          // 添加空值检查
+          const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
+        
+          if (cabinet) {
+            cabinet.isLoading = false;
+          }
+          if (!cabinetRFIDMap.value[ip]) {
+            console.warn(`未找到${ip}的盘点数据`);
+            return;
+          }
+          if (cabinetRFIDMap.value[ip]) {
+            let _data = cabinetRFIDMap.value[ip];
+            delete cabinetRFIDMap.value[ip];
+            stockCheckApi(_data).then(res => {
+              if (!res.error) {
+                // 查找现有数据的索引
+                const existingIndex = tableData.value.findIndex(
+                  item => item.cabinetName === res.data.cabinetName
+                );
 
-    if (!debounceFnMap.value[IP]) {
-      debounceFnMap.value[IP] = debounce((ip: string) => {
-        // 添加空值检查
-        if (!cabinetRFIDMap.value[ip]) {
-          console.warn(`未找到${ip}的盘点数据`);
-          return;
-        }
-        const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
+                // 存在则替换，不存在则新增
+                if (existingIndex !== -1) {
+                  tableData.value.splice(existingIndex, 1, res.data);
+                } else {
+                  tableData.value.push(res.data);
+                }
 
+                const index = cabinetOnlineStatus.value.findIndex(c => c.name === res.data.cabinetName);
+                if (index !== -1) {
+                  cabinetOnlineStatus.value[index].isLoading = false;
+                }
+              }
+            });
+          }
+        }, 3000);
+      } else {
+        // 找到cabinetOnlineStatus.value 中对应的IP
+        const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
         if (cabinet) {
           cabinet.isLoading = false;
         }
-        if (cabinetRFIDMap.value[ip]) {
-          let _data = cabinetRFIDMap.value[ip];
-          delete cabinetRFIDMap.value[ip];
-          stockCheckApi(_data).then(res => {
-            if (!res.error) {
-              // 查找现有数据的索引
-              const existingIndex = tableData.value.findIndex(
-                item => item.cabinetName === res.data.cabinetName
-              );
-
-              // 存在则替换，不存在则新增
-              if (existingIndex !== -1) {
-                tableData.value.splice(existingIndex, 1, res.data);
-              } else {
-                tableData.value.push(res.data);
-              }
-
-              const index = cabinetOnlineStatus.value.findIndex(c => c.name === res.data.cabinetName);
-              if (index !== -1) {
-                cabinetOnlineStatus.value[index].isLoading = false;
-              }
-            }
-          });
-        }
-      }, 3000);
+      }
     }
     debounceFnMap.value[IP](IP);
+
   });
 })
 onUnmounted(() => {

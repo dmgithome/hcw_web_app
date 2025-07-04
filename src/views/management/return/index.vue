@@ -14,9 +14,11 @@
         </template>
       </n-tooltip>
       <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
+     
       <Dialog :visible="showDialog" :rowData="returnData" @update:visible="showDialog = $event"
         @confirm="handleConfirm" />
       <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
+   
     </div>
   </div>
 
@@ -31,7 +33,7 @@ import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 import { debounce } from 'lodash';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
-
+import openOrder from "~/src/components/common/open-order.vue";
 
 const props = defineProps({
   selectedMaterial: {
@@ -89,8 +91,6 @@ const handleStartReturn = () => {
 };
 
 const debouncedProcess = debounce(async (MAC) => {
-  if (!inventoryData.value[MAC]) return;
-
   try {
     inventoryData.value[MAC].isStopInventory = true;
     const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
@@ -102,7 +102,7 @@ const debouncedProcess = debounce(async (MAC) => {
 
     const { data } = await consumeOrReturnConsumablesApi({
       cabinetID,
-      dataList: inventoryData.value[MAC].RFID,
+      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : [],
     });
 
     if (data?.takeList) {
@@ -188,10 +188,15 @@ function handletMqttMessage() {
   })
 
   // 订阅库存盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT,(payload) => {
-
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
     const { ReaderId: MAC } = payload;
-  
+    if (!inventoryData.value[MAC]) {
+      inventoryData.value[MAC] = {
+        MAC,
+        RFID: [],
+        isStopInventory: false,
+      };
+    }
     if (inventoryData.value[MAC]?.isStopInventory === false) {
       debouncedProcess(MAC); // 直接调用外层防抖函数
     }
@@ -219,7 +224,7 @@ watch(() => props.selectedMaterial, (newVal: any) => {
     })
 
     console.log("接收到选中的耗材信息：", newVal);
-    
+
     // 改用响应式数组更新
     returnData.value = [
       ...returnData.value,
@@ -248,7 +253,7 @@ onMounted(async () => {
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
-  
+
   // 根据盘点方式设置不同的监听
   if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
     handletMqttMessage();

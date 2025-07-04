@@ -18,6 +18,7 @@
         <n-button type="primary" @click="handleSearch">扫码查询</n-button>
       </div>
     </div>
+    <open-order class="fixed top-13 right-4 z-10" />
     <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
     <!-- 添加分页组件 -->
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
@@ -41,6 +42,7 @@ import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi, hasOrderInboundApi, queryStock } from '~/src/service/api';
 import { useSystemStore, useDeviceStore, useAuthStore } from '~/src/store';
 import { debounce } from 'lodash';
+import openOrder from '~/src/components/common/open-order.vue';
 
 type TableDataItem = {
   batch: string;

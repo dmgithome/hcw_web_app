@@ -1,6 +1,6 @@
 <template>
   <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;"
-    @keydown.enter.prevent>
+    @keydown.enter.prevent :maskClosable="false">
     <template #header>
       <div class="flex justify-between items-center w-full">
         <h2 class="text-xl font-bold">退库耗材</h2>
@@ -43,6 +43,8 @@
       <n-button @click="handleCancel">取消</n-button>
       <n-button type="primary" @click="handleSubmit">提交退库单</n-button>
     </div>
+    <open-order class="fixed top-13 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
+      style="transition-duration: 4s" />
   </n-modal>
 </template>
 
@@ -55,11 +57,14 @@ import { useAuthStore, useDeviceStore, useSystemStore } from "~/src/store";
 import { createReturnOrderApi, getConsumeOrReturnConsumablesByBarcodeApi } from "~/src/service";
 import dayjs from "dayjs";
 
+
 const message = useMessage()
 const authStore = useAuthStore()
 const deviceStore = useDeviceStore()
 const systemStore = useSystemStore()
-
+const showOpenOrder = ref(false)
+// 定时器类型定义
+const timer = ref<ReturnType<typeof setTimeout> | null>(null)
 // 退库原因选项
 const reasonOptions = ref([
   { label: "近效期", value: "nearExpiry" },
@@ -383,6 +388,10 @@ onMounted(async () => {
       initInputReadonly();
     });
   }
+  setTimeout(() => {
+    showOpenOrder.value = true
+  }, 1000)
+
 });
 
 onUnmounted(() => {
@@ -390,6 +399,7 @@ onUnmounted(() => {
   if (showScannerInput.value) {
     document.removeEventListener('keydown', handleGlobalKeydown);
   }
+
 });
 
 // 监听弹窗显示状态

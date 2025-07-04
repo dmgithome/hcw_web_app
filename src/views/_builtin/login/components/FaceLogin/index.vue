@@ -6,24 +6,38 @@
 		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
 		<div style="position: relative; margin-top: -60px">
 			<!-- 设置 canvas 样式尺寸 -->
-			<video ref="videoElement" autoplay playsinline></video>
-			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"></canvas>
+			<!-- <video ref="videoElement" autoplay playsinline></video>
+			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"></canvas> -->
+			<img :src="videoStreamUrl" alt="视频流" style="width: 100%; max-width: 640px;" v-if="isStreamActive">
+			<div v-else class="alert alert-warning">
+				视频流未连接
+			</div>
 		</div>
 
 	</div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted, computed } from "vue";
 import { NButton } from "naive-ui";
 import { MQTT_TOPICS } from "~/src/settings/mqttTopic";
-import { useMqttStore, useAuthStore } from "~/src/store";
+import { useMqttStore, useAuthStore, useDeviceStore } from "~/src/store";
 import { startFaceVideoStreamApi, stopFaceVideoStreamApi } from "~/src/service";
+import { speakText } from "~/src/utils";
 // tracking 已经全局引入，无需再次引入
 
 
 const authStore = useAuthStore();
 const mqttStore = useMqttStore();
+const deviceStore = useDeviceStore()
+//  videoStreamUrl: 'http://localhost:8080',
+console.log("222", deviceStore.getMainCabinet.ipAddress);
+const isStreamActive = ref(false);
+const videoStreamUrl = computed(() => {
+	// 主柜地址
+
+	return "http://" + deviceStore.getMainCabinet.ipAddress + ':8080';
+})
 const isLoading = ref(false);
 const errorMessage = ref("");
 const videoElement = ref<HTMLVideoElement | null>(null);
@@ -37,6 +51,10 @@ let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 // 打开摄像头
 const openCamera = async () => {
+	// 需要判断摄像头是否已经被其他设备
+	if (stream) {
+		return;
+	}
 	try {
 		stream = await navigator.mediaDevices.getUserMedia({ video: true });
 		if (videoElement.value) {
@@ -198,10 +216,18 @@ const startFaceLogin = async () => {
 // handleSucribeMqtt();
 
 // 启动人脸识别视频流
-startFaceVideoStreamApi()
+startFaceVideoStreamApi().then((res) => {
+	if (res?.error) {
+		speakText("开启视频流失败")
+	} else {
+		isLoading.value = true;
+		speakText("请靠近摄像头, 开始人脸识别")
+		isStreamActive.value = true;
+	}
+});
 // 组件挂载时打开摄像头
 onMounted(() => {
-	openCamera();
+	startFaceLogin();
 	if (videoElement.value && canvasElement.value) {
 		// 监听视频元数据加载完成事件
 		videoElement.value.addEventListener("loadedmetadata", () => {
@@ -231,7 +257,8 @@ onMounted(() => {
 			// startFaceTracking();
 		});
 	}
-	startFaceLogin();
+	// openCamera();
+
 
 });
 
