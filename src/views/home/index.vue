@@ -434,7 +434,7 @@ const inventoryStore = useInventoryStore();
 const router = useRouter();
 // 抽屉控制
 const showDrawer = ref<boolean>(false);
-const currentComponent = ref('') // 当前展示组件
+const currentComponent = ref<{ name: string, meta: {} } | null>(null) // 当前激活的组件
 const selectedMaterial = ref<any>(null)
 const activeFunction = ref<any>(null);
 const activeTab = ref<string>('');
@@ -449,7 +449,6 @@ const subMenus = computed(() => {
     // const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
 
     let { onShelfInboundMethod, outboundMethod } = systemStore.businessSettings || {};
-
     const managementMap = {
       'management_none': onShelfInboundMethod === 'noOrder' ? "management_none" : '',
       'management_single': onShelfInboundMethod === 'hasOrder' ? 'management_single' : '',
@@ -463,9 +462,11 @@ const subMenus = computed(() => {
       if (!flagName && flagName !== '') return true;
 
       return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return'];
-    }) || [];
-
-    activeTab.value = subMenus[0]?.name || '';
+    }) || []; 
+    if (currentComponent.value) {
+      activeTab.value = currentComponent.value.name;
+    } else
+      activeTab.value = subMenus[0]?.name || '';
     return subMenus
   } else if (activeFunction.value?.name === "alert") {
     let subMenus = activeFunction.value?.children
@@ -601,7 +602,6 @@ const handleFunctionClick = (item: any, child?: any) => {
   } else {
     activeTab.value = item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : item.meta.component);
   }
-  currentComponent.value = item.meta.component
   showDrawer.value = true;
 };
 
@@ -624,6 +624,8 @@ const handleMaterialSelect = (params: { type: string, material?: any }) => {
 
   const result = findFunctionByType(functions);
   if (result) {
+    activeFunction.value = result.item;
+    currentComponent.value = result.item;
     if (result.isChild) {
       // 子级需要传递父级信息
       handleFunctionClick(
@@ -640,6 +642,7 @@ const handleMaterialSelect = (params: { type: string, material?: any }) => {
 
 const clearSelectedMaterial = () => {
   selectedMaterial.value = null; // 清空选中物料数据
+  currentComponent.value = null; // 清空当前组件
 };
 
 
