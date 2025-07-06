@@ -19,7 +19,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p class="text-lg text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-lg text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
                 <p class="text-lg text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
@@ -31,7 +31,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p class="text-lg text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-lg text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
                 <p class="text-lg text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
@@ -445,55 +445,48 @@ const subMenus = computed(() => {
   if (activeFunction.value?.name === 'management' && activeFunction.value.children.length > 0) {
     let subMenus = activeFunction.value?.children
     // 需要根据业务设置中onShelfInboundMethod和onShelfOutboundMethod的值来决定显示哪些菜单
-    const inboundMethod = systemStore.businessSettings?.onShelfInboundMethod || 'all';
-    const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
+    // const inboundMethod = systemStore.businessSettings?.onShelfInboundMethod || 'all';
+    // const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
 
-    // 如果inboundMethod === "hasOrder"，从subMenus中过滤掉name为"management_none"的菜单
-    if (inboundMethod === "noOrder") {
-      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_single') || [];
-    }
-    else if (inboundMethod === "hasOrder") {
-      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_none') || [];
-    }
-    if (outboundMethod === 'hasOrder') {
-      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_return') || [];
-    }
-    else if (outboundMethod === 'noOrder') {
-      subMenus = subMenus.filter((m: { name: string }) => m.name !== 'management_hasOrderReturn') || [];
-    }
-    if(selectedMaterial.value===null){
-      activeTab.value = subMenus[0]?.name || '';
-    }
+    let { onShelfInboundMethod, outboundMethod } = systemStore.businessSettings || {};
+
+    const managementMap = {
+      'management_none': onShelfInboundMethod === 'noOrder' ? "management_none" : '',
+      'management_single': onShelfInboundMethod === 'hasOrder' ? 'management_single' : '',
+      'management_hasOrderReturn': outboundMethod === 'hasOrder' ? 'management_hasOrderReturn' : '',
+      'management_return': outboundMethod === 'noOrder' ? 'management_return' : '',
+    };
+
+    subMenus = subMenus?.filter((menu: { name: string | number; }) => {
+      const flagName = managementMap[menu.name as keyof typeof managementMap];
+
+      if (!flagName && flagName !== '') return true;
+
+      return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return'];
+    }) || [];
+
+    activeTab.value = subMenus[0]?.name || '';
     return subMenus
   } else if (activeFunction.value?.name === "alert") {
-    type BusinessSettingKeys = keyof typeof systemStore.businessSettings;
-    const filterConditions = [
-      {
-        settingKey: 'isEnableTakeUnreturnWarning' as BusinessSettingKeys,
-        menuName: 'alert_take'
-      },
-      {
-        settingKey: 'isEnableOverprivilegeWarning' as BusinessSettingKeys,
-        menuName: 'alert_overtake'
-      },
-      {
-        settingKey: 'isEnableExpiryWarning' as BusinessSettingKeys,
-        menuName: 'alert_expiry'
-      },
-      {
-        settingKey: 'isEnableStockWarning' as BusinessSettingKeys,
-        menuName: 'alert_inventory'
-      }
-    ];
+    let subMenus = activeFunction.value?.children
+    let { isEnableExpiryWarning, isEnableOverprivilegeWarning, isEnableTakeUnreturnWarning, isEnableStockWarning } = systemStore.businessSettings || {};
+    // 使用对象映射优化条件判断
+    const alertFilterMap = {
+      'alert_take': 'isEnableTakeUnreturnWarning',
+      'alert_overtake': 'isEnableOverprivilegeWarning',
+      'alert_expiry': 'isEnableExpiryWarning',
+      'alert_inventory': 'isEnableStockWarning',
+      'alert_disabled': isEnableExpiryWarning || isEnableOverprivilegeWarning || isEnableTakeUnreturnWarning || isEnableStockWarning ? '' : 'alert_disabled'
+    };
 
-    let subMenus = activeFunction.value?.children?.filter((menu: { name: string; }) =>
-      !filterConditions.some(condition =>
-        systemStore.businessSettings?.[condition.settingKey] === false &&
-        menu.name === condition.menuName
-      )
-    ) ?? [];
+    subMenus = subMenus?.filter((menu: { name: string | number; }) => {
+      const flagName = alertFilterMap[menu.name as keyof typeof alertFilterMap];
+      if (flagName === 'alert_disabled') return true;
+      return systemStore.businessSettings?.[flagName as 'isEnableTakeUnreturnWarning' | 'isEnableOverprivilegeWarning' | 'isEnableExpiryWarning' | 'isEnableStockWarning'];
+    }) || [];
+
     activeTab.value = subMenus[0]?.name || '';
-    return subMenus;
+    return subMenus
   }
   activeTab.value = (activeFunction.value?.children && activeFunction.value?.children.length) > 0 ? activeFunction.value?.children[0].name : activeFunction.value?.meta.component;
   return activeFunction.value?.children || [];
@@ -549,7 +542,6 @@ watch(() => authStore.getIsSameUser, (newVal) => {
 });
 
 const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
-
 
 const isCardVisible = (index: number) => {
   if (!currentUserRole.value) return false;
@@ -614,7 +606,7 @@ const handleFunctionClick = (item: any, child?: any) => {
 };
 
 // 接收预警组件传递的数据
-const handleMaterialSelect = (params: { type: string, material: any }) => {
+const handleMaterialSelect = (params: { type: string, material?: any }) => {
   let { type, material } = params
   selectedMaterial.value = material;
 

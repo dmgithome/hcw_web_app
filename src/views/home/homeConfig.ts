@@ -27,6 +27,7 @@ import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
 import InterfaceManagement from '@/views/system/interface/index.vue';
 import ErrorRecord from '@/views/system/error/index.vue';
+import DisabledAlert from "@/views/_builtin/blank-page/index.vue"
 import {
     AlertFilled,
     FileSearchOutlined,
@@ -172,6 +173,14 @@ export const functions = [
             {
                 name: 'alert_take', meta: {
                     title: '取用未归还预警', component: TakeAlert,
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                }
+            },
+            {
+                name: 'alert_disabled',
+                meta: {
+                    title: '',
+                    component: DisabledAlert,
                     permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
                 }
             }
