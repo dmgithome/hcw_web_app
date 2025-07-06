@@ -35,9 +35,10 @@
                     <!-- 底部按钮 -->
                     <div class="mt-4 flex justify-between">
                         <div>
-                            <n-button type="primary" :disabled="activeStep === 'take'?true:false" @click="handleTake" @keydown.enter.prevent>取用</n-button>
-                            <n-button  :disabled="activeStep === 'return'?true:false" type="info" class="ml-2" @click="handleReturn"
-                                @keydown.enter.prevent>归还</n-button>
+                            <n-button type="primary" :disabled="activeStep === 'take' ? true : false"
+                                @click="handleTake" @keydown.enter.prevent>取用</n-button>
+                            <n-button :disabled="activeStep === 'return' ? true : false" type="info" class="ml-2"
+                                @click="handleReturn" @keydown.enter.prevent>归还</n-button>
                         </div>
                         <div>
                             <n-button @click="$emit('update:visible', false)" class="mr-2">返回</n-button>
@@ -193,6 +194,14 @@ const debouncedHandleSearch = debounce(async () => {
     if (!searchKeyword.value.trim()) return;
 
     try {
+        // 先判断tableData中是否已经存在该rfid，如果存在则不再重复添加
+        const existingItem = tableData.value.find(item => item.rfid === searchKeyword.value);
+        if (existingItem) {
+            window.$message?.warning('该耗材已存在，无需重复添加');
+            searchKeyword.value = '';
+            return;
+        }
+
         const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: [searchKeyword.value] });
 
         // 根据当前操作类型处理数据
@@ -200,7 +209,7 @@ const debouncedHandleSearch = debounce(async () => {
             // 取用模式：合并takeList到表格，弹窗提示returnList和notInStockData
             // 修改取用模式的数据处理
             if (data.takeList) {
-                tableData.value.push(...data.takeList
+                tableData.value.unshift(...data.takeList
                     .map(item => ({
                         ...item,
                         type: 'take' as const,
@@ -230,7 +239,7 @@ const debouncedHandleSearch = debounce(async () => {
         } else if (activeStep.value === 'return' && data) {
             // 归还模式：显示returnList，弹窗提示notInStockData
             if (data && data.returnList) {
-                tableData.value.push(...data.returnList.map(item => ({
+                tableData.value.unshift(...data.returnList.map(item => ({
                     ...item,
                     type: 'return' as const,
                     userID: Number(authStore.userInfo?.userId),

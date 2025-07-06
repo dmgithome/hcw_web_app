@@ -346,6 +346,15 @@ const handleSearch = async () => {
       message.warning('请输入院内码或条形码');
       return;
     }
+
+    // 监测耗材是否已经在tableData中存在
+    const existingIndex = tableData.value.findIndex(
+      (item: { rfid: any; }) => item.rfid === searchBarcode.value
+    )
+    if (existingIndex > -1) {
+      message.warning('该耗材已存在，无需重复添加！')
+      return
+    }
     // 新增自动清空逻辑
     const currentBarcode = searchBarcode.value;
     searchBarcode.value = ''; // 清空输入框以便下次扫码

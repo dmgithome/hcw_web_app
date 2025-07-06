@@ -203,7 +203,7 @@ const handleSearch = async () => {
           pagination.value.currentPage = 1;
           message.success(`成功添加 ${newItems.length} 个耗材`);
         } else {
-          message.warning('该耗材已存在于列表中');
+          message.warning('该耗材已存在，无需重复添加！')
         }
       }
       // 处理异常数据提醒
