@@ -31,7 +31,7 @@
         <div class="mb-4 flex justify-end gap-2">
             <n-button @click="handleRefresh">刷新</n-button>
             <n-button type="primary" @click="handleAdd">添加用户</n-button>
-            <n-button type="info" @click="handleSync">同步SPD人员信息</n-button>
+            <!-- <n-button type="info" @click="handleSync">同步SPD人员信息</n-button> -->
             <n-popconfirm
                 :show-icon="false"
                 @positive-click="handleConfirmClear"
@@ -424,7 +424,7 @@ const handleConfirmClear = async () => {
           '用户数据清空失败: 未知错误');
     } finally {
         loadingReactive?.destroy();
-        await loadUserOptions();
+        await loadUserData();
         showClearConfirm.value = false; // 强制关闭确认框
     }
 };
