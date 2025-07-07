@@ -64,10 +64,10 @@
             <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[15.7vw] h-[24vh]"
               style="background: white; border: none; box-shadow: none;">
               <div>
-                <img :src="item.picture || getDefaultImage(index)"
+                <img :src="item.picture" alt="耗材图片"
                   style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
               </div>
-              <div style="width: 32.1vh; height: 5.3vh; background-color: DodgerBlue; margin-left: -2.7vh; margin-top: -4px; 
+              <div style="width: 15.7vw; height: 5.3vh; background-color: DodgerBlue; margin-left: -24px; margin-top: 0px; 
                       display: flex; justify-content: center; align-items: center;">
                 <span style="color: white; font-weight: bold;font-size:medium">
                   {{ item.name }} {{ item.number }}{{ item.unit }}
@@ -365,9 +365,9 @@ const currentScene = computed(() => systemStore.systemSettings?.systemApplicatio
 // 监听当前场景变化
 watch(currentScene, (newScene) => {
   if (newScene === 'lowValueCabinet') {
-    console.log("低值柜环境");
-
-    loadHomeData();
+    setLowValueTimer()
+  } else {
+    clearLowValueTimer()
   }
 });
 
@@ -380,15 +380,11 @@ onMounted(async () => {
     router.push('/404');
   }
   if (currentScene.value === 'lowValueCabinet') {
-    loadHomeData();
+    setLowValueTimer()
   }
 });
 const homeData = ref();
 
-// 获取默认图片
-const getDefaultImage = (index: number) => {
-  return homeData.value?.items?.[index]?.picture || '';
-};
 
 // 加载首页数据
 const loadHomeData = async () => {
@@ -462,7 +458,7 @@ const subMenus = computed(() => {
       if (!flagName && flagName !== '') return true;
 
       return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return'];
-    }) || []; 
+    }) || [];
     if (currentComponent.value) {
       activeTab.value = currentComponent.value.name;
     } else
@@ -506,6 +502,7 @@ const activeComponent = computed(() => {
 // 实时时间显示
 const currentTime = ref('');
 let timer: NodeJS.Timer;
+const lowValueTimer = ref<NodeJS.Timeout | null>(null); // 新增定时器变量
 
 // 控制盘库弹窗显示
 const showInventory = computed({
@@ -542,6 +539,23 @@ watch(() => authStore.getIsSameUser, (newVal) => {
   }
 });
 
+function clearLowValueTimer() {
+  // 清除定时器
+  if (lowValueTimer.value) {
+    clearInterval(lowValueTimer.value);
+    lowValueTimer.value = null;
+  }
+}
+
+// 跟新低值柜首页数据定时器
+function setLowValueTimer() {
+  loadHomeData();
+  if (lowValueTimer.value) {
+    clearInterval(lowValueTimer.value);
+    lowValueTimer.value = null;
+  }
+  lowValueTimer.value = setInterval(loadHomeData, 30 * 1000);
+}
 const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
 
 const isCardVisible = (index: number) => {
@@ -760,6 +774,7 @@ onBeforeUnmount(() => {
   if (testTimer) {
     clearInterval(testTimer)
   }
+  clearLowValueTimer()
   const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
   if (exitPage === 'homepage') {
     // 保持在首页
