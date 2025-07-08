@@ -294,7 +294,11 @@ export const useAuthStore = defineStore("auth-store", {
 		async loginByface(faceImg: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
-			const { data } = await faceLogin({ image: faceImg });
+			const { data,error } = await faceLogin({ image: faceImg });
+			if(error){
+				speakText('用户不存在');
+				return false;
+			}
 
 			if (data) {
 				// console.log(data);
