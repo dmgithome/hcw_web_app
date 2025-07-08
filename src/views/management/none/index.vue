@@ -18,7 +18,7 @@
         <n-button type="primary" @click="handleSearch">扫码查询</n-button>
       </div>
     </div>
-    <open-order class="fixed top-13 right-4 z-10" />
+    <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-8' : 'top-13']" />
     <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
     <!-- 添加分页组件 -->
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
