@@ -6,9 +6,8 @@
         <div class="flex justify-between items-center">
           <!-- 按钮显示在左侧 -->
           <div class="flex items-center">
-            <n-button :disabled="tableData.length <= 0" type="primary" @click="handleObjection">有异议</n-button>
-            <n-button :disabled="tableData.length <= 0" type="primary" style="margin-left: 10px"
-              @click="handleSignature">签字确认</n-button>
+            <n-button type="primary" @click="handleObjection">有异议</n-button>
+            <n-button type="primary" style="margin-left: 10px" @click="handleSignature">签字确认</n-button>
           </div>
           <!-- 统计信息显示在整行的最右侧 -->
           <div class="flex items-center text-gray-600 text-sm">
@@ -189,13 +188,13 @@ const search = async () => {
   try {
     // 计算前一天的日期
     const previousDate = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
+    console.log('前一天日期:', previousDate);
 
     const response = await fetchPreviousDateTakeAndReturnList({
       // 根据新API的参数要求设置
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
       previousDate: previousDate, // 当前日期的前一天
-      type: 'take' // 操作类型
     });
 
     // 检查响应是否包含错误

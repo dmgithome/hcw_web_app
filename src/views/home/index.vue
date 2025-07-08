@@ -19,7 +19,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p class="text-lg text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-lg text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
                 <p class="text-lg text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
@@ -31,7 +31,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-lg font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p class="text-lg text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-lg text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
                 <p class="text-lg text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
@@ -319,6 +319,7 @@
     <LoadingDialog :visible="loadingVisible" @update:visible="val => loadingVisible = val"
       :rfid-count="currentRFIDCount" />
     <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
+    <TakeConfirm />
   </n-layout>
 </template>
 
@@ -349,6 +350,7 @@ import { functions } from './homeConfig';
 import Header from './component/Header.vue';
 import { openDoor } from '@/service/api/door';
 import LoadingDialog from './component/loadingDialog.vue';  // 新增导入
+import TakeConfirm from './takeConfirm/index.vue';
 import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 import ScanDialog from "./component/scanDialog.vue";
