@@ -23,11 +23,11 @@
                 </div>
 				<div class="flex items-center">
 					<label for="ipAddress" class="mr-8">IP地址:</label>
-					<n-input v-model:value="formData.ipAddress" id="ipAddress" disabled style="width: 200px;" />
+					<n-input v-model:value="formData.ipAddress" id="ipAddress" style="width: 200px;" />
 				</div>
 				<div class="flex items-center">
 					<label for="macAddress" class="mr-4">Mac地址:</label>
-					<n-input v-model:value="formData.macAddress" id="macAddress" disabled style="width: 200px;" />
+					<n-input v-model:value="formData.macAddress" id="macAddress" style="width: 200px;" />
 				</div>
 			</div>
 		</n-card>
@@ -112,7 +112,7 @@ const handleSubmit = async () => {
     try {
         isSubmitting.value = true;
         let {ipAddress,macAddress,...params} = formData.value;
-        let {error} = await updateCabinetInfoByID(params);
+        let {error} = await updateCabinetInfoByID(formData.value);
 
         if(error) return;
         
