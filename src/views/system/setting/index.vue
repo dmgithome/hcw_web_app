@@ -170,7 +170,7 @@
                     <div class="flex gap-8">
                         <div class="flex-1">
                             <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
-                                <n-time-picker v-model:formatted-value="formData.ExpiryStatusTime" format="HH:mm"
+                                <n-time-picker v-model:formatted-value="formData.expiryStatusTime" format="HH:mm"
                                     value-format="HH:mm" class="w-[160px]" />
                             </n-form-item>
                         </div>
@@ -266,7 +266,7 @@ const formData = ref({
     restartTime: '00:00' as string | null, // 重启时间
     dictionaryTime: '00:00' as string | null, // 设定更新字典时间
     dictionaryInterval: 0, // 设定更新字典时间间隔，单位：分钟
-    ExpiryStatusTime: '00:00' as string | null, // 设定更新耗材效期状态的时间
+    expiryStatusTime: '00:00' as string | null, // 设定更新耗材效期状态的时间
     consumeRecord: 0, // 获取商品消耗记录的时间间隔，分钟
     pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
     takeOrReturnConfirmTime: '00:00' as string | null // 设定更新取用归还确认时间
@@ -319,7 +319,7 @@ onMounted(async () => {
                 restartTime: response.data!.restartTime?.substring(0, 5) || null, // 截取前5位HH:mm格式
                 dictionaryTime: response.data!.dictionaryTime?.substring(0, 5) || null, // 设定更新字典时间
                 dictionaryInterval: response.data!.dictionaryInterval, // 设定更新字典时间间隔，单位：分钟
-                ExpiryStatusTime: response.data!.ExpiryStatusTime?.substring(0, 5) || null, // 设定更新耗材效期状态的时间
+                expiryStatusTime: response.data!.expiryStatusTime?.substring(0, 5) || null, // 设定更新耗材效期状态的时间
                 consumeRecord: response.data!.consumeRecord || 0, // 获取商品消耗记录的时间间隔，分钟
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null // 设定更新取用归还确认时间
@@ -347,7 +347,7 @@ const handleSave = async () => {
             isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
             restartTime: formData.value.restartTime ? formData.value.restartTime : null, // 补全秒数，处理空值情况
             dictionaryTime: formData.value.dictionaryTime, // 设定更新字典时间
-            ExpiryStatusTime: formData.value.ExpiryStatusTime ? formData.value.ExpiryStatusTime : null, // 设定更新耗材效期状态的时间
+            expiryStatusTime: formData.value.expiryStatusTime ? formData.value.expiryStatusTime : null, // 设定更新耗材效期状态的时间
             consumeRecord: formData.value.consumeRecord, // 获取商品消耗记录的时间间隔，分钟
             pendingTime: formData.value.pendingTime, // 获取待上架单的时间间隔，单位：分钟
             takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null // 设定更新取用归还确认时间

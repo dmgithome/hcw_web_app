@@ -138,7 +138,7 @@ declare namespace SystemManagement {
 		restartTime: string | null; // 每日重启时间
 		dictionaryTime: string | null;//设定更新字典时间
 		dictionaryInterval: number;//设定更新字典时间间隔
-		ExpiryStatusTime: string | null;//设定更新耗材效期状态的时间
+		expiryStatusTime: string | null;//设定更新耗材效期状态的时间
 		consumeRecord: number;//获取商品消耗记录的时间间隔，分钟
 		lastConsumeFetchTime: string;//查看上次更新消耗记录的时间
 		pendingTime: number;//获取待上架单的时间间隔，单位：分钟
