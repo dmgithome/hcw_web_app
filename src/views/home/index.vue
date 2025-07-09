@@ -567,8 +567,8 @@ const isCardVisible = (index: number) => {
   if (['admin', '管理员', '运维人员'].includes(currentUserRole.value)) return true;
   const cardPermissions = {
     0: true, // 库存查询
-    1: ['库管员', '护士'].includes(currentUserRole.value), // 记录查询
-    2: ['库管员', '护士'].includes(currentUserRole.value), // 科室申领
+    1: true, // 记录查询
+    2: true, // 科室申领
     3: true, // 预警
     4: ['库管员'].includes(currentUserRole.value), // 入库退库
     5: false, // 系统设置（默认隐藏）
