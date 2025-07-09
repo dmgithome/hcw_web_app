@@ -123,9 +123,9 @@ declare namespace SystemManagement {
 
 	/** 查询系统设置 */
 	export interface getSystemSettingList {
-		systemName: string | null; // 系统名称
+		systemName: string ; // 系统名称
 		systemApplicationScene: string; // 系统应用场景
-		systemLoginMethods: [] | null; // 系统登录方式
+		systemLoginMethods: [] ; // 系统登录方式
 		systemExitLoginDisplayPage: string; // 系统退出登录后显示的页面
 		inventoryCountingMethod: string; // 库存盘点方式
 		previousDayTakeConfirm: boolean; // 前一天取货签字确认
@@ -135,15 +135,15 @@ declare namespace SystemManagement {
 		reportCabinetDataInterval: number; // 上报货柜数据间隔
 		//isEnableInStationMessage: boolean; // 是否启用站内消息
 		isEnableScheduledRestart: boolean; // 是否启用定时重启
-		restartTime: string | null; // 每日重启时间
-		dictionaryTime: string | null;//设定更新字典时间
+		restartTime: string; // 每日重启时间
+		dictionaryTime: string;//设定更新字典时间
 		dictionaryInterval: number;//设定更新字典时间间隔
-		expiryStatusTime: string | null;//设定更新耗材效期状态的时间
+		expiryStatusTime: string ;//设定更新耗材效期状态的时间
 		consumeRecord: number;//获取商品消耗记录的时间间隔，分钟
 		lastConsumeFetchTime: string;//查看上次更新消耗记录的时间
 		pendingTime: number;//获取待上架单的时间间隔，单位：分钟
 		lastPendingFetchTime: string;//查看上次更新待上架单的时间
-		takeOrReturnConfirmTime: string | null;//设定更新取用归还确认时间
+		takeOrReturnConfirmTime: string;//设定更新取用归还确认时间
 	}
 
 	//获取 接口管理列表

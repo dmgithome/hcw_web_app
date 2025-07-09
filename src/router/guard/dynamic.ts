@@ -1,6 +1,6 @@
 import type { NavigationGuardNext, RouteLocationNormalized } from "vue-router";
 import { routeName } from "@/router";
-import { useRouteStore } from "@/store";
+import { useRouteStore, useSystemStore } from "@/store";
 import { getToken } from "@/store/modules/auth/helpers";
 
 /**
@@ -12,13 +12,26 @@ export async function createDynamicRouteGuard(
 	next: NavigationGuardNext,
 ) {
 	const route = useRouteStore();
-	const isLogin = Boolean(getToken());
+	let isLogin = Boolean(getToken());
+	const systemStore = useSystemStore();
+	let sysExitLoginDisplayPage="loginpage";
 
+	// 获取系统设置systemSettings
+	if(!systemStore.systemSettings || systemStore.systemSettings.systemExitLoginDisplayPage) {
+		await systemStore.initSystemSettings();
+	}
+	if(systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage&& systemStore.systemSettings.systemExitLoginDisplayPage==="homepage") {
+		sysExitLoginDisplayPage = systemStore.systemSettings.systemExitLoginDisplayPage
+		isLogin=true;
+	}
+	
 	// 初始化权限路由
 	if (!route.isInitAuthRoute) {
+	
 		// 未登录情况下直接回到登录页，登录成功后再加载权限路由
 		if (!isLogin) {
 			const toName = to.name as AuthRoute.AllRouteKey;
+			
 			if (route.isValidConstantRoute(toName) && !to.meta.requiresAuth) {
 				next();
 			} else {
@@ -27,7 +40,6 @@ export async function createDynamicRouteGuard(
 			}
 			return false;
 		}
-
 		await route.initAuthRoute();
 
 		if (to.name === routeName("not-found")) {

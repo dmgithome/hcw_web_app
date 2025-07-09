@@ -84,6 +84,7 @@ export const useSystemStore = defineStore('system', {
             try {
                 const res = await fetchSystemSettingList();
                 this.systemSettings = res.data;
+                return res.data;
             } catch (error) {
                 console.error('Failed to load system settings:', error);
             }

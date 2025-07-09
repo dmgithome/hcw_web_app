@@ -1,6 +1,6 @@
 import type { NavigationGuardNext, RouteLocationNormalized } from "vue-router";
 import { routeName } from "@/router";
-import { useAuthStore } from "@/store";
+import { useAuthStore, useSystemStore } from "@/store";
 import { exeStrategyActions } from "@/utils";
 import { getToken } from "@/store/modules/auth/helpers";
 import { createDynamicRouteGuard } from "./dynamic";
@@ -25,8 +25,13 @@ export async function createPermissionGuard(
 	const auth = useAuthStore();
 	const isLogin = Boolean(getToken());
 	const permissions = to.meta.permissions || [];
+	const systemStore = useSystemStore();
+	// const needLogin =
+	// 	Boolean(to.meta?.requiresAuth) || Boolean(permissions.length);
 	const needLogin =
-		Boolean(to.meta?.requiresAuth) || Boolean(permissions.length);
+		systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage"
+			? false
+			: Boolean(to.meta?.requiresAuth) || Boolean(permissions.length);
 	const hasPermission =
 		!permissions.length || permissions.includes(auth.userInfo.userRole);
 
@@ -49,8 +54,18 @@ export async function createPermissionGuard(
 		[
 			!isLogin && needLogin,
 			() => {
-				const redirect = to.fullPath;
-				next({ name: routeName("login"), query: { redirect } });
+				const systemStore = useSystemStore();
+				const systemSettings = (systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage) ? systemStore.systemSettings.systemExitLoginDisplayPage : () => {
+					let _sys = systemStore.initSystemSettings() as unknown as { systemExitLoginDisplayPage: string }
+					return _sys && _sys?.systemExitLoginDisplayPage ? _sys.systemExitLoginDisplayPage : "loginpage"
+				};
+				if (systemSettings === "homepage") {
+					next({ name: routeName("root") });
+				} else {
+					const redirect = to.fullPath;
+					next({ name: routeName("login"), query: { redirect } });
+				}
+
 			},
 		],
 		// 登录状态进入需要登录权限的页面，有权限直接通行
