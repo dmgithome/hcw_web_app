@@ -15,7 +15,7 @@
         <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
           :allow-input="(value: string) => /^\d*$/.test(value)" @keyup.enter="handleSearch" @focus="handleInputFocus"
           @blur="handleInputBlur" />
-        <n-button type="primary" @click="handleSearch">扫码查询</n-button>
+        <n-button type="primary" @click="handleSearch">添加</n-button>
       </div>
     </div>
     <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-8' : 'top-13']" />

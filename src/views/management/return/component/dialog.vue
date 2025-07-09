@@ -1,11 +1,5 @@
 <template>
-  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;"
-    @keydown.enter.prevent :maskClosable="false">
-    <template #header>
-      <div class="flex justify-between items-center w-full">
-        <h2 class="text-xl font-bold">退库耗材</h2>
-      </div>
-    </template>
+  <div style="width:99%;margin: 0 auto;">
     <n-card>
       <div class="grid grid-cols-3 gap-4 mb-4">
         <div class="flex items-center">
@@ -24,15 +18,15 @@
       </div>
       <!-- 扫码模式下的扫码输入框 -->
       <div v-if="showScannerInput" class="mb-4">
-        <div class="flex items-center gap-4">
-          <span class="mr-2">扫码输入:</span>
-          <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
-          <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码" clearable
-            :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleSearch"
-            @focus="handleInputFocus" @blur="handleInputBlur" />
-          <n-button type="primary" @click="handleSearch">查询</n-button>
+        <div>
+          <div class="flex items-center justify-end gap-4 mr-2" style="margin-right: 0px">
+            <span class="mr-2 whitespace-nowrap">输入唯一码:</span>
+            <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable
+              :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleSearch"
+              @focus="handleInputFocus" @blur="handleInputBlur" />
+            <n-button class="ml-3" type="primary" @click="handleSearch">添加</n-button>
+          </div>
         </div>
-        <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击查询按钮</div>
       </div>
       <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData"
         :checked-row-keys="checkedRowKeys" @update:checked-row-keys="handleCheck" />
@@ -40,12 +34,12 @@
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
     <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
-      <n-button @click="handleCancel">取消</n-button>
+      <!-- <n-button @click="handleCancel">取消</n-button> -->
       <n-button type="primary" @click="handleSubmit">提交退库单</n-button>
     </div>
     <open-order class="fixed top-13 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
       style="transition-duration: 4s" />
-  </n-modal>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -164,7 +158,7 @@ const handleSearch = async () => {
 
   // 检查是否已经扫描过
   if (scannedBarcodes.value.includes(currentBarcode)) {
-    message.warning('该条码已经扫描过了');
+    message.warning('该耗材已存在，无需重复添加');
     return;
   }
 
@@ -190,14 +184,14 @@ const handleSearch = async () => {
         );
 
         if (newItems.length > 0) {
-          tableData.value.push(...newItems);
-          scannedBarcodes.value.push(currentBarcode);
+          tableData.value.unshift(...newItems);
+          scannedBarcodes.value.unshift(currentBarcode);
           // Scanner模式下自动勾选新添加的耗材
           // 注意：只有在scanner模式下才会自动勾选，RFID模式下需要手动勾选
           // 确保row-key返回string类型以匹配checkedRowKeys的string[]类型
           if (showScannerInput.value) {
             const newItemIds = newItems.map(item => String(item.id));
-            checkedRowKeys.value.push(...newItemIds);
+            checkedRowKeys.value.unshift(...newItemIds);
           }
           pagination.value.totalItems = tableData.value.length;
           pagination.value.currentPage = 1;
@@ -273,47 +267,50 @@ const createColumns = (): DataTableColumns<ConsumablesItem> => {
     { title: '生产厂家', key: 'manufacturer' },
     { title: '货柜名称', key: 'cabinetName' },
     { title: '退库数量', key: 'number' },
-    { title: '唯一码', key: 'rfid' },
-    { title: '货柜ID', key: 'cabinetID', render: (row) => h('span', row.cabinetID) }
+    { title: '唯一码', key: 'rfid' }
   ];
 };
 
 // 数据初始化逻辑调整
-watch(() => props.visible, async (newVal) => {
-  if (newVal) {
-    // 确保系统设置已加载
-    if (!systemStore.systemSettings) {
-      await systemStore.initSystemSettings();
-    }
+onMounted(async () => {
+  // 确保系统设置已加载
+  if (!systemStore.systemSettings) {
+    await systemStore.initSystemSettings();
+  }
+  if (showScannerInput.value) {
+    nextTick(() => {
+      initInputReadonly();
+    });
+  }
 
-    // 根据模式初始化数据
-    if (showScannerInput.value) {
-      // 扫码模式：清空表格数据，等待用户扫码
-      tableData.value = [];
-      scannedBarcodes.value = [];
-      searchBarcode.value = ''; // 清空扫码输入框
-      checkedRowKeys.value = []; // 清空选中状态
-    }
-    if (props.rowData[0]?.expiryStatus) {
-      searchParams.value.reason = props.rowData[0]?.expiryStatus;
-    }
-
-    tableData.value = props.rowData.filter((item, index, self) =>
-      index === self.findIndex(t =>
-        t.id === item.id &&
-        t.rfid === item.rfid
-      )
-    ).map(item => ({
-      ...item,
-      cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
-    }));
-    checkedRowKeys.value = tableData.value.map(item => String(item.id)); // 保持全量选中
-
-    // 添加分页初始化
-    pagination.value.totalItems = tableData.value.length;
-    pagination.value.currentPage = 1;
+  // 根据模式初始化数据
+  if (showScannerInput.value) {
+    // 扫码模式：清空表格数据，等待用户扫码
+    tableData.value = [];
+    scannedBarcodes.value = [];
+    searchBarcode.value = ''; // 清空扫码输入框
+    checkedRowKeys.value = []; // 清空选中状态
+    document.addEventListener('keydown', handleGlobalKeydown);
 
   }
+  if (props.rowData[0]?.expiryStatus) {
+    searchParams.value.reason = props.rowData[0]?.expiryStatus;
+  }
+
+  tableData.value = props.rowData.filter((item, index, self) =>
+    index === self.findIndex(t =>
+      t.id === item.id &&
+      t.rfid === item.rfid
+    )
+  ).map(item => ({
+    ...item,
+    cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
+  }));
+  checkedRowKeys.value = tableData.value.map(item => String(item.id)); // 保持全量选中
+
+  // 添加分页初始化
+  pagination.value.totalItems = tableData.value.length;
+  pagination.value.currentPage = 1;
 });
 
 
@@ -383,14 +380,7 @@ const handleCancel = () => {
  */
 onMounted(async () => {
   // 初始化输入框为只读状态，禁用软键盘
-  if (showScannerInput.value) {
-    nextTick(() => {
-      initInputReadonly();
-    });
-  }
-  setTimeout(() => {
-    showOpenOrder.value = true
-  }, 1000)
+
 
 });
 
@@ -402,19 +392,7 @@ onUnmounted(() => {
 
 });
 
-// 监听弹窗显示状态
-watch(() => props.visible, (newVisible) => {
-  // 根据弹窗显示状态和扫码模式控制全局键盘监听
-  if (showScannerInput.value) {
-    if (newVisible) {
-      // 弹窗显示时添加全局键盘监听
-      document.addEventListener('keydown', handleGlobalKeydown);
-    } else {
-      // 弹窗隐藏时移除全局键盘监听
-      document.removeEventListener('keydown', handleGlobalKeydown);
-    }
-  }
-});
+
 // 定义提交申领单方法
 const handleSubmit = async () => {
   try {
@@ -501,7 +479,7 @@ watch(() => props.rowData, (newVal) => {
 
 <style>
 /* 确保关闭按钮可见，改为全局样式 */
-.n-modal__close {
+.div__close {
   display: block !important;
   opacity: 1 !important;
   visibility: visible !important;
