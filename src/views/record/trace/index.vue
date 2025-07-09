@@ -12,7 +12,7 @@
       </n-form>
     </div>
     <!-- 添加描述组件 -->
-    <n-descriptions :column="4" label-placement="top">
+    <n-descriptions :column="4" label-placement="top" style="font-size:18px">
       <n-descriptions-item label="耗材子编码">
         {{ consumableInfo.code }}
       </n-descriptions-item>

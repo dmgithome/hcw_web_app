@@ -6,3 +6,18 @@ body,
 #app {
 	height: 100%;
 }
+/* 覆盖按钮字体大小 */
+.n-button {
+	font-size: 18px !important;
+  }
+  
+  /* 覆盖表格字体大小 */
+  .n-data-table {
+	font-size: 18px !important;
+	
+  }
+  
+  /* 覆盖标签字体大小 */
+  label {
+	font-size: 18px !important;
+  }

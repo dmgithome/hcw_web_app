@@ -6,7 +6,7 @@
         <!-- 将 grid-cols-3 改为 grid-cols-5，gap-4 改为 gap-3 -->
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <div class="mr-2" style="width: 5.5rem">耗材名称</div> 
+            <label class="mr-2" style="width: 7rem">耗材名称</label> 
             <n-input 
               v-model:value="searchParams.name" 
               placeholder="请输入耗材名称"
@@ -15,7 +15,7 @@
           </div>                  
 
           <div class="flex items-center">
-            <div class="mr-2" style="width: 5.5rem">耗材子编码</div>
+            <label class="mr-2" style="width: 7rem">耗材子编码</label>
             <n-input 
               v-model:value="searchParams.code" 
               placeholder="请输入耗材子编码"
@@ -24,7 +24,7 @@
           </div>
                     
           <div class="flex items-center">
-            <div class="mr-2" style="width: 5.5rem">入库上架人</div>
+            <label class="mr-2" style="width: 7rem">入库上架人</label>
             <n-select
               v-model:value="searchParams.userID"
               :options="userOptions"
@@ -36,25 +36,25 @@
           </div>
 
           <div class="flex items-center">
-            <label class="mr-2" style="width: 6rem">入库上架货柜</label>
+            <label class="mr-2" style="width: 7.5rem">入库上架货柜</label>
             <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择"
               style="width: 180px;" clearable />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 6rem">入库上架类型</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 7.5rem">入库上架类型</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择" style="width: 180px;"
               clearable />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 6rem">入库上架单号</label>
+            <label class="mr-2" style="width: 7.5rem">入库上架单号</label>
             <!-- 设置输入框宽度 -->
             <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <!-- 入库上架日期标签和日期选择器容器 -->
             <div class="flex items-center">
-              <label class="mr-2" style="width: 5.5rem">入库上架日期</label>
+              <label class="mr-2" style="width: 7rem">入库上架日期</label>
               <!-- 修改 type 为 daterange -->
               <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
                 :disabled-date="disableFutureDate" style="width: 265px;" />

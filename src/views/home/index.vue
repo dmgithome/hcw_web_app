@@ -274,9 +274,9 @@
       }">
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
-            <div style="display: flex ;height:38px">
+            <div style="display: flex ;height:43px">
               <img src="/highvalue/returnhome.png"
-                style="width: 55px; height: 55px; margin-right: 24px; margin-top: 1px; cursor: pointer"
+                style="width: 58px; height: 58px; margin-right: 24px; margin-top: 1px; cursor: pointer"
                 @click="backHome" />
               <!-- 子菜单 -->
               <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line">
@@ -794,6 +794,10 @@ const handleRecordClick = (index: number) => {
 </script>
 
 <style scoped>
+/* 修改子菜单字体大小 */
+:deep(.n-tabs-tab__label) {
+  font-size: 18px !important;
+}
 /* 添加响应式样式 */
 @media (max-width: 1024px) {
   .card {

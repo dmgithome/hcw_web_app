@@ -44,10 +44,10 @@
                     </n-checkbox>
                     <div class="ml-5 flex" v-if="selectedTriggers.includes('reorderPoint')"
                         style="width: 100%;height: 50px;display: flex; align-items: center;">
-                        <label style="font-size: 16px;">时间：</label>
+                        <label style="font-size: 18px;">时间：</label>
                         <n-time-picker v-model:formatted-value="reorderPointTime" format="HH:mm" value-format="HH:mm"
                             placeholder="选择触发时间" class="w-40" />
-                        <label style="font-size: 14px;color: #797979;margin-left: 2px;">
+                        <label style="font-size: 18px;color: #797979;margin-left: 2px;">
                             请设置再订货点触发的时间，
                             例如设置为08:00，则当库存低于再订货点时，
                             系统会自动在每天的08:00触发补货操作。
@@ -59,7 +59,7 @@
 
                     <div class="ml-2" v-if="selectedTriggers.includes('fixedTime')">
                         <!-- 日期多选 -->
-                        <n-space> <label style="font-size: 16px;margin-right: 5px;">
+                        <n-space> <label style="font-size: 18px;margin-right: 5px;">
                                 日期：
                             </label>
                             <n-checkbox-group v-model:value="selectedDays">
@@ -99,7 +99,7 @@
                                 </n-checkbox>
                             </n-checkbox-group></n-space>
                         <n-space class="mt-3">
-                            <label style="font-size: 16px;margin-right: 5px;">
+                            <label style="font-size: 14px;margin-right: 5px;">
                                 时间：
                             </label>
                             <n-time-picker v-model:formatted-value="fixedTriggerTime" format="HH:mm" value-format="HH:mm"

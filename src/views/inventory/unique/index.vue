@@ -6,7 +6,7 @@
         <!-- 修改为网格布局 -->
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5.1rem">耗材子编码</label>
+            <label class="mr-2" style="width: 6rem">耗材子编码</label>
             <n-input v-model:value="searchParams.code" placeholder="请输入耗材子编码" style="width: 180px" />
           </div>
           <div class="flex items-center">
@@ -18,7 +18,7 @@
             <n-input v-model:value="searchParams.rfid" placeholder="请输入唯一码" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 6rem">失效日期范围</label>
+            <label class="mr-2" style="width: 7.5rem">失效日期范围</label>
             <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
               @update:value="handleDateRangeChange" style="width: 180px" />
           </div>
@@ -27,7 +27,7 @@
             <n-input v-model:value="searchParams.spec" placeholder="请输入规格型号" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">生产厂家</label>
+            <label class="mr-2" style="width: 6rem">生产厂家</label>
             <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" style="width: 180px" />
           </div>
 
@@ -40,7 +40,7 @@
             <n-input v-model:value="searchParams.brand" placeholder="请输入品牌" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 6rem">耗材状态</label>
+            <label class="mr-2" style="width: 7.5rem">耗材状态</label>
             <n-select v-model:value="searchParams.type" :options="statusOptions" placeholder="请选择耗材状态"
               @update:value="handleStatusChange" style="width: 180px" />
           </div>

@@ -6,35 +6,35 @@
         <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">退库人</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 5rem">退库人</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择"
               style="width: 180px;" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">退库货柜</label>
+            <label class="mr-2" style="width: 5rem">退库货柜</label>
             <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择"
               style="width: 180px;" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">退库类型</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 5rem">退库类型</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择"
               style="width: 180px;" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">退库原因</label>
+            <label class="mr-2" style="width: 5rem">退库原因</label>
             <n-select v-model:value="searchParams.returnReason" :options="reasonOptions" placeholder="请选择"
               style="width: 180px;" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">退库单号</label>
+            <label class="mr-2" style="width: 5rem">退库单号</label>
             <!-- 设置输入框宽度 -->
             <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <!-- 退库日期标签和日期选择器容器 -->
             <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">退库日期</label>
+              <label class="mr-2" style="width: 5rem">退库日期</label>
               <!-- 修改 type 为 daterange -->
               <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
                 :disabled-date="disableFutureDate" style="width: 265px;" />

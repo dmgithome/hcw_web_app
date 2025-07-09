@@ -5,7 +5,7 @@
         <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
           <div class="grid grid-cols-5 gap-6">
             <div class="flex items-center">
-              <label class="mr-2" style="width: 3rem">归还人</label>            <!-- 设置下拉框宽度 -->
+              <label class="mr-2" style="width: 4rem">归还人</label>            <!-- 设置下拉框宽度 -->
               <n-select
                 v-model:value="searchParams.userID"
                 :options="userOptions"
@@ -14,7 +14,7 @@
               />
             </div>
             <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">归还货柜</label>
+              <label class="mr-2" style="width: 5rem">归还货柜</label>
               <!-- 设置下拉框宽度 -->
               <n-select
                 v-model:value="searchParams.cabinetId"
@@ -24,14 +24,14 @@
               />
             </div>
             <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">归还单号</label>
+              <label class="mr-2" style="width: 5rem">归还单号</label>
               <!-- 设置输入框宽度 -->
               <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入归还单号" style="width: 180px;" />
             </div>
             <div class="flex items-center">
               <!-- 归还日期标签和日期选择器容器 -->
               <div class="flex items-center">
-                <label class="mr-2" style="width: 4rem">归还日期</label>
+                <label class="mr-2" style="width: 5rem">归还日期</label>
                 <!-- 修改 type 为 daterange -->
                 <n-date-picker
                   v-model:value="searchParams.date"

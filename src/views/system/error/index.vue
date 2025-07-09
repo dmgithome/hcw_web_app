@@ -8,7 +8,7 @@
             <div class="flex items-center">
               <!-- 取用日期标签和日期选择器容器 -->
               <div class="flex items-center">
-                <label class="mr-2" style="width: 4rem">异常日期</label>
+                <label class="mr-2" style="width: 5rem">异常日期</label>
                 <!-- 修改 type 为 daterange -->
                 <n-date-picker
                   v-model:value="searchParams.date"

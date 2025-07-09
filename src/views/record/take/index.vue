@@ -5,25 +5,25 @@
       <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 3rem">取用人</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 4rem">取用人</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择取用人"
               style="width: 180px;" clearable />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">取用货柜</label>
+            <label class="mr-2" style="width: 5rem">取用货柜</label>
             <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择取用货柜"
               style="width: 180px;" clearable />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">取用单号</label>
+            <label class="mr-2" style="width: 5rem">取用单号</label>
             <!-- 设置输入框宽度 -->
             <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入取用单号" style="width: 180px;" />
           </div>
           <div class="flex items-center">
             <!-- 取用日期标签和日期选择器容器 -->
             <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">取用日期</label>
+              <label class="mr-2" style="width: 5rem">取用日期</label>
               <!-- 修改 type 为 daterange -->
               <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
                 :disabled-date="disableFutureDate" style="width: 265px;" />

@@ -6,18 +6,18 @@
         <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">异常类型</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 5rem">异常类型</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.ErrorType" :options="ErrorTypeOptions" placeholder="请选择"
               style="width: 180px;" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">货柜</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 5rem">货柜</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择"
               style="width: 180px;" />
           </div>
 
           <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">处理方式</label> <!-- 设置下拉框宽度 -->
+            <label class="mr-2" style="width: 5rem">处理方式</label> <!-- 设置下拉框宽度 -->
             <n-select v-model:value="searchParams.handlingMethod" :options="typeOptions" placeholder="请选择"
               style="width: 180px;" />
           </div>
@@ -25,7 +25,7 @@
           <div class="flex items-center">
             <!-- 处理日期标签和日期选择器容器 -->
             <div class="flex items-center">
-              <label class="mr-2" style="width: 4rem">处理日期</label>
+              <label class="mr-2" style="width: 5rem">处理日期</label>
               <!-- 修改 type 为 daterange -->
               <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
                 :disabled-date="disableFutureDate" style="width: 265px;" />
