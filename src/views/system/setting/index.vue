@@ -17,9 +17,8 @@
                     <!-- 系统名称和系统应用场景在同一行 -->
                     <div class="flex gap-8">
                         <n-form-item label="系统名称" class="flex-1">
-                            <n-input ref="firstInputRef" v-model:value="formData.systemName" placeholder="请输入系统名称" 
-                                class="w-full" style="width: 180px" 
-                                @focus="handleFirstInputFocus" 
+                            <n-input ref="firstInputRef" v-model:value="formData.systemName" placeholder="请输入系统名称"
+                                class="w-full" style="width: 180px" @focus="handleFirstInputFocus"
                                 @blur="handleFirstInputBlur" />
                         </n-form-item>
 
@@ -220,6 +219,15 @@
                                 </div>
                             </n-form-item>
                         </div>
+                        <div class="flex-1">
+                            <n-form-item label="是否开启定时重启">
+                                <n-radio-group v-model:value="formData.spdinterfaceType">
+                                    <n-radio :value="0">诺浦系统</n-radio>
+                                    <n-radio :value="1">第三方系统</n-radio>
+                                </n-radio-group>
+                            </n-form-item>
+                        </div>
+
                     </div>
 
                     <!-- 操作按钮 -->
@@ -269,7 +277,8 @@ const formData = ref({
     expiryStatusTime: '00:00' as string | null, // 设定更新耗材效期状态的时间
     consumeRecord: 0, // 获取商品消耗记录的时间间隔，分钟
     pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
-    takeOrReturnConfirmTime: '00:00' as string | null // 设定更新取用归还确认时间
+    takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
+    spdinterfaceType: 0 // 设定更新取用归还确认时间
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -322,7 +331,8 @@ onMounted(async () => {
                 expiryStatusTime: response.data!.expiryStatusTime?.substring(0, 5) || null, // 设定更新耗材效期状态的时间
                 consumeRecord: response.data!.consumeRecord || 0, // 获取商品消耗记录的时间间隔，分钟
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
-                takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null // 设定更新取用归还确认时间
+                takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
+                spdinterfaceType: response.data!.spdinterfaceType || 0 // 设定更新取用归还确认时间
             };
         }
     } catch (error) {
@@ -350,7 +360,9 @@ const handleSave = async () => {
             expiryStatusTime: formData.value.expiryStatusTime ? formData.value.expiryStatusTime : null, // 设定更新耗材效期状态的时间
             consumeRecord: formData.value.consumeRecord, // 获取商品消耗记录的时间间隔，分钟
             pendingTime: formData.value.pendingTime, // 获取待上架单的时间间隔，单位：分钟
-            takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null // 设定更新取用归还确认时间
+            takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
+            spdinterfaceType: formData.value.spdinterfaceType // 对接接口
+
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
         if (error) {
