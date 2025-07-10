@@ -7,6 +7,7 @@ export const views: Record<
   403: () => import('./_builtin/403/index.vue'),
   404: () => import('./_builtin/404/index.vue'),
   500: () => import('./_builtin/500/index.vue'),
+  'blank-page': () => import('./_builtin/blank-page/index.vue'),
   'constant-page': () => import('./_builtin/constant-page/index.vue'),
   login: () => import('./_builtin/login/index.vue'),
   'not-found': () => import('./_builtin/not-found/index.vue'),
@@ -17,10 +18,12 @@ export const views: Record<
   apply: () => import('./apply/index.vue'),
   cabinet_department: () => import('./cabinet/department/index.vue'),
   cabinet_dictionary: () => import('./cabinet/dictionary/index.vue'),
-  'cabinet_setting_component_auto-apply-setting': () => import('./cabinet/setting/component/auto-apply-setting/index.vue'),
+  'cabinet_setting_component_auto-apply-setting': () =>
+    import('./cabinet/setting/component/auto-apply-setting/index.vue'),
   'cabinet_setting_component_expiry-setting': () => import('./cabinet/setting/component/expiry-setting/index.vue'),
   cabinet_setting_component: () => import('./cabinet/setting/component/index.vue'),
-  'cabinet_setting_component_inventory-setting': () => import('./cabinet/setting/component/inventory-setting/index.vue'),
+  'cabinet_setting_component_inventory-setting': () =>
+    import('./cabinet/setting/component/inventory-setting/index.vue'),
   cabinet_setting: () => import('./cabinet/setting/index.vue'),
   dashboard_analysis: () => import('./dashboard/analysis/index.vue'),
   dashboard_workbench: () => import('./dashboard/workbench/index.vue'),

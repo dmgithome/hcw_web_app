@@ -4,13 +4,16 @@ type ServiceEnv = Record<ServiceEnvType, ServiceEnvConfig>;
 /** 不同请求服务的环境配置 */
 const serviceEnv: ServiceEnv = {
 	dev: {
-		url: "https://wqhv.healthsource.top",
+		url: "http://localhost:5099",
 	},
 	test: {
 		url: "http://localhost:8080",
 	},
 	prod: {
 		url: "/",
+	},
+	android: {
+		url: "http://127.0.0.1:5099",
 	},
 };
 

@@ -4,7 +4,7 @@
  * - test: 后台测试环境
  * - prod: 后台生产环境
  */
-type ServiceEnvType = "dev" | "test" | "prod";
+type ServiceEnvType = "dev" | "test" | "prod" | "android";
 
 /** 后台服务的环境配置 */
 interface ServiceEnvConfig {

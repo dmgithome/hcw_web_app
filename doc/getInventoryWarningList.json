@@ -1,0 +1,332 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "新高值柜硬件接口",
+    "description": "",
+    "version": "1.0.0"
+  },
+  "tags": [],
+  "paths": {
+    "/api/stock/getInventoryWarningList": {
+      "get": {
+        "summary": "获取库存预警列表",
+        "deprecated": false,
+        "description": "",
+        "tags": [],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "当前页码",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pagesize",
+            "in": "query",
+            "description": "分页大小",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "title": "请求状态",
+                      "description": "200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权"
+                    },
+                    "message": {
+                      "type": "string",
+                      "title": "响应提示信息"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "number",
+                          "title": "当前页码"
+                        },
+                        "pagesize": {
+                          "type": "number",
+                          "title": "分页大小"
+                        },
+                        "total": {
+                          "type": "number",
+                          "title": "总条数"
+                        },
+                        "appliedNum": {
+                          "type": "number",
+                          "title": "已申领数量"
+                        },
+                        "unappliedNum": {
+                          "type": "number",
+                          "title": "未申领数量"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "title": "ID",
+                                "description": "ID 编号"
+                              },
+                              "name": {
+                                "type": "string",
+                                "title": "耗材名称",
+                                "description": "名称"
+                              },
+                              "code": {
+                                "type": "string",
+                                "title": "耗材子编码",
+                                "description": ""
+                              },
+                              "spec": {
+                                "type": "string",
+                                "title": "规格型号",
+                                "description": ""
+                              },
+                              "brand": {
+                                "type": "string",
+                                "title": "品牌",
+                                "description": ""
+                              },
+                              "manufacturer": {
+                                "type": "string",
+                                "title": "生产厂家",
+                                "description": ""
+                              },
+                              "safeStockQuantity": {
+                                "type": "number",
+                                "title": "安全库存数量",
+                                "nullable": true
+                              },
+                              "status": {
+                                "type": "string",
+                                "title": "申领状态",
+                                "description": "unapplied-缺货未申领；applied-缺货已申领；normal - 库存正常",
+                                "enum": [
+                                  "applied",
+                                  "unapplied",
+                                  "normal"
+                                ],
+                                "nullable": true
+                              },
+                              "number": {
+                                "type": "number",
+                                "title": "库存数量"
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "id",
+                              "name",
+                              "code",
+                              "spec",
+                              "brand",
+                              "manufacturer",
+                              "safeStockQuantity",
+                              "status"
+                            ]
+                          },
+                          "title": "详情"
+                        }
+                      },
+                      "title": "响应体",
+                      "required": [
+                        "page",
+                        "pagesize",
+                        "total",
+                        "items",
+                        "appliedNum",
+                        "unappliedNum"
+                      ],
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StockWarningSettings 耗材库存预警设置": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "ID",
+            "description": "ID 编号"
+          },
+          "name": {
+            "type": "string",
+            "title": "耗材名称",
+            "description": "名称"
+          },
+          "code": {
+            "type": "string",
+            "title": "耗材子编码",
+            "description": ""
+          },
+          "spec": {
+            "type": "string",
+            "title": "规格型号",
+            "description": ""
+          },
+          "brand": {
+            "type": "string",
+            "title": "品牌",
+            "description": ""
+          },
+          "manufacturer": {
+            "type": "string",
+            "title": "生产厂家",
+            "description": ""
+          },
+          "unit": {
+            "type": "string",
+            "title": "单位",
+            "description": ""
+          },
+          "sellPkgSpec": {
+            "type": "string",
+            "title": "销售包装规格"
+          },
+          "sellPkgUnit": {
+            "type": "string",
+            "title": "销售包装单位"
+          },
+          "sellPkgUnitNum": {
+            "type": "number",
+            "title": "销售包装含量"
+          },
+          "quantityReplenishment": {
+            "type": "number",
+            "title": "定量补货数量",
+            "nullable": true
+          },
+          "safeStockQuantity": {
+            "type": "number",
+            "title": "安全库存数量",
+            "nullable": true
+          },
+          "maxStockQuantity": {
+            "type": "number",
+            "title": "最大库存数量",
+            "nullable": true
+          },
+          "reorderPointQuantity": {
+            "type": "number",
+            "title": "再订货点数量",
+            "nullable": true
+          },
+          "participateInApplication": {
+            "type": "boolean",
+            "title": "是否参与申领",
+            "description": "true- 参与自动申领，false-不参与"
+          },
+          "status": {
+            "type": "string",
+            "title": "申领状态",
+            "description": "unapplied-缺货未申领；applied-缺货已申领；normal - 库存正常",
+            "enum": [
+              "applied",
+              "unapplied",
+              "normal"
+            ],
+            "nullable": true
+          },
+          "createAt": {
+            "type": "string",
+            "title": "创建时间",
+            "description": ""
+          },
+          "updateAt": {
+            "type": "string",
+            "title": "更新时间",
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "code",
+          "spec",
+          "brand",
+          "manufacturer",
+          "unit",
+          "sellPkgSpec",
+          "sellPkgUnit",
+          "sellPkgUnitNum",
+          "quantityReplenishment",
+          "safeStockQuantity",
+          "maxStockQuantity",
+          "reorderPointQuantity",
+          "participateInApplication",
+          "createAt",
+          "updateAt",
+          "status"
+        ]
+      },
+      "响应成功数据模型": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "title": "请求状态",
+            "description": "200表示请求响应正常； 404: 资源不存在； 401: 用户未登录或token失效；403: 用户已登录但没有权"
+          },
+          "message": {
+            "type": "string",
+            "title": "响应提示信息"
+          },
+          "data": {
+            "type": "object",
+            "properties": {},
+            "title": "响应体",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "servers": []
+}
