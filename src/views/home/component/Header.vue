@@ -16,8 +16,8 @@
 							class="absolute inset-0 w-full h-full object-cover"
 						/>
 						<div class="flex items-center relative z-10">
-							<img src="/highvalue/account(x1).png" class="w-8 h-8" />
-							<n-text class="text-base mx-2 text-white">{{ userName }}</n-text>
+							<img src="/highvalue/account(x1).png" class="w-9 h-9" />
+							<n-text class="text-base mx-2 text-white" style="font-size: 16px!important">{{ userName }}</n-text>
 						</div>
 					</div>
 				</hover-container>
@@ -27,8 +27,8 @@
 					class="p-0"
 				>
 					<div class="relative">
-						<img src="/highvalue/exit.png" class="w-19 h-8" alt="退出登录" />
-						<span class="absolute inset-0 flex items-center justify-center text-white text-xs">退出登录</span>
+						<img src="/highvalue/exit.png" class="w-18 h-9" alt="退出登录" />
+						<span class="absolute inset-0 flex items-center justify-center text-white" style="font-size: 14px">退出登录</span>
 					</div>
 				</n-button>
 				<n-button 
@@ -37,20 +37,21 @@
 					class="p-0"
 				>
 					<div class="relative">
-						<img src="/highvalue/login_x1.png" class="w-19 h-8" alt="登录" />
-						<span class="absolute inset-0 flex items-center justify-center text-white text-xs">登录</span>
+						<img src="/highvalue/login_x1.png" class="w-22 h-10 mt-1" style="margin-left:-13px" alt="登录" />
+						<span class="absolute inset-0 flex items-center justify-center text-white" style="font-size: 14px;margin-left:-23px">登录</span>
 					</div>
 				</n-button>
 			</div>
 			
 			<h1
-				class="text-xl font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent flex-1 text-center"
+				class="font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent flex-1 text-center"
+				style="font-size: 24px"
 			>
 				{{ systemName }}
 			</h1>
 			
 			<div class="flex-1 flex justify-end">
-				<n-text class="text-gray-300 text-white">{{ currentTime }}</n-text>
+				<n-text class="text-gray-300 text-white" style="font-size: 18px">{{ currentTime }}</n-text>
 			</div>
 		</n-layout-header>
 	</dark-mode-container>
