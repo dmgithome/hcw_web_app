@@ -6,7 +6,12 @@
     }" placement="bottom" :mask="true" style="height: 100vh;width: 100%;opacity: 1; ">
         <n-drawer-content>
             <template #header>
+               <div style="display: flex;align-items: center;">
+                <img src="/highvalue/returnhome.png"
+                style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
+                @click="$emit('update:visible', false)"/>
                 <h2> {{ activeStep === 'take' ? '取用' : '归还' }} 页面</h2>
+               </div>
             </template>
 
             <div class="flex h-full">
@@ -29,9 +34,14 @@
                     </div>
 
                     <!-- 表格区域 -->
-                    <n-data-table :columns="columns" :data="tableData" class="flex-1 overflow-auto"
-                        :style="{ maxHeight: 'calc(100vh - 180px)' }" />
-
+                    <div style="display: flex;flex-direction: column; justify-content: space-between;height: 80vh;">
+                        <n-data-table :columns="columns" :data="tableData" class="flex-1 overflow-auto"
+                            :style="{ maxHeight: 'calc(100vh - 18rem)' }"   flex-height />
+                     <div style="display: flex;justify-content: center;margin-top: 10px;">
+                        <n-button style="width: 20rem;" type="success" class="ml-2" @click="handleSubmit"
+                        :disabled="tableData.length <= 0">确认提交</n-button>
+                     </div>
+                    </div>
                     <!-- 底部按钮 -->
                     <div class="mt-4 flex justify-between">
                         <div>
@@ -39,13 +49,6 @@
                                 @click="handleTake" @keydown.enter.prevent>取用</n-button>
                             <n-button :disabled="activeStep === 'return' ? true : false" type="info" class="ml-2"
                                 @click="handleReturn" @keydown.enter.prevent>归还</n-button>
-                        </div>
-                        <div>
-                            <n-button @click="$emit('update:visible', false)" class="mr-2">返回</n-button>
-
-                            <n-button type="success" class="ml-2" @click="handleSubmit"
-                                :disabled="tableData.length <= 0">确认提交</n-button>
-
                         </div>
                     </div>
                 </div>
