@@ -220,7 +220,7 @@
                             </n-form-item>
                         </div>
                         <div class="flex-1">
-                            <n-form-item label="定spd接口使用类型">
+                            <n-form-item label="spd接口使用类型">
                                 <n-radio-group v-model:value="formData.spdinterfaceType">
                                     <n-radio :value="0">诺浦系统</n-radio>
                                     <n-radio :value="1">第三方系统</n-radio>
