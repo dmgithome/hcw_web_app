@@ -64,17 +64,23 @@ export const useAuthStore = defineStore("auth-store", {
 	actions: {
 		/** 重置auth状态 */
 		resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }) {
-			const { toLogin } = useRouterPush(false);
+			const { toLogin, toHome } = useRouterPush(false);
 			const { resetTabStore } = useTabStore();
 			const { resetRouteStore } = useRouteStore();
 			const route = unref(router.currentRoute);
 
 			clearAuthStorage();
 			this.$reset();
-
-			if (options.redirectToLogin && route.meta.requiresAuth) {
+			// 判断当前系统退登后页面是
+			const systemStore = useSystemStore();
+			const systemSettings = systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage;
+			if (systemSettings === "homepage") {
+				// 跳转到首页
+				toHome();
+			} else if (options.redirectToLogin && route.meta.requiresAuth && systemSettings === "loginpage") {
 				toLogin();
 			}
+
 			nextTick(() => {
 				resetTabStore();
 				resetRouteStore();
@@ -294,8 +300,8 @@ export const useAuthStore = defineStore("auth-store", {
 		async loginByface(faceImg: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
-			const { data,error } = await faceLogin({ image: faceImg });
-			if(error){
+			const { data, error } = await faceLogin({ image: faceImg });
+			if (error) {
 				speakText('用户不存在');
 				return false;
 			}
