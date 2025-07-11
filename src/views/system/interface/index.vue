@@ -118,7 +118,7 @@ const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList
     },
     { title: '接口类型', key: 'type' },
     { title: '接口中文名称', key: 'interfaceChineseName' },
-    { title: '接口名', key: 'interfaceName' },
+    { title: '接口名称', key: 'interfaceName' },
     { title: '值', key: 'value' },
     {
       title: '接口执行状态',

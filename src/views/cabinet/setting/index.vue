@@ -127,7 +127,7 @@
                         <div v-if="formData.isEnableAutoApplication === true" class="mb-10">
                             <div class="p-4 rounded border border-gray-300 dark:border-gray-600 inline-block">
                                 <label class="text-gray-600 dark:text-gray-200 mr-20">请配置自动申领相关参数：</label>
-                                <n-button type="primary" class="w-48"
+                                <n-button type="primary" class="w-48" style="width: 220px;"
                                     @click="handleOpenDrawer('autoApplySetting')">自动申领方案和周期设置</n-button>
                             </div>
                         </div>

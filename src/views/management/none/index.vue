@@ -18,7 +18,7 @@
         <n-button type="primary" @click="handleSearch">添加</n-button>
       </div>
     </div>
-    <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-8' : 'top-13']" />
+    <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
     <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
     <!-- 添加分页组件 -->
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"

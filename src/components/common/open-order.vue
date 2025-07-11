@@ -7,8 +7,8 @@
     v-if="visible"
   >
     <template #cover>
-      <div class="p-4 text-center">
-        <img src="/highvalue/door.png" alt="开门" class="full-size-image" style="width:100%" />
+      <div class="text-center">
+        <img src="/highvalue/door.png" alt="开门" class="full-size-image" style="width:68%" />
       </div>
     </template>
   </n-card>

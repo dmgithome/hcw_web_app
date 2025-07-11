@@ -6,7 +6,7 @@
         上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{Object.values(inboundData).reduce((total,
           item) => total + item.list.length, 0) || 0}}个
       </h2>
-      <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-7' : 'top-15']" />
+      <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
       <div class="flex gap-2" style="width: 40%">
         <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode"
           :allow-input="(value: string) => /^\d*$/.test(value)" placeholder="请输入院内码或条形码" clearable class="flex-1"

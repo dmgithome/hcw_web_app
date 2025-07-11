@@ -9,12 +9,14 @@
           <n-select v-model:value="formData.type" :options="typeOptions" placeholder="请选择接口类型" />
         </n-form-item>
 
-        <n-form-item label="接口中文名称" required>
-          <n-input v-model:value="formData.interfaceChineseName" />
+        <n-form-item label="接口中文名称" required style="white-space: nowrap">
+          <n-input 
+            v-model:value="formData.interfaceChineseName" 
+          />
         </n-form-item>
 
         <n-form-item label="接口名称" required>
-          <n-input v-model:value="formData.interfaceName" />
+          <n-select v-model:value="formData.interfaceName" :options="interfaceNameOptions" placeholder="请选择接口名称" />
         </n-form-item>
 
         <n-form-item label="接口值" required>
@@ -84,6 +86,23 @@ const statusOptions = [
   { label: '启用', value: 'enable' },
   { label: '停用', value: 'stop' }
 ]
+//接口名称选项数据
+const interfaceNameOptions = [
+  { label: 'spd地址', value: 'spd地址' },
+  { label: '所有仓库', value: '所有仓库' },
+  { label: '绑定仓库', value: '绑定仓库' },
+  { label: '解绑仓库', value: '解绑仓库' },
+  { label: '获取上架单', value: '获取上架单' },
+  { label: '获取退库单', value: '获取退库单' },
+  { label: '耗材字典', value: '耗材字典' },
+  { label: '获取消耗单', value: '获取消耗单' },
+  { label: '唯一码查询', value: '唯一码查询' },
+  { label: '科室申领', value: '科室申领' },
+  { label: '提交无单入库', value: '提交无单入库' },
+  { label: '提交无单退库', value: '提交无单退库' },
+  { label: '提交取用归还', value: '提交取用归还' }
+]
+
 
 const resetForm = () => {
   formData.value = {
