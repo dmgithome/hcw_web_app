@@ -144,6 +144,7 @@ declare namespace SystemManagement {
 		pendingTime: number;//获取待上架单的时间间隔，单位：分钟
 		lastPendingFetchTime: string;//查看上次更新待上架单的时间
 		takeOrReturnConfirmTime: string;//设定更新取用归还确认时间
+		spdinterfaceType:number;//spd接口类型，0表示使用诺浦spd接口，1表示其它spd接口
 	}
 
 	//获取 接口管理列表
@@ -1690,6 +1691,7 @@ declare namespace RecordManagement {
 		 * 处理日期范围
 		 */
 		date?: string | null;
+		confirmStatus?:string; // 取货确认记录状态 【confirmed-已确认；unconfirmed-未确认】
 
 	}
 

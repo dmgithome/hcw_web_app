@@ -12,7 +12,8 @@ import {
 	fingerLogin,
 	faceLogin,
 	isFirstLogin,
-	setLastLoginDate
+	setLastLoginDate,
+	fetchTakeOrReturnConfirmRecordList
 } from "@/service";
 import type { XgenResLogin } from "@/store";
 import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore, useSystemStore, useTakeConfirmStore } from "@/store";
@@ -137,11 +138,19 @@ export const useAuthStore = defineStore("auth-store", {
 
 				if (systemStore.systemSettings?.previousDayTakeConfirm) {
 					try {
-						const { data } = await isFirstLogin();
+						// const { data } = await isFirstLogin();
+						const {data,error} = await fetchTakeOrReturnConfirmRecordList({
+							confirmStatus: "unconfirmed",
+							page: 1,
+							pagesize: 100
+						  });
 
-						if (data && data.isFirstLogin === true) {
+						if (error) {
+							return;
+						}
+						if (data && data.items.length > 0) {
 							takeConfirmStore.toggleDrawer(true);
-							setLastLoginDate() //
+							// setLastLoginDate() //
 						}
 					} catch (error) {
 						console.error('检查首次登录状态失败:', error);

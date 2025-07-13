@@ -245,17 +245,7 @@ export const fetchCallInventoryErrorHandleRecordList = async (data: CallInventor
  * @param data 查询参数
  * @returns 处理后的响应数据
  */
-
-export interface TakeOrReturnConfirmRecordRequest extends RecordManagement.takeOrReturnConfirmRecordDetailSearchParams {
-  [property: string]: any;
-}
-
-/**
- * 查询取用归还确认记录列表（分页）
- * @param data 查询参数
- * @returns 处理后的响应数据
- */
-export const fetchTakeOrReturnConfirmRecordList = async (data: TakeOrReturnConfirmRecordRequest) => {
+export const fetchTakeOrReturnConfirmRecordList = async (data: RecordManagement.takeOrReturnConfirmRecordSearchParams) => {
     const response = await request.post<RecordManagement.takeOrReturnConfirmRecordDetailSearchParams>('/api/record/getTakeOrReturnConfirm', data);
   return adapter(adapterOfFetchTakeOrReturnConfirmRecordList, response);
 
@@ -292,7 +282,7 @@ export interface PreviousDateTakeAndReturnListRequest extends ManagementTakeOrRe
  * @param data 查询参数
  * @returns 处理后的响应数据
  */
-export const fetchPreviousDateTakeAndReturnList = async (data: PreviousDateTakeAndReturnListRequest) => {
+export const fetchPreviousDateTakeAndReturnList = async (data: PreviousDateTakeAndReturnListRequest, p0?: { signal: { readonly aborted: boolean; onabort: ((this: AbortSignal, ev: Event) => any) | null; readonly reason: any; throwIfAborted: { (): void; (): void; }; addEventListener: { <K extends keyof AbortSignalEventMap>(type: K, listener: (this: AbortSignal, ev: AbortSignalEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void; (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void; }; removeEventListener: { <K extends keyof AbortSignalEventMap>(type: K, listener: (this: AbortSignal, ev: AbortSignalEventMap[K]) => any, options?: boolean | EventListenerOptions): void; (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void; }; dispatchEvent: (event: Event) => boolean; }; }) => {
   const response = await request.post<ManagementTakeOrReturn.previousDateTakeAndReturnListResponse>('/api/stock/getTakeAndReturnConfirmList', data);
   return adapter(adapterOfFetchPreviousDateTakeAndReturnList, response);
 };
