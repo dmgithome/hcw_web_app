@@ -136,10 +136,6 @@ const columns = [
 	{
 		title: '批号',
 		key: 'batch'
-	},
-	{
-		title: '退库数量',
-		key: 'number'
 	}
 ];
 

@@ -23,7 +23,6 @@ import { $t, setLocale } from "@/locales";
 import { useTabStore } from "../tab";
 import { useRouteStore } from "../route";
 import { getToken, getUserInfo, clearAuthStorage } from "./helpers";
-import { ApiAuth } from "~/src/typings/api";
 
 const dateLocale = ref(dateZhCN);
 // subscribeStore();
