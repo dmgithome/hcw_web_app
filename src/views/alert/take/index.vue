@@ -1,76 +1,5 @@
 <template>
 	<div>
-		<!-- 条件查询区域 -->
-		<div class="query-area">
-			<n-form
-				:model="searchParams"
-				:label-width="100"
-				label-placement="left"
-				inline
-			>
-				<!-- 修改为网格布局 -->
-				<div class="grid grid-cols-4 gap-4">
-					<!-- label和select 并列 -->
-					<div class="flex items-center">
-						<label class="mr-2" style="width: 5rem">取用人</label>
-						<n-select
-							v-model:value="searchParams.userID"
-							:options="userOptions"
-							placeholder="请选择取用人"
-							style="width: 180px"
-						/>
-					</div>
-					<div class="flex items-center">
-						<label class="mr-2" style="width: 5rem">取用货柜</label>
-						<n-select
-							v-model:value="searchParams.cabinetID"
-							:options="cabinetOptions"
-							placeholder="请选择取用货柜"
-							style="width: 180px"
-						/>
-					</div>
-					<div class="flex items-center">
-						<label class="mr-2" style="width: 5rem">耗材名称</label>
-						<n-input
-							v-model:value="searchParams.name"
-							placeholder="请输入耗材名称"
-							style="width: 180px"
-						/>
-					</div>
-					<div class="flex items-center">
-						<label class="mr-2" style="width: 5rem">唯一码</label>
-						<n-input
-							v-model:value="searchParams.rfid"
-							placeholder="请输入唯一码"
-							style="width: 180px"
-						/>
-					</div>
-					<div class="flex items-center">
-						<!-- 日期范围 -->
-						<label class="mr-2" style="width: 5rem">取用时间</label>
-						<n-date-picker
-							v-model:value="searchParams.date"
-							type="daterange"
-							placeholder="请选择日期范围"
-							:disabled-date="disableFutureDate"
-							style="width: 245px"
-						/>
-					</div>
-					<div>
-						<!-- 添加两个日期按钮 -->
-						<n-button type="primary" @click="handleToday" class="mx-2"
-							>今天</n-button
-						>
-						<n-button type="primary" @click="handleYesterday">昨天</n-button>
-					</div>
-
-				</div>
-				<div class="flex justify-end mt-18">
-          <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
-        </div>
-			</n-form>
-		</div>
 		<!-- 内容显示区域 -->
 		<div class="table-area">
 			<div>
@@ -88,7 +17,7 @@
 				@page-change="handlePageChange"
 			/>
 		</div>
-	</div>
+	</div>	
 </template>
 
 <script setup lang="tsx">
@@ -182,7 +111,7 @@ onMounted(async () => {
 
 //分页配置
 const pagination = ref({
-	totalItems: 100,
+	totalItems: 0,
 	pageSize: paginateSize,
 	currentPage: 1,
 });
