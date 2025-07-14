@@ -113,7 +113,7 @@ const open = (type: string, data?: any) => {
         formParams.value.quantityReplenishment = data[0].quantityReplenishment || 0; // 假设所有耗材的定量补货数相同
         formParams.value.maxStockQuantity = data[0].maxStockQuantity || 0; // 假设所有耗材的最大库存量相同
         formParams.value.reorderPointQuantity = data[0].reorderPointQuantity || 0; // 假设所有耗材的再订货点相同
-        formParams.value.participateInApplication = data[0].participateInApplication || true; // 假设所有耗材的是否参与申领相同
+        formParams.value.participateInApplication = data[0].participateInApplication || true; // 假设所有耗材的是否参与自动申领相同
     }
     visible.value = true
 }

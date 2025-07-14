@@ -13,7 +13,7 @@ export interface ConsumableWarningSettingList {
     manufacturer: string;//生产厂家
     maxStockQuantity: number | null;//最大库存数量
     name: string;//耗材名称
-    participateInApplication: boolean;//是否参与申领，true- 参与自动申领，false-不参与
+    participateInApplication: boolean;//是否参与自动申领，true- 参与自动申领，false-不参与
     quantityReplenishment: number | null;//定量补货数量
     reorderPointQuantity: number | null;//再订货点数量
     safeStockQuantity: number | null;//安全库存数量
@@ -70,7 +70,7 @@ export interface SetConsumableWarningValueParams {
     code: string;//耗材子编码
     id: number;
     maxStockQuantity: number | null;//最大库存数量
-    participateInApplication: boolean;//是否参与申领，true- 参与自动申领，false-不参与
+    participateInApplication: boolean;//是否参与自动申领，true- 参与自动申领，false-不参与
     quantityReplenishment: number | null;//定量补货数量
     reorderPointQuantity: number | null;//再订货点数量
     safeStockQuantity: number | null;//安全库存数量

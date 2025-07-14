@@ -72,7 +72,7 @@ const searchParams = ref<SearchParams>({
 
 // 暂时注释掉分页配置，因为接口不返回分页信息
 // const pagination = ref({
-//   totalItems: 100,
+//   totalItems: 0,
 //   pageSize: paginateSize,
 //   currentPage: 1
 // });
