@@ -81,7 +81,7 @@ const activeView = ref<'local' | 'all'>('local')
 
 //分页配置
 const pagination = ref({
-    totalItems: 100,
+    totalItems: 0,
     pagesize: paginateSize,
     currentPage: 1,
 });

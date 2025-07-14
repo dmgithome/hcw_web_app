@@ -129,7 +129,7 @@ onMounted(async () => {
 
 // 分页配置
 const pagination = ref({
-  totalItems: 100,
+  totalItems: 0,
   pageSize: paginateSize,
   currentPage: 1
 });

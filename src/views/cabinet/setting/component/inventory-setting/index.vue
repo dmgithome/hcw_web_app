@@ -75,7 +75,7 @@ import { getStockWarningSettingList ,importMaterialFromLocalDict,deleteStockWarn
 import { paginateSize } from '@/settings/table-paginate';
 
 const paginate = ref({ 
-    totalItems: 100, 
+    totalItems: 0, 
     pageSize: paginateSize, 
     currentPage: 1
 })

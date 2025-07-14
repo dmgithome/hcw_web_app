@@ -83,7 +83,7 @@ const checkedRowKeys = ref<string[]>([])
 // 跨页选择机制：使用 selectedRows 存储选中行的完整数据，确保翻页后数据不丢失
 const selectedRows = ref<ConsumableItem[]>([])
 const paginate = ref({ 
-    totalItems: 100, 
+    totalItems: 0, 
     pageSize: paginateSize, 
     currentPage: 1
 })

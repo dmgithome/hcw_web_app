@@ -93,7 +93,7 @@ import { paginateSize } from '@/settings/table-paginate'
 
 // 分页配置：使用统一的分页大小设置
 const paginate = ref({ 
-    totalItems: 100, 
+    totalItems: 0, 
     pageSize: paginateSize, 
     currentPage: 1
 })

@@ -65,7 +65,7 @@ import { addStockWarningConsumable } from '@/service/api/parameter'
 const visible = ref(false)
 const selectedKeys = ref<string[]>([])
 const paginate = ref({
-    totalItems: 100,
+    totalItems: 0,
     pageSize: paginateSize,
     currentPage: 1
 })
