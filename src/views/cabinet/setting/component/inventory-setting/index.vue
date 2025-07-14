@@ -201,7 +201,7 @@ function createColumns(): DataTableColumns<InventoryItem> {
         { title: '最大库存量', key: 'maxStockQuantity' },
         { title: '再订货点', key: 'reorderPointQuantity' },
         {
-            title: '是否参与申领',
+            title: '是否参与自动申领',
             key: ' participateInApplication',
             render: (row: InventoryItem) => row. participateInApplication ?
                 h(NTag, { type: "success" }, { default: () => '是' }) :
@@ -256,7 +256,7 @@ const handleBatchDelete = () => {
   
     // 弹出提示框，dialogType 为 'batch'
     dialog.warning({
-        title: '警告',
+        title: '删除确认',
         content: `是否确认不再监测 ${selectedRows.value.map(id => tableData.value.find(item => item.id === id)?.name).join(', ')} 这些耗材?
         `,
         positiveText: '确定',
@@ -288,7 +288,7 @@ const handleBatchDelete = () => {
 const handleDelete = (row: InventoryItem) => {
     console.log('删除操作', row)
     dialog.warning({
-        title: '警告',
+        title: '删除确认',
         content: `是否确认不再监测 ${row.name} 耗材？`,
         positiveText: '确定',
         negativeText: '取消',

@@ -33,7 +33,7 @@
                         </n-form-item>
                     </n-gi>
                 </n-grid>
-                <n-form-item label="是否参与申领">
+                <n-form-item label="是否参与自动申领">
                     <n-radio-group v-model:value="formParams.participateInApplication">
                         <n-space>
                             <n-radio :value="true" label="是" />

@@ -249,7 +249,7 @@
           },
           "participateInApplication": {
             "type": "boolean",
-            "title": "是否参与申领",
+            "title": "是否参与自动申领",
             "description": "true- 参与自动申领，false-不参与"
           },
           "status": {
