@@ -15,45 +15,45 @@
           <!-- 第一行卡片 -->
           <div class="card-row flex-wrap gap-12 justify-center items-center">
             <!-- 卡片1 -->
-            <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[15.7vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[16vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-lg font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
+                <p class="text-3xl font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
                   }}种耗材</p>
-                <p class="text-lg text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
-                <p class="text-lg text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
-                <p class="text-lg text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
+                <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
+                <p class="text-3xl text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
+                <p class="text-3xl text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
               </div>
             </n-card>
 
             <!-- 卡片2 -->
-            <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[15.7vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[16vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-lg font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
+                <p class="text-3xl font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
                   }}种耗材</p>
-                <p class="text-lg text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
-                <p class="text-lg text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
-                <p class="text-lg text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
+                <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
+                <p class="text-3xl text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
+                <p class="text-3xl text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
               </div>
             </n-card>
 
             <!-- 卡片3 -->
-            <n-card v-for="(item, index) in functions.slice(2, 3)" :key="index + 3" class="w-[15.7vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(2, 3)" :key="index + 3" class="w-[16vw] h-[23vh]"
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-lg font-bold text-left w-full">库存预警</p>
-                <p class="text-lg text-left w-full">耗材:{{ homeData?.inventoryAlert?.consumableTypeCount || 0 }}种</p>
+                <p class="text-3xl font-bold text-left w-full">库存预警</p>
+                <p class="text-3xl text-left w-full">耗材:{{ homeData?.inventoryAlert?.consumableTypeCount || 0 }}种</p>
               </div>
             </n-card>
 
             <!-- 卡片4 -->
-            <n-card v-for="(item, index) in functions.slice(3, 4)" :key="index + 4" class="w-[15.7vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(3, 4)" :key="index + 4" class="w-[16vw] h-[23vh]"
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-lg font-bold text-left w-full">近效期提醒：</p>
-                <p class="text-lg text-left w-full">耗材:{{ homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
-                <p class="text-lg text-left w-full">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0 }}个</p>
+                <p class="text-3xl font-bold text-left w-full">近效期提醒：</p>
+                <p class="text-3xl text-left w-full">耗材:{{ homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
+                <p class="text-3xl text-left w-full">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0 }}个</p>
               </div>
             </n-card>
           </div>
@@ -848,7 +848,7 @@ const handleRecordClick = (index: number) => {
   position: fixed;
   bottom: 0;
   width: 100%;
-  height: 5rem;
+  height: 20rem;
   background-color: MidnightBlue;
   display: flex;
   justify-content: space-around;
@@ -860,10 +860,10 @@ const handleRecordClick = (index: number) => {
   color: white;
   background: DodgerBlue;
   border: none;
-  padding: 0.6rem 1rem;
+  padding: 4.8rem 8rem;
   cursor: pointer;
-  border-radius: 0.3rem;
-  font-size: 1rem;
+  border-radius: 0.5rem;
+  font-size: 1.5rem;
   white-space: nowrap;
 }
 
@@ -919,7 +919,7 @@ const handleRecordClick = (index: number) => {
   position: fixed;
   bottom: 0;
   width: 100%;
-  height: 70px;
+  height: 100px;
   background-color: MidnightBlue;
   display: flex;
   justify-content: space-around;
@@ -930,7 +930,9 @@ const handleRecordClick = (index: number) => {
   color: white;
   background: DodgerBlue;
   border: none;
-  padding: 5px 10px;
+  padding: 20px 40px;
+  font-size: 30px;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.3s ease;
 
