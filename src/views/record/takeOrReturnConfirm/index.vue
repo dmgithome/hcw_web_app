@@ -68,7 +68,6 @@ import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
 import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
-import { SystemManagement } from '~/src/typings/api';
 
 
 // 搜索参数类型定义
@@ -148,21 +147,21 @@ const columns = ref([
       return h("span", statusMap[row.confirmType as 'true' | 'false']); // 返回对应的中文显示
     },
   },
-  {
-    title: "说明",
-    key: "description",
-    render: (row: TakeOrReturnConfirmRecordItem) => {
-      return h(
-        NButton,
-        {
-          type: 'info',
-          size: 'small',
-          onClick: () => handleViewDescription(row)
-        },
-        '查看'
-      );
-    }
-  },
+  // {
+  //   title: "说明",
+  //   key: "description",
+  //   render: (row: TakeOrReturnConfirmRecordItem) => {
+  //     return h(
+  //       NButton,
+  //       {
+  //         type: 'info',
+  //         size: 'small',
+  //         onClick: () => handleViewDescription(row)
+  //       },
+  //       '查看'
+  //     );
+  //   }
+  // },
   { title: "确认人员", key: "user.name" },
 
   {

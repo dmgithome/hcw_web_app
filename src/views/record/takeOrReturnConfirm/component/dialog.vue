@@ -58,7 +58,7 @@ const formData = ref<FormData>({
 const fetchDetailData = async (recordOrderNumber: number) => {
   try {
     const response = await fetchTakeOrReturnConfirmDetail({
-      ID: recordOrderNumber, // 使用统一的参数名
+      id: recordOrderNumber, // 使用统一的参数名
     });
     if (response.error) {
       formData.value.items = [];
