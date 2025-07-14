@@ -67,7 +67,7 @@ interface InterfaceItem {
   interfaceChineseName: string; // 接口中文名称
   interfaceName: string; // 接口名
   value: string; // 值
-  status: string; // 接口执行状态
+  status: string; // 接口状态
   page: number; // 页码
   pagesize: number; // 每页显示数量
   total: number; // 总记录数
@@ -121,13 +121,13 @@ const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList
     { title: '接口名称', key: 'interfaceName' },
     { title: '值', key: 'value' },
     {
-      title: '接口执行状态',
+      title: '接口状态',
       key: 'status',
       render: (row: InterfaceItem) => {
         if (row.status === 'stop') {  // 修改判断条件为stop
           return h('span', { style: 'color: red;' }, '停用');
         }
-        return h('span', { style: 'color: #18a058;' }, '使用中');  // 新增使用中状态显示
+        return h('span', { style: 'color: #18a058;' }, '启用');  // 新增启用状态显示
       }
     },
     {
