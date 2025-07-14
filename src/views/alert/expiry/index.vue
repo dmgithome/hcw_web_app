@@ -61,7 +61,6 @@ const columns = ref([
 	{ title: "耗材名称", key: "name" },
 	{ title: "规格型号", key: "spec" },
 	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "数量", key: "number" },  // 修正字段名
 	{ title: "唯一码", key: "rfid" }, // 修正字段名
 	{ title: "批号", key: "batch" },  // 修正字段名
 	{ title: "生产日期", key: "productionDate" },
