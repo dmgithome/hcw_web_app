@@ -15,7 +15,7 @@
           <!-- 第一行卡片 -->
           <div class="card-row flex-wrap gap-12 justify-center items-center">
             <!-- 卡片1 -->
-            <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[16vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[18vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
@@ -27,7 +27,7 @@
             </n-card>
 
             <!-- 卡片2 -->
-            <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[16vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[18vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
@@ -61,15 +61,15 @@
           <!-- 第二行卡片 -->
           <!-- 第二行卡片 - 耗材展示 -->
           <div class="card-row flex-wrap gap-12 justify-center items-center">
-            <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[15.7vw] h-[24vh]"
+            <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[16vw] h-[24vh]"
               style="background: white; border: none; box-shadow: none;">
               <div>
                 <img :src="item.picture" alt="耗材图片"
                   style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
               </div>
-              <div style="width: 15.7vw; height: 5.3vh; background-color: DodgerBlue; margin-left: -24px; margin-top: 0px; 
+              <div style="width: 16vw; height: 5.3vh; background-color: DodgerBlue; margin-left: -24px; margin-top: 0px; 
                       display: flex; justify-content: center; align-items: center;">
-                <span style="color: white; font-weight: bold;font-size:medium">
+                <span style="color: white; font-weight: bold;font-size:x-large">
                   {{ item.name }} {{ item.number }}{{ item.unit }}
                 </span>
               </div>
