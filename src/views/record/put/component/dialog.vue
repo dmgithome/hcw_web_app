@@ -118,10 +118,6 @@ const columns = [
 	{
 		title: '入库上架货柜',
 		key: 'cabinet.name'
-	},
-	{
-		title: '入库上架数量',
-		key: 'number'
 	}
 ];
 

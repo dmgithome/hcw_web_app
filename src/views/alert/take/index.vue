@@ -133,7 +133,6 @@ const columns = ref([
 	{ title: "取用人", key: "user.name" },     // 原 user → user.name
 	{ title: "取用时间", key: "time" },        // 原 takeTime → time
 	{ title: "取用货柜", key: "cabinetName" }, // 原 cabinet → cabinetName
-	{ title: "数量", key: "number" },          // 原 quantity → number
 ]);
 
   // 表格数据

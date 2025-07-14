@@ -106,10 +106,6 @@ const columns = [
 		key: 'batch'
 	},
 	{
-		title: '耗材数量',
-		key: 'number'
-	},
-	{
 		title: '操作人',
 		key: 'user.name'
 	},
