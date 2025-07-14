@@ -14,7 +14,8 @@
             <n-form :model="formData" label-placement="left" label-width="230" :label-style="{ marginRight: '30px' }"
                 label-align="left" class="px-16">
                 <div class="space-y-1">
-                    <!-- 系统名称和系统应用场景在同一行 -->
+                    <!-- 按顺序排列的两列布局 -->
+                    <!-- 第一行：系统名称 和 系统应用场景 -->
                     <div class="flex gap-8">
                         <n-form-item label="系统名称" class="flex-1">
                             <n-input ref="firstInputRef" v-model:value="formData.systemName" placeholder="请输入系统名称"
@@ -31,7 +32,7 @@
                         </n-form-item>
                     </div>
 
-                    <!-- 系统其他登录方式 -->
+                    <!-- 第二行：系统其他登录方式（跨两列） -->
                     <n-form-item label="系统其他登录方式">
                         <n-checkbox-group v-model:value="formData.systemLoginMethods">
                             <n-checkbox value="face">人脸识别</n-checkbox>
@@ -41,7 +42,7 @@
                         </n-checkbox-group>
                     </n-form-item>
 
-                    <!-- 无操作时退出登录等待时长和系统退出登录后显示页在同一行 -->
+                    <!-- 第三行：无操作时退出登录等待时长 和 系统退出登录后显示页 -->
                     <div class="flex gap-8">
                         <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
                             <div class="flex items-center">
@@ -65,7 +66,7 @@
                         </n-form-item>
                     </div>
 
-                    <!-- 盘点方式和库存盘点轮次在同一行 -->
+                    <!-- 第四行：盘点方式 和 库存盘点轮次 -->
                     <div class="flex gap-8">
                         <n-form-item label="盘点方式" class="flex-1">
                             <n-radio-group v-model:value="formData.inventoryCountingMethod">
@@ -87,7 +88,7 @@
                         </n-form-item>
                     </div>
 
-                    <!-- 库存盘点时长和上报数据间隔在同一行 -->
+                    <!-- 第五行：库存盘点时长 和 上报数据间隔 -->
                     <div class="flex gap-8">
                         <n-form-item label="库存盘点时长(秒)" class="flex-1">
                             <div class="flex items-center">
@@ -114,7 +115,7 @@
                         </n-form-item>
                     </div>
 
-                    <!-- 获取待上架单时间间隔和获取商品消耗记录时间间隔在同一行 -->
+                    <!-- 第六行：更新待上架单间隔 和 更新商品消耗记录间隔 -->
                     <div class="flex gap-8">
                         <n-form-item label="更新待上架单间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
@@ -145,12 +146,13 @@
                         </n-form-item>
                     </div>
 
-                    <!-- 更新字典时间设置 和 更新耗材效期状态时间设置 同一行 -->
+                    <!-- 第七行：全量更新字典时间 和 更新字典间隔 -->
                     <div class="flex gap-8">
                         <n-form-item label="全量更新字典时间" class="flex-1">
                             <n-time-picker v-model:formatted-value="formData.dictionaryTime" format="HH:mm"
                                 value-format="HH:mm" class="w-[160px]" />
                         </n-form-item>
+                        
                         <n-form-item label="更新字典间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.dictionaryInterval" :min="0" :max="10080"
@@ -164,17 +166,27 @@
                                 <span class="hint-text ml-3">0表示不更新</span>
                             </div>
                         </n-form-item>
-
                     </div>
+
+                    <!-- 第八行：更新耗材效期状态时间设置 和 spd接口使用类型 -->
+                    <div class="flex gap-8">
+                        <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
+                            <n-time-picker v-model:formatted-value="formData.expiryStatusTime" format="HH:mm"
+                                value-format="HH:mm" class="w-[160px]" />
+                        </n-form-item>
+                        
+                        <n-form-item label="spd接口使用类型" class="flex-1">
+                            <n-radio-group v-model:value="formData.spdinterfaceType">
+                                <n-radio :value="0">诺浦系统</n-radio>
+                                <n-radio :value="1">第三方系统</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+                    </div>
+
+                    <!-- 最后一行：前一日取用签字确认 和 是否开启定时重启（固定在最底部） -->
                     <div class="flex gap-8">
                         <div class="flex-1">
-                            <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
-                                <n-time-picker v-model:formatted-value="formData.expiryStatusTime" format="HH:mm"
-                                    value-format="HH:mm" class="w-[160px]" />
-                            </n-form-item>
-                        </div>
-                        <div class="flex-1">
-                            <n-form-item label="前一日取货签字确认">
+                            <n-form-item label="前一日取用签字确认">
                                 <n-radio-group v-model:value="formData.previousDayTakeConfirm">
                                     <n-radio :value="true">启用</n-radio>
                                     <n-radio :value="false">停用</n-radio>
@@ -193,12 +205,7 @@
                                 </div>
                             </n-form-item>
                         </div>
-                    </div>
-
-                    <!-- 前一日取货签字确认 和 是否开启定时重启 同一行 -->
-                    <div class="flex gap-8">
-
-
+                        
                         <div class="flex-1">
                             <n-form-item label="是否开启定时重启">
                                 <n-radio-group v-model:value="formData.isEnableScheduledRestart">
@@ -219,15 +226,6 @@
                                 </div>
                             </n-form-item>
                         </div>
-                        <div class="flex-1">
-                            <n-form-item label="spd接口使用类型">
-                                <n-radio-group v-model:value="formData.spdinterfaceType">
-                                    <n-radio :value="0">诺浦系统</n-radio>
-                                    <n-radio :value="1">第三方系统</n-radio>
-                                </n-radio-group>
-                            </n-form-item>
-                        </div>
-
                     </div>
 
                     <!-- 操作按钮 -->
@@ -268,7 +266,7 @@ const formData = ref({
     inventoryCountingCycle: 0, // 库存盘点轮次
     inventoryCountingTime: 0, // 库存盘点时长
     reportCabinetDataInterval: 0, // 上报数据间隔
-    previousDayTakeConfirm: true, // 前一日取货签字确认
+    previousDayTakeConfirm: true, // 前一日取用签字确认
     //isEnableInStationMessage: false, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
     isEnableScheduledRestart: false, // 是否开启定时重启
     restartTime: '00:00' as string | null, // 重启时间
