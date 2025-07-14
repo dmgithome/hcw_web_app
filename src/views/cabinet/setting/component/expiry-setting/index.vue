@@ -329,7 +329,7 @@ const handleBatchDelete = () => {
     
     // 弹出确认对话框
     dialog.warning({
-        title: '警告',
+        title: '删除确认',
         content: `是否确认不再监测这 ${selectedRows.value.length} 个耗材？`,
         positiveText: '确定',
         negativeText: '取消',
@@ -359,7 +359,7 @@ const handleBatchDelete = () => {
 // 调用单个删除API删除指定的耗材效期预警设置
 const handleDelete = (row: InventoryItem) => { 
     dialog.warning({
-        title: '警告',
+        title: '删除确认',
         content: `是否确认不再监测 ${row.name} 耗材？`,
         positiveText: '确定',
         negativeText: '取消',
