@@ -78,10 +78,10 @@ const columns = ref([
 	{ title: '规格型号', key: 'spec' },
 	{ title: '品牌', key: 'brand' },
 	{ title: '生产厂家', key: 'manufacturer' },
-	{ title: '库存', key: 'number' }, // 修改为使用number字段
+	{ title: '库存数量', key: 'number' }, // 修改为使用number字段
 	{ title: '库存预警值', key: 'safeStockQuantity' },
 	{
-		title: '库存预警',
+		title: '预警状态',
 		key: 'status',
 		render(row: { status: string }) {
 
