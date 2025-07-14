@@ -134,7 +134,7 @@
 							</div>
 							<div 
 								class="login-method" 
-								@click="speakText"
+								@click="handleLoginModuleClick('nfc-login')"
 								v-show="activeModule.key !== 'nfc-login'&& enabledLoginMethods.includes('nfc-login')"
 							>
 								<n-icon size="80">
@@ -185,6 +185,7 @@ import {
 	FaceLogin,
 	FingerprintLogin,
 	FingermarkLogin,
+	NFCLogin,
 } from "./components";
 import CameraDisplay from "./components/CameraDisplay.vue";
 import {
@@ -240,6 +241,12 @@ const modules: LoginModule[] = [
 		key: "fingermark-login",
 		label: loginModuleLabels["fingermark-login"],
 		component: FingermarkLogin,
+	},
+	// 添加NFC登录模块
+	{
+		key: "nfc-login",
+		label: loginModuleLabels["nfc-login"],
+		component: NFCLogin,
 	}
 ];
 
