@@ -25,6 +25,7 @@ import { NButton } from "naive-ui";
 import TablePaginate from "@/components/common/table-paginate.vue";
 import { paginateSize } from "@/settings/table-paginate";
 import { fetchExpiryWarningList } from '@/service/api/warning';
+import { useSystemStore } from "~/src/store";
 
 
 //分页配置
@@ -35,24 +36,18 @@ const pagination = ref({
 });
 
 // 在现有分页配置下方添加初始化搜索参数
-const searchParams = ref({
+const searchParams = ref({});
+const systemStore = useSystemStore();
 
-});
-
-const handlePageChange = (newPage: number) => {
-	pagination.value.currentPage = newPage;
-	search(); // 页码变化时触发搜索
-};
-
-// 添加生命周期钩子
-onMounted(() => {
-	search(); // 组件挂载时自动执行搜索
-});
 
 // 近效期耗材数
 const nearExpiryCount = ref<number>(0);
 // 已过期耗材数
 const expiredCount = ref<number>(0);
+const handlePageChange = (newPage: number) => {
+	pagination.value.currentPage = newPage;
+	search(); // 页码变化时触发搜索
+};
 
 // 表格列配置
 const columns = ref([
@@ -124,11 +119,23 @@ const search = async () => {
 };
 
 function handleReturnStock(row: Record<string, any>) {
-	emit('apply-stock', {type:"management_return", material:row});
+	// 需要判断当前退库模式是有单退库还是无单退库
+	if (systemStore.businessSettings?.outboundMethod === "hasOrder") {
+		emit('apply-stock', { type: "management_hasOrderReturn", material: row });
+	} else {
+		// 无单
+		emit('apply-stock', { type: "management_return", material: row });
+	}
+
+
 }
 
 
 const emit = defineEmits(['apply-stock']);
+// 添加生命周期钩子
+onMounted(() => {
+	search(); // 组件挂载时自动执行搜索
+});
 </script>
 
 <style scoped>
