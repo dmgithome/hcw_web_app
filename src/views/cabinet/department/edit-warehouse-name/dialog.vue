@@ -22,11 +22,8 @@
                 :default-expand-all="true"
                 style="height: calc(100% - 60px);" 
                 placeholder="请选择仓库"
+                 @update:value="handleConfirm"
             />
-            <div class="flex justify-end gap-4 mt-4">
-                <n-button @click="handleCancel">返回</n-button>
-                <n-button type="primary" @click="handleConfirm">确定</n-button>
-            </div>
         </n-card>
     </n-modal>
 </template>
@@ -116,7 +113,7 @@ const handleConfirm = () => {
     if (selectedNode) {
         emit("bind-success", {
             rpName: selectedNode.name,
-            rpId: selectedId.value.toString()
+            rpId: selectedId.value
         });
         emit("update:visible", false);
     }

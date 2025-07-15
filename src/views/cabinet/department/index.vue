@@ -12,14 +12,41 @@
     <div class="flex-1 h-full">
       <n-card class="h-full" title="货柜组信息">
         <!-- 展示货柜信息 -->
-        <div v-if="!isEditingGroupName">
-          <span>货柜组名称: {{ cabinetGroupInfo.name }}</span>
-          <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="handleEditGroupName" />
-          <span class="ml-4">IP地址: {{ cabinetGroupInfo.addressIp }}</span>
-        </div>
-        <div v-else class="inline-flex items-center">
-          <span class="mr-2">货柜组名称:</span>
-          <n-input v-model:value="cabinetGroupInfo.name" :disabled="isSaving" size="small" style="width: 200px" />
+        <div>
+          <span >货柜组名称:
+            <span v-if="!isEditingGroupName">
+              {{ cabinetGroupInfo.name }}
+            </span>
+          </span>
+          <n-icon 
+            v-if="!isEditingGroupName"
+            :component="EditOutlined" 
+            class="ml-2 cursor-pointer" 
+            @click="handleEditGroupName" 
+          />
+          <n-input 
+            v-else
+            v-model:value="cabinetGroupInfo.name" 
+            :disabled="isSaving" 
+            style="width: 160px" 
+          />
+          <span class="ml-4">货柜组唯一编码:
+            <span v-if="!isEditingGroupName">
+              {{ cabinetGroupInfo.sdCode }}
+            </span>
+          </span>
+          <n-icon 
+            v-if="!isEditingGroupName"
+            :component="EditOutlined" 
+            class="ml-2 cursor-pointer" 
+            @click="handleEditGroupName" 
+          />
+          <n-input 
+            v-else
+            v-model:value="cabinetGroupInfo.sdCode" 
+            :disabled="isSaving" 
+            style="width: 160px" 
+          />
         </div>
         <div>
           <span>绑定SPD仓库名称: {{ cabinetGroupInfo.rpName }}</span>
@@ -114,6 +141,7 @@ interface CabinetParams {
   ipAddress: string;
   macAddress: string;
   status: string;
+  sdCode: string;
   cabinetGroupInfo: {
     id: string | number;
     name: string;
@@ -408,5 +436,8 @@ const showBatchAddContainersDialog = ref(false);
 .mr-2 {
   margin-right: 0.5rem;
   /* 可以根据需要调整间距大小 */
+}
+span {
+  font-size: 16px;
 }
 </style>
