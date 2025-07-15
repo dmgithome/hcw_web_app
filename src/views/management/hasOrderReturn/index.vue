@@ -59,7 +59,8 @@
       <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table"
         :row-class-name="rowClassName" />
     </n-card>
-
+    {{ currentCount }}
+    <!-- 加载模态框 -->
     <!-- 添加库存加载组件 -->
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
 
@@ -186,8 +187,9 @@ watch(() => props.selectedMaterial, (newVal: any) => {
     try {
       // showLoading.value = true;
       // 新增逻辑：检查耗材是否在退库单中
+
       setTimeout(() => {
-     
+
         const targetOrder = Object.values(tabDataMap.value).find(order => {
           return order.items.some((item: any) => {
             return item.rfid === newVal.rfid
@@ -206,17 +208,18 @@ watch(() => props.selectedMaterial, (newVal: any) => {
             // 更新表格数据
             formData.value.items = targetOrder.items;
             // 将选中耗材添加到处理数据中
-            scannerInput.value = newVal.rfid;
-            handleScannerInput();
+            // scannerInput.value = newVal.rfid;
+            // handleScannerInput();
           }
 
         } else {
-          dialog.create({
-            type: 'warning',
-            title: '提示',
-            content: `${newVal.rfid} 耗材不在任何退库单中，无法进行退库操作。`,
-            positiveText: '确定',
-          });
+          message.warning(`${newVal.rfid} 耗材不在任何退库单中，无法进行退库操作。`);
+          // dialog.create({
+          //   type: 'warning',
+          //   title: '提示',
+          //   content: `${newVal.rfid} 耗材不在任何退库单中，无法进行退库操作。`,
+          //   positiveText: '确定',
+          // });
         }
         // showLoading.value = false;
       }, 500)
@@ -288,7 +291,7 @@ const fetchReturnOrderDetail = async (orderNo?: string) => {
       tabStepStatus.value = {};
 
       orders.forEach((order, index) => {
-        const tabKey = `退库单${index + 1}`;
+        const tabKey = order.orderNo || '退库单' + (index + 1);
 
         // 添加到标签页列表
         returnOrderList.value.push({
@@ -380,7 +383,7 @@ const handleConfirmReturn = async () => {
 
   const submitParams: ManagementOutbound.HasOrderReturnParams = {
     userID: Number(authStore.userInfo.userId),
-    orderNo: formData.value.orderNo,
+    orderNo: formData.value.orderNo || activeTab.value,
     type: "hasOrder",
     items: formData.value.items.map(item => ({
       id: item.id || 0,
@@ -417,7 +420,6 @@ const handleTabChange = (value: string) => {
       ...item,
       status: false  // 确保status属性存在
     }));
-
     // 更新当前行数据
     currentRow.value = {
       id: selectedData.orderNo,
@@ -538,22 +540,6 @@ const debouncedProcess = debounce(async (MAC: string) => {
       const notInStockItems = response.data.notInStockData || [];
       const returnItems = response.data.returnList || [];
 
-
-      // 记录异常情况
-      if (errorItems.length > 0) {
-        console.warn('发现异常数据:', errorItems);
-        message.warning(`异常耗材:${errorItems.join(", ")}`);
-      }
-
-      if (notInStockItems.length > 0) {
-        console.warn('发现未入库耗材:', notInStockItems);
-        message.warning(`未入库耗材:${notInStockItems.join(", ")}`);
-      }
-
-      if (returnItems.length > 0) {
-        console.warn('发现未入库耗材:', returnItems);
-        message.warning(`耗材已取用：${returnItems.reduce((acc, item) => acc + ", " + item.rfid, "")}`);
-      }
       const notInFormDataCodes: string[] = [];
       const _rs = takeItems.forEach((item: any) => {
         // 查找当前耗材是否在退库单中
@@ -572,17 +558,21 @@ const debouncedProcess = debounce(async (MAC: string) => {
           notInFormDataCodes.push(item.rfid);
         }
       })
-
+      // 记录异常情况
+      if (errorItems.length > 0) {
+        console.warn('发现异常数据:', errorItems);
+        message.warning(`异常耗材:${errorItems.join(", ")}`);
+      }
       // 循环结束后统一提示
-      if (notInFormDataCodes.length > 0) {
-
+      if (notInFormDataCodes.length > 0 || notInStockItems.length > 0 || returnItems.length > 0) {
+        dialog.destroyAll(); // 添加关闭所有对话框
         dialog.create({
           type: 'warning',
           title: '未登记耗材确认',
           style: {
             width: '60%',
           },
-          content: `发现${notInFormDataCodes.length}个未在退库单中的耗材：${notInFormDataCodes.join(', ')}，是否继续操作？`,
+          content: `${notInFormDataCodes.length > 0 ? `非本退库单耗材:${notInFormDataCodes.join(", ")} \n` : ''} ${notInStockItems.length > 0? `未入库耗材:${notInStockItems.join(", ")} \n` : ''} ${returnItems.length > 0? `取用未归还耗材:${returnItems.join(", ")} ` : ''}`,
           positiveText: '继续',
           negativeText: '取消',
           onPositiveClick: () => {
@@ -599,7 +589,6 @@ const debouncedProcess = debounce(async (MAC: string) => {
   } finally {
     // 重置状态，准备下一次扫描
     inventoryData.value[MAC].isStopInventory = false;
-    currentCount.value = 0;
     EPCList.value = [];
     inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
     debouncedProcess.cancel();
@@ -621,7 +610,7 @@ function handleMqttMessage() {
   }
   // 订阅RFID标签消息，当用户取出耗材时，RFID读取器会发送标签信息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    if (systemStore.inventoryType === 'outbound') { // 确认当前是退库模式
+    if (systemStore.inventoryType === 'hasReturn') { // 确认当前是退库模式
       const { EPC: rawEPC, IP: MAC } = payload;
       // 处理EPC数据格式
       const EPC = rawEPC
@@ -666,24 +655,20 @@ function handleMqttMessage() {
         };
       }
       if (inventoryData.value[MAC]?.isStopInventory === false) {
+
         debouncedProcess(MAC); // 调用防抖函数处理扫描结果
         showModal.value = false;
       }
     } else {
       // 盘点开始
       // 显示加载模态框
-      if (!showModal.value && EPCList.value.length > 0) {
+      if (showModal.value === false) {
+        currentCount.value = 0;
         showModal.value = true;
       }
     }
   })
 }
-
-// 处理对话框确认事件
-const handleConfirm = () => {
-  console.log('对话框确认事件触发');
-  // 这里可以添加确认退库的逻辑
-};
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
@@ -858,6 +843,14 @@ const handleScannerInput = async () => {
 
 // 组件挂载时的初始化
 onMounted(async () => {
+  formData.value = {
+    orderNo: '',
+    orderType: '',
+    reason: '',
+    time: '',
+    items: []
+  };
+
   // 初始化API数据
   await initializeData();
   // 设置库存类型为出库
@@ -883,13 +876,14 @@ onMounted(async () => {
 
 // 组件卸载时清理
 onUnmounted(() => {
-  // 重置库存类型
+  // 重置库存类型 
+  window.removeEventListener('keydown', handleGlobalKeydown);
   systemStore.updateInventoryType("other");
   emit('clear-stock');
   // 清理MQTT订阅
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
-  mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT);
-  window.removeEventListener('keydown', handleGlobalKeydown);
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_END);
+
   inventoryStore.scanProgress = 0;
 });
 

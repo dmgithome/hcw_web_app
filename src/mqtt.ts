@@ -131,16 +131,20 @@ export function initCabinetDoorStatus() {
             if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner' && (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other')) {
                 inventoryStore.showScanDialog = true;
                 inventoryStore.updateScanProgress(1); // 开门步骤
+            }else if( systemStore.inventoryType === 'hasReturn'){
+                inventoryStore.updateScanProgress(2); // 开门步骤
             }
         }
         else if (Status === "closed") {
             inventoryStore.addCloseTime(currentTimestamp, MAC);
-            if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
+            if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID' &&(systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') ) {
                 setTimeout(async () => {
                     let _rs = await inventoryStore.startInventory(MAC)
                 }, 100);
             } else if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
                 inventoryStore.updateScanProgress(4); // 关门步骤
+            }else if( systemStore.inventoryType === 'hasReturn'){
+                inventoryStore.updateScanProgress(3); // 关门步骤
             }
         }
     })

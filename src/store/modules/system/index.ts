@@ -3,7 +3,7 @@ import { fetchBusinessSettingList, fetchSystemSettingList } from '@/service/api/
 
 
 interface SystemState {
-    inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | "home";
+    inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | "home" | 'hasReturn';
     nfcAuthStatus: 'logging' | 'registering';
     nfcCardNumber: string;
     systemSettings: {

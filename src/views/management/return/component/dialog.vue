@@ -35,7 +35,7 @@
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
     <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
       <!-- <n-button @click="handleCancel">取消</n-button> -->
-      <n-button type="primary" @click="handleSubmit">提交退库单</n-button>
+      <n-button :disabled="tableData.length<=0" type="primary" @click="handleSubmit">提交退库单</n-button>
     </div>
     <open-order class="fixed top-13 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
       style="transition-duration: 4s" />
@@ -208,7 +208,7 @@ const handleSearch = async () => {
         message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
       }
       if (returnList && returnList.length > 0) {
-        message.warning(`发现 ${returnList.length} 个已退库耗材`);
+        message.warning(`发现 ${returnList.length} 个取用未归还耗材`);
       }
       // 如果没有任何有效数据
       if ((!takeList || takeList.length === 0) && (!returnList || returnList.length === 0) && (!errorData || errorData.length === 0) && (!notInStockData || notInStockData.length === 0)) {
@@ -362,27 +362,6 @@ const handlePageChange = (newPage: number) => {
   pagination.value.totalItems = [...new Set(tableData.value)].length;
 };
 
-
-const handleCancel = () => {
-  // 清空扫码相关数据
-  if (showScannerInput.value) {
-    scannedBarcodes.value = [];
-    searchBarcode.value = ''; // 清空扫码输入框
-  }
-  emit('update:visible', false);
-  emit('cancel');
-};
-
-// 组件挂载时初始化
-/**
- * 确保系统设置已加载，并检查当前的盘点模式
- * 注释：移除在挂载时就添加全局监听的逻辑，改为在弹窗显示时才添加
- */
-onMounted(async () => {
-  // 初始化输入框为只读状态，禁用软键盘
-
-
-});
 
 onUnmounted(() => {
   // 组件卸载时移除全局键盘监听（如果存在）

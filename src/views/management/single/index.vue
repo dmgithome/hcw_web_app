@@ -11,7 +11,7 @@
         <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode"
           :allow-input="(value: string) => /^\d*$/.test(value)" placeholder="请输入院内码或条形码" clearable class="flex-1"
           @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
-        <n-button v-if="showScannerInput" type="primary" @click="handleSearch">扫码查询</n-button>
+        <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
       </div>
     </div>
 
@@ -335,7 +335,7 @@ async function handleSearch() {
   // 先判断这个标签是都再待上架单里
   const matched = rfidMap.value.get(currentBarcode);
   if (!matched) {
-    message.warning('该标签不在待上架单里，请先扫描待上架单标签！')
+    message.error('该标签不在待上架单里，无法入库！')
     return
   }
 
