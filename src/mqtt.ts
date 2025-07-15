@@ -115,10 +115,9 @@ export function initCabinetDoorStatus() {
     const mqttStore = useMqttStore();
     const inventoryStore = useInventoryStore();
 
-    return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, (payload: any, topic: string) => {
+    return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, async (payload: any, topic: string) => {
         console.log("收到柜门消息：", payload, topic);
         const systemStore = useSystemStore();
-
         const topicParts = topic.split('/');
         const deviceAddress = topicParts[2];
         let MAC = deviceAddress
@@ -131,19 +130,35 @@ export function initCabinetDoorStatus() {
             if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner' && (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other')) {
                 inventoryStore.showScanDialog = true;
                 inventoryStore.updateScanProgress(1); // 开门步骤
-            }else if( systemStore.inventoryType === 'hasReturn'){
+            } else if (systemStore.inventoryType === 'hasReturn') {
                 inventoryStore.updateScanProgress(2); // 开门步骤
+            } else if (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
+                // 需要调用停止盘点的接口
+                if (inventoryStore.isInventory(MAC)) {
+                    systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID' ? await inventoryStore.stopInventory(MAC) : await inventoryStore.stopHighFrequencyInventory(MAC)
+                }
             }
         }
         else if (Status === "closed") {
             inventoryStore.addCloseTime(currentTimestamp, MAC);
-            if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID' &&(systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') ) {
-                setTimeout(async () => {
-                    let _rs = await inventoryStore.startInventory(MAC)
-                }, 100);
+            if ((systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other')) {
+                console.log("开始盘点");
+                // setTimeout(async () => {
+                //     let _rs = await inventoryStore.startInventory(MAC)
+                // }, 100);
+                if (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID') {
+                    await inventoryStore.startInventory(MAC)
+                } else if( systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID'){
+                    await inventoryStore.startHighFrequencyInventory(MAC, "Quick")
+                }
+
             } else if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
                 inventoryStore.updateScanProgress(4); // 关门步骤
-            }else if( systemStore.inventoryType === 'hasReturn'){
+            } else if ('inbound' === systemStore.inventoryType && systemStore.systemSettings?.inventoryCountingMethod ==='highFrequencyRFID') {
+                // 高频盘点时采用全盘
+                await inventoryStore.startHighFrequencyInventory(MAC, "Full")
+            }
+            else if (systemStore.inventoryType === 'hasReturn') {
                 inventoryStore.updateScanProgress(3); // 关门步骤
             }
         }
@@ -233,8 +248,7 @@ export function initInventoryHandlers() {
     const handleRFIDTags = (payload: any, topic: string) => {
         const { EPC: rawEPC, IP: MAC } = payload;
         const EPC = rawEPC.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
-        if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
-
+        if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID')) {
 
             if (!inventoryStore.inStockCabinet[MAC]) {
                 // inventoryStore.currentRFIDCount++
@@ -264,7 +278,7 @@ export function initInventoryHandlers() {
     // 处理盘点结果
     const handleInventoryResult = (payload: any) => {
         const { ReaderId: MAC } = payload;
-        if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
+        if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID')) {
             // 将防抖函数提到外层作用域
             if (!inventoryStore.debouncedMap[MAC]) {
                 inventoryStore.debouncedMap[MAC] = debounce(async (mac: string) => {

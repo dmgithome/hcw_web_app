@@ -659,7 +659,13 @@ function handleMqttMessage() {
         debouncedProcess(MAC); // 调用防抖函数处理扫描结果
         showModal.value = false;
       }
-    } else {
+    } else if (IsStopped === true){
+      // 盘点中途停止
+      showLoading.value = false;
+      EPCList.value = [];
+      inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
+      debouncedProcess.cancel();
+    }else {
       // 盘点开始
       // 显示加载模态框
       if (showModal.value === false) {

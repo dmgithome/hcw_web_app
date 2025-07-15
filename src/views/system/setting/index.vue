@@ -70,7 +70,9 @@
                     <div class="flex gap-8">
                         <n-form-item label="盘点方式" class="flex-1">
                             <n-radio-group v-model:value="formData.inventoryCountingMethod">
-                                <n-radio value="RFID">RFID</n-radio>
+                                <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 -->
+                                <n-radio value="ultraHighFrequencyRFID">超高频RFID盘点</n-radio>
+                                <n-radio value="highFrequencyRFID">高频RFID盘点</n-radio>
                                 <n-radio value="scanner">扫码枪</n-radio>
                             </n-radio-group>
                         </n-form-item>
@@ -257,12 +259,13 @@ const isFirstAutoFocus = ref(true)
 const isHandlingAutoFocus = ref(false)
 // 初始化 formData 时添加类型声明
 const formData = ref({
+    // 
     systemName: '', // 系统名称
     systemApplicationScene: '高值柜', // 系统应用场景：高值柜、低值柜、耗材屋
     systemLoginMethods: [], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
     noOperationExitLoginWaitTime: 0, // 无操作时退出登录等待时长
     systemExitLoginDisplayPage: '登录页', // 系统退出登录后显示页：登录页、首页
-    inventoryCountingMethod: 'RFID', // 盘点方式：RFID、扫码枪
+    inventoryCountingMethod: 'ultraHighFrequencyRFID', // 盘点方式：ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器
     inventoryCountingCycle: 0, // 库存盘点轮次
     inventoryCountingTime: 0, // 库存盘点时长
     reportCabinetDataInterval: 0, // 上报数据间隔

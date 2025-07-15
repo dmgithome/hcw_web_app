@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { useAuthStore } from '../auth';
 import { useDeviceStore } from '../cabinet';
-import { consumeOrReturnConsumablesApi, batchInventoryAPI } from "@/service/api";
+import { consumeOrReturnConsumablesApi, batchInventoryAPI, highFrequencyInventoryAPI } from "@/service/api";
 import { ManagementTakeOrReturn } from "@/typings/stock.d";
 import { DebouncedFunc } from 'lodash-es';
 import { speakText } from '~/src/utils/speechUtils';
@@ -34,6 +34,7 @@ interface InventoryState {
     debouncedMap: Record<string, DebouncedFunc<(...args: any[]) => Promise<void>>>;
     showScanDialog: boolean;
     scanProgress: number; // 扫描进度状态
+    isPassiveStop: boolean;  // 是否被动停止盘点
 }
 
 // 记录盘点信息
@@ -48,6 +49,7 @@ export const useInventoryStore = defineStore('inventory', {
         debouncedMap: {},
         showScanDialog: false,
         scanProgress: 0, // 初始化扫描进度
+        isPassiveStop: false,  // 初始化被动停止盘点状态
     }),
     getters: {
         // 根据mac地址获取盘点信息
@@ -216,7 +218,6 @@ export const useInventoryStore = defineStore('inventory', {
             const deviceStore = useDeviceStore()
             try {
                 if (this.inventoryInfo[MAC]?.isProcessing) {
-
                     return false;
                 }
 
@@ -229,7 +230,7 @@ export const useInventoryStore = defineStore('inventory', {
 
                     // 使用setTimeout实现300ms延迟调用
                     this.loadingVisible = false;
-                    await new Promise(resolve => setTimeout(resolve, 500));
+                    await new Promise(resolve => setTimeout(resolve, 300));
 
                     this.currentRFIDCount = 0;
                     let { error, data } = await consumeOrReturnConsumablesApi({
@@ -247,7 +248,7 @@ export const useInventoryStore = defineStore('inventory', {
                             RFID: []
                         }; // 保存盘点结果到
                         // 新增清理inStockCabinet
-                       
+
                         return true;
                     }
                     else {
@@ -285,8 +286,9 @@ export const useInventoryStore = defineStore('inventory', {
                 }
             }
         },
-        // 调用盘点接口
+        // 超高频调用盘点接口
         async startInventory(MAC: string) {
+            this.isPassiveStop = false;
             const deviceStore = useDeviceStore();
             const device = deviceStore.getDeviceBymac(MAC);
             const systemStore = useSystemStore();
@@ -318,11 +320,9 @@ export const useInventoryStore = defineStore('inventory', {
                 return false;
             }
             this.inventoryInfo[MAC].isInventory = true;
-           const duration =  systemStore.systemSettings?.inventoryCountingTime ||5
+            const duration = systemStore.systemSettings?.inventoryCountingTime || 5
             try {
-                console.log("盘点时长",duration);
-                
-                let response = await batchInventoryAPI(device.ipAddress as string,duration);
+                let response = await batchInventoryAPI(device.ipAddress as string, duration);
                 return true;
             } catch (e) {
                 console.error("启动盘点失败:", e);
@@ -331,11 +331,12 @@ export const useInventoryStore = defineStore('inventory', {
                 this.inventoryInfo[MAC].isInventory = false;
             }
         },
-        // 调用盘点接口
+        // 超高频停止盘点接口
         async stopInventory(MAC: string) {
             const deviceStore = useDeviceStore();
             const device = deviceStore.getDeviceBymac(MAC);
             if (!device) return false;
+            this.isPassiveStop = true;
             this.currentRFIDCount = 0;
             // 清除数据
             if (this.inventoryInfo[MAC]) {
@@ -344,6 +345,59 @@ export const useInventoryStore = defineStore('inventory', {
             if (this.inStockCabinet[MAC]) {
                 this.inStockCabinet[MAC].RFID = [];
             }
+        },
+        // 高频调用盘点接口
+        async startHighFrequencyInventory(MAC: string, type: "Quick" | "Full") {
+            this.isPassiveStop = false;
+            const deviceStore = useDeviceStore();
+            const device = deviceStore.getDeviceBymac(MAC);
+            if (["Quick", "Full"].indexOf(type) === -1) {
+                console.error("type参数错误");
+                return false;
+            }
+
+            if (!device) return false;
+            this.currentRFIDCount = 0;
+            // 新增初始化逻辑
+            if (!this.inventoryInfo[MAC]) {
+                const authStore = useAuthStore();
+                this.inventoryInfo[MAC] = {
+                    MAC: MAC,
+                    userId: authStore.userInfo?.userId || '未知',
+                    userName: authStore.userInfo?.userName || '未知',
+                    isInventory: false,
+                    RFID: [],
+                    consumables: {
+                        cabinetID: 0,
+                        errorData: [],
+                        notInStockData: [],
+                        returnList: [],
+                        takeList: []
+                    }
+                    // 其他必要字段初始化
+                };
+            }
+            if (this.inventoryInfo[MAC].isInventory) {
+                return false;
+            }
+            this.inventoryInfo[MAC].isInventory = true;
+            try {
+                let response = await highFrequencyInventoryAPI(device.ipAddress as string, type);
+                return true;
+            }
+            catch (e) {
+                console.error("启动盘点失败:", e);
+                return false;
+            }finally {
+                this.inventoryInfo[MAC].isInventory = false;
+            }
+        },
+        // 高频停止盘点接口
+        async stopHighFrequencyInventory(MAC: string) {
+            const deviceStore = useDeviceStore();
+            const device = deviceStore.getDeviceBymac(MAC);
+            if (!device) return false;
+            this.isPassiveStop = true;
         },
         setInventoryVisibility(visible: boolean) {
             this.showInventory = visible;
@@ -354,12 +408,16 @@ export const useInventoryStore = defineStore('inventory', {
         setShowScanDialog(visible: boolean) {
             this.showScanDialog = visible;
         },
-         // 新增进度控制方法
-         updateScanProgress( step: number) {
+        // 新增进度控制方法
+        updateScanProgress(step: number) {
             this.scanProgress = step;
         },
         resetScanProgress(MAC: string) {
-           this.scanProgress = 0;
+            this.scanProgress = 0;
+        },
+        // 判断当前货柜盘点状态
+        isInventory(MAC: string) {
+            return this.inventoryInfo[MAC]?.isInventory || false;
         }
 
     }
