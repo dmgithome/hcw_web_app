@@ -196,17 +196,6 @@ const columns = ref([
   {
     title: "说明",
     key: "description",
-    render: (row: ApplicationRecordItem) => {
-      return h(
-        NButton,
-        {
-          type: 'info',
-          size: 'small',
-          onClick: () => handleViewDescription(row)
-        },
-        '查看'
-      );
-    }
   }, // 说明
   { title: "处理人员", key: "user.name" }, // 处理人姓名
   { title: "处理时间", key: "handleTime" }, // 处理时间

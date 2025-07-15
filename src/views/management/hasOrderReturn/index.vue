@@ -10,7 +10,7 @@
         涉及退库单数：{{ statisticsData.returnOrderCount }}个，退库货柜数：{{ statisticsData.cabinetCount }}个，待退货耗材总数：{{
           statisticsData.materialCount }}个
       </div>
-
+      <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-19' : 'top-19']" />
       <!-- 添加分割线 -->
       <n-divider />
 
