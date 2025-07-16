@@ -8,7 +8,7 @@
 			<!-- 设置 canvas 样式尺寸 -->
 			<!-- <video ref="videoElement" autoplay playsinline></video>
 			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"></canvas> -->
-			<img :src="videoStreamUrl" alt="视频流" style="width: 100%; max-width: 640px;" v-if="isStreamActive">
+			<img :src="videoStreamUrl" alt="视频流" style="width: 95%; max-width: 640px;margin-top:15px;margin-left:13px" v-if="isStreamActive">
 			<div v-else class="alert alert-warning">
 				视频流未连接
 			</div>
