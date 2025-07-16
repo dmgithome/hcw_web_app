@@ -43,7 +43,8 @@ async function setupApp() {
 
 	// 初始化MQTT
 	const mqttStore = useMqttStore();
-	const mqttConfig = await fetch(import.meta.env.BASE_URL + 'mqtt.json').then(res => res.json());
+	const baseUrl = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+	const mqttConfig = await fetch(baseUrl + 'mqtt.json').then(res => res.json());
 	mqttStore.initialize(mqttConfig);
 }
 
