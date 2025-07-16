@@ -37,6 +37,15 @@
                         <n-data-table :columns="columns" :data="tableData" class="flex-1 overflow-auto"
                             :style="{ maxHeight: 'calc(100vh - 18rem)' }"   flex-height />
                     </div>
+                    
+                    <!-- 统计信息区域 -->
+                    <div class="mt-2 mb-2">
+                        <div class="flex items-center gap-4 text-base text-gray-700">
+                            <span>耗材种类：<strong class="text-blue-600">{{ statisticsInfo.uniqueCodeCount }}</strong> 种</span>
+                            <span>总数量：<strong class="text-green-600">{{ statisticsInfo.totalCount }}</strong> 件</span>
+                        </div>
+                    </div>
+                    
                     <!-- 底部按钮区域 - 调整布局：左侧为取用/归还按钮，右侧为确认提交和开门按钮 -->
                     <!-- 模仿首页底部菜单栏样式，添加倒角、悬停效果和渐变背景 -->
                     <div class="mt-4 flex justify-between">
@@ -157,6 +166,17 @@ const columns = ref<DataTableColumns<InventoryItem>>([
     }
 ]);
 const tableData = ref<InventoryItem[]>([]); // 复用inventoryDialog的数据源
+
+// 统计信息计算属性 - 统计不同耗材子编码的种类数量和总行数
+const statisticsInfo = computed(() => {
+    // 使用Set来统计不同的耗材子编码数量
+    const uniqueCodes = new Set(tableData.value.map(item => item.code));
+    
+    return {
+        uniqueCodeCount: uniqueCodes.size, // 不同耗材子编码的种类数量
+        totalCount: tableData.value.length // 表格总行数
+    };
+});
 
 const currentSteps = computed(() => {
     return activeStep.value === 'take' ?
