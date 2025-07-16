@@ -2,7 +2,7 @@
   <div>
     <div class="table-container mt-4 relative">
       <!-- 添加提示文字 -->
-      <div class="mb-4 ml-2">无单退库操作：打开柜门，取出所有需要退库的耗材，关闭柜门，核对退库的耗材信息，确认无误后点击"提交退库单"按钮</div>
+      <!-- <div class="mb-4 ml-2">无单退库操作：打开柜门，取出所有需要退库的耗材，关闭柜门，核对退库的耗材信息，确认无误后点击"提交退库单"按钮</div> -->
 
       <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
       <Dialog :visible="showDialog" :rowData="returnData" @update:visible="showDialog = $event"
