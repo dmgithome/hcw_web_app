@@ -230,7 +230,7 @@ export const useInventoryStore = defineStore('inventory', {
 
                     // 使用setTimeout实现300ms延迟调用
                     this.loadingVisible = false;
-                    await new Promise(resolve => setTimeout(resolve, 300));
+                    // await new Promise(resolve => setTimeout(resolve, 300));
 
                     this.currentRFIDCount = 0;
                     let { error, data } = await consumeOrReturnConsumablesApi({
@@ -248,7 +248,6 @@ export const useInventoryStore = defineStore('inventory', {
                             RFID: []
                         }; // 保存盘点结果到
                         // 新增清理inStockCabinet
-
                         return true;
                     }
                     else {

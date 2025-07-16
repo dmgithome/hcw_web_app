@@ -26,7 +26,6 @@
     <div class="flex justify-center mt-4">
       <n-button type="primary" @click="handleConfirm" :disabled="tableData.length <= 0">确定上架</n-button>
     </div>
-
     <!-- 替换原有n-modal为公共组件 -->
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
   </div>
@@ -272,7 +271,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     EPCList.value = [];          // 清空 EPCList
     inStockCabinet.value[MAC].RFID = []; // 清空该货柜的 RFID 列表
   }
-}, 3000);
+}, 500);
 
 
 
@@ -318,22 +317,42 @@ function handletMqttMessage() {
 
       // 实时更新计数
       currentCount.value = EPCList.value.length;
-      if (!showModal.value && EPCList.value.length > 0) {
-        showModal.value = true;
-      }
+      // if (!showModal.value && EPCList.value.length > 0) {
+      //   showModal.value = true;
+      // }
     }
 
   })
 
   // // 监听停止盘点消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
-    const { ReaderId: MAC } = payload;
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, async (payload) => {
+    const { ReaderId: MAC, IsStopped = "" } = payload;
     // 增加存在性检查
-    if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
-      // 添加100ms延迟
-      inStockCabinet.value[MAC].isStopInventory = true;
-      debouncedConsumeApi(MAC); //使用防抖函数
+    if (IsStopped !== "" && IsStopped === false) {
+      showModal.value = false; // 无论成功失败都关闭弹窗
+      // 盘点完成
+      if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
+     
+        debouncedConsumeApi(MAC); //使用防抖函数
+      }
+    } else if (IsStopped === true) {
+      // 被中断
+      message.warning(`盘点被中断，有可能是因为柜门被打开！`);
+      showModal.value = false; // 无论成功失败都关闭弹窗
+      currentCount.value = 0;       // 重置计数
+      EPCList.value = [];          // 清空 EPCList
+      inStockCabinet.value[MAC].RFID = []; // 清空该货柜的 RFID 列表
+    } else {
+      // 开始盘点
+      // 显示加载框
+      // message.info(`准备开始盘点...`);
+      showModal.value = true;
+      EPCList.value = [];
+      inStockCabinet.value[MAC].RFID = [];
+      // inStockCabinet.value[MAC].isStopInventory = false;
+     
     }
+
   })
 
 }

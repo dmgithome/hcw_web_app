@@ -3,13 +3,14 @@
     <div class="table-container mt-4 relative">
       <!-- 添加提示文字 -->
       <div class="mb-4 ml-2">无单退库操作：打开柜门，需要所有需要退库的耗材，关闭柜门，点击"提交退库单</div>
-     
+
       <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
-     
+
       <Dialog :visible="showDialog" :rowData="returnData" @update:visible="showDialog = $event"
         @confirm="handleConfirm" />
+        {{ showModal }}
       <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
-   
+
     </div>
   </div>
 
@@ -83,7 +84,7 @@ const handleStartReturn = () => {
 
 const debouncedProcess = debounce(async (MAC) => {
   try {
-    inventoryData.value[MAC].isStopInventory = true;
+    // inventoryData.value[MAC].isStopInventory = true;
     const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
 
     if (!cabinetID) {
@@ -119,7 +120,7 @@ const debouncedProcess = debounce(async (MAC) => {
   } catch (e) {
     console.error("处理失败:", e);
   } finally {
-    inventoryData.value[MAC].isStopInventory = false;
+    // inventoryData.value[MAC].isStopInventory = false;
     showModal.value = false;
     currentCount.value = 0;
     EPCList.value = [];
@@ -136,8 +137,7 @@ function handletMqttMessage() {
    * 1. RFID模式：通过MQTT监听RFID标签扫描
    * 2. scanner模式：通过手动扫码输入条码
    */
-  if (systemStore.systemSettings?.inventoryCountingMethod !== 'RFID') {
-
+  if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
     return;
   }
 
@@ -157,9 +157,9 @@ function handletMqttMessage() {
       EPCList.value.push(EPC)
       currentCount.value++
 
-      if (!showModal.value && EPCList.value.length > 0) {
-        showModal.value = true;
-      }
+      // if (!showModal.value && EPCList.value.length > 0) {
+      //   showModal.value = true;
+      // }
       // 将信息保存到inStockCabinet
       if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
         inventoryData.value[MAC].RFID.push(EPC);
@@ -179,18 +179,28 @@ function handletMqttMessage() {
   })
 
   // 订阅库存盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
-    const { ReaderId: MAC } = payload;
-    if (!inventoryData.value[MAC]) {
-      inventoryData.value[MAC] = {
-        MAC,
-        RFID: [],
-        isStopInventory: false,
-      };
-    }
-    if (inventoryData.value[MAC]?.isStopInventory === false) {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, (payload) => {
+    const { ReaderId: MAC, IsStopped = "" } = payload;
+    if (IsStopped !== "" && IsStopped === false) {
+      if (!inventoryData.value[MAC]) {
+        inventoryData.value[MAC] = {
+          MAC,
+          RFID: [],
+          isStopInventory: false,
+        };
+      }
       debouncedProcess(MAC); // 直接调用外层防抖函数
+    } else if (IsStopped === true) {
+      message.warning(`盘点被中断，有可能是因为柜门被打开！`);
+      showModal.value = false;
+      currentCount.value = 0;
     }
+    else {
+      message.info("盘点开始...")
+      showModal.value = true;
+      currentCount.value = 0;
+    }
+
   })
 
 }
@@ -244,9 +254,8 @@ onMounted(async () => {
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
-
   // 根据盘点方式设置不同的监听
-  if (systemStore.systemSettings?.inventoryCountingMethod === 'RFID') {
+  if (systemStore.systemSettings?.inventoryCountingMethod !== 'scanner') {
     handletMqttMessage();
   }
   // 注释：移除扫码模式的全局键盘监听，改为在弹窗组件中处理

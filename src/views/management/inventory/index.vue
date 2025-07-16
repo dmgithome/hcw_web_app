@@ -184,7 +184,7 @@ const handleFullInventory = async () => {
         }
       }
     }
-    message.success('整库盘点指令已发送');
+    // message.success('整库盘点指令已发送');
   } catch (error: any) {
     message.error('整库盘点失败: ' + error.message);
   } finally {
@@ -257,9 +257,9 @@ onMounted(() => {
   // MQTT_TOPICS.RFID_INVENTORY_RESULT
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, (payload, topic) => {
     // 监测topic这个主题的table/rfid/inventory_result/后面是否带Mac地址,如果是获取到mac地址,如table/rfid/inventory_result/00:E0:B4:60:35:A3获取到00:E0:B4:60:35:A3,
-    let { ReaderId: IP } = payload;
+    let { ReaderId: IP, IsStopped = ""} = payload;
     const macAddress = topic.split('/').pop();
-    if (macAddress !== "inventory_result") {
+    if (IsStopped !== "" && IsStopped === false) {
       if (!debounceFnMap.value[IP]) {
      
         debounceFnMap.value[IP] = debounce((ip: string) => {
@@ -305,6 +305,19 @@ onMounted(() => {
           cabinet.isLoading = false;
         }
       }
+    }else if(IsStopped === true){
+      // 被终止 -关闭加载图标
+      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
+        if (cabinet) {
+          cabinet.isLoading = false;
+        }
+        // 清空对应盘点数据
+        if (cabinetRFIDMap.value[IP]) {
+          delete cabinetRFIDMap.value[IP];
+        }
+        
+    }else{
+      // 盘点开始
     }
     debounceFnMap.value[IP](IP);
 

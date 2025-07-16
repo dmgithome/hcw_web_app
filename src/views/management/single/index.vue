@@ -305,19 +305,33 @@ function subscribeMQTT() {
     if (EPC && !EPCList.value.includes(EPC)) {
       EPCList.value.push(EPC);
       currentCount.value++;
-      if (!showModal.value && EPCList.value.length > 0) {
-        showModal.value = true;
-      }
+      // if (!showModal.value && EPCList.value.length > 0) {
+      //   showModal.value = true;
+      // }
       handleTagData({ ...payload, EPC }); // 改为调用封装后的方法
     }
   });
 
   // 停止盘点
   // // 监听停止盘点消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, async (payload) => {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, async (payload) => {
     // 增加存在性检查
-    showModal.value = false;
-    currentCount.value = 0;
+    const { ReaderId: MAC, IsStopped = "" } = payload;
+    if (IsStopped !== "" && IsStopped === false) {
+      showModal.value = false;
+      currentCount.value = 0;
+    } else if (IsStopped === true){
+      message.warning(`盘点被中断，有可能是因为柜门被打开！`);
+      showModal.value = false;
+      currentCount.value = 0;
+    } else {
+      // 开始盘点
+      // 显示加载框
+      message.info(`准备开始盘点...`);
+      showModal.value = true;
+      currentCount.value = 0;
+    }
+
   })
 }
 
