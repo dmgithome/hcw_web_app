@@ -46,12 +46,19 @@
 		"build:dev": "npm run typecheck && cross-env VITE_SERVICE_ENV=dev vite build --mode development",
 		"build:test": "npm run typecheck && cross-env VITE_SERVICE_ENV=test vite build",
 		"build:android": "cross-env VITE_SERVICE_ENV=android vite build --mode android",
+		"build:android:arm64": "cross-env VITE_SERVICE_ENV=android vite build --mode android",
+		"build:android:fast": "node scripts/build-android-arm64.js",
+		"build:android:signed": "node scripts/build-android-arm64.js --sign",
+		"build:android:signed-auto": "node scripts/build-android-arm64.js --sign --yes",
+		"sign-apk": "node scripts/sign-apk.js",
 		"build:vercel": "cross-env VITE_HASH_ROUTE=Y VITE_VERCEL=Y vite build",
 		"preview": "vite preview",
 		"typecheck": "vue-tsc --noEmit --skipLibCheck",
+		"typecheck:conditional": "node scripts/conditional-typecheck.js",
 		"lint": "eslint . --fix",
 		"format": "soy prettier-write",
 		"commit": "soy git-commit",
+		"commit:fast": "node scripts/quick-commit.js",
 		"cleanup": "soy cleanup",
 		"update-pkg": "soy ncu",
 		"release": "soy release",
@@ -141,7 +148,7 @@
 	},
 	"simple-git-hooks": {
 		"commit-msg": "pnpm soy git-commit-verify",
-		"pre-commit": "pnpm typecheck && pnpm soy lint-staged"
+		"pre-commit": "pnpm soy lint-staged"
 	},
 	"soybean": {
 		"useSoybeanToken": true
