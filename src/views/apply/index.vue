@@ -13,6 +13,7 @@
       <div class="button-container absolute top-0 right-0">
         <n-button type="primary" @click="addOutOfStockMaterial">添加缺货耗材</n-button>
         <n-button type="primary" style="margin-left: 10px;" @click="addOtherMaterial">添加其他耗材</n-button>
+        <n-button type="primary" style="margin-left: 10px;" @click="jumpApplicationRecord">申领记录</n-button>
       </div>
       <n-data-table :columns="columns" :data="tableData" />
     </div>
@@ -157,7 +158,9 @@ function addMaterialToTable(material: any) {
   }
 }
 
-
+function jumpApplicationRecord(){
+  emit('apply-stock',{ type: "record_apply",isRecordValue:7})
+}
 
 // 初始化统计信息
 onMounted(() => {
@@ -165,6 +168,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  
   emit('clear-stock')
 })
 
@@ -303,7 +307,7 @@ const handleAddConsumables = (selected: any[]) => {
   // 更新申领耗材种类和总申领数统计
   updateConsumablesSummary();
 };
-const emit = defineEmits(['clear-stock']);
+const emit = defineEmits(['clear-stock','goToRecordQuery','apply-stock']);
 
 </script>
 

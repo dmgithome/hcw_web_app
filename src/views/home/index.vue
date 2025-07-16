@@ -19,7 +19,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-3xl text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
                 <p class="text-3xl text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
@@ -31,7 +31,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-3xl text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
                 <p class="text-3xl text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
@@ -298,7 +298,7 @@
             <!-- 记录查询页面 -->
             <div v-else>
               <!-- 移除slot覆盖，使用RecordQuery组件的默认样式 -->
-              <RecordQuery :images="recordImages"
+              <RecordQuery ref="recordQueryRef" :images="recordImages"
                 :titles="subMenus.map((m: { meta: { title: any; }; }) => m?.meta.title || '')"
                 @item-click="handleRecordClick" />
               <component :is="activeComponent" :selectedMaterial="selectedMaterial" @clear-stock="clearSelectedMaterial"
@@ -325,7 +325,7 @@
 
 
 <script setup lang="tsx">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
@@ -362,6 +362,7 @@ const mqttStore = useMqttStore();
 const systemStore = useSystemStore();
 const authStore = useAuthStore();
 const message = useMessage();
+const recordQueryRef = ref<InstanceType<typeof RecordQuery>>();
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
 // 监听当前场景变化
@@ -622,8 +623,8 @@ const handleFunctionClick = (item: any, child?: any) => {
 };
 
 // 接收预警组件传递的数据
-const handleMaterialSelect = (params: { type: string, material?: any }) => {
-  let { type, material } = params
+const handleMaterialSelect = (params: { type: string, material?: any, isRecordValue?: number }) => {
+  let { type, material, isRecordValue } = params
   selectedMaterial.value = material;
 
   // 递归查找函数
@@ -653,7 +654,16 @@ const handleMaterialSelect = (params: { type: string, material?: any }) => {
       handleFunctionClick(result.item);
     }
   }
-
+  if (isRecordValue) {
+    nextTick(() => {
+    if (recordQueryRef.value) {
+      recordQueryRef.value.handleCardClick(isRecordValue)
+    } else {
+      console.error('RecordQuery组件未正确挂载')
+    }
+  })
+    return
+  }
 }
 
 const clearSelectedMaterial = () => {
@@ -791,6 +801,14 @@ const handleRecordClick = (index: number) => {
   activeTab.value = subMenus.value[index].name;
 };
 
+// 跳转到记录查询页面
+function goToRecordQuery(val: number) {
+  if (!val) {
+    val = 0;
+  }
+  recordQueryRef.value?.handleCardClick(val)
+}
+
 </script>
 
 <style scoped>
@@ -798,6 +816,7 @@ const handleRecordClick = (index: number) => {
 :deep(.n-tabs-tab__label) {
   font-size: 18px !important;
 }
+
 /* 添加响应式样式 */
 @media (max-width: 1024px) {
   .card {

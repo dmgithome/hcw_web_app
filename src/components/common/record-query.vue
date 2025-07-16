@@ -71,11 +71,12 @@ defineProps({
 // 事件定义：点击图片时触发
 const emit = defineEmits(['item-click']);
 
+
 // 响应式状态：跟踪当前激活（点击）的卡片索引
 const activeCardIndex = ref<number | null>(null);
 
 // 处理卡片点击事件
-const handleCardClick = (index: number) => {
+function handleCardClick(index: number) {
   // 更新激活的卡片索引
   activeCardIndex.value = index;
   // 触发父组件的点击事件
@@ -86,6 +87,7 @@ const handleCardClick = (index: number) => {
 const isCardActive = (index: number) => {
   return activeCardIndex.value === index;
 };
+
 
 // 计算文字换行数
 const getLineCount = (text: string): number => {
@@ -113,6 +115,12 @@ const getFontSizeByLines = (lineCount: number): string => {
       return 'clamp(6px, 0.6vw, 8px)'   // 3行及以上缩小至0.4倍
   }
 }
+
+defineExpose<{
+  handleCardClick: (index: number) => void
+}>({
+  handleCardClick
+})
 </script>
 
 <style scoped>

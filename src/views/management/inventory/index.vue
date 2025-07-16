@@ -290,14 +290,11 @@ onMounted(() => {
                   tableData.value.push(res.data);
                 }
 
-                const index = cabinetOnlineStatus.value.findIndex(c => c.name === res.data.cabinetName);
-                if (index !== -1) {
-                  cabinetOnlineStatus.value[index].isLoading = false;
-                }
+               
               }
             });
           }
-        }, 3000);
+        }, 500);
         debounceFnMap.value[IP](IP);
       } else {
         // 找到cabinetOnlineStatus.value 中对应的IP

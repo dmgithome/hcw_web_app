@@ -329,12 +329,12 @@ function handletMqttMessage() {
     const { ReaderId: MAC, IsStopped = "" } = payload;
     // 增加存在性检查
     if (IsStopped !== "" && IsStopped === false) {
-      showModal.value = false; // 无论成功失败都关闭弹窗
+     // 无论成功失败都关闭弹窗
       // 盘点完成
       if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
-     
         debouncedConsumeApi(MAC); //使用防抖函数
       }
+      showModal.value = false;
     } else if (IsStopped === true) {
       // 被中断
       message.warning(`盘点被中断，有可能是因为柜门被打开！`);
@@ -352,7 +352,6 @@ function handletMqttMessage() {
         inStockCabinet.value[MAC].RFID = [];
       }
       // inStockCabinet.value[MAC].isStopInventory = false;
-     
     }
 
   })
