@@ -59,7 +59,6 @@
       <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table"
         :row-class-name="rowClassName" />
     </n-card>
-    {{ currentCount }}
     <!-- 加载模态框 -->
     <!-- 添加库存加载组件 -->
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
@@ -401,8 +400,9 @@ const handleConfirmReturn = async () => {
   if (data) {
     message.success('' + msg);
     inventoryStore.scanProgress = 1;
+    // 刷新数据
+    initializeData();
   }
-
 };
 // 处理标签页切换事件（可选）
 const handleTabChange = (value: string) => {
@@ -549,10 +549,9 @@ const debouncedProcess = debounce(async (MAC: string) => {
           formData.value.items[existingIndex].status = true;
           // 加一个id字段，用于记录该耗材的id
           formData.value.items[existingIndex].id = item.id;
-          formData.value.items[existingIndex].cabinetID = item.cabinetID;
+          formData.value.items[existingIndex].cabinetID = item.cabinetID || cabinetID;
           const [movedItem] = formData.value.items.splice(existingIndex, 1);
           formData.value.items.unshift(movedItem);
-
         } else {
           // 记录不在退库单中的耗材院内码
           notInFormDataCodes.push(item.rfid);
@@ -572,7 +571,7 @@ const debouncedProcess = debounce(async (MAC: string) => {
           style: {
             width: '60%',
           },
-          content: `${notInFormDataCodes.length > 0 ? `非本退库单耗材:${notInFormDataCodes.join(", ")} \n` : ''} ${notInStockItems.length > 0? `未入库耗材:${notInStockItems.join(", ")} \n` : ''} ${returnItems.length > 0? `取用未归还耗材:${returnItems.join(", ")} ` : ''}`,
+          content: `${notInFormDataCodes.length > 0 ? `非本退库单耗材:${notInFormDataCodes.join(", ")} \n` : ''} ${notInStockItems.length > 0 ? `未入库耗材:${notInStockItems.join(", ")} \n` : ''} ${returnItems.length > 0 ? `取用未归还耗材:${returnItems.reduce((pre, cur) => { return pre + ", " + cur.rfid }, "")} ` : ''}`,
           positiveText: '继续',
           negativeText: '取消',
           onPositiveClick: () => {
@@ -596,7 +595,7 @@ const debouncedProcess = debounce(async (MAC: string) => {
       showModal.value = false;
     }
   }
-}, 1500); // 3秒防抖，避免频繁调用API
+}, 500); // 3秒防抖，避免频繁调用API
 
 function handleMqttMessage() {
   /**
@@ -659,13 +658,13 @@ function handleMqttMessage() {
         debouncedProcess(MAC); // 调用防抖函数处理扫描结果
         showModal.value = false;
       }
-    } else if (IsStopped === true){
+    } else if (IsStopped === true) {
       // 盘点中途停止
       showLoading.value = false;
       EPCList.value = [];
       inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
       debouncedProcess.cancel();
-    }else {
+    } else {
       // 盘点开始
       // 显示加载模态框
       if (showModal.value === false) {
