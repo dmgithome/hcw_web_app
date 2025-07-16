@@ -9,8 +9,8 @@
                <div style="display: flex;align-items: center;">
                 <img src="/highvalue/returnhome.png"
                 style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
-                @click="$emit('update:visible', false)"/>
-                <h2> {{ activeStep === 'take' ? '取用' : '归还' }} 页面</h2>
+                @click="()=>{$emit('update:visible', false); handleDrawerClose()}"/>
+                <h2> {{ activeStep === 'take' ? '扫码模式取用耗材' : '扫码模式归还耗材' }}</h2>
                </div>
             </template>
 
@@ -182,6 +182,7 @@ const handleTake = () => {
         return;
     }
     
+    inventoryStore.updateScanProgress(1); // 重置步骤进度
     activeStep.value = 'take';
     tableData.value = [];
     searchKeyword.value = '';
@@ -195,6 +196,7 @@ const handleReturn = () => {
         return;
     }
     
+    inventoryStore.updateScanProgress(1); // 重置步骤进度
     activeStep.value = 'return';
     tableData.value = [];
     searchKeyword.value = '';
@@ -338,7 +340,7 @@ function handleDrawerClose() {
     inventoryStore.updateScanProgress(1);
     // 移除全局键盘事件监听 - 这是正确的清理方式
     window.removeEventListener('keydown', handleGlobalKeydown);
-
+    
     // 移除软件盘
     if (inputRef.value) {
         inputRef.value.readOnly = true; // 初始设置为只读
