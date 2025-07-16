@@ -605,7 +605,7 @@ function handleMqttMessage() {
    * 1. RFID模式：通过MQTT监听RFID标签扫描
    * 2. scanner模式：通过手动扫码输入条码
    */
-  if (systemStore.systemSettings?.inventoryCountingMethod !== 'RFID') {
+  if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
     return;
   }
   // 订阅RFID标签消息，当用户取出耗材时，RFID读取器会发送标签信息
