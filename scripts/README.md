@@ -108,4 +108,6 @@ npx tauri android build
 
 ## 📚 相关文档
 
-详细文档请参考: `docs/android-build-optimization.md`
+详细文档请参考:
+- `docs/android-build-optimization.md` - Android构建优化
+- `docs/git-commit-optimization.md` - Git提交优化
