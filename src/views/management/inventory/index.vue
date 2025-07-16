@@ -298,6 +298,7 @@ onMounted(() => {
             });
           }
         }, 3000);
+        debounceFnMap.value[IP](IP);
       } else {
         // 找到cabinetOnlineStatus.value 中对应的IP
         const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
@@ -319,7 +320,7 @@ onMounted(() => {
     }else{
       // 盘点开始
     }
-    debounceFnMap.value[IP](IP);
+
 
   });
 })

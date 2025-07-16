@@ -348,7 +348,9 @@ function handletMqttMessage() {
       // message.info(`准备开始盘点...`);
       showModal.value = true;
       EPCList.value = [];
-      inStockCabinet.value[MAC].RFID = [];
+      if(inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID){
+        inStockCabinet.value[MAC].RFID = [];
+      }
       // inStockCabinet.value[MAC].isStopInventory = false;
      
     }
