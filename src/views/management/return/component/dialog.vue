@@ -1,41 +1,39 @@
 <template>
   <div style="width:99%;margin: 0 auto;">
-    <n-card>
-      <div class="grid grid-cols-3 gap-4 mb-4">
-        <div class="flex items-center">
-          <span class="mr-6">退库人:</span>
-          <n-input v-model:value="searchParams.returnPerson" placeholder="退库人" style="width: 180px;" disabled />
-        </div>
-        <div class="flex items-center">
-          <span class="mr-4">退库单号:</span>
-          <n-input v-model:value="searchParams.returnNumber" placeholder="自动生成" style="width: 180px;" disabled />
-        </div>
-        <div class="flex items-center">
-          <span class="mr-4">退库原因:</span>
-          <n-select v-model:value="searchParams.reason" :options="reasonOptions" placeholder="请选择"
-            style="width: 180px;" />
+    <div class="grid grid-cols-3 gap-4 mb-4">
+      <div class="flex items-center">
+        <span class="mr-6">退库人:</span>
+        <n-input v-model:value="searchParams.returnPerson" placeholder="退库人" style="width: 180px;" disabled />
+      </div>
+      <div class="flex items-center">
+        <span class="mr-4">退库单号:</span>
+        <n-input v-model:value="searchParams.returnNumber" placeholder="自动生成" style="width: 180px;" disabled />
+      </div>
+      <div class="flex items-center">
+        <span class="mr-4">退库原因:</span>
+        <n-select v-model:value="searchParams.reason" :options="reasonOptions" placeholder="请选择"
+          style="width: 180px;" />
+      </div>
+    </div>
+    <!-- 扫码模式下的扫码输入框 -->
+    <div v-if="showScannerInput" class="mb-4">
+      <div>
+        <div class="flex items-center justify-end gap-4 mr-2" style="margin-right: 0px">
+          <span class="mr-2 whitespace-nowrap">输入唯一码:</span>
+          <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable
+            :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleSearch"
+            @focus="handleInputFocus" @blur="handleInputBlur" />
+          <n-button class="ml-3" type="primary" @click="handleSearch">添加</n-button>
         </div>
       </div>
-      <!-- 扫码模式下的扫码输入框 -->
-      <div v-if="showScannerInput" class="mb-4">
-        <div>
-          <div class="flex items-center justify-end gap-4 mr-2" style="margin-right: 0px">
-            <span class="mr-2 whitespace-nowrap">输入唯一码:</span>
-            <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable
-              :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleSearch"
-              @focus="handleInputFocus" @blur="handleInputBlur" />
-            <n-button class="ml-3" type="primary" @click="handleSearch">添加</n-button>
-          </div>
-        </div>
-      </div>
-      <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData"
-        :checked-row-keys="checkedRowKeys" @update:checked-row-keys="handleCheck" />
-    </n-card>
+    </div>
+    <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData"
+      :checked-row-keys="checkedRowKeys" @update:checked-row-keys="handleCheck" />
     <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" />
     <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
       <!-- <n-button @click="handleCancel">取消</n-button> -->
-      <n-button :disabled="tableData.length<=0" type="primary" @click="handleSubmit">提交退库单</n-button>
+      <n-button :disabled="tableData.length <= 0" type="primary" @click="handleSubmit">提交退库单</n-button>
     </div>
     <open-order class="fixed top-13 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
       style="transition-duration: 4s" />

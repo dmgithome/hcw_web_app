@@ -1,6 +1,5 @@
 <template>
-  <div>
-    <div class="table-container mt-4 relative">
+  <div class="table-container mt-4 relative">
       <!-- 添加提示文字 -->
       <!-- <div class="mb-4 ml-2">无单退库操作：打开柜门，取出所有需要退库的耗材，关闭柜门，核对退库的耗材信息，确认无误后点击"提交退库单"按钮</div> -->
 
@@ -10,7 +9,6 @@
       <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
 
     </div>
-  </div>
 
 </template>
 
@@ -24,6 +22,7 @@ import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeAp
 import { debounce } from 'lodash';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import openOrder from "~/src/components/common/open-order.vue";
+import { speakText } from '~/src/utils';
 
 const props = defineProps({
   selectedMaterial: {
@@ -95,7 +94,7 @@ const debouncedProcess = debounce(async (MAC) => {
       dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : [],
     });
 
-    if (data?.takeList) {
+    if (data?.takeList && data.takeList.length > 0) {
       const _rs = data.takeList.map((item: any) => {
         return {
           rfid: item.rfid,
@@ -114,6 +113,9 @@ const debouncedProcess = debounce(async (MAC) => {
         !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid)
       );
       returnData.value.push(..._rs);
+    }else if(data?.takeList && data.takeList.length === 0){
+      message.warning("没有找到对应的耗材信息，请检查！")
+      // speakText("本次无退库耗材，请检查！")
     }
   } catch (e) {
     console.error("处理失败:", e);
@@ -125,7 +127,7 @@ const debouncedProcess = debounce(async (MAC) => {
     inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
     debouncedProcess.cancel();
   }
-}, 3000);
+}, 500);
 
 // 处理监听事件
 function handletMqttMessage() {
@@ -144,6 +146,7 @@ function handletMqttMessage() {
     if (systemStore.inventoryType === 'outbound') {
       const { EPC: rawEPC, IP: MAC } = payload;
       // 新增数据处理逻辑
+      console.log("收到库存盘点开始消息：", rawEPC);
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
         .replace(/0{2}$/, '') // 去除前后导零
