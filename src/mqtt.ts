@@ -248,7 +248,7 @@ export function initInventoryHandlers() {
         const { EPC: rawEPC, IP: MAC } = payload;
         const EPC = rawEPC.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
         if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID')) {
-
+      
             if (!inventoryStore.inStockCabinet[MAC]) {
                 // inventoryStore.currentRFIDCount++
                 inventoryStore.inStockCabinet[MAC] = {
@@ -273,27 +273,22 @@ export function initInventoryHandlers() {
     };
 
     // 处理盘点结果
-    const handleInventoryResult = (payload: any) => {
+    const handleInventoryResult = async (payload: any) => {
         const { ReaderId: MAC, IsStopped = "" } = payload;
         if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && IsStopped !== "" && IsStopped === false) {
             // 将防抖函数提到外层作用域
-            if (!inventoryStore.debouncedMap[MAC]) {
-                inventoryStore.debouncedMap[MAC] = debounce(async (mac: string) => {
-                    try {
-                        // inventoryStore.loadingVisible = false;
-                        const success = await inventoryStore.getInventoryResultByRFID(
-                            mac,
-                            inventoryStore.inStockCabinet[mac]?.RFID || []
-                        );
-                        success && (inventoryStore.showInventory = true);
-                    } catch (e) {
-                        message.error(`处理失败: ${e}`);
-                    }
-                }, 500);
+            try {
+                // inventoryStore.loadingVisible = false;
+                const success = await inventoryStore.getInventoryResultByRFID(
+                    MAC,
+                    inventoryStore.inStockCabinet[MAC]?.RFID || []
+                );
+                success && (inventoryStore.showInventory = true);
+            } catch (e) {
+                message.error(`处理失败: ${e}`);
+            } finally {
+                inventoryStore.loadingVisible = false;
             }
-            // 取消未完成的防抖调用并重新计时
-            inventoryStore.debouncedMap[MAC].cancel();
-            inventoryStore.debouncedMap[MAC](MAC);
         } else if (IsStopped !== "" && IsStopped === true) {
             // 盘点为正常结束 清空本次盘点到的标签信息
             if (inventoryStore.inStockCabinet[MAC]) {

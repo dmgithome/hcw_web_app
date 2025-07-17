@@ -21,7 +21,7 @@
           </div>
 
           <!-- 数据表格部分 -->
-          <n-data-table :columns="columns" :key="tableUpdateKey" :data="tableData" :row-key="row => row.id"
+          <n-data-table :columns="columns"  :data="tableData" :row-key="row => row.id"
             style="min-width: 45vw;max-width: 95vw; table-layout: fixed" />
 
 
@@ -41,9 +41,8 @@
         <!-- 修改底部操作按钮 -->
 
         <template #footer>
-          <div class="flex ">
-
-            <n-button type="primary" class="ml-3" @click="handleSubmit()">全部提交</n-button>
+          <div class="flex " style="width:100%;justify-content:end;">
+            <n-button type="primary" style="margin:0px 10px;" @click="handleSubmit()">全部提交</n-button>
             <n-button @click="$emit('update:visible', false)">返回首页</n-button>
           </div>
         </template>
@@ -76,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, nextTick } from 'vue'
+import { ref, watch, h, nextTick, computed } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
 import { NButton, useMessage } from 'naive-ui'
 import { useAuthStore, useInventoryStore, useDeviceStore } from "~/src/store"
@@ -104,24 +103,17 @@ interface InventoryItem {
 const message = useMessage();
 const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore();
-const deviceList = ref(deviceStore.getDevicesObj);
 // 新增状态
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
 const showNotInStockDialog = ref<boolean>(false);
 const authStore = useAuthStore();
-const tableUpdateKey = ref(0);
-
 
 
 // 更新表格列配置
 const columns: DataTableColumns<InventoryItem> = [
   { title: '序号', key: 'index', render: (_, index) => index + 1 },
   {
-    title: '操作货柜', key: 'cabinet', render: (row) => {
-      // 使用MAC地址获取设备信息
-      const device = deviceStore.getDeviceBymac(row.cabinet);
-      return device ? device.name : row.cabinet;
-    }
+    title: '操作货柜', key: 'cabinet',
   },
   { title: '唯一码', key: 'rfid' },
   { title: '耗材名称', key: 'name' },
@@ -209,6 +201,7 @@ const handleNotInStockConfirm = () => {
   notInStockDataListofRFID.value = [];
 }
 
+
 // 移除处理方法
 function handleRemove(row: InventoryItem) {
   // 从表格数据中移除
@@ -221,13 +214,37 @@ function handleRemove(row: InventoryItem) {
   const [MAC, type] = row.id.split('-')
   const targetList = type === 'take' ? 'takeList' : type === 'return' ? 'returnList' : 'errorData'
 
-  if (inventoryStore.inventoryInfo[MAC]?.consumables?.[targetList]) {
-    const list = inventoryStore.inventoryInfo[MAC].consumables[targetList]
-    const itemIndex = list.findIndex((item: CommonItem) => item.rfid === row.rfid)
-    if (itemIndex > -1) {
-      list.splice(itemIndex, 1)
+  // 更新inventoryInfo数据
+  // if (inventoryStore.inventoryInfo[MAC]?.consumables?.[targetList]) {
+  //   const list = inventoryStore.inventoryInfo[MAC].consumables[targetList]
+  //   const itemIndex = list.findIndex((item: CommonItem) => item.rfid === row.rfid)
+  //   if (itemIndex > -1) {
+  //     list.splice(itemIndex, 1)
+  //   }
+  // }
+
+  // 更新takeOrReturnResult数据
+  const resultEntries = Array.from(inventoryStore.takeOrReturnResult.entries());
+  resultEntries.forEach(([mac, result]) => {
+    const updatedResult = { ...result };
+    
+    ['takeList', 'returnList', 'errorData'].forEach(listType => {
+      updatedResult[listType as 'takeList' | 'returnList' | 'errorData'] = 
+        (updatedResult[listType as 'takeList' | 'returnList' | 'errorData'] as CommonItem[])
+          .filter((item) => item.rfid !== row.rfid);
+    });
+
+    const isEmpty = ['takeList', 'returnList', 'errorData'].every(listType => 
+      (updatedResult[listType as 'takeList' | 'returnList' | 'errorData'] as CommonItem[]).length === 0
+    );
+    if (isEmpty) {
+      inventoryStore.takeOrReturnResult.delete(mac);
+      inventoryStore.setInventoryVisibility(false)
+    } else {
+      inventoryStore.takeOrReturnResult.set(mac, updatedResult);
+      
     }
-  }
+  });
 
   // 清除对应MAC的定时器
   if (pendingTimers.value[MAC]) {
@@ -236,73 +253,14 @@ function handleRemove(row: InventoryItem) {
   }
 }
 
-// 自动提交方法
-const autoSubmit = debounce(async (MAC: string) => {
-  try {
-    await handleSubmit(MAC);
-    message.success(`${MAC}数据已自动提交`);
-  } catch (e) {
-    message.error(`${MAC}自动提交失败`);
-  }
-}, 30000);
-
 
 async function handleSubmit(mac?: string) {
   try {
-    const processedMACs: string[] = [];
-    const targets = mac ? [[mac, inventoryStore.inventoryInfo[mac]]] : Object.entries(inventoryStore.inventoryInfo);
-
-    for (const [MAC, cabinetData] of targets) {
-      // 修正后的参数结构
-      if (typeof cabinetData === 'string' || !cabinetData.consumables || ((cabinetData.consumables.takeList.length || 0) <= 0 && (cabinetData.consumables.returnList.length || 0) <= 0)) {
-
-        continue;
-      }
-
-      // 获取当前时间  
-      const params = {
-        cabinetID: Number(cabinetData.consumables!.cabinetID),
-        userID: Number(cabinetData.userId) || Number(authStore.userInfo?.userId),
-        userName: cabinetData.userName || authStore.userInfo?.userName,
-        openDoorTime: cabinetData.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),  // 确保 string 类型
-        closeDoorTime: cabinetData.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'), // 确保 string 类型
-        takeList: (cabinetData.consumables?.takeList || []), // 修正字段来源
-        returnList: (cabinetData.consumables?.returnList || [])
-      }
-
-      const { error } = await createTakeAndReturnLogApi(params)
-
-      // 清除定时器并从pendingTimers中移除
-      const macStr = MAC.toString();
-      if (pendingTimers.value[macStr]) {
-        clearTimeout(pendingTimers.value[macStr]);
-        delete pendingTimers.value[macStr];
-      }
-
-      if (!error) {
-        processedMACs.push(macStr); // 记录成功提交的MAC
-        message.success(`提交取用归还记录成功`);
-      } else {
-        // 需要把这个信息记录到错误日志中
-        console.error(`提交${macStr}数据失败:`, error);
-
-        // 提交失败时也清除数据
-        inventoryStore.clearInventoryInfo(macStr);
-      }
-      // 强制刷新表格数据
-      tableData.value = tableData.value.filter(item =>
-        !processedMACs.includes(item.cabinet)
-      );
-    }
-    // 清空store中对应MAC的数据
-    processedMACs.forEach(MAC => {
-      inventoryStore.clearInventoryInfo(MAC);
-    });
-
+   inventoryStore.submitTakeOrResult(mac)
     // 清空表格和计数
-    tableData.value = [];
-    takeCount.value = 0;
-    returnCount.value = 0;
+    // tableData.value = [];
+    // takeCount.value = 0;
+    // returnCount.value = 0;
     emit('update:inventory-data', {});
     emit('update:visible', false);
 
@@ -328,7 +286,7 @@ const props = defineProps<{
 // 新增已处理MAC集合
 const processedMACs = ref(new Set<string>());
 
-function loadInventoryData(isInitialLoad = false) {
+async function loadInventoryData(isInitialLoad = false) {
   if (isInitialLoad) {
     // 初次加载清空所有数据
     tableData.value = [];
@@ -336,41 +294,39 @@ function loadInventoryData(isInitialLoad = false) {
     returnCount.value = 0;
     processedMACs.value.clear();
   }
-  Object.entries(inventoryStore.inventoryInfo).forEach(async ([MAC, info]) => {
+  for (const [MAC, info] of Array.from(inventoryStore.takeOrReturnResult.entries())) {
     // 跳过已处理且非初次加载的MAC
-    if (!isInitialLoad && processedMACs.value.has(MAC)) return;
+    // if (!isInitialLoad && processedMACs.value.has(MAC)) return;
 
-    if (info.consumables) {
       // 标记为已处理
-      processedMACs.value.add(MAC);
-      const { takeList, returnList, errorData, notInStockData } = info.consumables;
-
+      // processedMACs.value.add(MAC);
+      const { takeList, returnList, errorData, notInStockData } = info
       // 转换各类型数据
       const takeItems = transformItems(takeList, 'take', MAC, {
-        cabinetName: info.MAC,
+        cabinetName: info.cabinetName ||'未知货柜',
         userName: info.userName || '',
-        userID: Number(info.userId),
-        cabinetID: Number(info.cabinetId),
+        userID: Number(info.userID),
+        cabinetID: Number(info.cabinetID),
         openDoorTime: info.openDoorTime || '',
         closeDoorTime: info.closeDoorTime || '',
         RFID: { takeList }
       });
 
       const returnItems = transformItems(returnList, 'return', MAC, {
-        cabinetName: info.MAC,
-        userID: Number(info.userId),
+        cabinetName: info.cabinetName ||'未知货柜',
+        userID: Number(info.userID),
         userName: info.userName || '',
-        cabinetID: Number(info.cabinetId),
+        cabinetID: Number(info.cabinetID),
         openDoorTime: info.openDoorTime || '',
         closeDoorTime: info.closeDoorTime || '',
         RFID: { returnList }
       });
 
       const errorItems = transformItems(errorData, 'error', MAC, {
-        cabinetName: info.MAC,
-        userID: Number(info.userId),
+        cabinetName: info.cabinetName ||'',
+        userID: Number(info.userID),
         userName: info.userName || '',
-        cabinetID: Number(info.cabinetId),
+        cabinetID: Number(info.cabinetID),
         openDoorTime: info.openDoorTime || '',
         closeDoorTime: info.closeDoorTime || '',
         RFID: { errorData }
@@ -385,11 +341,13 @@ function loadInventoryData(isInitialLoad = false) {
       );
 
       // 移除不存在于当前数据中的条目
-      tableData.value = tableData.value.filter(item =>
-        currentRFIDs.has(`${item.rfid}-${item.cabinet}`)
-      );
+      const currentDataMap = new Map();
+      takeItems.concat(returnItems, errorItems).forEach(item => {
+        const compositeKey = `${item.rfid}-${item.cabinet}`;
+        currentDataMap.set(compositeKey, item);
+      });
+      tableData.value = Array.from(currentDataMap.values());
    
-      tableUpdateKey.value++;
 
       await nextTick();
       // tableData.value = [...tableData.value];
@@ -433,9 +391,8 @@ function loadInventoryData(isInitialLoad = false) {
         // 显示未上架耗材提示
         showNotInStockDialog.value = true;
       }
-    }
-  });
-  tableUpdateKey.value++;
+    
+  };
 }
 
 // 修改watch监听逻辑
@@ -444,40 +401,70 @@ watch(
   (newVisible) => {
    
     if (newVisible) {
+      message.info('打开弹窗，开始加载数据');
       loadInventoryData(true); // 强制初始化加载
     }
   },
   { immediate: true }
 );
-
+const takeOrReturnEntries = computed(() => 
+  Array.from(inventoryStore.takeOrReturnResult.entries())
+);
+// 新增对takeOrReturnResult的监听
 watch(
-  () => inventoryStore.inventoryInfo,
-  (newVal) => {
-   
+  takeOrReturnEntries,
+  (newVal, oldVal) => {
     if (props.visible) {
-      loadInventoryData(); // 增量追加
+   
+      // 通用监听所有MAC地址的变化
+      const hasChanges = newVal.some(([mac, currItem]) => {
+        const prevItem = oldVal.find(([m]) => m === mac)?.[1];
+        return (
+          prevItem?.returnList?.length !== currItem?.returnList?.length ||prevItem?.takeList?.length !== currItem?.takeList?.length ||
+          dayjs(prevItem?.timeStamp).valueOf() !== dayjs(currItem?.timeStamp).valueOf()
+        );
+      });
+
+      if (hasChanges) {
+      
+        if(inventoryStore.takeOrReturnResult.size === 0){
+          emit('update:visible', false);
+          return
+        }
+        loadInventoryData(false);
+      }
+      // 判断是否为空
+      if(newVal.length === 0){
+     
+        emit('update:visible', false);
+      }
     }
   },
   { deep: true }
 );
 
-// 监听表格数据变化
-watch(tableData, (newVal) => {
-  newVal.forEach(item => {
-    const mac = item.id.split('-')[0];
-    if (!pendingTimers.value[mac]) {
-      pendingTimers.value[mac] = setTimeout(() => autoSubmit(mac), 30000);
-    }
-  });
-}, { deep: true });
+// watch(
+//   () => inventoryStore.inventoryInfo,
+//   (newVal) => {
+//     if (props.visible) {
+//       message.info("增量追加数据")
+//       loadInventoryData(); // 增量追加
+//     }
+//   },
+//   { deep: true }
+// );
 
+// // 监听表格数据变化
+// watch(tableData, (newVal) => {
+//   console.log('表格数据变化:', newVal);
+//   newVal.forEach(item => {
+//     const mac = item.id.split('-')[0];
+//     if (!pendingTimers.value[mac]) {
+//       pendingTimers.value[mac] = setTimeout(() => autoSubmit(mac), 30000);
+//     }
+//   });
+// }, { deep: true });
 
-
-defineExpose({
-  refreshData: () => {
-    // 刷新数据的逻辑
-  }
-})
 </script>
 
 <style scoped>

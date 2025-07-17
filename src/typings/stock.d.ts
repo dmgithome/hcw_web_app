@@ -279,15 +279,21 @@ export namespace ManagementTakeOrReturn {
         spec: string,
         manufacturer: string,
         brand: string,
-       
+
     }
 
     interface TakeAndReturnResponse {
         cabinetID?: number; // 取用货柜ID
+        cabinetName?: string; // 取用货柜名称
         errorData: Consumable[]; // 异常数据（已消耗/已退库）
         notInStockData: string[]; // 未入库耗材信息
         returnList: Consumable[]; // 归还耗材列表
         takeList: Consumable[]; // 取用耗材列表
+        timeStamp?: string; // 时间戳
+        userID?: number | string; // 用户ID
+        userName?: string; // 用户姓名
+        openDoorTime?: string; // 开门时间
+        closeDoorTime?: string; // 关门时间
     }
 
     interface scanConsumable {
@@ -308,8 +314,8 @@ export namespace ManagementTakeOrReturn {
     interface scanTakeAndReturnResponse {
         errorData: string[]; // 异常数据（已消耗/已退库）
         notInStockData: string[]; // 未入库耗材信息
-        returnList: scanConsumable []; // 归还耗材列表
-        takeList: scanConsumable []; // 取用耗材列表
+        returnList: scanConsumable[]; // 归还耗材列表
+        takeList: scanConsumable[]; // 取用耗材列表
     }
 
     // 根据时间获取当日所有取用归还操作记录（分页）查询参数
@@ -336,12 +342,12 @@ export namespace ManagementTakeOrReturn {
         data: {
             /** 表单ID，前一日取用归还记录的表的ID */
             id: number;
-			/** 当前页码 */
-			page: number;
-			/** 分页大小 */
-			pagesize: number;
-			/** 总条数 */
-			total: number;
+            /** 当前页码 */
+            page: number;
+            /** 分页大小 */
+            pagesize: number;
+            /** 总条数 */
+            total: number;
             /**
              * 归还种数
              */
@@ -350,59 +356,59 @@ export namespace ManagementTakeOrReturn {
              * 取用种数
              */
             takeNum: number;
-			/** 列表 */
-			items: {
-    /**
-     * 批号
-     */
-    batch: string;
-    /**
-     * 耗材子编码
-     */
-    code: string;
-    /**
-     * 失效日期
-     */
-    expiryDate: string;
-    /**
-     * 入库时间
-     */
-    inboundTime: string;
-    /**
-     * 生产厂家
-     */
-    manufacturer: string;
-    /**
-     * 耗材名称
-     */
-    name: string;
-    /**
-     * 数量
-     */
-    number: string;
-    /**
-     * 操作类型，take-取用；
-     * return-归还
-     */
-    operationType: string;
-    /**
-     * 规格型号
-     */
-    spec: string;
-    /**
-     * 单位
-     */
-    unit: string;
-    /**
-     * 操作人姓名
-     */
-    userName: string;
-			}[];
-		};
-		/** 响应消息 */
-		message: string;
-		/** 状态码 */
-		status: number;
+            /** 列表 */
+            items: {
+                /**
+                 * 批号
+                 */
+                batch: string;
+                /**
+                 * 耗材子编码
+                 */
+                code: string;
+                /**
+                 * 失效日期
+                 */
+                expiryDate: string;
+                /**
+                 * 入库时间
+                 */
+                inboundTime: string;
+                /**
+                 * 生产厂家
+                 */
+                manufacturer: string;
+                /**
+                 * 耗材名称
+                 */
+                name: string;
+                /**
+                 * 数量
+                 */
+                number: string;
+                /**
+                 * 操作类型，take-取用；
+                 * return-归还
+                 */
+                operationType: string;
+                /**
+                 * 规格型号
+                 */
+                spec: string;
+                /**
+                 * 单位
+                 */
+                unit: string;
+                /**
+                 * 操作人姓名
+                 */
+                userName: string;
+            }[];
+        };
+        /** 响应消息 */
+        message: string;
+        /** 状态码 */
+        status: number;
 
     }
 

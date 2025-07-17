@@ -19,7 +19,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-3xl text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
                 <p class="text-3xl text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
@@ -31,7 +31,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-3xl text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
                 <p class="text-3xl text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
@@ -656,12 +656,12 @@ const handleMaterialSelect = (params: { type: string, material?: any, isRecordVa
   }
   if (isRecordValue) {
     nextTick(() => {
-    if (recordQueryRef.value) {
-      recordQueryRef.value.handleCardClick(isRecordValue)
-    } else {
-      console.error('RecordQuery组件未正确挂载')
-    }
-  })
+      if (recordQueryRef.value) {
+        recordQueryRef.value.handleCardClick(isRecordValue)
+      } else {
+        console.error('RecordQuery组件未正确挂载')
+      }
+    })
     return
   }
 }
@@ -773,6 +773,8 @@ onMounted(async () => {
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
+    // 自动提交盘点结果
+    inventoryStore.autoSubmitTakeOrResult();
   }, 1000);
 
   handleMqttMessage(); //监听mqtt盘点消息
@@ -780,7 +782,6 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-
   // 将 timer 显式转换为 number 类型
   clearInterval(timer as unknown as number);
   if (testTimer) {
@@ -795,19 +796,11 @@ onBeforeUnmount(() => {
   }
 });
 
-const activeIndex = ref<number | null>(null);
-
 const handleRecordClick = (index: number) => {
   activeTab.value = subMenus.value[index].name;
 };
 
-// 跳转到记录查询页面
-function goToRecordQuery(val: number) {
-  if (!val) {
-    val = 0;
-  }
-  recordQueryRef.value?.handleCardClick(val)
-}
+
 
 </script>
 

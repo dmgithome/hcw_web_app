@@ -1,11 +1,13 @@
 import { defineStore } from 'pinia';
 import { useAuthStore } from '../auth';
 import { useDeviceStore } from '../cabinet';
-import { consumeOrReturnConsumablesApi, batchInventoryAPI, highFrequencyInventoryAPI } from "@/service/api";
+import { consumeOrReturnConsumablesApi, batchInventoryAPI, highFrequencyInventoryAPI, createTakeAndReturnLogApi } from "@/service/api";
 import { ManagementTakeOrReturn } from "@/typings/stock.d";
 import { DebouncedFunc } from 'lodash-es';
 import { speakText } from '~/src/utils/speechUtils';
 import { useSystemStore } from '../system';
+import dayjs from 'dayjs';
+import { useMessage } from 'naive-ui';
 
 
 interface InventoryInfo {
@@ -35,6 +37,8 @@ interface InventoryState {
     showScanDialog: boolean;
     scanProgress: number; // 扫描进度状态
     isPassiveStop: boolean;  // 是否被动停止盘点
+    // 取用归还盘点结果，key为mac地址，value为取用归还结果,key是唯一的，用Map来存储
+    takeOrReturnResult: Map<string, ManagementTakeOrReturn.TakeAndReturnResponse>;
 }
 
 // 记录盘点信息
@@ -50,6 +54,7 @@ export const useInventoryStore = defineStore('inventory', {
         showScanDialog: false,
         scanProgress: 0, // 初始化扫描进度
         isPassiveStop: false,  // 初始化被动停止盘点状态
+        takeOrReturnResult: new Map(), // 初始化取用归还结果
     }),
     getters: {
         // 根据mac地址获取盘点信息
@@ -63,7 +68,9 @@ export const useInventoryStore = defineStore('inventory', {
         // 获取盘点信息数量
         getInventoryInfoCount: (state) => {
             return Object.keys(state.inventoryInfo).length;
-        }
+        },
+        // 获取盘点信息
+        getTakeOrReturnResult: (state) => state.takeOrReturnResult,
     },
     actions: {
         // 添加关门时间
@@ -186,7 +193,6 @@ export const useInventoryStore = defineStore('inventory', {
                 // 检查是否超过30秒
                 if (Date.now() - (this.inventoryInfo[MAC].timestamp || 0) > 30000) {
                     // 自动提交逻辑
-                    console.log(`自动提交${MAC}数据`);
                     // 这里可以调用自动提交API
 
                     const { cabinetId, userId, RFID, closeDoorTime } = this.inventoryInfo[MAC];
@@ -215,7 +221,8 @@ export const useInventoryStore = defineStore('inventory', {
         },
         // 调用根据耗材信息获取盘点结果
         async getInventoryResultByRFID(MAC: string, RFID: string[]) {
-            const deviceStore = useDeviceStore()
+            const deviceStore = useDeviceStore();
+            const authStore = useAuthStore();
             try {
                 if (this.inventoryInfo[MAC]?.isProcessing) {
                     return false;
@@ -242,6 +249,36 @@ export const useInventoryStore = defineStore('inventory', {
                     }
                     // 处理数据
                     if (data && (data.returnList.length > 0 || data.takeList.length > 0 || data.notInStockData.length > 0)) {
+                        // 7-16
+                        // 判断takeOrReturnResult 是否有该mac地址，如果有，更新信息，如果没有，添加信息
+                        if (this.takeOrReturnResult.has(MAC)) {
+                         
+                            // 如果存在，更新信息，data的值覆盖原来的值
+                            this.takeOrReturnResult.set(MAC, {
+                                timeStamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                                openDoorTime: this.inventoryInfo[MAC].openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                                closeDoorTime: this.inventoryInfo[MAC].closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                                userID: this.inventoryInfo[MAC].userId || authStore.userInfo?.userId,
+                                userName: this.inventoryInfo[MAC].userName || authStore.userInfo?.userName,
+                                cabinetID: _cabinet.id,
+                                cabinetName: _cabinet.name,
+                                ...data
+                            });
+                        } else {
+                         
+                            // 创建一个新的对象，将this.inventoryInfo[MAC]和data合并
+                            this.takeOrReturnResult.set(MAC, {
+                                timeStamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                                openDoorTime: this.inventoryInfo[MAC].openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                                closeDoorTime: this.inventoryInfo[MAC].closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                                userID: this.inventoryInfo[MAC].userId || authStore.userInfo?.userId,
+                                userName: this.inventoryInfo[MAC].userName || authStore.userInfo?.userName,
+                                cabinetID: _cabinet.id,
+                                cabinetName: _cabinet.name,
+                                ...data
+                            })
+                        }
+
                         this.inventoryInfo[MAC] = {
                             ...this.inventoryInfo[MAC],
                             consumables: data,
@@ -263,6 +300,11 @@ export const useInventoryStore = defineStore('inventory', {
                             },
                             RFID: []
                         }; // 保存盘点结果到
+
+                        // // 从inventoryInfo中删除该MAC
+                        // if (this.inventoryInfo[MAC]) {
+                        //     delete this.inventoryInfo[MAC];
+                        // }
                         this.currentRFIDCount = 0;
                         // 新增清理inStockCabinet
                         // this.inStockCabinet[MAC].RFID = [];
@@ -387,7 +429,7 @@ export const useInventoryStore = defineStore('inventory', {
             catch (e) {
                 console.error("启动盘点失败:", e);
                 return false;
-            }finally {
+            } finally {
                 this.inventoryInfo[MAC].isInventory = false;
             }
         },
@@ -397,6 +439,97 @@ export const useInventoryStore = defineStore('inventory', {
             const device = deviceStore.getDeviceBymac(MAC);
             if (!device) return false;
             this.isPassiveStop = true;
+        },
+        // 自动提交盘点结果
+        autoSubmitTakeOrResult() {
+            const now = dayjs().valueOf();
+            const authStore = useAuthStore();
+            const deviceStore = useDeviceStore();
+
+
+            this.takeOrReturnResult.forEach(async (value, MAC) => {
+                const device = deviceStore.getDeviceBymac(MAC);
+                try {
+                    // 检查时间差是否超过35秒
+                    if (now - dayjs(value.timeStamp).valueOf() > 35000) {
+
+                        const params = {
+                            cabinetID: Number(value.cabinetID || device?.id),
+                            userID: Number(authStore.userInfo?.userId),
+                            userName: value.userName || authStore.userInfo?.userName || '未知',
+                            openDoorTime: value.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                            closeDoorTime: value.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                            takeList: value.takeList || [],
+                            returnList: value.returnList || []
+                        };
+
+                        const { error } = await createTakeAndReturnLogApi(params);
+
+                        if (!error) {
+                            this.takeOrReturnResult.delete(MAC);
+                            console.log(`货柜 ${device.name} 数据自动提交成功`);
+                            window.$message?.success(`货柜 ${device.name} 数据自动提交成功`);
+                        }
+                    }
+
+                } catch (e) {
+                    console.error(`MAC ${device.name} 自动提交失败:`, e);
+                    window.$message?.error(`货柜 ${device.name} 数据自动提交失败`);
+                }
+            });
+        },
+        // 手动提交盘点结果
+        async submitTakeOrResult(MAC?: string) {  // 修改参数为可选
+            const authStore = useAuthStore();
+            const deviceStore = useDeviceStore();
+            // 处理指定MAC或全部MAC的逻辑
+            const processSubmission = async (targetMAC: string) => {
+                const device = deviceStore.getDeviceBymac(targetMAC);
+                const value = this.takeOrReturnResult.get(targetMAC);
+                if (!value) {
+                    console.error(`MAC ${targetMAC} 数据不存在`);
+                    window.$message?.error(`提交取用归还记录失败，货柜 ${device?.name} 数据不存在`);
+                    return;
+                }
+                const params = {
+                    cabinetID: Number(value.cabinetID || device?.id),
+                    userID: Number(authStore.userInfo?.userId),
+                    userName: value.userName || authStore.userInfo?.userName || '未知',
+                    openDoorTime: value.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                    closeDoorTime: value.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                    takeList: value.takeList || [],
+                    returnList: value.returnList || []
+                }
+                try {
+                    const { error } = await createTakeAndReturnLogApi(params);
+                    if (!error) {
+                        this.takeOrReturnResult.delete(targetMAC);
+                        // 清除inventoryInfo
+                        if (this.inventoryInfo[targetMAC]) {
+                            delete this.inventoryInfo[targetMAC];
+                        }
+                        window.$message?.success(`货柜 ${device?.name} 数据提交成功`);
+                        console.log(`货柜 ${device?.name} 数据提交成功`);
+                    }
+                } catch (e) {
+                    window.$message?.error(`货柜 ${device?.name} 数据提交失败`);
+                    console.error(`MAC ${targetMAC} 提交失败:`, e);
+                }
+            };
+
+            if (MAC) {
+                // 有参数时处理单个MAC
+                await processSubmission(MAC);
+            } else {
+                // 无参数时处理全部MAC
+                const allMACs = Array.from(this.takeOrReturnResult.keys());
+                for (const mac of allMACs) {
+                    await processSubmission(mac);
+                }
+
+            }
+
+
         },
         setInventoryVisibility(visible: boolean) {
             this.showInventory = visible;
