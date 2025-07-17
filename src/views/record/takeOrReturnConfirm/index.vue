@@ -73,14 +73,14 @@ import { fetchUserSelectData } from '@/service/api/system';
 // 搜索参数类型定义
 interface SearchParams {
   confirmType: string | null;  // 改为string类型以兼容n-select组件
-  userID: number | null;
+  userID: number | undefined;
   date: [number, number] | null;
 }
 
 // 搜索参数
 const searchParams = ref<SearchParams>({
   confirmType: null,
-  userID: null,
+  userID: undefined,
   date: null,
 });
 
@@ -234,6 +234,7 @@ const search = async () => {
   try {
     const response = await fetchTakeOrReturnConfirmRecordList({
       userID: searchParams.value.userID,
+      confirmStatus:"confirmed",
       confirmType: convertStringToBoolean(searchParams.value.confirmType),
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : null,
       page: pagination.value.currentPage,
@@ -266,7 +267,7 @@ const search = async () => {
 const resetSearch = () => {
   searchParams.value = {
     confirmType: null,
-    userID: null,
+    userID: undefined,
     date: null,
   };
   search();
