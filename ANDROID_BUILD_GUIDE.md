@@ -41,7 +41,7 @@ npx tauri android init
 在项目根目录打开命令行，执行：
 
 ```bash
-npx tauri android build --target aarch64-linux-android
+npx tauri android build --target aarch64
 ```
 
 命令成功后，您会得到一个未签名的APK文件，位于：

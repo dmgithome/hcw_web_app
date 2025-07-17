@@ -4,50 +4,62 @@
 
 ## 🚀 快速开始
 
-### 构建未签名APK
+### 快速构建 ARM64 APK (推荐)
 ```bash
-pnpm run build:android:fast
+npm run build:android:arm64:quick
 ```
 
-### 构建并签名APK
+### 构建 Debug 版本
 ```bash
-pnpm run build:android:signed
+npm run build:android:arm64:quick:debug
 ```
 
-### 自动构建并签名（跳过确认）
+### 构建并自动签名APK
 ```bash
-pnpm run build:android:signed-auto
+npm run build:android:arm64:signed
 ```
 
 ### 单独签名已有APK
 ```bash
-pnpm run sign-apk
+npm run sign-apk
+```
+
+### 直接使用 Tauri 命令
+```bash
+# 仅构建 APK (不包含前端资源构建)
+npm run build:android:arm64
+
+# 构建 debug 版本
+npm run build:android:arm64:debug
 ```
 
 ## 📁 脚本文件
 
-### build-android-arm64.js
-ARM64快速构建和签名脚本，主要功能：
-- 配置gradle.properties为ARM64专用
-- 构建前端应用
-- 编译ARM64架构APK
-- 可选的APK签名功能
+### build-android-quick.js
+快速构建脚本，主要功能：
+- 构建前端应用 (npm run build:android)
+- 编译 ARM64 架构 APK
+- 支持 debug 和 release 模式
+- 提供构建结果和签名指导
 
 **命令行参数:**
-- `--sign` / `-s`: 构建后自动签名
-- `--yes` / `-y`: 跳过签名确认提示
+- `--debug`: 构建 debug 版本
 
-### sign-apk.js
-独立APK签名脚本，主要功能：
-- 自动创建密钥库（首次使用）
-- 使用jarsigner签名APK
-- 使用zipalign优化APK
-- 验证签名有效性
+### build-android-arm64-signed.js
+完整构建和签名脚本，主要功能：
+- 构建前端应用
+- 编译 ARM64 架构 APK
+- 可选的自动签名功能
+- 错误处理和用户提示
 
-**用法:**
+**命令行参数:**
+- `--sign`: 构建后自动签名
+- `--debug`: 构建 debug 版本
+
+### 签名命令
+使用 Android SDK build-tools 35.0.0 版本的 apksigner：
 ```bash
-node scripts/sign-apk.js [APK文件路径]
-node scripts/sign-apk.js --help
+D:\Android\sdk\build-tools\35.0.0\apksigner.bat sign --ks hv-cabinet-release.keystore --out [输出文件] [输入文件]
 ```
 
 ## 🔐 签名配置

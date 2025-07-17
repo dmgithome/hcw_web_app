@@ -42,3 +42,7 @@ public/amis/sdk
 # Android 签名密钥库文件 (包含敏感信息，不应提交到版本控制)
 *.keystore
 *.jks
+*.md
+*.node_modules
+docs/
+doc/
