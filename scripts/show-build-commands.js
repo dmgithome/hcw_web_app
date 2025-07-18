@@ -31,10 +31,12 @@ function main() {
   log('  npm run build:android:arm64:full', 'cyan');
   log('  npm run build:android:arm64:signed', 'cyan');
   log('  npm run build:android:arm64:debug:full', 'cyan');
+  log('  npm run build:android:arm64:debug:signed', 'cyan');
   log('', 'reset');
-  
+
   log('🔐 签名相关', 'magenta');
   log('  npm run sign-apk', 'cyan');
+  log('  npm run sign-apk:debug', 'cyan');
   log('', 'reset');
   
   log('⚡ 直接 Tauri 命令', 'blue');
@@ -48,8 +50,9 @@ function main() {
   
   log('💡 使用建议:', 'green');
   log('  1. 开发测试: npm run build:android:arm64:quick', 'reset');
-  log('  2. 需要签名: npm run build:android:arm64:signed', 'reset');
-  log('  3. 手动签名: npm run sign-apk', 'reset');
+  log('  2. 调试签名: npm run build:android:arm64:debug:signed', 'reset');
+  log('  3. 发布签名: npm run build:android:arm64:signed', 'reset');
+  log('  4. 手动签名: npm run sign-apk 或 npm run sign-apk:debug', 'reset');
   log('', 'reset');
 }
 

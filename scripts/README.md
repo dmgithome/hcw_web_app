@@ -16,12 +16,20 @@ npm run build:android:arm64:quick:debug
 
 ### 构建并自动签名APK
 ```bash
+# Release 版本签名
 npm run build:android:arm64:signed
+
+# Debug 版本签名
+npm run build:android:arm64:debug:signed
 ```
 
 ### 单独签名已有APK
 ```bash
+# 签名 Release 版本
 npm run sign-apk
+
+# 签名 Debug 版本
+npm run sign-apk:debug
 ```
 
 ### 直接使用 Tauri 命令

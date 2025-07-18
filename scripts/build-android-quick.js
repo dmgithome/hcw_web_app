@@ -54,9 +54,9 @@ function main() {
   
   // 步骤 3: 检查 APK 文件是否存在
   const apkDir = 'src-tauri/gen/android/app/build/outputs/apk';
-  const releaseDir = isDebug ? `${apkDir}/debug` : `${apkDir}/universal/release`;
-  const apkFile = isDebug 
-    ? `${releaseDir}/app-debug.apk`
+  const releaseDir = isDebug ? `${apkDir}/universal/debug` : `${apkDir}/universal/release`;
+  const apkFile = isDebug
+    ? `${releaseDir}/app-universal-debug.apk`
     : `${releaseDir}/app-universal-release-unsigned.apk`;
   
   if (!fs.existsSync(apkFile)) {
@@ -67,12 +67,18 @@ function main() {
   log('构建完成!', 'green');
   log(`APK 位置: ${apkFile}`, 'cyan');
   
-  if (!isDebug) {
-    log('', 'reset');
-    log('要签名 APK，请运行:', 'yellow');
+  log('', 'reset');
+  log('要签名 APK，请运行:', 'yellow');
+  if (isDebug) {
+    log('npm run sign-apk:debug', 'cyan');
+  } else {
     log('npm run sign-apk', 'cyan');
-    log('', 'reset');
-    log('或者使用自动签名构建:', 'yellow');
+  }
+  log('', 'reset');
+  log('或者使用自动签名构建:', 'yellow');
+  if (isDebug) {
+    log('npm run build:android:arm64:debug:full --sign', 'cyan');
+  } else {
     log('npm run build:android:arm64:signed', 'cyan');
   }
 }

@@ -55,9 +55,9 @@ function main() {
   
   // 步骤 3: 检查 APK 文件是否存在
   const apkDir = 'src-tauri/gen/android/app/build/outputs/apk';
-  const releaseDir = isDebug ? `${apkDir}/debug` : `${apkDir}/universal/release`;
-  const unsignedApk = isDebug 
-    ? `${releaseDir}/app-debug.apk`
+  const releaseDir = isDebug ? `${apkDir}/universal/debug` : `${apkDir}/universal/release`;
+  const unsignedApk = isDebug
+    ? `${releaseDir}/app-universal-debug.apk`
     : `${releaseDir}/app-universal-release-unsigned.apk`;
   
   if (!fs.existsSync(unsignedApk)) {
@@ -67,8 +67,8 @@ function main() {
   
   log(`APK 构建成功: ${unsignedApk}`, 'green');
   
-  // 步骤 4: 签名 APK (仅在 release 模式下)
-  if (!isDebug && autoSign) {
+  // 步骤 4: 签名 APK
+  if (autoSign) {
     log('步骤 4: 签名 APK...', 'yellow');
 
     const keystorePath = 'hv-cabinet-release.keystore';
@@ -79,7 +79,9 @@ function main() {
       return;
     }
 
-    const signedApk = `${releaseDir}/app-universal-release-signed.apk`;
+    const signedApk = isDebug
+      ? `${releaseDir}/app-universal-debug-signed.apk`
+      : `${releaseDir}/app-universal-release-signed.apk`;
     const signCommand = `D:\\Android\\sdk\\build-tools\\35.0.0\\apksigner.bat sign --ks ${keystorePath} --out ${signedApk} ${unsignedApk}`;
 
     log('注意: 签名过程需要输入密钥库密码', 'yellow');
