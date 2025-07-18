@@ -765,7 +765,7 @@ const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
 
 function handleMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, handleInventoryResult);
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, handleInventoryResult);
 }
 
 onMounted(async () => {
