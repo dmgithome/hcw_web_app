@@ -42,6 +42,8 @@ import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeAp
 import { useSystemStore, useDeviceStore, useAuthStore } from '~/src/store';
 import { debounce } from 'lodash';
 import openOrder from '~/src/components/common/open-order.vue';
+import { generateMockConsumables } from './utils';
+import { speakText } from '~/src/utils';
 
 type TableDataItem = {
   batch: string;
@@ -231,7 +233,8 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
       // 将数组转换成字符串，用逗号分隔
       const RFIDString = notInStockData.join(',');
 
-      let { data: stockData } = await queryStock(RFIDString) as { data: { items: { data: any[] } } };
+      let { data: stockData } = generateMockConsumables({rfids:RFIDString}) 
+      // await queryStock(RFIDString) as { data: { items: { data: any[] } } };
 
       if (stockData && Array.isArray(stockData.items)) {
 
@@ -261,6 +264,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
       }
     } else if (notInStockData.length === 0) {
       message.info(`暂无要上架入库的耗材信息！`);
+      // speakText(`暂无要上架入库的耗材信息！`);
       return
     }
   } catch (e) {
@@ -284,15 +288,17 @@ function handletMqttMessage() {
     if (systemStore.inventoryType === 'inbound') {
 
       const { EPC: rawEPC, IP: MAC } = payload;
+      console.log('EPC:', rawEPC);
       // 新增数据处理逻辑
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
         .replace(/0{2}$/, '') // 去除前后导零
         .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
-      if (EPC.startsWith('E')) {
-        console.error('检测到异常标签:', EPC);
-        return;
-      }
+      //注意！！！临时移除
+      // if (EPC.startsWith('E')) {
+      //   console.error('检测到异常标签:', EPC);
+      //   return;
+      // }
 
       if (EPCList.value.includes(EPC)) {
         return
@@ -397,7 +403,8 @@ const handleSearch = async () => {
       }
 
       //  调用spd 接口查询库存
-      let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };;
+      let { data: stockData } = generateMockConsumables({rfids:currentBarcode}) 
+      // await queryStock(currentBarcode) as { data: { items: { data: any[] } } };;
       if (stockData && Array.isArray(stockData.items)) {
 
         stockData.items.forEach(newItem => {
@@ -518,7 +525,8 @@ onMounted(() => {
   // 初始化时加载第一页数据
   systemStore.updateInventoryType("inbound");
   EPCList.value = [];
-
+  currentCount.value = 0;
+  
   inStockCabinet.value = {};
   if (!showScannerInput.value) {
     handletMqttMessage()

@@ -45,7 +45,8 @@ function main() {
   log('', 'reset');
   
   log('📍 APK 输出位置:', 'yellow');
-  log('  src-tauri/gen/android/app/build/outputs/apk/universal/release/', 'cyan');
+  log('  Release: src-tauri/gen/android/app/build/outputs/apk/universal/release/', 'cyan');
+  log('  Debug:   src-tauri/gen/android/app/build/outputs/apk/universal/debug/', 'cyan');
   log('', 'reset');
   
   log('💡 使用建议:', 'green');
