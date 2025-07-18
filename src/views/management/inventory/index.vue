@@ -54,7 +54,7 @@ import Dialog from './component/dialog.vue';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { ManagementInventory } from '@/typings/stock.d';
-import { batchInventoryAPI, stockCheckApi } from '@/service/api';
+import { batchInventoryAPI, stockCheckApi,highFrequencyInventoryAPI } from '@/service/api';
 import { debounce } from 'lodash-es';
 
 const deviceStore = useDeviceStore();
@@ -178,10 +178,20 @@ const handleFullInventory = async () => {
       if (cabinet.status === 'online') {
         // 使用 await 会阻塞循环，形成同步执行
         cabinet.isLoading = true;
-        const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
+        // 判断systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' 
+        if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
+          const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string,"Full");
+          if (error) {
+          cabinet.isLoading = false;
+        }
+        }else{
+          const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
+          
         if (error) {
           cabinet.isLoading = false;
         }
+        }
+     
       }
     }
     // message.success('整库盘点指令已发送');
@@ -195,11 +205,23 @@ const handleFullInventory = async () => {
 const handleCabinetClick = async (cabinet: any) => {
   // cabinet.status === 'online'
   if (cabinet.status === 'online') {
-    const { error } = batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
+
+    if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
+          const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string,"Full");
+          if (!error) 
+          {
+      cabinet.isLoading = true;
+    }
+       
+  }else
+  {
+        
+    const { error } =await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
 
     if (!error) {
       cabinet.isLoading = true;
     }
+  }
   } else {
     message.error(`${cabinet.name} 处于离线状态，无法进行库存盘点`);
   }

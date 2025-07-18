@@ -279,7 +279,7 @@
                 style="width: 58px; height: 58px; margin-right: 24px; margin-top: 1px; cursor: pointer"
                 @click="backHome" />
               <!-- 子菜单 -->
-              <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line">
+              <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line" :default-focused="false">
 
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
 
