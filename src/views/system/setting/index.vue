@@ -334,6 +334,7 @@ onMounted(async () => {
                 noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
                 systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段
                 inventoryCountingMethod: response.data!.inventoryCountingMethod || 'RFID', // 新增字段
+                fullInventoryMode: response.data!.fullInventoryMode || '', // 新增字段
                 inventoryCountingCycle: response.data!.inventoryCountingCycle,
                 inventoryCountingTime: response.data!.inventoryCountingTime,
                 reportCabinetDataInterval: response.data!.reportCabinetDataInterval,

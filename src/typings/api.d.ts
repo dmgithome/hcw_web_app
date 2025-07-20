@@ -132,6 +132,7 @@ declare namespace SystemManagement {
 		noOperationExitLoginWaitTime: number; // 无操作退出登录等待时间
 		inventoryCountingCycle: number; // 库存盘点轮次
 		inventoryCountingTime: number;// 库存盘点时间
+		fullInventoryMode: string; // 整库盘点模式
 		reportCabinetDataInterval: number; // 上报货柜数据间隔
 		//isEnableInStationMessage: boolean; // 是否启用站内消息
 		isEnableScheduledRestart: boolean; // 是否启用定时重启
