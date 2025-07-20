@@ -1,10 +1,15 @@
 <template>
   <div>
     <n-drawer title="取用归还记录" :show="visible" @update:show="$emit('update:visible', $event)" placement="right"
-      style="height: 100vh;width: 100%">
+      style="height: 100%;width: 100%">
       <n-drawer-content>
         <template #header>
-          取用归还记录
+          <div style="display: flex;align-items: center;">
+            <img src="/highvalue/returnhome.png"
+              style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
+              @click="$emit('update:visible', false)" />
+            取用归还记录
+          </div>
         </template>
         <n-card content-style="overflow-x: auto; padding: 20px">
           <!-- 描述信息部分 -->
@@ -21,7 +26,7 @@
           </div>
 
           <!-- 数据表格部分 -->
-          <n-data-table :columns="columns"  :data="tableData" :row-key="row => row.id"
+          <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
             style="min-width: 45vw;max-width: 95vw; table-layout: fixed" />
 
 
@@ -43,7 +48,9 @@
         <template #footer>
           <div class="flex " style="width:100%;justify-content:end;">
             <n-button type="primary" style="margin:0px 10px;" @click="handleSubmit()">全部提交</n-button>
-            <n-button @click="$emit('update:visible', false)">返回首页</n-button>
+            <!-- <n-button @click="$emit('update:visible', false)">返回首页</n-button> -->
+            <n-button v-if="inventoryCountingMethod" type="primary" style="margin:0px 10px;"
+              @click="handleReturnByHightRfid">归还耗材</n-button>
           </div>
         </template>
       </n-drawer-content>
@@ -78,7 +85,7 @@
 import { ref, watch, h, nextTick, computed } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
 import { NButton, useMessage } from 'naive-ui'
-import { useAuthStore, useInventoryStore, useDeviceStore } from "~/src/store"
+import { useAuthStore, useInventoryStore, useDeviceStore, useSystemStore } from "~/src/store"
 import { createTakeAndReturnLogApi } from "@/service/api"
 import { ManagementTakeOrReturn } from "@/typings/stock.d"
 import { debounce } from 'lodash-es';
@@ -103,10 +110,15 @@ interface InventoryItem {
 const message = useMessage();
 const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore();
+const systemStore = useSystemStore();
 // 新增状态
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
 const showNotInStockDialog = ref<boolean>(false);
 const authStore = useAuthStore();
+// inventoryCountingMethod computed
+const inventoryCountingMethod = computed(() => {
+  return systemStore.systemSettings?.inventoryCountingMethod === "highFrequencyRFID" ? true : false;
+});
 
 
 // 更新表格列配置
@@ -227,14 +239,14 @@ function handleRemove(row: InventoryItem) {
   const resultEntries = Array.from(inventoryStore.takeOrReturnResult.entries());
   resultEntries.forEach(([mac, result]) => {
     const updatedResult = { ...result };
-    
+
     ['takeList', 'returnList', 'errorData'].forEach(listType => {
-      updatedResult[listType as 'takeList' | 'returnList' | 'errorData'] = 
+      updatedResult[listType as 'takeList' | 'returnList' | 'errorData'] =
         (updatedResult[listType as 'takeList' | 'returnList' | 'errorData'] as CommonItem[])
           .filter((item) => item.rfid !== row.rfid);
     });
 
-    const isEmpty = ['takeList', 'returnList', 'errorData'].every(listType => 
+    const isEmpty = ['takeList', 'returnList', 'errorData'].every(listType =>
       (updatedResult[listType as 'takeList' | 'returnList' | 'errorData'] as CommonItem[]).length === 0
     );
     if (isEmpty) {
@@ -242,7 +254,7 @@ function handleRemove(row: InventoryItem) {
       inventoryStore.setInventoryVisibility(false)
     } else {
       inventoryStore.takeOrReturnResult.set(mac, updatedResult);
-      
+
     }
   });
 
@@ -256,7 +268,7 @@ function handleRemove(row: InventoryItem) {
 
 async function handleSubmit(mac?: string) {
   try {
-   inventoryStore.submitTakeOrResult(mac)
+    inventoryStore.submitTakeOrResult(mac)
     // 清空表格和计数
     // tableData.value = [];
     // takeCount.value = 0;
@@ -298,108 +310,129 @@ async function loadInventoryData(isInitialLoad = false) {
     // 跳过已处理且非初次加载的MAC
     // if (!isInitialLoad && processedMACs.value.has(MAC)) return;
 
-      // 标记为已处理
-      // processedMACs.value.add(MAC);
-      const { takeList, returnList, errorData, notInStockData } = info
-      // 转换各类型数据
-      const takeItems = transformItems(takeList, 'take', MAC, {
-        cabinetName: info.cabinetName ||'未知货柜',
-        userName: info.userName || '',
-        userID: Number(info.userID),
-        cabinetID: Number(info.cabinetID),
-        openDoorTime: info.openDoorTime || '',
-        closeDoorTime: info.closeDoorTime || '',
-        RFID: { takeList }
-      });
+    // 标记为已处理
+    // processedMACs.value.add(MAC);
+    const { takeList, returnList, errorData, notInStockData } = info
+    // 转换各类型数据
+    const takeItems = transformItems(takeList, 'take', MAC, {
+      cabinetName: info.cabinetName || '未知货柜',
+      userName: info.userName || '',
+      userID: Number(info.userID),
+      cabinetID: Number(info.cabinetID),
+      openDoorTime: info.openDoorTime || '',
+      closeDoorTime: info.closeDoorTime || '',
+      RFID: { takeList }
+    });
 
-      const returnItems = transformItems(returnList, 'return', MAC, {
-        cabinetName: info.cabinetName ||'未知货柜',
-        userID: Number(info.userID),
-        userName: info.userName || '',
-        cabinetID: Number(info.cabinetID),
-        openDoorTime: info.openDoorTime || '',
-        closeDoorTime: info.closeDoorTime || '',
-        RFID: { returnList }
-      });
+    const returnItems = transformItems(returnList, 'return', MAC, {
+      cabinetName: info.cabinetName || '未知货柜',
+      userID: Number(info.userID),
+      userName: info.userName || '',
+      cabinetID: Number(info.cabinetID),
+      openDoorTime: info.openDoorTime || '',
+      closeDoorTime: info.closeDoorTime || '',
+      RFID: { returnList }
+    });
 
-      const errorItems = transformItems(errorData, 'error', MAC, {
-        cabinetName: info.cabinetName ||'',
-        userID: Number(info.userID),
-        userName: info.userName || '',
-        cabinetID: Number(info.cabinetID),
-        openDoorTime: info.openDoorTime || '',
-        closeDoorTime: info.closeDoorTime || '',
-        RFID: { errorData }
-      });
+    const errorItems = transformItems(errorData, 'error', MAC, {
+      cabinetName: info.cabinetName || '',
+      userID: Number(info.userID),
+      userName: info.userName || '',
+      cabinetID: Number(info.cabinetID),
+      openDoorTime: info.openDoorTime || '',
+      closeDoorTime: info.closeDoorTime || '',
+      RFID: { errorData }
+    });
 
-      // 增强数据更新逻辑
-      const currentRFIDs = new Set<string>();
+    // 增强数据更新逻辑
+    const currentRFIDs = new Set<string>();
 
-      // 收集当前所有有效RFID
-      takeItems.concat(returnItems, errorItems).forEach(item =>
-        currentRFIDs.add(`${item.rfid}-${item.cabinet}`)
+    // 收集当前所有有效RFID
+    takeItems.concat(returnItems, errorItems).forEach(item =>
+      currentRFIDs.add(`${item.rfid}-${item.cabinet}`)
+    );
+
+    // 移除不存在于当前数据中的条目
+    const currentDataMap = new Map();
+    takeItems.concat(returnItems, errorItems).forEach(item => {
+      const compositeKey = `${item.rfid}-${item.cabinet}`;
+      currentDataMap.set(compositeKey, item);
+    });
+    tableData.value = Array.from(currentDataMap.values());
+
+
+    await nextTick();
+    // tableData.value = [...tableData.value];
+    // 新增数据更新逻辑
+    const updateOrAddItem = (newItem: InventoryItem) => {
+      const compositeKey = `${newItem.rfid}-${newItem.cabinet}`;
+      const existingIndex = tableData.value.findIndex(item =>
+        `${item.rfid}-${item.cabinet}` === compositeKey
       );
 
-      // 移除不存在于当前数据中的条目
-      const currentDataMap = new Map();
-      takeItems.concat(returnItems, errorItems).forEach(item => {
-        const compositeKey = `${item.rfid}-${item.cabinet}`;
-        currentDataMap.set(compositeKey, item);
-      });
-      tableData.value = Array.from(currentDataMap.values());
-   
-
-      await nextTick();
-      // tableData.value = [...tableData.value];
-      // 新增数据更新逻辑
-      const updateOrAddItem = (newItem: InventoryItem) => {
-        const compositeKey = `${newItem.rfid}-${newItem.cabinet}`;
-        const existingIndex = tableData.value.findIndex(item =>
-          `${item.rfid}-${item.cabinet}` === compositeKey
-        );
-
-        if (existingIndex > -1) {
-          // 更新已存在项
-          tableData.value[existingIndex] = newItem;
-        } else {
-          // 添加新项
-          tableData.value.push(newItem);
-        }
-      };
-
-      // 修改数据添加方式
-      takeItems.forEach(updateOrAddItem);
-      returnItems.forEach(updateOrAddItem);
-      errorItems.forEach(updateOrAddItem);
-
-      // 处理未上架耗材信息
-      if (notInStockData?.length) {
-        // 如果这个MAC的未上架耗材信息已经存在，则更新，否则添加新的信息
-        const existingIndex = notInStockDataListofRFID.value.findIndex(item =>
-          item.CabinetName === (deviceStore.getDeviceBymac(MAC)?.name || MAC)
-        );
-        if (existingIndex > -1) {
-          // 更新已存在的信息
-          notInStockDataListofRFID.value[existingIndex].RFIDlist = notInStockData;
-        } else {
-          notInStockDataListofRFID.value.push({
-            RFIDlist: notInStockData,
-            CabinetName: deviceStore.getDeviceBymac(MAC)?.name || MAC
-          })
-        }
-
-        // 显示未上架耗材提示
-        showNotInStockDialog.value = true;
+      if (existingIndex > -1) {
+        // 更新已存在项
+        tableData.value[existingIndex] = newItem;
+      } else {
+        // 添加新项
+        tableData.value.push(newItem);
       }
-    
+    };
+
+    // 修改数据添加方式
+    takeItems.forEach(updateOrAddItem);
+    returnItems.forEach(updateOrAddItem);
+    errorItems.forEach(updateOrAddItem);
+
+    // 处理未上架耗材信息
+    if (notInStockData?.length) {
+      // 如果这个MAC的未上架耗材信息已经存在，则更新，否则添加新的信息
+      const existingIndex = notInStockDataListofRFID.value.findIndex(item =>
+        item.CabinetName === (deviceStore.getDeviceBymac(MAC)?.name || MAC)
+      );
+      if (existingIndex > -1) {
+        // 更新已存在的信息
+        notInStockDataListofRFID.value[existingIndex].RFIDlist = notInStockData;
+      } else {
+        notInStockDataListofRFID.value.push({
+          RFIDlist: notInStockData,
+          CabinetName: deviceStore.getDeviceBymac(MAC)?.name || MAC
+        })
+      }
+
+      // 显示未上架耗材提示
+      showNotInStockDialog.value = true;
+    }
+
   };
+}
+
+async function handleReturnByHightRfid() {
+  // 提交本次取用记录
+  message.info("正在提交所有取用记录...");
+  await handleSubmit();
+  // 调用全盘接口
+  try {
+
+    // 获取所有货柜MAC地址
+    const allCabinets = deviceStore.devices.map(d => d.macAddress);
+
+    // 并行调用所有货柜的高频盘点
+    await Promise.all(allCabinets.map(mac =>
+      inventoryStore.startHighFrequencyInventory(mac, "Full")
+    ));
+    // message.success("已启动所有货柜的高频盘点");
+  } catch (e) {
+    console.error("高频盘点启动失败:", e);
+    message.error("高频盘点启动失败，请检查设备连接状态");
+  }
 }
 
 // 修改watch监听逻辑
 watch(
   () => props.visible,
   (newVisible) => {
-   
+
     if (newVisible) {
       message.info('打开弹窗，开始加载数据');
       loadInventoryData(true); // 强制初始化加载
@@ -407,7 +440,7 @@ watch(
   },
   { immediate: true }
 );
-const takeOrReturnEntries = computed(() => 
+const takeOrReturnEntries = computed(() =>
   Array.from(inventoryStore.takeOrReturnResult.entries())
 );
 // 新增对takeOrReturnResult的监听
@@ -415,27 +448,27 @@ watch(
   takeOrReturnEntries,
   (newVal, oldVal) => {
     if (props.visible) {
-   
+
       // 通用监听所有MAC地址的变化
       const hasChanges = newVal.some(([mac, currItem]) => {
         const prevItem = oldVal.find(([m]) => m === mac)?.[1];
         return (
-          prevItem?.returnList?.length !== currItem?.returnList?.length ||prevItem?.takeList?.length !== currItem?.takeList?.length ||
+          prevItem?.returnList?.length !== currItem?.returnList?.length || prevItem?.takeList?.length !== currItem?.takeList?.length ||
           dayjs(prevItem?.timeStamp).valueOf() !== dayjs(currItem?.timeStamp).valueOf()
         );
       });
 
       if (hasChanges) {
-      
-        if(inventoryStore.takeOrReturnResult.size === 0){
+
+        if (inventoryStore.takeOrReturnResult.size === 0) {
           emit('update:visible', false);
           return
         }
         loadInventoryData(false);
       }
       // 判断是否为空
-      if(newVal.length === 0){
-     
+      if (newVal.length === 0) {
+
         emit('update:visible', false);
       }
     }

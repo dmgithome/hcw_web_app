@@ -24,6 +24,7 @@ interface SystemState {
         pendingTime: number;//待上架时间间隔，获取待上架时间的间隔，单位：分钟
         lastPendingFetchTime: string;//更新待上架单时间，上次更新待上架单的时间
         takeOrReturnConfirmTime: string;//更新取用归还确认时间，上次更新取用归还确认的时间
+        isShowHighFrequencyInventoryConfirm: boolean; //是否显示高频盘点确认
     } | null; // 允许为null
     businessSettings: {
         isEnableAutoApplication: boolean;

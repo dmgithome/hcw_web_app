@@ -199,6 +199,11 @@
                                 </n-radio-group>
                             </n-form-item>
 
+
+                        </div>
+
+                        <div class="flex-1">
+
                             <n-form-item label="前一日取用签字确认">
                                 <n-radio-group v-model:value="formData.previousDayTakeConfirm">
                                     <n-radio :value="true">启用</n-radio>
@@ -216,11 +221,23 @@
                                     </div>
                                 </div>
                             </n-form-item>
+
+                        </div>
+
+                    </div>
+
+                    <div class="flex gap-8">
+                        <div class="flex-1">
+                            <n-form-item label="是否显示高频盘点无操作提示确认框" class="flex-1">
+                                <n-radio-group v-model:value="formData.isShowHighFrequencyInventoryConfirm">
+                                    <n-radio :value=true>显示</n-radio>
+                                    <n-radio :value=false>隐藏</n-radio>
+                                </n-radio-group>
+                            </n-form-item>
+
                         </div>
 
                         <div class="flex-1">
-
-
                             <n-form-item label="是否开启定时重启">
                                 <n-radio-group v-model:value="formData.isEnableScheduledRestart">
                                     <n-radio :value="true">是</n-radio>
@@ -293,7 +310,8 @@ const formData = ref({
     consumeRecord: 0, // 获取商品消耗记录的时间间隔，分钟
     pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
     takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
-    spdinterfaceType: 0 // 设定更新取用归还确认时间
+    spdinterfaceType: 0,// 设定更新取用归还确认时间
+    isShowHighFrequencyInventoryConfirm: true, // 是否显示高频盘点无操作提示确认框
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -348,7 +366,8 @@ onMounted(async () => {
                 consumeRecord: response.data!.consumeRecord || 0, // 获取商品消耗记录的时间间隔，分钟
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
-                spdinterfaceType: response.data!.spdinterfaceType || 0 // 设定更新取用归还确认时间
+                spdinterfaceType: response.data!.spdinterfaceType || 0,// 设定更新取用归还确认时间
+                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm || true // 是否显示高频盘点无操作提示确认框
             };
         }
     } catch (error) {
@@ -377,7 +396,8 @@ const handleSave = async () => {
             consumeRecord: formData.value.consumeRecord, // 获取商品消耗记录的时间间隔，分钟
             pendingTime: formData.value.pendingTime, // 获取待上架单的时间间隔，单位：分钟
             takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
-            spdinterfaceType: formData.value.spdinterfaceType // 对接接口
+            spdinterfaceType: formData.value.spdinterfaceType, // 对接接口
+            isShowHighFrequencyInventoryConfirm: formData.value.isShowHighFrequencyInventoryConfirm // 是否显示高频盘点无操作提示确认框
 
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题

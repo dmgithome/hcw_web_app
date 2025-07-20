@@ -39,6 +39,8 @@ interface InventoryState {
     isPassiveStop: boolean;  // 是否被动停止盘点
     // 取用归还盘点结果，key为mac地址，value为取用归还结果,key是唯一的，用Map来存储
     takeOrReturnResult: Map<string, ManagementTakeOrReturn.TakeAndReturnResponse>;
+    // 是否显示高频无取用提示弹窗
+    showHighFrequencyInventoryDialog: boolean;
 }
 
 // 记录盘点信息
@@ -55,6 +57,7 @@ export const useInventoryStore = defineStore('inventory', {
         scanProgress: 0, // 初始化扫描进度
         isPassiveStop: false,  // 初始化被动停止盘点状态
         takeOrReturnResult: new Map(), // 初始化取用归还结果
+        showHighFrequencyInventoryDialog: false, // 初始化高频无取用提示弹窗状态
     }),
     getters: {
         // 根据mac地址获取盘点信息
@@ -223,6 +226,7 @@ export const useInventoryStore = defineStore('inventory', {
         async getInventoryResultByRFID(MAC: string, RFID: string[]) {
             const deviceStore = useDeviceStore();
             const authStore = useAuthStore();
+            const systemStore = useSystemStore();
             try {
                 if (this.inventoryInfo[MAC]?.isProcessing) {
                     return false;
@@ -252,7 +256,7 @@ export const useInventoryStore = defineStore('inventory', {
                         // 7-16
                         // 判断takeOrReturnResult 是否有该mac地址，如果有，更新信息，如果没有，添加信息
                         if (this.takeOrReturnResult.has(MAC)) {
-                         
+
                             // 如果存在，更新信息，data的值覆盖原来的值
                             this.takeOrReturnResult.set(MAC, {
                                 timeStamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
@@ -265,7 +269,7 @@ export const useInventoryStore = defineStore('inventory', {
                                 ...data
                             });
                         } else {
-                         
+
                             // 创建一个新的对象，将this.inventoryInfo[MAC]和data合并
                             this.takeOrReturnResult.set(MAC, {
                                 timeStamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
@@ -288,7 +292,14 @@ export const useInventoryStore = defineStore('inventory', {
                         return true;
                     }
                     else {
-                        speakText("本次无取用归还耗材");
+                        // 判断本次盘点方式是高频还是超高频？
+                        if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID' && systemStore.systemSettings.isShowHighFrequencyInventoryConfirm) {
+                            // 高频无取用提示弹窗
+                            this.showHighFrequencyInventoryDialog = true;
+                            speakText("本次无取用操作,请确认本次是否需要归还耗材");
+                        } else {
+                            speakText("本次无取用归还耗材");
+                        }
                         this.inventoryInfo[MAC] = {
                             ...this.inventoryInfo[MAC],
                             consumables: {

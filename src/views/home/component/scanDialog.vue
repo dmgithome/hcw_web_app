@@ -3,7 +3,7 @@
         $emit('update:visible', val);
         // 抽屉状态变化时处理事件监听
 
-    }" placement="bottom" :mask="true" style="height: 100vh;width: 100%;opacity: 1; ">
+    }" placement="bottom" :mask="true" style="height: 100%;width: 100%;opacity: 1; ">
         <n-drawer-content>
             <template #header>
                <div style="display: flex;align-items: center;">

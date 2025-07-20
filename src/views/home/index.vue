@@ -19,7 +19,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-3xl text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
                 <p class="text-3xl text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
@@ -31,7 +31,7 @@
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p class="text-3xl font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p class="text-3xl text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
                 <p class="text-3xl text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
@@ -279,7 +279,8 @@
                 style="width: 58px; height: 58px; margin-right: 24px; margin-top: 1px; cursor: pointer"
                 @click="backHome" />
               <!-- 子菜单 -->
-              <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line" :default-focused="false">
+              <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line"
+                :default-focused="false">
 
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
 
@@ -310,6 +311,7 @@
             <component :is="activeTab" @apply-stock="handleMaterialSelect" :selectedMaterial="selectedMaterial"
               @clear-stock="clearSelectedMaterial" />
           </div>
+
         </n-drawer-content>
 
       </n-drawer>
@@ -320,6 +322,7 @@
       :rfid-count="currentRFIDCount" />
     <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
     <TakeConfirm />
+    <HightRfidReturnTipDialog />
   </n-layout>
 </template>
 
@@ -355,6 +358,7 @@ import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 import ScanDialog from "./component/scanDialog.vue";
 import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
+import HightRfidReturnTipDialog from './component/hightRfidReturnTipDialog.vue';
 
 
 // 订阅mqtt 消息
@@ -769,7 +773,6 @@ function handleMqttMessage() {
 }
 
 onMounted(async () => {
-
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
