@@ -8,19 +8,20 @@
       <!-- <n-button type="info" @click="fillMockData">填充测试数据</n-button> -->
       <!-- 扫码模式下的扫码输入框 -->
       <!-- <div v-if="isScannerMode" class="mb-4" style="margin-left: auto;"> -->
-        <div class="flex items-center gap-4" style="margin-left: auto;">
-          <span style="font-size: 18px">扫码输入:</span>
-          <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
-          <n-input ref="scannerInputRef" v-model:value.trim="scannerInput" placeholder="请输入院内码" clearable
-            :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;"
-            @keyup.enter="handleScannerInput" @focus="handleInputFocus" @blur="handleInputBlur" />
-          <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput">添加</n-button>
-        </div>
+      <div class="flex items-center gap-4" style="margin-left: auto;">
+        <span style="font-size: 18px">扫码输入:</span>
+        <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
+        <n-input ref="scannerInputRef" v-model:value.trim="scannerInput" placeholder="请输入院内码" clearable
+          :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleScannerInput"
+          @focus="handleInputFocus" @blur="handleInputBlur" />
+        <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput">添加</n-button>
+      </div>
       <!-- </div> -->
     </div>
 
 
-    <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table" style="width:100%" />
+    <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table"
+      style="width:100%" />
 
 
     <div class="flex justify-end mt-4 space-x-3">
@@ -165,7 +166,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
     //   scanBuffer.value = ''; // 清空缓冲区
     //   return;
     // }
-    
+
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
       if (scanBuffer.value.length > 0) {
@@ -250,27 +251,45 @@ const handleScannerInput = async () => {
     if (data) {
       // 处理返回的数据
       console.log("扫码返回的数据:", data);
-      
+
       // 将扫码结果添加到表格数据中
       if (data.takeList && data.takeList.length > 0) {
 
         formData.value.cabinetID = data.takeList[0].cabinetID;
         formData.value.cabinetName = data.takeList[0].cabinetName;
-        
-        formData.value.items.push({
-          code: data.takeList[0].code,
-          name: data.takeList[0].name,
-          spec: data.takeList[0].spec,
-          manufacturer: data.takeList[0].manufacturer,
-          brand: data.takeList[0].brand,
+
+        formData.value.items.unshift({
+          code: data.takeList?.[0]?.code,
+          name: data.takeList?.[0]?.name,
+          spec: data.takeList?.[0]?.spec,
+          manufacturer: data.takeList?.[0]?.manufacturer,
+          brand: data.takeList?.[0]?.brand,
           rfid: currentBarcode,
-          batch: data.takeList[0].batch,
-          cabinetID: data.takeList[0].cabinetID,
-          cabinet: { name: data.takeList[0].cabinetName }
+          batch: data.takeList?.[0]?.batch,
+          cabinetID: data.takeList?.[0]?.cabinetID,
+          cabinet: { name: data.takeList?.[0]?.cabinetName }
         });
         message.success('耗材添加成功');
       } else {
-        message.error('未找到匹配的耗材信息');
+
+        // 确保cabinetID有默认值
+        const defaultCabinetID = deviceStore.getMainCabinet.ipAddress|| 0;
+        const defaultCabinetName = deviceStore.getMainCabinet.name|| '';
+
+        formData.value.cabinetID = data.takeList?.[0]?.cabinetID || defaultCabinetID;
+        formData.value.cabinetName = data.takeList?.[0]?.cabinetName || defaultCabinetName;
+        formData.value.items.unshift({
+          code: '',
+          name: '',
+          spec: '',
+          manufacturer: '',
+          brand: '',
+          rfid: currentBarcode,
+          batch: '',
+          cabinetID: defaultCabinetID || 0,
+          cabinet: { name: "" }
+        })
+        // message.error('未找到匹配的耗材信息');
       }
     }
   } catch (error) {
@@ -286,7 +305,7 @@ const handleScannerInput = async () => {
 
 // 表格列定义
 const columns = [
-  { 
+  {
     type: 'selection',
     disabled: (row: any) => false, // 确保所有行都可选
     defaultChecked: true // 默认勾选所有行
@@ -339,6 +358,7 @@ const handleConfirmReturn = async () => {
       return;
     }
 
+
     // 调用API提交盘点数据
     const response = await stockCheckApi({
       cabinetID: formData.value.cabinetID || 0,
@@ -349,13 +369,13 @@ const handleConfirmReturn = async () => {
 
     if (response && response.data) {
       message.success('盘点数据提交成功');
-      
+
       // 隐藏当前表格
       emit('update:visible', false);
-      
+
       // 将盘点结果传递给父组件
       emit('confirm', response.data);
-      
+
       // 清空当前表格数据
       formData.value.items = [];
     } else {

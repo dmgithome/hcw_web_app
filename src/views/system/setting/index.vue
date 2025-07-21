@@ -385,6 +385,7 @@ const handleSave = async () => {
             systemExitLoginDisplayPage: formData.value.systemExitLoginDisplayPage, // 新增字段
             inventoryCountingMethod: formData.value.inventoryCountingMethod, // 新增字段
             inventoryCountingCycle: formData.value.inventoryCountingCycle,
+            fullInventoryMode: formData.value.fullInventoryMode, // 新增字段
             inventoryCountingTime: formData.value.inventoryCountingTime,
             reportCabinetDataInterval: formData.value.reportCabinetDataInterval,
             previousDayTakeConfirm: formData.value.previousDayTakeConfirm, // 修改为布尔类型
