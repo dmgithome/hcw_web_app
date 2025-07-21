@@ -1,6 +1,6 @@
 <template>
   <div style="width: 98%;height: 45rem; margin: 0 auto;" @keydown.enter.prevent>
-    <div class="flex items-center">
+    <div class="flex items-center" style="margin-bottom:1rem;">
       <!-- <div class="flex items-center mr-4" style="margin-bottom: auto">
         <label class="mr-2" style="width: 5rem">盘点货柜</label>
         <n-select v-model:value="rowData.cabinetID" :options="cabinetOptions" placeholder="请选择" style="width: 180px;" />
@@ -12,6 +12,7 @@
         <span style="font-size: 18px">扫码输入:</span>
         <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
         <n-input ref="scannerInputRef" v-model:value.trim="scannerInput" placeholder="请输入院内码" clearable
+        :maxlength="20"
           :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleScannerInput"
           @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput">添加</n-button>
@@ -166,7 +167,6 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
     //   scanBuffer.value = ''; // 清空缓冲区
     //   return;
     // }
-
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
       if (scanBuffer.value.length > 0) {
@@ -219,15 +219,13 @@ const initInputReadonly = () => {
  * 6. 验证扫描的耗材是否在退库单中
  */
 
-
-
 const handleScannerInput = async () => {
   // 新增货柜选择检查
 
-  if (!scannerInput.value) {
-    message.error('请输入院内码或条形码');
-    return;
-  }
+  // if (!scannerInput.value) {
+  //   message.error('请输入院内码或条形码');
+  //   return;
+  // }
 
   // 监测耗材是否已经在formData中存在
   const existingIndex = formData.value.items.findIndex(
@@ -250,8 +248,6 @@ const handleScannerInput = async () => {
 
     if (data) {
       // 处理返回的数据
-      console.log("扫码返回的数据:", data);
-
       // 将扫码结果添加到表格数据中
       if (data.takeList && data.takeList.length > 0) {
 
@@ -273,8 +269,8 @@ const handleScannerInput = async () => {
       } else {
 
         // 确保cabinetID有默认值
-        const defaultCabinetID = deviceStore.getMainCabinet.ipAddress|| 0;
-        const defaultCabinetName = deviceStore.getMainCabinet.name|| '';
+        const defaultCabinetID = deviceStore.getMainCabinet.ipAddress || 0;
+        const defaultCabinetName = deviceStore.getMainCabinet.name || '';
 
         formData.value.cabinetID = data.takeList?.[0]?.cabinetID || defaultCabinetID;
         formData.value.cabinetName = data.takeList?.[0]?.cabinetName || defaultCabinetName;
@@ -305,11 +301,6 @@ const handleScannerInput = async () => {
 
 // 表格列定义
 const columns = [
-  {
-    type: 'selection',
-    disabled: (row: any) => false, // 确保所有行都可选
-    defaultChecked: true // 默认勾选所有行
-  },
   { title: '耗材子编码', key: 'code', width: 150 },
   { title: '耗材名称', key: 'name', width: 150 },
   { title: '规格型号', key: 'spec', width: 150 },
@@ -395,18 +386,29 @@ const handleConfirmReturn = async () => {
  */
 onMounted(async () => {
   // 确保系统设置已加载
+  console.log('系统设置加载状态:', systemStore.systemSettings?.
+    inventoryCountingMethod);
   if (!systemStore.systemSettings) {
+    console.log('系统设置未加载，正在初始化...', systemStore.systemSettings);
+
     await systemStore.initSystemSettings();
   }
-
-  // 检查扫码模式
-  checkScannerMode();
 
   // 初始化输入框为只读状态，禁用软键盘
   if (isScannerMode.value) {
     nextTick(() => {
       initInputReadonly();
     });
+  }
+  // 检查扫码模式
+  checkScannerMode();
+
+  if (isScannerMode.value) {
+    console.log('扫码模式下，添加全局键盘监听');
+    if(scannerInputRef.value){
+      scannerInputRef.value.readOnly = false; // 确保输入框可编辑
+    }
+    document.addEventListener('keydown', handleGlobalKeydown);
   }
 
   // 注释：MQTT监听已移至父组件，子组件不再自行处理MQTT消息

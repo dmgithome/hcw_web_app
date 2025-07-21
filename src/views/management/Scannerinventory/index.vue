@@ -49,7 +49,7 @@ const stocktakingDialogVisible = ref(false); // 新增控制StocktakingDialog显
 //库存盘点
 const handleStocktaking = () => {
   console.log('handleStocktaking called');
-  dialogVisible.value = true;
+  // dialogVisible.value = true;
   stocktakingDialogVisible.value = true; // 打开StocktakingDialog
   showResultTable.value = false; // 确保在打开弹窗时隐藏结果表格
 };
