@@ -83,7 +83,7 @@ export const useDeviceStore = defineStore('device', {
             await addErrorLogApi({
               cabinetID: this.devices[index].id,
               reason: "设备离线",
-              status: "unresolved",
+              status: "400",
               type: "hardwareCommunicationException",
               position: this.devices[index].name,
               datetime: dayjs().format('YYYY-MM-DD HH:mm:ss')
