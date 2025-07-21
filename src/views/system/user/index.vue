@@ -147,9 +147,9 @@ const columns: DataTableColumns<any> = [
         key: 'dictionaryManagementPermission',
         render: row => {
             const permissionMap = {
-                'byOutboundOrder': '按出库单',
+                'byOutboundOrder': '按耗材取用权限',
                 'cabinetGroup': '货柜组',
-                'specifyCabinet': '按耗材取用权限'
+                'specifyCabinet': '指定货柜'
             };
             // 为了避免隐式的 'any' 类型错误，先对 row.dictionaryManagementPermission 进行类型检查
             const knownPermissions: Array<keyof typeof permissionMap> = ['byOutboundOrder', 'cabinetGroup', 'specifyCabinet'];

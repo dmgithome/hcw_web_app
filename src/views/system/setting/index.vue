@@ -230,8 +230,8 @@
                         <div class="flex-1">
                             <n-form-item label="是否显示高频盘点无操作提示确认框" class="flex-1">
                                 <n-radio-group v-model:value="formData.isShowHighFrequencyInventoryConfirm">
-                                    <n-radio :value=true>显示</n-radio>
-                                    <n-radio :value=false>隐藏</n-radio>
+                                    <n-radio :value="true">显示</n-radio>
+                                    <n-radio :value="false">隐藏</n-radio>
                                 </n-radio-group>
                             </n-form-item>
 
@@ -311,7 +311,7 @@ const formData = ref({
     pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
     takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
     spdinterfaceType: 0,// 设定更新取用归还确认时间
-    isShowHighFrequencyInventoryConfirm: true, // 是否显示高频盘点无操作提示确认框
+    isShowHighFrequencyInventoryConfirm: false, // 是否显示高频盘点无操作提示确认框
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -367,7 +367,7 @@ onMounted(async () => {
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
                 spdinterfaceType: response.data!.spdinterfaceType || 0,// 设定更新取用归还确认时间
-                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm || true // 是否显示高频盘点无操作提示确认框
+                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm // 是否显示高频盘点无操作提示确认框
             };
         }
     } catch (error) {
