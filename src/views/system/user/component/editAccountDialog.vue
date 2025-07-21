@@ -1,5 +1,5 @@
 <template>
-  <n-modal v-model:show="showModal">
+  <n-modal v-model:show="showModal" :autoFocus="false">
     <div> <!-- 添加包裹层 -->
       <n-card style="width: 600px" :title="isEditMode ? '编辑用户信息' : '添加新用户'" :header-style="{ padding: '20px 24px' }"
         :content-style="{ padding: '0 24px 20px' }">
@@ -79,6 +79,7 @@ import NfcDialog from './nfcDialog.vue'
 import FaceDialog from './faceDialog.vue'
 import FingerprintDialog from './fingerprintDialog.vue'
 import { useDeviceStore } from '~/src/store';
+import { FlashlightOutline } from '@vicons/ionicons5';
 
 
 const deviceStore = useDeviceStore();
