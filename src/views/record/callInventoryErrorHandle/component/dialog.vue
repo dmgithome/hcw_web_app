@@ -7,7 +7,7 @@
 			</div>
 		</template>
 		<n-card>
-			<div class="grid grid-cols-2 gap-4">
+			<div class="text-lg grid grid-cols-2 gap-4">
 				<div>
 					<strong>申领人:</strong> {{ rowData.userName }}
 				</div>
@@ -74,7 +74,7 @@ const formData = ref<FormData>({
 const fetchDetailData = async (recordOrderNumber: number) => {
   try {
     const response = await fetchApplicationOrderDetail({
-      ID: recordOrderNumber, // 使用统一的参数名
+      id: recordOrderNumber, // 使用统一的参数名
     });
     if (response.error) {
       formData.value.items = [];
