@@ -266,7 +266,7 @@
 
 
       <!-- Function Drawer -->
-      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg" :style="{
+      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg" :auto-focus=false :style="{
         backgroundImage: 'white', //'url(/highvalue/login-background.png)'
         backgroundSize: 'cover',
         backgroundPosition: 'center',
