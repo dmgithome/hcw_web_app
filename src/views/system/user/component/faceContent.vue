@@ -20,7 +20,8 @@
                 </div>
             </n-gi>
             <!-- 截图预览 -->
-            <n-gi v-show="hasCanvasContent" :span="24" :s-span="24" :m-span="12">
+            <n-gi v-show="hasCanvasContent" class="mb-12" :span="24"
+                :s-span="24" :m-span="12">
                 <canvas ref="canvasEl" v-if="!resultImage" style="width: 100%; height: 100%" class="object-contain" />
                 <!-- <img :src="resultImage" class="mx-auto rounded-lg shadow-md "
                     style=" width: 480px;height: 400px" /> -->
@@ -57,16 +58,28 @@ const emit = defineEmits<{
 const startCamera = async () => {
     try {
         resultImage.value = ''
+        // 统一使用前置摄像头配置
+        const videoConfig = {
+            width: 480,
+            height: 400,
+            facingMode: 'user'  // 所有设备默认前置
+        }
+
         stream.value = await navigator.mediaDevices.getUserMedia({
-            video: { width: 480, height: 400 }
-        })
+            video: videoConfig
+        }).catch(err => {
+            console.error('摄像头访问错误详情:', err.name, err.message);
+            throw err;
+        });
         if (videoEl.value) {
             videoEl.value.srcObject = stream.value
             hasCanvasContent.value = false
             startFaceDetection()
         }
     } catch (err) {
-        console.error('摄像头访问失败:', err)
+        console.error('摄像头访问失败:', err);
+        window.$message?.error('无法访问摄像头，请检查权限设置');
+        emit('cancel');
     }
 }
 
