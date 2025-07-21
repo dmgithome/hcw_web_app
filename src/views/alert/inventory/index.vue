@@ -2,12 +2,16 @@
 	<div>
 		<!-- 库存预警界面 -->
 		<div class="table-area">
-			<div style="margin-bottom: 2px ">
+			<div style="margin-bottom: 1rem;display: flex;width: 100%;justify-content: space-between;">
 				<!-- 描述 -->
-				<label class="mr-2" style="width: 5rem; color: #797979">
+				<label class="mr-2" style="width: 5rem; color: #797979;display: block;width: 30%;">
 					当前耗材库存不足: {{ tableData.length }} 种,耗材已申领:
 					{{ appliedCount }} 种,未申领: {{ unappliedCount }} 种
 				</label>
+				<a href="javascript:void(0)" class="text-link" @click="jumpApplicationRecord"
+					style="margin-left: 10px; color: #2080f0; text-decoration: underline; --n-color-hover: #4098fc; --n-text-color-hover: #4098fc;font-size: 18px;">
+					申领记录
+				</a>
 			</div>
 			<div>
 				<n-data-table :columns="columns" :data="tableData" />
@@ -138,11 +142,13 @@ const search = async () => {
 	}
 };
 
-
+function jumpApplicationRecord() {
+	emit('apply-stock', { type: "record_apply", isRecordValue: 7 })
+}
 
 function handleApplyStock(row: Record<string, any>) {
 	// 打开申领库存对话框并传递当前行数据
-	emit('apply-stock', {type:"apply",material:row});
+	emit('apply-stock', { type: "apply", material: row });
 	// 调用父组件的
 }
 

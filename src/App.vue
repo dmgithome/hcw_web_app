@@ -1,10 +1,10 @@
 <template>
-	<n-config-provider :theme="theme.naiveTheme" :theme-overrides="theme.naiveThemeOverrides" :locale="zhCN"
-		:date-locale="dateZhCN" class="h-full">
-		<naive-provider>
-			<router-view />
-		</naive-provider>
-	</n-config-provider>
+  <n-config-provider :theme="theme.naiveTheme" :theme-overrides="theme.naiveThemeOverrides" :locale="zhCN"
+    :date-locale="dateZhCN" class="h-full">
+    <naive-provider>
+      <router-view />
+    </naive-provider>
+  </n-config-provider>
 </template>
 
 <script setup lang="ts">
@@ -68,53 +68,107 @@ systemStore.initBusinessSettings()
 // // 注册自定义组件
 // registerCustomComponent();
 
-const mqttStore = useMqttStore();
-
-onMounted(async () => {
-	// 调用接口
-	console.log("开始检测设备状态");
-	veinStore.initDevices();
-	veinStore.startDetection();
-});
-
-onUnmounted(() => {
-	// 清除设备心跳定时器
-	if (typeof checkInterval === 'number') {
-		clearInterval(checkInterval);
-	}
-});
 
 const lastActivityTime = ref(Date.now());
 let inactivityTimer: NodeJS.Timeout | null = null;
+let backgroundTimer: NodeJS.Timeout | null = null;
+let hiddenStartTime = 0;
+
+// 增强的补偿计时方法
+const checkBackgroundTime = () => {
+  if (document.hidden) {
+    const elapsed = Math.floor((Date.now() - hiddenStartTime) / 1000);
+    const remaining = (systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800) - elapsed;
+    
+    if (remaining <= 0) {
+      auth.resetAuthStore();
+    } else {
+      console.log(`应用在后台已停留 ${elapsed} 秒，剩余 ${remaining} 秒将自动登出`);
+    }
+  }
+};
 
 // 重置活动时间的函数
 const resetActivityTimer = () => {
   lastActivityTime.value = Date.now();
   if (inactivityTimer) clearTimeout(inactivityTimer);
   
-  const timeout = systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800; // 默认30分钟
+  // 更新隐藏状态时间戳
+  if (document.hidden) {
+    hiddenStartTime = Date.now();
+    backgroundTimer = setInterval(checkBackgroundTime, 1000);
+  }
+
+  const timeoutSeconds = systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800;
   inactivityTimer = setTimeout(() => {
     auth.resetAuthStore();
-  }, timeout * 1000);
+  }, timeoutSeconds * 1000);
 };
 
-onMounted(() => {
+// 可见性变化处理
+const handleVisibilityChange = () => {
+  if (document.hidden) {
+    hiddenStartTime = Date.now();
+    backgroundTimer = setInterval(checkBackgroundTime, 1000);
+  } else {
+    if (backgroundTimer) clearInterval(backgroundTimer);
+    // 检查隐藏期间的时间差
+    const hiddenDuration = Math.floor((Date.now() - hiddenStartTime) / 1000);
+    if (hiddenDuration >= (systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800)) {
+      auth.resetAuthStore();
+    } else {
+      resetActivityTimer();
+    }
+  }
+};
+
+onMounted(async () => {
+  // 调用接口
+  console.log("开始检测设备状态");
+  veinStore.initDevices();
+  veinStore.startDetection();
   // 监听用户活动
   window.addEventListener('mousemove', resetActivityTimer);
   window.addEventListener('keydown', resetActivityTimer);
   window.addEventListener('click', resetActivityTimer);
   
+  // 添加移动端触摸事件监听
+  window.addEventListener('touchstart', resetActivityTimer, { passive: true });
+  window.addEventListener('touchend', resetActivityTimer, { passive: true });
+  
+  // 添加页面可见性检测
+  document.addEventListener('visibilitychange', resetActivityTimer);
+
+  // 修改可见性检测事件监听
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  
+  // 初始化时检测当前可见状态
+  if (document.hidden) {
+    hiddenStartTime = Date.now();
+    backgroundTimer = setInterval(checkBackgroundTime, 1000);
+  }
+
   // 初始化计时器
   resetActivityTimer();
 });
+
 onUnmounted(() => {
   window.removeEventListener('mousemove', resetActivityTimer);
   window.removeEventListener('keydown', resetActivityTimer);
   window.removeEventListener('click', resetActivityTimer);
-  
+
   if (inactivityTimer) clearTimeout(inactivityTimer);
+  // 清除设备心跳定时器
+  if (typeof checkInterval === 'number') {
+    clearInterval(checkInterval);
+  }
+  // 清理后台计时器
+  if (backgroundTimer) {
+    clearInterval(backgroundTimer);
+    backgroundTimer = null;
+  }
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
 });
 </script>
 
 <style scoped></style>
-

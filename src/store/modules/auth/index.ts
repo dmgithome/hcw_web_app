@@ -388,8 +388,9 @@ export const useAuthStore = defineStore("auth-store", {
 			} catch (e) {
 				console.error("NFC登录失败:", e);
 				window.$message?.error("NFC登录失败，请检查设备连接");
+			}finally{
+				this.loginLoading = false;
 			}
-			this.loginLoading = false;
 			return false;
 		},
 		/**

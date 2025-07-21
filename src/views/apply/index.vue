@@ -13,9 +13,10 @@
       <div class="button-container absolute top-0 right-0">
         <n-button type="primary" @click="addOutOfStockMaterial">添加缺货耗材</n-button>
         <n-button type="primary" style="margin-left: 10px;" @click="addOtherMaterial">添加其他耗材</n-button>
-        <n-button type="text" tag="a"
-          style="margin-left: 10px; color: #2080f0; text-decoration: underline; --n-color-hover: #4098fc; --n-text-color-hover: #4098fc"
-          @click="jumpApplicationRecord">申领记录</n-button>
+        <a href="javascript:void(0)" class="text-link" @click="jumpApplicationRecord"
+          style="margin-left: 10px; color: #2080f0; text-decoration: underline; --n-color-hover: #4098fc; --n-text-color-hover: #4098fc;font-size: 18px;">
+          申领记录
+        </a>
       </div>
       <n-data-table :columns="columns" :data="tableData" />
     </div>
