@@ -27,7 +27,7 @@
                 <div class="flex-1 flex flex-col pl-4">
 
                     <div class="flex gap-2 mb-4">
-                        <n-input id="scanInput" ref="inputRef" v-model:value="searchKeyword" placeholder="输入耗材名称或RFID查询"
+                        <n-input id="scanInput" ref="inputRef" v-model:value="searchKeyword" placeholder="输入耗材唯一码查询"
                             clearable @keyup.enter.prevent="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
                         <n-button type="primary" @click="handleSearch">查询</n-button>
                     </div>
@@ -124,9 +124,19 @@ const isInputFocused = ref(false);
 const message = useMessage(); // 添加消息提示，用于开门操作的反馈
 
 // 获取当前设备MAC地址（根据实际情况调整获取方式）
-// 当前步骤计算属性
+// 🐛 BUG修复：当前步骤计算属性
+// 原问题：直接使用 scanProgress 导致步骤编号错乱
+// 修复：添加边界检查，确保步骤索引不会超出当前模式的步骤数组范围
 const currentStep = computed(() => {
-    return inventoryStore.scanProgress || 0;
+    const progress = inventoryStore.scanProgress || 0;
+    const maxSteps = currentSteps.value.length;
+    
+    // 边界检查：确保进度值在有效范围内 (1 到 maxSteps)
+    // n-steps 组件期望的是从1开始的索引
+    if (progress < 1) return 1;
+    if (progress > maxSteps) return maxSteps;
+    
+    return progress;
 });
 
 const activeStep = ref('take');
@@ -181,9 +191,9 @@ const statisticsInfo = computed(() => {
 const currentSteps = computed(() => {
     return activeStep.value === 'take' ?
         [
-            { title: '开门', description: '打开柜门取货' },
-            { title: '取货', description: '取出耗材' },
-            { title: '扫码', description: '扫描耗材二维码' },
+            { title: '开门', description: '打开柜门取用' },
+            { title: '取用', description: '取出耗材' },
+            { title: '扫码', description: '扫描待取用耗材' },
             { title: '关门', description: '完成操作关闭柜门' }
         ] :
         [
@@ -202,7 +212,9 @@ const handleTake = () => {
         return;
     }
     
-    inventoryStore.updateScanProgress(1); // 重置步骤进度
+    // 🐛 BUG修复：模式切换时正确重置步骤进度
+    // 确保切换到取用模式时，步骤进度重置为第一步
+    inventoryStore.updateScanProgress(1); // 重置步骤进度到第一步
     activeStep.value = 'take';
     tableData.value = [];
     searchKeyword.value = '';
@@ -216,7 +228,9 @@ const handleReturn = () => {
         return;
     }
     
-    inventoryStore.updateScanProgress(1); // 重置步骤进度
+    // 🐛 BUG修复：模式切换时正确重置步骤进度
+    // 确保切换到归还模式时，步骤进度重置为第一步
+    inventoryStore.updateScanProgress(1); // 重置步骤进度到第一步
     activeStep.value = 'return';
     tableData.value = [];
     searchKeyword.value = '';
