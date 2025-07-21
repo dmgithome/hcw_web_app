@@ -67,7 +67,7 @@ import { ref, onMounted, onUnmounted, watch } from 'vue'
 import TablePaginate from '@/components/common/table-paginate.vue'
 import type { DataTableColumns } from 'naive-ui'
 // API调用：从字典服务获取耗材字典列表
-import { fetchConsumableDictionaryList } from '@/service/api/dictionary'
+import { fetchLocalConsumableDictionaryList } from '@/service/api/dictionary'
 import { paginateSize } from '@/settings/table-paginate';
 import { NButton, NTag, useMessage, useDialog } from 'naive-ui'
 import { addExpiryWarningConsumable, Type } from '@/service/api/system'
@@ -90,7 +90,7 @@ const paginate = ref({
 
 const loading = ref(false)
 const message = useMessage()
-// API数据存储：存储从 fetchConsumableDictionaryList 获取的耗材列表
+// API数据存储：存储从 fetchLocalConsumableDictionaryList 获取的耗材列表
 const consumableList = ref<ConsumableItem[]>([])
 
 // 修改后的列定义
@@ -232,10 +232,10 @@ const resetSearch = () => {
 
 
 // API调用：获取所有耗材字典数据的方法
-// 调用 fetchConsumableDictionaryList API 获取耗材字典列表
+// 调用 fetchLocalConsumableDictionaryList API 获取耗材字典列表
 const loadConsumableData = async () => {
     try {
-        const { data, error } = await fetchConsumableDictionaryList({
+        const { data, error } = await fetchLocalConsumableDictionaryList({
         ...queryParams.value,
         page: paginate.value.currentPage,
         pagesize: paginate.value.pageSize,
