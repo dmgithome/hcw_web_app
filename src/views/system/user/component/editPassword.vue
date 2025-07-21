@@ -1,5 +1,5 @@
 <template>
-    <n-modal v-model:show="showModal">
+    <n-modal v-model:show="showModal" :maskClosable="false">
         <n-card style="width: 500px" title="修改密码" :header-style="{ padding: '20px 24px' }"
             :content-style="{ padding: '0 24px 20px' }">
             <n-form ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="100">
