@@ -8,11 +8,10 @@
       <!-- <n-button type="info" @click="fillMockData">填充测试数据</n-button> -->
       <!-- 扫码模式下的扫码输入框 -->
       <!-- <div v-if="isScannerMode" class="mb-4" style="margin-left: auto;"> -->
-      <div class="flex items-center gap-4" style="margin-left: auto;">
+      <div class="flex items-center gap-4" style="margin-left: auto;" >
         <span style="font-size: 18px">扫码输入:</span>
         <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
-        <n-input ref="scannerInputRef" v-model:value.trim="scannerInput" placeholder="请输入院内码" clearable
-        :maxlength="20"
+        <n-input ref="scannerInputRef" v-model:value.trim="scannerInput" placeholder="请输入院内码" clearable :maxlength="18"
           :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleScannerInput"
           @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput">添加</n-button>
@@ -226,14 +225,22 @@ const handleScannerInput = async () => {
   //   message.error('请输入院内码或条形码');
   //   return;
   // }
+  if (scannerInput.value === '') {
+    return;
+  }
 
   // 监测耗材是否已经在formData中存在
+  // 修改位置：替换原有的重复检查逻辑
   const existingIndex = formData.value.items.findIndex(
     (item: { rfid: any; }) => item.rfid === scannerInput.value
-  )
+  );
   if (existingIndex > -1) {
-    message.warning('该耗材已存在，无需重复添加！')
-    return
+    // 移除原位置元素并添加到数组开头
+    const [existingItem] = formData.value.items.splice(existingIndex, 1);
+    formData.value.items.unshift(existingItem);
+    message.success('该耗材已置顶更新！');
+    scannerInput.value = ''; // 清空输入框
+    return;
   }
 
   // 新增自动清空逻辑
@@ -253,7 +260,6 @@ const handleScannerInput = async () => {
 
         formData.value.cabinetID = data.takeList[0].cabinetID;
         formData.value.cabinetName = data.takeList[0].cabinetName;
-
         formData.value.items.unshift({
           code: data.takeList?.[0]?.code,
           name: data.takeList?.[0]?.name,
@@ -292,10 +298,7 @@ const handleScannerInput = async () => {
     console.error('扫码查询失败:', error);
     message.error('扫码查询失败，请重试');
   } finally {
-    // 输入框已在开始时清空，这里只需要重新聚焦
-    if (scannerInputRef.value) {
-      scannerInputRef.value.focus();
-    }
+    scannerInput.value = '';
   }
 };
 
@@ -405,7 +408,7 @@ onMounted(async () => {
 
   if (isScannerMode.value) {
     console.log('扫码模式下，添加全局键盘监听');
-    if(scannerInputRef.value){
+    if (scannerInputRef.value) {
       scannerInputRef.value.readOnly = false; // 确保输入框可编辑
     }
     document.addEventListener('keydown', handleGlobalKeydown);
