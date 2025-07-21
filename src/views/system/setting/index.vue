@@ -80,7 +80,7 @@
                         <n-form-item label="整库盘点模式" class="flex-1">
                             <n-radio-group v-model:value="formData.fullInventoryMode">
                                 <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 -->
-                                <n-radio value="=RFID">RFID盘点</n-radio>
+                                <n-radio value="RFID">RFID盘点</n-radio>
                                 <n-radio value="scanner">扫码盘点</n-radio>
                             </n-radio-group>
                         </n-form-item>

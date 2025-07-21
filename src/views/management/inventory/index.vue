@@ -1,6 +1,6 @@
 <template>
   <div class="flex items-center mb-4">
-    <h2 class="text-xl font-bold">库存盘点</h2>
+    <h2 class="text-xl font-bold">RFID库存盘点</h2>
   </div>
   <!-- 使用 flex 布局 -->
   <div class="flex h-screen">

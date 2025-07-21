@@ -3,7 +3,7 @@
     v-model:show="inventoryStore.showHighFrequencyInventoryDialog"
     preset="dialog"
     title="操作提示"
-    positive-text="全盘"
+    positive-text="归还耗材"
     negative-text="返回"
     @positive-click="handleFullInventory"
     @negative-click="handleCancel"

@@ -9,6 +9,7 @@ interface SystemState {
     systemSettings: {
         inventoryCountingCycle: number;
         inventoryCountingMethod: string;
+        fullInventoryMode: string;
         inventoryCountingTime: number;
         isEnableScheduledRestart: boolean;
         noOperationExitLoginWaitTime: number;
