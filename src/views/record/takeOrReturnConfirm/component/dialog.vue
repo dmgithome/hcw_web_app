@@ -2,7 +2,7 @@
 	<n-modal :show="visible"  @update:show="(value) => emit('update:visible', value)"  preset="card"  closable style="width: 80%;height: 45rem; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
-				<h2 class="text-xl font-bold">取用归还详情</h2>
+				<h2 class="text-xl font-bold">取用归还确认记录</h2>
 				<!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
 			</div>
 		</template>
