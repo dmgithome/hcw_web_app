@@ -187,6 +187,15 @@
                   <!-- clamp(1.5rem, 3vw, 2.5rem): 响应式字体大小，最小1.5rem，理想3vw，最大2.5rem -->
                   <n-icon :component="functions[3].meta.icon" class="text-3xl text-white"
                     style="position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%); z-index: 1; font-size: clamp(1.5rem, 3vw, 2.5rem) !important" />
+                  <!-- 新增预警数量显示 -->
+                  <!-- v-if="alertData?.totalAlerts > 0"  -->
+                  <div v-show="totalAlerts > 0" style="position: absolute; top: 15%; left: 54%; color: #D00000;border: 3px solid #D00000;
+                           width: 1.8vw; height: 1.8vw; border-radius: 50%; display: flex; 
+                           align-items: center; justify-content: center; font-size: 1vw;
+                           font-weight: bold; 
+                           box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 2">
+                    {{ totalAlerts}}
+                  </div>
                   <!-- 标题文字位于图标下方 -->
                   <!-- top: 50%: 距离顶部50%的位置，在图标下方 -->
                   <h3 class="text-center text-lg font-medium text-white font-bold"
@@ -311,7 +320,7 @@
             <!-- 记录查询页面 -->
             <div v-else>
               <!-- 移除slot覆盖，使用RecordQuery组件的默认样式 -->
-              <RecordQuery :images="recordImages"
+              <RecordQuery ref="recordQueryRef" :images="recordImages"
                 :titles="subMenus.map((m: { meta: { title: any; }; }) => m?.meta.title || '')"
                 @item-click="handleRecordClick" />
               <component :is="activeComponent" :selectedMaterial="selectedMaterial" @clear-stock="clearSelectedMaterial"
@@ -340,7 +349,7 @@
 
 
 <script setup lang="tsx">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
@@ -370,6 +379,7 @@ import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 import ScanDialog from "./component/scanDialog.vue";
 import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
+import { fetchAlertNumber } from '@/service/api/warning';
 import HightRfidReturnTipDialog from './component/hightRfidReturnTipDialog.vue';
 
 
@@ -402,7 +412,7 @@ onMounted(async () => {
   }
 });
 const homeData = ref();
-
+const totalAlerts = ref(0); // 预警模块数量
 
 // 加载首页数据
 const loadHomeData = async () => {
@@ -452,6 +462,7 @@ const currentComponent = ref<{ name: string, meta: {} } | null>(null) // 当前�
 const selectedMaterial = ref<any>(null)
 const activeFunction = ref<any>(null);
 const activeTab = ref<string>('');
+const recordQueryRef = ref<InstanceType<typeof RecordQuery>>();
 
 const subMenus = computed(() => {
   // activeFunction.value?.children || []
@@ -537,6 +548,9 @@ const loadingVisible = computed({
   set: (val: boolean) => inventoryStore.setLoadingVisibility(val)
 });
 const currentRFIDCount = computed(() => inventoryStore.currentRFIDCount)
+const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
+const currentUserId = computed(() => authStore.userInfo.userId);
+
 
 watch(showDrawer, (newVal: any) => {
   if (!newVal) {
@@ -561,7 +575,11 @@ watch(() => authStore.getIsSameUser, (newVal) => {
   }
 });
 
-
+watch(currentUserId, (newVal) => {
+  if (newVal === "" && systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage") {
+    showDrawer.value = false;
+  }
+})
 
 function clearLowValueTimer() {
   // 清除定时器
@@ -580,15 +598,6 @@ function setLowValueTimer() {
   }
   lowValueTimer.value = setInterval(loadHomeData, 30 * 1000);
 }
-const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
-const currentUserId = computed(() => authStore.userInfo.userId);
-
-watch(currentUserId, (newVal) => {
-
-  if (newVal === "" && systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage") {
-    showDrawer.value = false;
-  }
-})
 
 const isCardVisible = (index: number) => {
   if (!currentUserRole.value) return false;
@@ -600,6 +609,7 @@ const isCardVisible = (index: number) => {
     1: true, // 记录查询
     2: true, // 科室申领
     3: true, // 预警
+
     4: ['库管员'].includes(currentUserRole.value), // 入库退库
     5: false, // 系统设置（默认隐藏）
     6: ['库管员'].includes(currentUserRole.value), // 货柜设置
@@ -652,8 +662,8 @@ const handleFunctionClick = (item: any, child?: any) => {
 };
 
 // 接收预警组件传递的数据
-const handleMaterialSelect = (params: { type: string, material?: any }) => {
-  let { type, material } = params
+const handleMaterialSelect = (params: { type: string, material?: any, isRecordValue?: number }) => {
+  let { type, material, isRecordValue } = params
   selectedMaterial.value = material;
 
   // 递归查找函数
@@ -709,6 +719,20 @@ function backHome() {
   router.push({ name: 'home' });
 }
 
+// 获取预警模块中预警耗材数量
+async function fetchAlertNumberFunc() {
+  try {
+    // 判断system.businessSettings中是否有isEnableExpiryWarning、isEnableOverprivilegeWarning、isEnableTakeUnreturnWarning、isEnableStockWarning字段
+    let { isEnableExpiryWarning = false, isEnableOverprivilegeWarning = false, isEnableTakeUnreturnWarning = false, isEnableStockWarning = false } = systemStore.businessSettings || {};
+    await fetchAlertNumber(isEnableExpiryWarning, isEnableOverprivilegeWarning, isEnableStockWarning, isEnableTakeUnreturnWarning).then((res: any) => {
+      if (res.data) {
+        totalAlerts.value = res.data.expireNumber + res.data.InventoryNumber + res.data.overTakeNumber + res.data.overTimeNumber;
+      }
+    });
+  } catch (error) {
+    console.error('获取预警模块中预警耗材数量失败:', error);
+  }
+}
 
 // 记录所有在盘点的货柜信息
 const inStockCabinet = ref<Record<string, {
@@ -718,76 +742,6 @@ const inStockCabinet = ref<Record<string, {
 }>>({}); //key-userID： 货柜MAC地址-userID
 
 
-// function handleMqttMessage() {
-//   // 监听盘点结果消息
-//   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-
-//     const { EPC: rawEPC, IP: MAC } = payload;
-//     // 新增数据处理逻辑
-//     const EPC = rawEPC
-//       .replace(/\s+/g, '')  // 去除所有空格
-//       .replace(/0{2}$/, '') // 去除最后导零
-//       .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
-//     // console.log("EPC：", EPC);
-
-//     if (inStockCabinet.value && inStockCabinet.value[MAC]) {
-//       if (!showInventory.value) {
-//         // 更新计数并显示弹窗
-//         currentRFIDCount.value = inStockCabinet.value[MAC]?.RFID?.length || 0;
-//         if (loadingVisible.value === false) {
-//           loadingVisible.value = true;
-//         }
-
-//       }
-//       if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
-//         inStockCabinet.value[MAC].RFID.push(EPC);
-//       }
-//     } else {
-//       // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
-
-//       if (!inStockCabinet.value[MAC]) {
-//         inStockCabinet.value[MAC] = {
-//           MAC,
-//           userID: Number(authStore.userInfo.userId),
-//           RFID: [EPC]
-//         };
-//       }
-//       inStockCabinet.value[MAC].RFID.push(EPC);
-
-//     }
-
-//   })
-
-
-//   // 监听停止盘点消息
-//   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_RESULT, (payload) => {
-//     const { ReaderId: MAC } = payload;
-//     console.log("停止盘点：", payload);
-
-//     if (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') {
-//       // 使用lodash防抖函数（1000ms）
-//       const debouncedProcess = debounce(async () => {
-//         try {
-//           loadingVisible.value = false;
-//           const success = await inventoryStore.getInventoryResultByRFID(
-//             MAC,
-//             inStockCabinet.value[MAC]?.RFID || [],
-//           );
-//           if (success) {
-//             showInventory.value = true;
-//           }
-//         } catch (e) {
-//           console.log(`停止盘点处理失败: ${e}`);
-//         }
-
-//       }, 1000);
-//       debouncedProcess();
-//     }
-//   });
-
-
-// };
-// 在setup中初始化
 
 // 初始化MQTT消息处理器参数
 const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
@@ -803,6 +757,7 @@ onMounted(async () => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
     // 自动提交盘点结果
     inventoryStore.autoSubmitTakeOrResult();
+    fetchAlertNumberFunc();
   }, 1000);
 
   handleMqttMessage(); //监听mqtt盘点消息

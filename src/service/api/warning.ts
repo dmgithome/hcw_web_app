@@ -112,3 +112,10 @@ export const fetchOvertakeListHandle = async (data: OvertakeListHandleRequest) =
   return adapter(adapterOfFetchOvertakeListHandle, response);
 };
 
+
+
+// /api/alert/getAlertNumber 获取预警数量
+export const fetchAlertNumber = async (isShowExpire:boolean,isShowInventory:boolean,isShowOverTake:boolean,isShowOverTime:boolean) => {
+  const response = await request.get('/api/alert/getAlertNumber', { params: { isShowExpire,isShowInventory,isShowOverTake,isShowOverTime } });
+  return response
+}
