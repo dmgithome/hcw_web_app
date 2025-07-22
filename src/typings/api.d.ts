@@ -1561,15 +1561,11 @@ declare namespace RecordManagement {
 		/**
 		 * 货柜
 		 */
-		cabinet: {
-			/** 货柜ID */
-			id: number;
-
-		};
+		cabinetID?: number | null;
 		/**
 		 * 处理日期范围
 		 */
-		date?: string;
+		date?: string[] | null;
 		/**
 		 * 异常类型
 		 */

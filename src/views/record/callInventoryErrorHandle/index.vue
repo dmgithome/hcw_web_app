@@ -69,7 +69,6 @@ import { ref, h, onMounted } from 'vue';
 import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
-import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
 import { fetchCallInventoryErrorHandleRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
@@ -227,7 +226,7 @@ interface ApplicationRecordItem {
 const search = async () => {
   try {
     const response = await fetchCallInventoryErrorHandleRecordList({
-      cabinet: searchParams.value.cabinetID ? { id: searchParams.value.cabinetID } as const : { id: 0 },
+      cabinetID: searchParams.value.cabinetID ? searchParams.value.cabinetID : null,
       errorType: searchParams.value.ErrorType as any,
       handleType: searchParams.value.handlingMethod as any,
       date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : null,
