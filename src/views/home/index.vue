@@ -20,11 +20,11 @@
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日入库：{{
                   homeData?.todayInbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayInbound?.totalNum || 0
-                }}个</p>
+                  }}个</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayInbound?.price || 0 }}
                 </p>
               </div>
@@ -36,11 +36,11 @@
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日出库：{{
                   homeData?.todayOutbound?.consumableTypeCount || 0
-                }}种耗材</p>
+                  }}种耗材</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayOutbound?.totalNum || 0
-                }}个</p>
+                  }}个</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayOutbound?.price || 0 }}
                 </p>
               </div>
@@ -64,7 +64,7 @@
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0
-                }}个</p>
+                  }}个</p>
               </div>
             </n-card>
           </div>
@@ -194,7 +194,7 @@
                            align-items: center; justify-content: center; font-size: 1vw;
                            font-weight: bold; 
                            box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 2">
-                    {{ totalAlerts}}
+                    {{ totalAlerts }}
                   </div>
                   <!-- 标题文字位于图标下方 -->
                   <!-- top: 50%: 距离顶部50%的位置，在图标下方 -->
@@ -398,6 +398,9 @@ watch(currentScene, (newScene) => {
     clearLowValueTimer()
   }
 });
+
+// 新增定时器变量
+const alertTimer = ref<NodeJS.Timer>();
 
 onMounted(async () => {
   await systemStore.initSystemSettings();
@@ -755,12 +758,15 @@ onMounted(async () => {
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    // 自动提交盘点结果
     inventoryStore.autoSubmitTakeOrResult();
-    fetchAlertNumberFunc();
   }, 1000);
 
   handleMqttMessage(); //监听mqtt盘点消息
+  fetchAlertNumberFunc();
+  // 设置定时器（60秒）
+  alertTimer.value = setInterval(() => {
+    fetchAlertNumberFunc();
+  }, 60 * 1000);
 
 });
 
@@ -776,6 +782,11 @@ onBeforeUnmount(() => {
     // 保持在首页
   } else {
     router.push('/login');
+  }
+
+  // 清除定时器
+  if (alertTimer.value) {
+    clearInterval(alertTimer.value as unknown as number);
   }
 });
 

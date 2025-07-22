@@ -20,14 +20,19 @@
                 </div>
             </n-gi>
             <!-- 截图预览 -->
-            <n-gi v-show="hasCanvasContent" class="mb-12" :span="24"
-                :s-span="24" :m-span="12">
-                <canvas ref="canvasEl" v-if="!resultImage" style="width: 100%; height: 100%" class="object-contain" />
+            <n-gi v-show="hasCanvasContent" :span="24" :s-span="24" :m-span="12">
+                <canvas ref="canvasEl" v-if="!resultImage" style="width: 100%; height: 400px" class="object-contain" />
                 <!-- <img :src="resultImage" class="mx-auto rounded-lg shadow-md "
                     style=" width: 480px;height: 400px" /> -->
 
             </n-gi>
         </n-grid>
+        <div v-if="isRegistering" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="p-6 rounded-lg flex items-center space-x-3">
+                <n-spin size="medium" />
+                <span class="text-lg">正在注册人脸...请稍候</span>
+            </div>
+        </div>
     </n-card>
 </template>
 
@@ -171,7 +176,7 @@ const startFaceDetection = () => {
         }
     }, 1000)
 }
-
+const isRegistering = ref(false) // 新增注册状态变量
 // 截图并提交
 const captureAndSubmit = async () => {
     if (!videoEl.value || !canvasEl.value) return
@@ -182,8 +187,9 @@ const captureAndSubmit = async () => {
         canvasEl.value.height = videoEl.value.videoHeight
         ctx.drawImage(videoEl.value, 0, 0)
 
-        try {
+        try {           
             isProcessing.value = true
+            isRegistering.value = true // 开始注册时显示提示
             const imageBase64 = canvasEl.value.toDataURL('image/jpeg', 0.8)
 
             // 新增状态更新
@@ -204,6 +210,7 @@ const captureAndSubmit = async () => {
             resultImage.value = imageBase64
             stopCamera()
         } finally {
+            isRegistering.value = false // 关闭提示
             isProcessing.value = false
             countdown.value = 0
         }

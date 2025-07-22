@@ -31,11 +31,9 @@ const authStore = useAuthStore();
 const mqttStore = useMqttStore();
 const deviceStore = useDeviceStore()
 //  videoStreamUrl: 'http://localhost:8080',
-console.log("222", deviceStore.getMainCabinet.ipAddress);
 const isStreamActive = ref(false);
 const videoStreamUrl = computed(() => {
 	// 主柜地址
-
 	return "http://" + deviceStore.getMainCabinet.ipAddress + ':8080';
 })
 const isLoading = ref(false);
