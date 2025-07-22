@@ -57,7 +57,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import TablePaginate from '@/components/common/table-paginate.vue'
 import type { DataTableColumns } from 'naive-ui'
-import { fetchConsumableDictionaryList } from '@/service/api/dictionary'
+import { fetchLocalConsumableDictionaryList } from '@/service/api/dictionary'
 import { paginateSize } from '@/settings/table-paginate';
 import { NButton, NTag, useMessage, useDialog } from 'naive-ui'
 import { addStockWarningConsumable } from '@/service/api/parameter'
@@ -197,7 +197,7 @@ const resetSearch = () => {
 // 获取所有耗材字典数据的方法
 const loadConsumableData = async () => {
     try {
-        const { data, error } = await fetchConsumableDictionaryList({
+        const { data, error } = await fetchLocalConsumableDictionaryList({
             ...queryParams.value,
             page: paginate.value.currentPage,
             pagesize: paginate.value.pageSize,

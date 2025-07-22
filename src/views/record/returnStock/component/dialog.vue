@@ -7,7 +7,7 @@
 			</div>
 		</template>
 		<n-card>
-			<div class="grid grid-cols-2 gap-4">
+			<div class="text-lg grid grid-cols-2 gap-4">
 				<div>
 					<strong>退库人:</strong> {{ rowData.user.name }}
 				</div>
@@ -22,7 +22,7 @@
 					'其他' }}
 				</div>
 			</div>
-			<div class="grid grid-cols-1 gap-4 mt-4">
+			<div class="text-lg grid grid-cols-1 gap-4 mt-4">
 				<div>
 					<strong>退库时间:</strong> {{ rowData.time }}
 				</div>

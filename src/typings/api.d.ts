@@ -132,6 +132,7 @@ declare namespace SystemManagement {
 		noOperationExitLoginWaitTime: number; // 无操作退出登录等待时间
 		inventoryCountingCycle: number; // 库存盘点轮次
 		inventoryCountingTime: number;// 库存盘点时间
+		fullInventoryMode: string; // 整库盘点模式
 		reportCabinetDataInterval: number; // 上报货柜数据间隔
 		//isEnableInStationMessage: boolean; // 是否启用站内消息
 		isEnableScheduledRestart: boolean; // 是否启用定时重启
@@ -145,6 +146,7 @@ declare namespace SystemManagement {
 		lastPendingFetchTime: string;//查看上次更新待上架单的时间
 		takeOrReturnConfirmTime: string;//设定更新取用归还确认时间
 		spdinterfaceType:number;//spd接口类型，0表示使用诺浦spd接口，1表示其它spd接口
+		isShowHighFrequencyInventoryConfirm:boolean;//是否显示高频库存确认
 	}
 
 	//获取 接口管理列表

@@ -13,14 +13,14 @@
 			@update:dark="theme.setDarkMode"
 		/>
 		<div class="flex flex-col items-center gap-4 z-4">
-			<div class="text-center mb-[-80px]" style="margin-top: 50px"> 
+			<div class="text-center mb-[-80px]" style="margin-top: 55px"> 
 				<n-gradient-text 
 					:gradient="{
 						from: '#CADFFF',
 						to: '#1A469A'
 					}"
 					:size="28"
-					style="font-size: clamp(1rem, 4vw, 1.8rem)"
+					style="font-size: 28px"
 				>
 				{{ systemName }}
 				</n-gradient-text>

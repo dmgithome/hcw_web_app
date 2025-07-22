@@ -45,7 +45,7 @@
 			
 			<h1
 				class="font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent flex-1 text-center"
-				style="font-size: 24px"
+				style="font-size: 28px"
 			>
 				{{ systemName }}
 			</h1>

@@ -1,7 +1,10 @@
 <template>
     <n-modal v-model:show="visible">
-        <n-card style="width: 37.5rem;height: 43rem;display: flex;justify-content: center;align-items: center;" title="人脸录入"> <!-- 加宽对话框 -->
-            <div class="flex flex-col items-center" style="width: 30rem; height: 30rem;align-items: center;justify-content: center;" v-if="!showFaceContent">
+        <n-card style="width: 37.5rem;height: 43rem;display: flex;justify-content: center;align-items: center;"
+            title="人脸录入"> <!-- 加宽对话框 -->
+            <div class="flex flex-col items-center"
+                style="width: 30rem; height: 30rem;align-items: center;justify-content: center;"
+                v-if="!showFaceContent">
                 <template v-if="currentUser?.face?.id">
                     <img :src="currentUser?.face?.face_img" alt="人脸图片" class="w-100 h-100 rounded-1 mb-1 mt-0"
                         @error="handleImageError" />
@@ -90,7 +93,14 @@ const startFaceRegistration = () => {
     speakText('请正对摄像头开始采集人脸信息');
     showFaceContent.value = true
     isRegistering.value = true
-    // faceContentRef.value?.startCamera()
+
+    // 新增平台检测提示
+    const isWindows = navigator.userAgent.indexOf('Windows') !== -1
+    if (isWindows) {
+        // speakText('Windows系统请确保已连接摄像头设备');
+        console.log('Windows系统请确保已连接摄像头设备');
+    }
+
     nextTick(() => {
         faceContentRef.value?.startCamera()
     })

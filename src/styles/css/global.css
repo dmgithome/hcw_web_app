@@ -21,3 +21,8 @@ body,
   label {
 	font-size: 18px !important;
   }
+  /* dialog标题 */
+.n-dialog__title {
+  font-size: 20px !important;
+}
+  

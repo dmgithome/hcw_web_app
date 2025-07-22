@@ -23,6 +23,7 @@ import NonePutManagement from '@/views/management/none/index.vue';
 import ReturnManagement from '@/views/management/return/index.vue';
 import hasOrderReturnManagement from '@/views/management/hasOrderReturn/index.vue';
 import InventoryManagement from '@/views/management/inventory/index.vue';
+import ScannerInventoryManagement from '@/views/management/Scannerinventory/index.vue';
 import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
 import InterfaceManagement from '@/views/system/interface/index.vue';
@@ -201,7 +202,8 @@ export const functions = [
             { name: 'management_none', meta: { title: '无单入库', component: NonePutManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
             { name: 'management_return', meta: { title: '无单退库', component: ReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
             { name: 'management_hasOrderReturn', meta: { title: '有单退库', component: hasOrderReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
-            { name: 'management_inventory', meta: { title: '库存盘点', component: InventoryManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } }
+            { name: 'management_inventory', meta: { title: 'RFID库存盘点', component: InventoryManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
+            { name: 'management_scanner_inventory', meta: { title: '扫码库存盘点', component: ScannerInventoryManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } }
 
         ]
     },

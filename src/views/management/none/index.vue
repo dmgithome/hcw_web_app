@@ -233,9 +233,8 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
       // 将数组转换成字符串，用逗号分隔
       const RFIDString = notInStockData.join(',');
 
-      let { data: stockData } = generateMockConsumables({rfids:RFIDString}) 
-      // await queryStock(RFIDString) as { data: { items: { data: any[] } } };
-
+      let { data: stockData } = await queryStock(RFIDString) as { data: { items: { data: any[] } } };
+      //  generateMockConsumables({ rfids: RFIDString })
       if (stockData && Array.isArray(stockData.items)) {
 
         message.success(`已获取到${stockData.items.length}条库存数据`);
@@ -295,10 +294,10 @@ function handletMqttMessage() {
         .replace(/0{2}$/, '') // 去除前后导零
         .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
       //注意！！！临时移除
-      // if (EPC.startsWith('E')) {
-      //   console.error('检测到异常标签:', EPC);
-      //   return;
-      // }
+      if (EPC.startsWith('E')) {
+        console.error('检测到异常标签:', EPC);
+        return;
+      }
 
       if (EPCList.value.includes(EPC)) {
         return
@@ -335,7 +334,7 @@ function handletMqttMessage() {
     const { ReaderId: MAC, IsStopped = "" } = payload;
     // 增加存在性检查
     if (IsStopped !== "" && IsStopped === false) {
-     // 无论成功失败都关闭弹窗
+      // 无论成功失败都关闭弹窗
       // 盘点完成
       if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
         debouncedConsumeApi(MAC); //使用防抖函数
@@ -354,7 +353,7 @@ function handletMqttMessage() {
       // message.info(`准备开始盘点...`);
       showModal.value = true;
       EPCList.value = [];
-      if(inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID){
+      if (inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
         inStockCabinet.value[MAC].RFID = [];
       }
       // inStockCabinet.value[MAC].isStopInventory = false;
@@ -403,8 +402,8 @@ const handleSearch = async () => {
       }
 
       //  调用spd 接口查询库存
-      let { data: stockData } = generateMockConsumables({rfids:currentBarcode}) 
-      // await queryStock(currentBarcode) as { data: { items: { data: any[] } } };;
+      let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };
+      // generateMockConsumables({rfids:currentBarcode}) 
       if (stockData && Array.isArray(stockData.items)) {
 
         stockData.items.forEach(newItem => {
@@ -526,7 +525,7 @@ onMounted(() => {
   systemStore.updateInventoryType("inbound");
   EPCList.value = [];
   currentCount.value = 0;
-  
+
   inStockCabinet.value = {};
   if (!showScannerInput.value) {
     handletMqttMessage()
@@ -541,6 +540,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   systemStore.updateInventoryType("other");
+  if (!showScannerInput.value) {
+    mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
+    mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_END);
+  }
   if (showScannerInput.value) {
     // 移除全局键盘事件监听
     window.removeEventListener('keydown', handleGlobalKeydown);

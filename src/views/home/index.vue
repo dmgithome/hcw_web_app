@@ -18,11 +18,11 @@
             <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[18vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-3xl font-bold text-left w-full">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
+                <p style="font-size: 24px; text-align: left; width: 100%">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
                   }}种耗材</p>
-                <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
-                <p class="text-3xl text-left w-full">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
-                <p class="text-3xl text-left w-full">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
               </div>
             </n-card>
 
@@ -30,11 +30,11 @@
             <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[18vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-3xl font-bold text-left w-full">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
+                <p style="font-size: 24px; text-align: left; width: 100%">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
                   }}种耗材</p>
-                <p class="text-3xl text-left w-full">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
-                <p class="text-3xl text-left w-full">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
-                <p class="text-3xl text-left w-full">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
               </div>
             </n-card>
 
@@ -42,8 +42,8 @@
             <n-card v-for="(item, index) in functions.slice(2, 3)" :key="index + 3" class="w-[16vw] h-[23vh]"
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-3xl font-bold text-left w-full">库存预警</p>
-                <p class="text-3xl text-left w-full">耗材:{{ homeData?.inventoryAlert?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 24px; text-align: left; width: 100%;">库存预警</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.inventoryAlert?.consumableTypeCount || 0 }}种</p>
               </div>
             </n-card>
 
@@ -51,9 +51,9 @@
             <n-card v-for="(item, index) in functions.slice(3, 4)" :key="index + 4" class="w-[16vw] h-[23vh]"
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p class="text-3xl font-bold text-left w-full">近效期提醒：</p>
-                <p class="text-3xl text-left w-full">耗材:{{ homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
-                <p class="text-3xl text-left w-full">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0 }}个</p>
+                <p style="font-size: 24px; text-align: left; width: 100%">近效期提醒：</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0 }}个</p>
               </div>
             </n-card>
           </div>
@@ -266,7 +266,7 @@
 
 
       <!-- Function Drawer -->
-      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg" :style="{
+      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg" :auto-focus=false :style="{
         backgroundImage: 'white', //'url(/highvalue/login-background.png)'
         backgroundSize: 'cover',
         backgroundPosition: 'center',
@@ -279,7 +279,8 @@
                 style="width: 58px; height: 58px; margin-right: 24px; margin-top: 1px; cursor: pointer"
                 @click="backHome" />
               <!-- 子菜单 -->
-              <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line" :default-focused="false">
+              <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line"
+                :default-focused="false">
 
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
 
@@ -298,7 +299,7 @@
             <!-- 记录查询页面 -->
             <div v-else>
               <!-- 移除slot覆盖，使用RecordQuery组件的默认样式 -->
-              <RecordQuery ref="recordQueryRef" :images="recordImages"
+              <RecordQuery :images="recordImages"
                 :titles="subMenus.map((m: { meta: { title: any; }; }) => m?.meta.title || '')"
                 @item-click="handleRecordClick" />
               <component :is="activeComponent" :selectedMaterial="selectedMaterial" @clear-stock="clearSelectedMaterial"
@@ -310,6 +311,7 @@
             <component :is="activeTab" @apply-stock="handleMaterialSelect" :selectedMaterial="selectedMaterial"
               @clear-stock="clearSelectedMaterial" />
           </div>
+
         </n-drawer-content>
 
       </n-drawer>
@@ -320,12 +322,13 @@
       :rfid-count="currentRFIDCount" />
     <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
     <TakeConfirm />
+    <HightRfidReturnTipDialog />
   </n-layout>
 </template>
 
 
 <script setup lang="tsx">
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
@@ -355,6 +358,7 @@ import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 import ScanDialog from "./component/scanDialog.vue";
 import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
+import HightRfidReturnTipDialog from './component/hightRfidReturnTipDialog.vue';
 
 
 // 订阅mqtt 消息
@@ -362,7 +366,6 @@ const mqttStore = useMqttStore();
 const systemStore = useSystemStore();
 const authStore = useAuthStore();
 const message = useMessage();
-const recordQueryRef = ref<InstanceType<typeof RecordQuery>>();
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
 // 监听当前场景变化
@@ -447,12 +450,16 @@ const subMenus = computed(() => {
     // const inboundMethod = systemStore.businessSettings?.onShelfInboundMethod || 'all';
     // const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
 
-    let { onShelfInboundMethod, outboundMethod } = systemStore.businessSettings || {};
+    let { onShelfInboundMethod, outboundMethod} = systemStore.businessSettings || {};
+    let { fullInventoryMode } = systemStore.systemSettings || {};
     const managementMap = {
       'management_none': onShelfInboundMethod === 'noOrder' ? "management_none" : '',
       'management_single': onShelfInboundMethod === 'hasOrder' ? 'management_single' : '',
       'management_hasOrderReturn': outboundMethod === 'hasOrder' ? 'management_hasOrderReturn' : '',
       'management_return': outboundMethod === 'noOrder' ? 'management_return' : '',
+      'management_inventory':  fullInventoryMode === 'RFID' ? 'management_inventory' : '',
+      'management_scanner_inventory': fullInventoryMode === 'scanner' ? 'management_scanner_inventory' : '',
+
     };
 
     subMenus = subMenus?.filter((menu: { name: string | number; }) => {
@@ -460,7 +467,7 @@ const subMenus = computed(() => {
 
       if (!flagName && flagName !== '') return true;
 
-      return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return'];
+      return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return'|'management_inventory' |'management_scanner_inventory'];
     }) || [];
     if (currentComponent.value) {
       activeTab.value = currentComponent.value.name;
@@ -623,8 +630,8 @@ const handleFunctionClick = (item: any, child?: any) => {
 };
 
 // 接收预警组件传递的数据
-const handleMaterialSelect = (params: { type: string, material?: any, isRecordValue?: number }) => {
-  let { type, material, isRecordValue } = params
+const handleMaterialSelect = (params: { type: string, material?: any }) => {
+  let { type, material } = params
   selectedMaterial.value = material;
 
   // 递归查找函数
@@ -769,7 +776,6 @@ function handleMqttMessage() {
 }
 
 onMounted(async () => {
-
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
@@ -809,7 +815,6 @@ const handleRecordClick = (index: number) => {
 :deep(.n-tabs-tab__label) {
   font-size: 18px !important;
 }
-
 /* 添加响应式样式 */
 @media (max-width: 1024px) {
   .card {
@@ -908,7 +913,7 @@ const handleRecordClick = (index: number) => {
 
 /* 移除原有的负边距样式，改用绝对定位 */
 .n-card h3 {
-  font-size: 1.2vw !important;
+  font-size: 24px !important;
 }
 
 /* 科技感渐变边框 */
@@ -943,7 +948,7 @@ const handleRecordClick = (index: number) => {
   background: DodgerBlue;
   border: none;
   padding: 20px 40px;
-  font-size: 30px;
+  font-size: 24px;
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.3s ease;

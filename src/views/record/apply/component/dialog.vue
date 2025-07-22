@@ -8,7 +8,7 @@
 			</div>
 		</template>
 		<n-card>
-			<div class="grid grid-cols-2 gap-4">
+			<div class="text-lg grid grid-cols-2 gap-4">
 				<div>
 					<strong>申领人:</strong> {{ rowData.userName }}
 				</div>

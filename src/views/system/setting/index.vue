@@ -77,6 +77,18 @@
                             </n-radio-group>
                         </n-form-item>
 
+                        <n-form-item label="整库盘点模式" class="flex-1">
+                            <n-radio-group v-model:value="formData.fullInventoryMode">
+                                <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 -->
+                                <n-radio value="RFID">RFID盘点</n-radio>
+                                <n-radio value="scanner">扫码盘点</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+
+                    </div>
+
+                    <!-- 第五行：库存盘点时长 和 上报数据间隔 -->
+                    <div class="flex gap-8">
                         <n-form-item label="库存盘点轮次" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.inventoryCountingCycle" :min="0" :max="10"
@@ -88,10 +100,7 @@
                                 <span class="hint-text ml-3">0表示不控制轮次</span>
                             </div>
                         </n-form-item>
-                    </div>
 
-                    <!-- 第五行：库存盘点时长 和 上报数据间隔 -->
-                    <div class="flex gap-8">
                         <n-form-item label="库存盘点时长(秒)" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.inventoryCountingTime" :min="0" :max="100"
@@ -103,7 +112,10 @@
                                 <span class="hint-text ml-3">0表示不控制时长</span>
                             </div>
                         </n-form-item>
+                    </div>
 
+                    <!-- 第六行：更新待上架单间隔 和 更新商品消耗记录间隔 -->
+                    <div class="flex gap-8">
                         <n-form-item label="上报数据间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.reportCabinetDataInterval" :min="0" :max="10080"
@@ -115,10 +127,7 @@
                                 <span class="hint-text ml-3">0表示不上报</span>
                             </div>
                         </n-form-item>
-                    </div>
 
-                    <!-- 第六行：更新待上架单间隔 和 更新商品消耗记录间隔 -->
-                    <div class="flex gap-8">
                         <n-form-item label="更新待上架单间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.pendingTime" :min="0" :max="10080" :step="1"
@@ -132,7 +141,10 @@
                                 <span class="hint-text ml-3">0表示不更新</span>
                             </div>
                         </n-form-item>
+                    </div>
 
+                    <!-- 第七行：全量更新字典时间 和 更新字典间隔 -->
+                    <div class="flex gap-8">
                         <n-form-item label="更新商品消耗记录间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.consumeRecord" :min="0" :max="10080" :step="1"
@@ -146,15 +158,16 @@
                                 <span class="hint-text ml-3">0表示不更新</span>
                             </div>
                         </n-form-item>
-                    </div>
 
-                    <!-- 第七行：全量更新字典时间 和 更新字典间隔 -->
-                    <div class="flex gap-8">
                         <n-form-item label="全量更新字典时间" class="flex-1">
                             <n-time-picker v-model:formatted-value="formData.dictionaryTime" format="HH:mm"
                                 value-format="HH:mm" class="w-[160px]" />
                         </n-form-item>
-                        
+
+                    </div>
+
+                    <!-- 第八行：更新耗材效期状态时间设置 和 spd接口使用类型 -->
+                    <div class="flex gap-8">
                         <n-form-item label="更新字典间隔（分钟）" class="flex-1">
                             <div class="flex items-center">
                                 <n-input-number v-model:value="formData.dictionaryInterval" :min="0" :max="10080"
@@ -168,33 +181,35 @@
                                 <span class="hint-text ml-3">0表示不更新</span>
                             </div>
                         </n-form-item>
-                    </div>
 
-                    <!-- 第八行：更新耗材效期状态时间设置 和 spd接口使用类型 -->
-                    <div class="flex gap-8">
                         <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
                             <n-time-picker v-model:formatted-value="formData.expiryStatusTime" format="HH:mm"
                                 value-format="HH:mm" class="w-[160px]" />
                         </n-form-item>
-                        
-                        <n-form-item label="spd接口使用类型" class="flex-1">
-                            <n-radio-group v-model:value="formData.spdinterfaceType">
-                                <n-radio :value="0">诺浦系统</n-radio>
-                                <n-radio :value="1">第三方系统</n-radio>
-                            </n-radio-group>
-                        </n-form-item>
+
                     </div>
 
                     <!-- 最后一行：前一日取用签字确认 和 是否开启定时重启（固定在最底部） -->
                     <div class="flex gap-8">
                         <div class="flex-1">
+                            <n-form-item label="spd接口使用类型" class="flex-1">
+                                <n-radio-group v-model:value="formData.spdinterfaceType">
+                                    <n-radio :value="0">诺浦系统</n-radio>
+                                    <n-radio :value="1">第三方系统</n-radio>
+                                </n-radio-group>
+                            </n-form-item>
+
+
+                        </div>
+
+                        <div class="flex-1">
+
                             <n-form-item label="前一日取用签字确认">
                                 <n-radio-group v-model:value="formData.previousDayTakeConfirm">
                                     <n-radio :value="true">启用</n-radio>
                                     <n-radio :value="false">停用</n-radio>
                                 </n-radio-group>
                             </n-form-item>
-
                             <!-- 更新取用归还确认时间设置 - 条件显示 -->
                             <n-form-item v-if="formData.previousDayTakeConfirm" label="">
                                 <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
@@ -206,8 +221,22 @@
                                     </div>
                                 </div>
                             </n-form-item>
+
                         </div>
-                        
+
+                    </div>
+
+                    <div class="flex gap-8">
+                        <div class="flex-1">
+                            <n-form-item label="是否显示高频盘点无操作提示确认框" class="flex-1">
+                                <n-radio-group v-model:value="formData.isShowHighFrequencyInventoryConfirm">
+                                    <n-radio :value="true">显示</n-radio>
+                                    <n-radio :value="false">隐藏</n-radio>
+                                </n-radio-group>
+                            </n-form-item>
+
+                        </div>
+
                         <div class="flex-1">
                             <n-form-item label="是否开启定时重启">
                                 <n-radio-group v-model:value="formData.isEnableScheduledRestart">
@@ -215,7 +244,6 @@
                                     <n-radio :value="false">否</n-radio>
                                 </n-radio-group>
                             </n-form-item>
-
                             <!-- 重启软件系统设置 - 条件显示 -->
                             <n-form-item v-if="formData.isEnableScheduledRestart" label="">
                                 <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
@@ -227,7 +255,9 @@
                                     </div>
                                 </div>
                             </n-form-item>
+
                         </div>
+
                     </div>
 
                     <!-- 操作按钮 -->
@@ -268,6 +298,7 @@ const formData = ref({
     inventoryCountingMethod: 'ultraHighFrequencyRFID', // 盘点方式：ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器
     inventoryCountingCycle: 0, // 库存盘点轮次
     inventoryCountingTime: 0, // 库存盘点时长
+    fullInventoryMode: '', // 整库盘点模式
     reportCabinetDataInterval: 0, // 上报数据间隔
     previousDayTakeConfirm: true, // 前一日取用签字确认
     //isEnableInStationMessage: false, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
@@ -279,7 +310,8 @@ const formData = ref({
     consumeRecord: 0, // 获取商品消耗记录的时间间隔，分钟
     pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
     takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
-    spdinterfaceType: 0 // 设定更新取用归还确认时间
+    spdinterfaceType: 0,// 设定更新取用归还确认时间
+    isShowHighFrequencyInventoryConfirm: false, // 是否显示高频盘点无操作提示确认框
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -320,6 +352,7 @@ onMounted(async () => {
                 noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
                 systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段
                 inventoryCountingMethod: response.data!.inventoryCountingMethod || 'RFID', // 新增字段
+                fullInventoryMode: response.data!.fullInventoryMode || '', // 新增字段
                 inventoryCountingCycle: response.data!.inventoryCountingCycle,
                 inventoryCountingTime: response.data!.inventoryCountingTime,
                 reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
@@ -333,7 +366,8 @@ onMounted(async () => {
                 consumeRecord: response.data!.consumeRecord || 0, // 获取商品消耗记录的时间间隔，分钟
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
-                spdinterfaceType: response.data!.spdinterfaceType || 0 // 设定更新取用归还确认时间
+                spdinterfaceType: response.data!.spdinterfaceType || 0,// 设定更新取用归还确认时间
+                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm // 是否显示高频盘点无操作提示确认框
             };
         }
     } catch (error) {
@@ -351,6 +385,7 @@ const handleSave = async () => {
             systemExitLoginDisplayPage: formData.value.systemExitLoginDisplayPage, // 新增字段
             inventoryCountingMethod: formData.value.inventoryCountingMethod, // 新增字段
             inventoryCountingCycle: formData.value.inventoryCountingCycle,
+            fullInventoryMode: formData.value.fullInventoryMode, // 新增字段
             inventoryCountingTime: formData.value.inventoryCountingTime,
             reportCabinetDataInterval: formData.value.reportCabinetDataInterval,
             previousDayTakeConfirm: formData.value.previousDayTakeConfirm, // 修改为布尔类型
@@ -362,7 +397,8 @@ const handleSave = async () => {
             consumeRecord: formData.value.consumeRecord, // 获取商品消耗记录的时间间隔，分钟
             pendingTime: formData.value.pendingTime, // 获取待上架单的时间间隔，单位：分钟
             takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
-            spdinterfaceType: formData.value.spdinterfaceType // 对接接口
+            spdinterfaceType: formData.value.spdinterfaceType, // 对接接口
+            isShowHighFrequencyInventoryConfirm: formData.value.isShowHighFrequencyInventoryConfirm // 是否显示高频盘点无操作提示确认框
 
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题

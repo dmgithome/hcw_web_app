@@ -12,7 +12,7 @@
 			</div>
 		</template>
 		<n-card>
-			<div class="grid grid-cols-2 gap-4">
+			<div class="text-lg grid grid-cols-2 gap-4">
 				<div>
 					<strong>取用人:</strong> {{ rowData.user.name }}
 				</div>
