@@ -54,10 +54,36 @@ const emit = defineEmits<{
     (e: 'cancel'): void
 }>()
 
+// 检查摄像头权限
+const checkCameraPermission = async () => {
+    try {
+        if (navigator.permissions) {
+            const permission = await navigator.permissions.query({ name: 'camera' as PermissionName });
+            console.log('摄像头权限状态:', permission.state);
+            return permission.state;
+        }
+        return 'granted'; // 如果不支持权限API，假设已授权
+    } catch (error) {
+        console.warn('无法检查摄像头权限:', error);
+        return 'granted'; // 降级处理
+    }
+}
+
 // 摄像头控制
 const startCamera = async () => {
     try {
         resultImage.value = ''
+
+        // 检查权限状态
+        const permissionState = await checkCameraPermission();
+        console.log('权限检查结果:', permissionState);
+
+        if (permissionState === 'denied') {
+            window.$message?.error('摄像头权限被拒绝，请在设置中允许摄像头访问');
+            emit('cancel');
+            return;
+        }
+
         // 统一使用前置摄像头配置
         const videoConfig = {
             width: 480,
@@ -65,12 +91,27 @@ const startCamera = async () => {
             facingMode: 'user'  // 所有设备默认前置
         }
 
+        console.log('开始请求摄像头访问...');
         stream.value = await navigator.mediaDevices.getUserMedia({
             video: videoConfig
         }).catch(err => {
             console.error('摄像头访问错误详情:', err.name, err.message);
+            console.error('错误对象:', err);
+
+            // 根据错误类型提供更具体的提示
+            if (err.name === 'NotAllowedError') {
+                window.$message?.error('摄像头权限被拒绝，请允许访问摄像头');
+            } else if (err.name === 'NotFoundError') {
+                window.$message?.error('未找到摄像头设备');
+            } else if (err.name === 'NotReadableError') {
+                window.$message?.error('摄像头被其他应用占用');
+            } else {
+                window.$message?.error(`摄像头访问失败: ${err.message}`);
+            }
             throw err;
         });
+
+        console.log('摄像头访问成功');
         if (videoEl.value) {
             videoEl.value.srcObject = stream.value
             hasCanvasContent.value = false
@@ -78,7 +119,6 @@ const startCamera = async () => {
         }
     } catch (err) {
         console.error('摄像头访问失败:', err);
-        window.$message?.error('无法访问摄像头，请检查权限设置');
         emit('cancel');
     }
 }

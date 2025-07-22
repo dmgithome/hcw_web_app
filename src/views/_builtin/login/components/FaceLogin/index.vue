@@ -56,12 +56,33 @@ const openCamera = async () => {
 		return;
 	}
 	try {
-		stream = await navigator.mediaDevices.getUserMedia({ video: true });
+		console.log('开始请求摄像头访问...');
+		stream = await navigator.mediaDevices.getUserMedia({ video: true }).catch(err => {
+			console.error('摄像头访问错误详情:', err.name, err.message);
+			console.error('错误对象:', err);
+
+			// 根据错误类型提供更具体的提示
+			if (err.name === 'NotAllowedError') {
+				errorMessage.value = "摄像头权限被拒绝，请允许访问摄像头";
+			} else if (err.name === 'NotFoundError') {
+				errorMessage.value = "未找到摄像头设备";
+			} else if (err.name === 'NotReadableError') {
+				errorMessage.value = "摄像头被其他应用占用";
+			} else {
+				errorMessage.value = `摄像头访问失败: ${err.message}`;
+			}
+			throw err;
+		});
+
+		console.log('摄像头访问成功');
 		if (videoElement.value) {
 			videoElement.value.srcObject = stream;
 		}
 	} catch (error) {
-		errorMessage.value = "无法打开摄像头，请检查设备权限";
+		console.error('摄像头打开失败:', error);
+		if (!errorMessage.value) {
+			errorMessage.value = "无法打开摄像头，请检查设备权限";
+		}
 	}
 };
 

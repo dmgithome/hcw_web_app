@@ -32,6 +32,7 @@ export const views: Record<
   inventory_batch: () => import('./inventory/batch/index.vue'),
   inventory_subcode: () => import('./inventory/subcode/index.vue'),
   inventory_unique: () => import('./inventory/unique/index.vue'),
+  management_Scannerinventory: () => import('./management/Scannerinventory/index.vue'),
   management_hasOrderReturn: () => import('./management/hasOrderReturn/index.vue'),
   management_inventory: () => import('./management/inventory/index.vue'),
   management_none: () => import('./management/none/index.vue'),
