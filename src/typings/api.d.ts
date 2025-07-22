@@ -264,6 +264,7 @@ declare namespace SystemManagement {
 		specifyCabinetID: number[];//指定货柜ID，外键
 		status?: Status;//用户状态， enabled 有效, disabled 无效
 		type?: string;
+		existenabled?: boolean;
 	}
 	//新建/修改用户账号返回参数
 	export interface addOrUpdateUserInfoResponse {

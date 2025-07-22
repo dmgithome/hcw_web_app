@@ -15,13 +15,14 @@
             <n-tree-select
                 v-model:value="selectedId"
                 :options="treeData"
+               
                 key-field="id"
                 label-field="name"
                 children-field="children"
                 :multiple="false"
                 :default-expand-all="true"
                 style="height: calc(100% - 60px);" 
-                placeholder="请选择仓库"
+                :placeholder="rpName || '请选择仓库'"  
                  @update:value="handleConfirm"
             />
         </n-card>
@@ -78,6 +79,7 @@ const fetchRepositoryData = async () => {
 
 const props = defineProps<{
     visible: boolean;
+    rpName: string;
 }>();
 
 const emit = defineEmits<{

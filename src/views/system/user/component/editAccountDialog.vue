@@ -63,7 +63,18 @@
       <face-dialog ref="faceDialogRef" @save-success="handleFaceUpdate" />
       <fingerprint-dialog ref="fingerprintDialogRef" @update:vein="handleVeinUpdate"
         @save-success="handleFingerprintUpdate" />
+      <n-modal v-model:show="showRecoverDialog">
+        <n-card style="width: 500px" title="恢复用户确认">
+          <div class="py-4" style="font-size:18px;">是否要恢复用户 "{{ existingUserName }}"？</div>
 
+          <template #footer>
+            <div class="flex justify-end gap-3">
+              <n-button @click="showRecoverDialog = false">取消</n-button>
+              <n-button type="primary" @click="handleRecoverConfirm">确认恢复</n-button>
+            </div>
+          </template>
+        </n-card>
+      </n-modal>
     </div>
   </n-modal>
 </template>
@@ -96,7 +107,8 @@ const showModal = ref(false)
 const isEditMode = ref(false)
 const message = useMessage();
 const currentUserInfo = ref<any>({})
-
+const showRecoverDialog = ref(false)
+const existingUserName = ref('')
 // 表单数据
 const formData = ref<{
   id?: number
@@ -106,6 +118,7 @@ const formData = ref<{
   deptID: number | null
   dictionaryManagementPermission: string
   specifyCabinetID: number[]
+  existenabled?: boolean | null
 }>({
   name: '',
   role: '',
@@ -113,6 +126,7 @@ const formData = ref<{
   password: 'A123456p+',
   dictionaryManagementPermission: '',
   specifyCabinetID: [],
+  existenabled: null
   // biometrics: {
   //   face: false,
   //   fingerprint: false,
@@ -233,7 +247,7 @@ const handleSubmit = async () => {
 
   try {
     // 添加API调用
-    const { data, error } = await addOrEditUserInfoList({
+    const { data, error, message: msg } = await addOrEditUserInfoList({
       ...formData.value,
       deptID: formData.value.deptID as number,
       dictionaryManagementPermission: formData.value.dictionaryManagementPermission,
@@ -244,6 +258,12 @@ const handleSubmit = async () => {
       return;
     }
 
+    if (data === "用户名已存在" && msg === "操作失败") {
+      existingUserName.value = formData.value.name
+        showRecoverDialog.value = true  // 显示恢复对话框
+        return
+    }
+
     message.success(isEditMode.value ? '用户修改成功' : '用户添加成功');
     emit('refresh');
     showModal.value = false;  // 确保这行在emit之后
@@ -252,6 +272,15 @@ const handleSubmit = async () => {
     message.error(isEditMode.value ? '用户修改失败' : '用户添加失败');
   }
 }
+
+// 添加恢复确认处理方法
+const handleRecoverConfirm = async () => {
+  showRecoverDialog.value = false
+  formData.value.existenabled = true  // 设置恢复标志
+  await handleSubmit()  // 重新提交表单
+  formData.value.existenabled = false  // 重置恢复标志
+}
+
 function open(rowData?: any) {
 
   if (rowData) {

@@ -18,11 +18,15 @@
             <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[18vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p style="font-size: 24px; text-align: left; width: 100%">今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0
-                  }}种耗材</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayInbound?.totalNum || 0 }}个</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayInbound?.price || 0 }}</p>
+                <p style="font-size: 24px; text-align: left; width: 100%">今日入库：{{
+                  homeData?.todayInbound?.consumableTypeCount || 0
+                }}种耗材</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
+                  homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayInbound?.totalNum || 0
+                }}个</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayInbound?.price || 0 }}
+                </p>
               </div>
             </n-card>
 
@@ -30,11 +34,15 @@
             <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[18vw] h-[23vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p style="font-size: 24px; text-align: left; width: 100%">今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0
-                  }}种耗材</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayOutbound?.price || 0 }}</p>
+                <p style="font-size: 24px; text-align: left; width: 100%">今日出库：{{
+                  homeData?.todayOutbound?.consumableTypeCount || 0
+                }}种耗材</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
+                  homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayOutbound?.totalNum || 0
+                }}个</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayOutbound?.price || 0 }}
+                </p>
               </div>
             </n-card>
 
@@ -43,7 +51,8 @@
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%;">库存预警</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.inventoryAlert?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
+                  homeData?.inventoryAlert?.consumableTypeCount || 0 }}种</p>
               </div>
             </n-card>
 
@@ -52,8 +61,10 @@
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">近效期提醒：</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{ homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0 }}个</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
+                  homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
+                <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0
+                }}个</p>
               </div>
             </n-card>
           </div>
@@ -266,12 +277,13 @@
 
 
       <!-- Function Drawer -->
-      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg" :auto-focus=false :style="{
-        backgroundImage: 'white', //'url(/highvalue/login-background.png)'
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        justifyContent: 'center' // 新增此行实现垂直居中
-      }">
+      <n-drawer v-model:show="showDrawer" style="width: 100%" placement="right" class="rounded-l-lg" :auto-focus=false
+        :style="{
+          backgroundImage: 'white', //'url(/highvalue/login-background.png)'
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          justifyContent: 'center' // 新增此行实现垂直居中
+        }">
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
             <div style="display: flex ;height:43px">
@@ -450,14 +462,14 @@ const subMenus = computed(() => {
     // const inboundMethod = systemStore.businessSettings?.onShelfInboundMethod || 'all';
     // const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
 
-    let { onShelfInboundMethod, outboundMethod} = systemStore.businessSettings || {};
+    let { onShelfInboundMethod, outboundMethod } = systemStore.businessSettings || {};
     let { fullInventoryMode } = systemStore.systemSettings || {};
     const managementMap = {
       'management_none': onShelfInboundMethod === 'noOrder' ? "management_none" : '',
       'management_single': onShelfInboundMethod === 'hasOrder' ? 'management_single' : '',
       'management_hasOrderReturn': outboundMethod === 'hasOrder' ? 'management_hasOrderReturn' : '',
       'management_return': outboundMethod === 'noOrder' ? 'management_return' : '',
-      'management_inventory':  fullInventoryMode === 'RFID' ? 'management_inventory' : '',
+      'management_inventory': fullInventoryMode === 'RFID' ? 'management_inventory' : '',
       'management_scanner_inventory': fullInventoryMode === 'scanner' ? 'management_scanner_inventory' : '',
 
     };
@@ -467,7 +479,7 @@ const subMenus = computed(() => {
 
       if (!flagName && flagName !== '') return true;
 
-      return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return'|'management_inventory' |'management_scanner_inventory'];
+      return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return' | 'management_inventory' | 'management_scanner_inventory'];
     }) || [];
     if (currentComponent.value) {
       activeTab.value = currentComponent.value.name;
@@ -549,6 +561,8 @@ watch(() => authStore.getIsSameUser, (newVal) => {
   }
 });
 
+
+
 function clearLowValueTimer() {
   // 清除定时器
   if (lowValueTimer.value) {
@@ -567,6 +581,14 @@ function setLowValueTimer() {
   lowValueTimer.value = setInterval(loadHomeData, 30 * 1000);
 }
 const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
+const currentUserId = computed(() => authStore.userInfo.userId);
+
+watch(currentUserId, (newVal) => {
+
+  if (newVal === "" && systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage") {
+    showDrawer.value = false;
+  }
+})
 
 const isCardVisible = (index: number) => {
   if (!currentUserRole.value) return false;
@@ -806,7 +828,9 @@ const handleRecordClick = (index: number) => {
   activeTab.value = subMenus.value[index].name;
 };
 
-
+defineExpose({
+  showDrawer
+});
 
 </script>
 
@@ -815,6 +839,7 @@ const handleRecordClick = (index: number) => {
 :deep(.n-tabs-tab__label) {
   font-size: 18px !important;
 }
+
 /* 添加响应式样式 */
 @media (max-width: 1024px) {
   .card {

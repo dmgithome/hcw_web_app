@@ -54,7 +54,7 @@ import Dialog from './component/dialog.vue';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { ManagementInventory } from '@/typings/stock.d';
-import { batchInventoryAPI, stockCheckApi,highFrequencyInventoryAPI } from '@/service/api';
+import { batchInventoryAPI, stockCheckApi, highFrequencyInventoryAPI } from '@/service/api';
 import { debounce } from 'lodash-es';
 
 const deviceStore = useDeviceStore();
@@ -180,18 +180,18 @@ const handleFullInventory = async () => {
         cabinet.isLoading = true;
         // 判断systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' 
         if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
-          const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string,"Full");
+          const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string, "Full");
           if (error) {
-          cabinet.isLoading = false;
-        }
-        }else{
+            cabinet.isLoading = false;
+          }
+        } else {
           const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
-          
-        if (error) {
-          cabinet.isLoading = false;
+
+          if (error) {
+            cabinet.isLoading = false;
+          }
         }
-        }
-     
+
       }
     }
     // message.success('整库盘点指令已发送');
@@ -207,21 +207,19 @@ const handleCabinetClick = async (cabinet: any) => {
   if (cabinet.status === 'online') {
 
     if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
-          const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string,"Full");
-          if (!error) 
-          {
-      cabinet.isLoading = true;
-    }
-       
-  }else
-  {
-        
-    const { error } =await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
+      const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string, "Full");
+      // if (!error) {
+      //   cabinet.isLoading = true;
+      // }
 
-    if (!error) {
-      cabinet.isLoading = true;
+    } else {
+
+      const { error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
+
+      // if (!error) {
+      //   cabinet.isLoading = true;
+      // }
     }
-  }
   } else {
     message.error(`${cabinet.name} 处于离线状态，无法进行库存盘点`);
   }
@@ -279,15 +277,19 @@ onMounted(() => {
   // MQTT_TOPICS.RFID_INVENTORY_RESULT
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, (payload, topic) => {
     // 监测topic这个主题的table/rfid/inventory_result/后面是否带Mac地址,如果是获取到mac地址,如table/rfid/inventory_result/00:E0:B4:60:35:A3获取到00:E0:B4:60:35:A3,
-    let { ReaderId: IP, IsStopped = ""} = payload;
-    const macAddress = topic.split('/').pop();
+    let { ReaderId: IP, IsStopped = "" } = payload;
+    // const macAddress = topic.split('/').pop();
+    
+    // 获取货柜信息
+    const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
+    const cabinetName = cabinet?.name || IP;
     if (IsStopped !== "" && IsStopped === false) {
       if (!debounceFnMap.value[IP]) {
-     
+
         debounceFnMap.value[IP] = debounce((ip: string) => {
           // 添加空值检查
           const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
-        
+
           if (cabinet) {
             cabinet.isLoading = false;
           }
@@ -312,32 +314,37 @@ onMounted(() => {
                   tableData.value.push(res.data);
                 }
 
-               
+
               }
             });
           }
-        }, 500);
+        }, 100);
         debounceFnMap.value[IP](IP);
-      } else {
-        // 找到cabinetOnlineStatus.value 中对应的IP
-        const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
-        if (cabinet) {
-          cabinet.isLoading = false;
-        }
+      } 
+      message.success(`对 ${cabinetName} 进行盘点完成`);
+      // 找到cabinetOnlineStatus.value 中对应的IP
+      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
+      if (cabinet) {
+        cabinet.isLoading = false;
       }
-    }else if(IsStopped === true){
+    } else if (IsStopped === true) {
       // 被终止 -关闭加载图标
       const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
-        if (cabinet) {
-          cabinet.isLoading = false;
-        }
-        // 清空对应盘点数据
-        if (cabinetRFIDMap.value[IP]) {
-          delete cabinetRFIDMap.value[IP];
-        }
-        
-    }else{
+      if (cabinet) {
+        cabinet.isLoading = false;
+      }
+      // 清空对应盘点数据
+      if (cabinetRFIDMap.value[IP]) {
+        delete cabinetRFIDMap.value[IP];
+      }
+
+    } else {
       // 盘点开始
+      message.info(`正在对 ${cabinetName} 进行盘点...`);
+      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
+      if (cabinet) {
+        cabinet.isLoading = true;
+      }
     }
 
 
