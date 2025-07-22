@@ -10,7 +10,17 @@
     "beforeBuildCommand": "pnpm run build:android"
   },
   "app": {
-    "windows": [],
+    "windows": [
+      {
+        "label": "main",
+        "title": "智能货柜",
+        "width": 1920,
+        "height": 1080,
+        "fullscreen": true,
+        "resizable": false,
+        "decorations": false
+      }
+    ],
     "security": {
       "csp": null
     }

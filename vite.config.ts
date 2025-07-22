@@ -21,7 +21,7 @@ export default defineConfig((configEnv) => {
 	const envConfig = getServiceEnvConfig(viteEnv);
 
 	return {
-		base: viteEnv.VITE_BASE_URL,
+		base: configEnv.mode === 'android' ? './' : viteEnv.VITE_BASE_URL,
 		resolve: {
 			alias: {
 				"~": rootPath,

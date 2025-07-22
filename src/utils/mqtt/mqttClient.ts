@@ -36,16 +36,18 @@ class MQTTClient {
 
   // 连接服务
   connect() {
-    this.client = mqtt.connect({
-      host: this.config.host,
-      port: this.config.port,
-      path: this.config.path,  // 修改这里使用配置的path参数
-      protocol: 'ws',
+    // 构建完整的 WebSocket URL
+    const wsUrl = `ws://${this.config.host}:${this.config.port}${this.config.path}`;
+    console.log('MQTT 连接 URL:', wsUrl);
+
+    this.client = mqtt.connect(wsUrl, {
       username: this.config.username,
       password: this.config.password,
       clientId: this.config.clientId || `mqtt_${Math.random().toString(16).substr(2, 8)}`,
       clean: true,
-      keepalive: 30
+      keepalive: 30,
+      reconnectPeriod: 5000,
+      connectTimeout: 30000
     })
 
     // 连接成功
