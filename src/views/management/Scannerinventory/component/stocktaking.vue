@@ -129,32 +129,9 @@ const formData = ref<FormData>({
 });
 
 
-// //退库货柜选项
-// const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
-
-// // 定义获取货柜选项方法
-// const fetchCabinetOptions = async () => {
-//   try {
-//     const response = await fetchCabinetSelectData();
-
-//     if (response.data && Array.isArray(response.data)) {
-//       cabinetOptions.value = response.data;
-//     }
-//   } catch (error) {
-//     console.error('获取货柜数据失败:', error);
-//   }
-// }
-
-// 检查是否为扫码模式
-/**
- * 检查当前是否为扫码模式
- * 根据系统设置中的inventoryCountingMethod字段判断
- * 'scanner': 扫码模式 - 显示扫码输入框，调用扫码API，自动添加新扫描的耗材
- * 'RFID': RFID模式 - 隐藏扫码输入框，使用MQTT监听，通过父组件传递数据
- */
 const checkScannerMode = () => {
-  isScannerMode.value = systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
-  console.log('当前盘点方式:', systemStore.systemSettings?.inventoryCountingMethod, '扫码模式:', isScannerMode.value);
+  isScannerMode.value = true
+  //systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
 };
 
 // 全局扫码监听方法
