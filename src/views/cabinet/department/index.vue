@@ -87,7 +87,10 @@
     <n-data-table :columns="columns" :data="tableData" :row-key="(row) => row.id" />
   </div>
   <!-- 添加对话框组件 -->
-  <HandleDialog v-model:visible="showSpdEditDialog" :rowData="{}" @bind-success="handleBindSuccess" />
+  <HandleDialog v-model:visible="showSpdEditDialog" :rowData="{}"
+  :rp-name="cabinetGroupInfo.rpName" 
+    :rp-id="cabinetGroupInfo.rpId"
+   @bind-success="handleBindSuccess" />
   <!-- 添加编辑货柜对话框组件 -->
   <EditCabinetDialog v-model:visible="showEditCabinetDialog" :rowData="editCabinetCabinetParams"
     @submit="handleSubmitCabinetEdit" @refresh="refreshTableData" />
