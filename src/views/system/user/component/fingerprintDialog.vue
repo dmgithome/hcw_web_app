@@ -126,7 +126,7 @@ async function handleFingerprintRegister() {
         try {
             // 清除上一次缓存
             let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress });
-            if (!data?.Success) {
+            if (data?.Success) {
                 message.success('清除上一次缓存成功');
             }
 
@@ -176,7 +176,7 @@ async function handleFingerprintRegister() {
                         await new Promise(resolve => setTimeout(resolve, 500));
                         // 尝试清除缓冲区
                         let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress });
-                        if (!data?.Success) {
+                        if (data?.Success) {
                             message.success('缓冲区清除成功');
                         }
 
