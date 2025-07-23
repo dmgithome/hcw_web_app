@@ -179,6 +179,7 @@ const handlePageChange = (newPage: number) => {
   console.log('当前页码:', newPage);
   pagination.value.currentPage = newPage;
   // 这里执行数据加载逻辑
+  search();
 };
 
 // 表格列配置
