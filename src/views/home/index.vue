@@ -189,8 +189,8 @@
                     style="position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%); z-index: 1; font-size: clamp(1.5rem, 3vw, 2.5rem) !important" />
                   <!-- 新增预警数量显示 -->
                   <!-- v-if="alertData?.totalAlerts > 0"  -->
-                  <div v-show="totalAlerts > 0" style="position: absolute; top: 15%; left: 54%; color: #D00000;border: 3px solid #D00000;
-                           width: 1.8vw; height: 1.8vw; border-radius: 50%; display: flex; 
+                  <div v-show="totalAlerts > 0" style="position: absolute; top: 12%; left: 54%; color: #D00000;border: 3px solid #D00000;
+                          padding:0.4rem 0.4rem; border-radius: 50%; display: flex; 
                            align-items: center; justify-content: center; font-size: 1vw;
                            font-weight: bold; 
                            box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 2">
