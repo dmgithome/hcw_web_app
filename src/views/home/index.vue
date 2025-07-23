@@ -20,11 +20,11 @@
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日入库：{{
                   homeData?.todayInbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayInbound?.totalNum || 0
-                  }}个</p>
+                }}个</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayInbound?.price || 0 }}
                 </p>
               </div>
@@ -36,11 +36,11 @@
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日出库：{{
                   homeData?.todayOutbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayOutbound?.totalNum || 0
-                  }}个</p>
+                }}个</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayOutbound?.price || 0 }}
                 </p>
               </div>
@@ -64,7 +64,7 @@
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0
-                  }}个</p>
+                }}个</p>
               </div>
             </n-card>
           </div>
@@ -301,7 +301,7 @@
                 @click="backHome" />
               <!-- 子菜单 -->
               <n-tabs v-if="subMenus.length && activeFunction?.name !== 'record'" v-model:value="activeTab" type="line"
-                :default-focused="false">
+                :default-focused="false" @update:value="handleUpdateValue">
 
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
 
@@ -475,7 +475,6 @@ const subMenus = computed(() => {
     // 需要根据业务设置中onShelfInboundMethod和onShelfOutboundMethod的值来决定显示哪些菜单
     // const inboundMethod = systemStore.businessSettings?.onShelfInboundMethod || 'all';
     // const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
-
     let { onShelfInboundMethod, outboundMethod } = systemStore.businessSettings || {};
     let { fullInventoryMode } = systemStore.systemSettings || {};
     const managementMap = {
@@ -602,6 +601,13 @@ function setLowValueTimer() {
   lowValueTimer.value = setInterval(loadHomeData, 30 * 1000);
 }
 
+function handleUpdateValue() {
+  if (currentComponent.value) {
+    currentComponent.value.name = activeTab.value
+  } else {
+    currentComponent.value = { name: activeTab.value, meta: {} };
+  }
+}
 const isCardVisible = (index: number) => {
   if (!currentUserRole.value) return false;
 
