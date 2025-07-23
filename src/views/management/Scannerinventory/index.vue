@@ -11,7 +11,8 @@
       <!-- 将Dialog组件移至根级别，确保模态框正确显示 -->
       <StocktakingDialog v-if="!showResultTable" :rowData="currentRow" @confirm="handleDialogConfirm" @update:visible="val => dialogVisible = val" />
 
-      <Dialog v-model:visible="dialogVisible" :rowData="currentRow" @submit="handleDialogSubmit" />
+      <Dialog v-model:visible="dialogVisible" :rowData="currentRow" @submit="handleDialogSubmit" 
+      @update:rowData="handleRowDataUpdate"/>
     </div>
     <div v-if="showResultTable" class="w-full px-4">
       <div class="-ml-4 mr-0">
@@ -77,10 +78,15 @@ const handleDetail = (row: ManagementInventory.InventoryResult) => {
 // 表格列配置
 const columns = ref([
   { title: '货柜名称', key: 'cabinetName' },
-  { title: '库存数量', key: 'stockNum' },
-  { title: '实盘数量', key: 'realStockNum' },
+  { title: '库存数量', key: 'stockNum',
+  render: (row: ManagementInventory.InventoryResult) => h('span', row.stockNum)
+  },
+  { title: '实盘数量', key: 'realStockNum',
+  render: (row: ManagementInventory.InventoryResult) => h('span', row.realStockNum)
+   },
   {
-    title: '校验结果', key: 'validateResult', render: (row: ManagementInventory.InventoryResult) => {
+    title: '校验结果', key: 'validateResult', 
+    render: (row: ManagementInventory.InventoryResult) => {
       const color = row.validateResult === ManagementInventory.ValidateResult.Normal ? 'green' : 'orange';
       const text = row.validateResult === ManagementInventory.ValidateResult.Normal ? '正常' : '异常';
       return h('span', { style: { color } }, text);
@@ -145,6 +151,16 @@ const handleDialogConfirm = (inventoryResult: ManagementInventory.InventoryResul
   showResultTable.value = true;
   dialogVisible.value = false;
   message.success('盘点数据已更新');
+};
+
+// 添加处理函数
+const handleRowDataUpdate = (updatedData: ManagementInventory.InventoryResult) => {
+  const index = tableData.value.findIndex(
+    item => item.cabinetName === updatedData.cabinetName
+  );
+  if (index !== -1) {
+    tableData.value.splice(index, 1, updatedData);
+  }
 };
 </script>
 

@@ -107,7 +107,7 @@ watch(() => props.visible, async (newVal) => {
 
 const emit = defineEmits<{
   (e: "update:visible", value: boolean): void;
-  (e: "submit", payload: { method: string, id: number }): void;
+  (e: "submit", payload: { method: string, rfid: string }): void;
   (e: "cancel"): void;
   (e: "confirm", selected: ConsumablesItem[]): void; // 新增事件
 }>();
@@ -179,7 +179,7 @@ const handleSubmit = async () => {
     speakText("请取走该耗材");
     emit('submit', {
       method: searchParams.value.method,
-      id: props.rowData.id,
+      rfid: props.rowData.rfid,
     });
     emit('update:visible', false);
     checkedRowKeys.value = []; // 清空选中
@@ -209,7 +209,7 @@ const handleSubmit = async () => {
   message.success('状态修改成功');
   emit('submit', {
     method: searchParams.value.method,
-    id: props.rowData.id,
+    rfid: props.rowData.rfid,
   });
   emit('update:visible', false);
   checkedRowKeys.value = []; // 清空选中

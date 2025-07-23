@@ -215,7 +215,7 @@ const handleScannerInput = async () => {
     // 移除原位置元素并添加到数组开头
     const [existingItem] = formData.value.items.splice(existingIndex, 1);
     formData.value.items.unshift(existingItem);
-    message.success('该耗材已置顶更新！');
+    message.success('该耗材已存在，无需重复添加！');
     scannerInput.value = ''; // 清空输入框
     return;
   }
@@ -252,7 +252,7 @@ const handleScannerInput = async () => {
       } else {
 
         // 确保cabinetID有默认值
-        const defaultCabinetID = deviceStore.getMainCabinet.ipAddress || 0;
+        const defaultCabinetID = deviceStore.getMainCabinet.id || 0;
         const defaultCabinetName = deviceStore.getMainCabinet.name || '';
 
         formData.value.cabinetID = data.takeList?.[0]?.cabinetID || defaultCabinetID;

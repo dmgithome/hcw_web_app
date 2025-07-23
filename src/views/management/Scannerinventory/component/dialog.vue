@@ -36,6 +36,7 @@ import { NButton, useMessage } from 'naive-ui';
 import lack from "./lack.vue";
 import excess from "./excess.vue";
 import { ManagementInventory } from "@/typings/stock.d";
+import { method } from "lodash-es";
 
 
 
@@ -67,6 +68,7 @@ const emit = defineEmits<{
   (e: "submit", payload: ManagementInventory.InventoryResult): void; // 使用完整类型
   (e: "cancel"): void;
   (e: "confirm", selected: ConsumablesItem[]): void;
+  (e:'update:rowData',rowData:ManagementInventory.InventoryResult):void;
 }>();
 
 // 表格字段定义
@@ -93,6 +95,7 @@ const excessVisible = ref(false);
 const selectedRowData = ref<ManagementInventory.DetailDatum>(); // 添加明确类型定义
 
 const handleInventoryCorrection = (row: ManagementInventory.DetailDatum) => {
+  console.log('完整行数据:', JSON.stringify(row, null, 2));
   selectedRowData.value = row; // 已正确传递行数据
   if (row.checkStatus === 'missingData') {
     lackVisible.value = true;
@@ -185,22 +188,51 @@ const handlePageChange = (newPage: number) => {
 const handleCancel = () => {
   emit('update:visible', false);
   emit('cancel');
+  emit('update:rowData', props.rowData);
 };
 // 定义提交申领单方法
-const handleSubmit = (payload: { method: string, id: number }) => {
+const handleSubmit = (payload: { method: string, rfid: string, type: string }) => {
   // 查找匹配的耗材记录
   const targetIndex = props.rowData.detailData?.findIndex(
-    item => item.id === payload.id
+    item => item.rfid === payload.rfid
   );
+  console.log("表格中的问题", targetIndex)
 
   if (targetIndex !== undefined && targetIndex >= 0) {
     // 创建新数组保持响应性
     const newData = [...props.rowData.detailData];
-    newData[targetIndex] = {
-      ...newData[targetIndex],
-      checkStatus: ManagementInventory.CheckStatus.Normal
-    };
-    props.rowData.detailData = newData;
+
+    // 根据状态更新详情数据  超量-取用 
+    if (payload.method === "takeout") {
+      props.rowData.realStockNum -= 1;
+      // 正确过滤并更新数据 在props.rowData.detailData 中移除对应的记录
+      props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
+    } else if (payload.method === "modify") {
+      // 超量 - 修正记录
+      props.rowData.stockNum += 1;
+      newData[targetIndex] = {
+        ...newData[targetIndex],
+        checkStatus: ManagementInventory.CheckStatus.Normal
+      };
+      props.rowData.detailData = newData;
+    }else if(payload.method === "putback"){
+      // 放回
+      props.rowData.realStockNum += 1;
+      newData[targetIndex] = {
+        ...newData[targetIndex],
+        checkStatus: ManagementInventory.CheckStatus.Normal
+      };
+      props.rowData.detailData = newData;
+
+    }else if(payload.method === "delete"){
+      props.rowData.stockNum -= 1;
+      props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
+    }
+
+    // 判断当前盘点数量和实际库存数量是否一致
+    if (props.rowData.stockNum === props.rowData.realStockNum) {
+      props.rowData.validateResult = "normal" as ManagementInventory.ValidateResult;
+    }
 
   }
 };
