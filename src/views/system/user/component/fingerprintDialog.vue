@@ -203,12 +203,13 @@ async function handleFingerprintRegister() {
                 message.warning(registerRes.data?.Message || '录入失败，请重新放置手指')
                 continue; // 跳过后续代码，重新尝试当前次
             }
+            errorCount.value = 0;
 
             // 仅在成功时更新进度
             successCount.value++;
+            attempt++; // 成功后才增加attempt
             registerProgress.value = attempt;
             veinStore.registerAttempts = attempt;
-            attempt++; // 成功后才增加attempt
 
             if (attempt === 6) {
                 try {
