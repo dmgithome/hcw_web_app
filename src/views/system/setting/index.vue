@@ -1,5 +1,5 @@
 <template>
-    <div class="system-setting p-4">
+    <div class="system-setting p-4 h-full">
         <!-- 标题部分 -->
         <n-card>
             <div class="flex items-center">

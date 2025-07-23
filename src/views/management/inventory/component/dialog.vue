@@ -196,14 +196,13 @@ const handleSubmit = (payload: { method: string, rfid: string, type: string }) =
   const targetIndex = props.rowData.detailData?.findIndex(
     item => item.rfid === payload.rfid
   );
-  console.log("表格中的问题", targetIndex)
 
   if (targetIndex !== undefined && targetIndex >= 0) {
     // 创建新数组保持响应性
     const newData = [...props.rowData.detailData];
 
     // 根据状态更新详情数据  超量-取用 
-    if (payload.method === "takeout") {
+    if (payload.method === "disappear") {
       props.rowData.realStockNum -= 1;
       // 正确过滤并更新数据 在props.rowData.detailData 中移除对应的记录
       props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);

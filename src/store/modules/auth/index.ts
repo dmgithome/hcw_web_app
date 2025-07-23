@@ -322,7 +322,7 @@ export const useAuthStore = defineStore("auth-store", {
 				return true;
 			}
 			this.loginLoading = false;
-			return false;
+			return true;
 		},
 		/**
 		 * 更换用户权限(切换账号)
