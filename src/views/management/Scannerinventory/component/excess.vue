@@ -117,7 +117,7 @@ const checkedRowKeys = ref<string[]>([]);
 
 // 校正方式
 const methodOptions = ref([
-  { label: "取走耗材", value: "takeout" },
+  { label: "取走耗材", value: "disappear" },
   { label: "修正库存记录", value: "modify" },
   // 可根据实际情况添加更多选项
 ]);
@@ -175,16 +175,16 @@ const correctionDescription = ref('');
 
 // 可以在 handleSubmit 方法中使用这些数据
 const handleSubmit = async () => {
-  if (searchParams.value.method === "takeout") {
-    speakText("请取走该耗材");
-    emit('submit', {
-      method: searchParams.value.method,
-      rfid: props.rowData.rfid,
-    });
-    emit('update:visible', false);
-    checkedRowKeys.value = []; // 清空选中
-    return;
-  }
+  // if (searchParams.value.method === "disappear") {
+  //   speakText("请取走该耗材");
+  //   emit('submit', {
+  //     method: searchParams.value.method,
+  //     rfid: props.rowData.rfid,
+  //   });
+  //   emit('update:visible', false);
+  //   checkedRowKeys.value = []; // 清空选中
+  //   return;
+  // }
   const cabinetID = deviceStore.getDeviceByName(props.cabinetName);
   if (!cabinetID) {
     message.error("未找到对应的货柜信息")

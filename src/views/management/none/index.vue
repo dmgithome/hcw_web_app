@@ -250,7 +250,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
             };
           } else {
             // 新增条目
-            tableData.value.push({
+            tableData.value.unshift({
               ...newItem,
               cabinetName: deviceStore.getDeviceBymac(MAC)?.name || ""
             });
@@ -418,7 +418,7 @@ const handleSearch = async () => {
             // };
           } else {
             // 新增条目
-            tableData.value.push({
+            tableData.value.unshift({
               ...newItem,
               cabinetName: deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || ""
             });
