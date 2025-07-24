@@ -4,10 +4,11 @@
 		<!-- <n-button @click="startFaceLogin" style="color: white" v-show="!isLoading">开始人脸识别</n-button> -->
 		<div v-if="isLoading">识别中...</div>
 		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
-		<div style="position: relative; margin-top: -60px">
+		<div v-show="isShowVideo" style="position: relative; margin-top: -60px">
 			<!-- 设置 canvas 样式尺寸 -->
 			<video ref="videoElement" autoplay playsinline></video>
-			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"></canvas>
+			<canvas ref="canvasElement"
+				style="position: absolute; top: 0; left: 0; width: 40rem; height: 30rem"></canvas>
 			<!--<img :src="videoStreamUrl" alt="视频流" style="width: 95%; max-width: 640px;margin-top:15px;margin-left:13px" v-if="isStreamActive">
 			<div v-else class="alert alert-warning">
 				视频流未连接
@@ -18,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, onBeforeUnmount, watch } from "vue";
 import { NButton } from "naive-ui";
 import { MQTT_TOPICS } from "~/src/settings/mqttTopic";
 import { useMqttStore, useAuthStore, useDeviceStore } from "~/src/store";
@@ -107,7 +108,7 @@ const startFaceRegistration = async (imageData: string) => {
 	} finally {
 		setTimeout(() => {
 			isRegistering = false;
-		}, 500);
+		}, 50);
 	}
 };
 
@@ -290,6 +291,7 @@ const startFaceLogin = async () => {
 // });
 // 组件挂载时打开摄像头
 onMounted(() => {
+	openCamera();
 	startFaceLogin();
 	if (videoElement.value && canvasElement.value) {
 		// 监听视频元数据加载完成事件
@@ -320,12 +322,38 @@ onMounted(() => {
 			startFaceTracking();
 		});
 	}
-	openCamera();
+
+	isShowVideo.value = true;
 
 });
 
+// 监听到用户登录后
+const userID = computed(() => authStore.userInfo.userId);
+const isShowVideo = ref(false);
+watch(userID, (newValue,) => {
+	if (newValue) {
+		isShowVideo.value = false;
+		// 关闭摄像头
+		closeCamera();
+		// 关闭视频流
+		stopFaceVideoStreamApi();
+		if (closeTimer) clearTimeout(closeTimer);
+	}
+});
+
 // 组件卸载时关闭摄像头
-onUnmounted(() => {
+onBeforeUnmount(() => {
+	// 清除trackerTask
+	if (trackerTask) {
+		trackerTask.stop();
+		trackerTask = null;
+	}
+	// 清除tracker
+	if (tracker) {
+		tracker.removeAllListeners();
+		tracker = null;
+	}
+	//
 	closeCamera();
 	// 关闭视屏流
 	// stopFaceVideoStreamApi();
