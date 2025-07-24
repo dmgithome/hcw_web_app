@@ -434,7 +434,6 @@ watch(
   (newVisible) => {
 
     if (newVisible) {
-      message.info('打开弹窗，开始加载数据');
       loadInventoryData(true); // 强制初始化加载
     }
   },
