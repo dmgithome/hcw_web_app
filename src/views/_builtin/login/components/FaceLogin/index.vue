@@ -6,12 +6,12 @@
 		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
 		<div style="position: relative; margin-top: -60px">
 			<!-- 设置 canvas 样式尺寸 -->
-			<!-- <video ref="videoElement" autoplay playsinline></video>
-			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"></canvas> -->
-			<img :src="videoStreamUrl" alt="视频流" style="width: 95%; max-width: 640px;margin-top:15px;margin-left:13px" v-if="isStreamActive">
+			<video ref="videoElement" autoplay playsinline></video>
+			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 90%; height: 90%"></canvas>
+			<!--<img :src="videoStreamUrl" alt="视频流" style="width: 95%; max-width: 640px;margin-top:15px;margin-left:13px" v-if="isStreamActive">
 			<div v-else class="alert alert-warning">
 				视频流未连接
-			</div>
+			</div>  -->
 		</div>
 
 	</div>
@@ -46,6 +46,8 @@ let trackerTask: any = null;
 let scaleX = 1;
 let scaleY = 1;
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
+let isRegistering = false;
+let lastRegisterTime = 0;
 
 // 打开摄像头
 const openCamera = async () => {
@@ -84,75 +86,117 @@ const openCamera = async () => {
 	}
 };
 
+const startFaceRegistration = async (imageData: string) => {
+	if (isRegistering || Date.now() - lastRegisterTime < 500) {
+		console.log('请求处理中或500ms内已触发，跳过本次请求');
+		return;
+	}
+
+	isRegistering = true;
+	lastRegisterTime = Date.now();
+
+	try {
+		const result = await authStore.loginByface(imageData);
+		if (result) {
+			closeCamera();
+			speakText('人脸登录成功');
+		}
+	} catch (error) {
+		errorMessage.value = "人脸登录失败，请重试";
+		console.error('注册失败:', error);
+	} finally {
+		setTimeout(() => {
+			isRegistering = false;
+		}, 500);
+	}
+};
+
 // 开始人脸追踪
-// const startFaceTracking = () => {
-// 	if (videoElement.value && canvasElement.value) {
-// 		const ctx = canvasElement.value.getContext("2d");
-// 		tracker = new tracking.ObjectTracker("face");
-// 		tracker.setInitialScale(4);
-// 		tracker.setStepSize(2);
-// 		tracker.setEdgesDensity(0.1);
+const startFaceTracking = () => {
+	if (videoElement.value && canvasElement.value) {
+		const ctx = canvasElement.value.getContext("2d");
+		tracker = new tracking.ObjectTracker("face");
+		tracker.setInitialScale(4);
+		tracker.setStepSize(2);
+		tracker.setEdgesDensity(0.1);
 
-// 		if (videoElement.value) {
-// 			trackerTask = tracking.track(videoElement.value, tracker);
-// 		}
+		if (videoElement.value) {
+			trackerTask = tracking.track(videoElement.value, tracker);
+		}
 
-// 		tracker.on("track", (event: any) => {
-// 			if (ctx && canvasElement.value) {
-// 				ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
-// 				event.data.forEach((rect: any) => {
-// 					// 保存上下文状态
-// 					ctx.save();
-// 					// 设置绘制线宽
-// 					ctx.lineWidth = 2;
-// 					// 转换坐标
+		tracker.on("track", (event: any) => {
+			if (ctx && canvasElement.value) {
+				ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
+				event.data.forEach((rect: any) => {
+					// 添加人脸方向过滤（简单示例）
+					if (Math.abs(rect.width - rect.height) > 20) { // 简单判断宽高比
+						return; // 跳过非正面人脸
+					}
+					// 保存上下文状态
+					ctx.save();
+					// 设置绘制线宽
+					ctx.lineWidth = 2;
+					// 转换坐标
 
-// 					const scaledX = rect.x;
-// 					const scaledY = rect.y;
-// 					const scaledWidth = rect.width;
-// 					const scaledHeight = rect.height;
+					const scaledX = rect.x;
+					const scaledY = rect.y;
+					const scaledWidth = rect.width;
+					const scaledHeight = rect.height;
 
-// 					// 使用转换后的坐标绘制人脸矩形框
-// 					ctx.strokeStyle = "#a64ceb";
-// 					ctx.strokeRect(scaledX, scaledY, scaledWidth, scaledHeight);
-// 					// 显示人脸位置信息
-// 					ctx.font = "11px Helvetica";
-// 					ctx.fillStyle = "#fff";
-// 					ctx.fillText(
-// 						`x: ${scaledX.toFixed(0)}px`,
-// 						scaledX + scaledWidth + 5,
-// 						scaledY + 11,
-// 					);
-// 					ctx.fillText(
-// 						`y: ${scaledY.toFixed(0)}px`,
-// 						scaledX + scaledWidth + 5,
-// 						scaledY + 22,
-// 					);
-// 					// 恢复上下文状态
-// 					ctx.restore();
-// 					if (rect.width > 0) {
-// 						isLoading.value = true; // 添加这行代码，当检测到人脸时隐藏按钮
-// 						startFaceLogin();
-// 					}
-// 				});
-// 			}
-// 		});
-// 	}
-// };
+					// 使用转换后的坐标绘制人脸矩形框
+					ctx.strokeStyle = "#a64ceb";
+					ctx.strokeRect(scaledX, scaledY, scaledWidth, scaledHeight);
+					// 显示人脸位置信息
+					ctx.font = "11px Helvetica";
+					ctx.fillStyle = "#fff";
+					ctx.fillText(
+						`x: ${scaledX.toFixed(0)}px`,
+						scaledX + scaledWidth + 5,
+						scaledY + 11,
+					);
+					ctx.fillText(
+						`y: ${scaledY.toFixed(0)}px`,
+						scaledX + scaledWidth + 5,
+						scaledY + 22,
+					);
+					// 恢复上下文状态
+					ctx.restore();
+					if (rect.width > 0) {
+						isLoading.value = true;
+						// 在绘制人脸框后立即截图
+						const canvas = document.createElement("canvas");
+						if (videoElement.value) {
+							canvas.width = videoElement.value.videoWidth;
+							canvas.height = videoElement.value.videoHeight;
+							const ctx = canvas.getContext("2d");
+							ctx?.drawImage(videoElement.value, 0, 0, canvas.width, canvas.height);
+						}
+						const imageData = canvas.toDataURL("image/jpeg", 0.8);
+						startFaceRegistration(imageData);
+					}
+				});
+			}
+		});
+	}
+};
 
 // 关闭摄像头
 const closeCamera = () => {
-	if (stream) {
+	if (stream) { // 只有当流存在时才执行关闭
 		stream.getTracks().forEach((track) => track.stop());
 		stream = null;
+		console.log('摄像头已成功关闭');
 	}
+	// 添加清理追踪器的逻辑
 	if (trackerTask) {
 		trackerTask.stop();
+		trackerTask = null;
 	}
 	if (tracker) {
 		tracker.removeAllListeners();
+		tracker = null;
 	}
-};
+}
 
 let lastImageData = ""; // 新增变量，用于存储上一次的图像数据
 
@@ -234,16 +278,16 @@ const startFaceLogin = async () => {
 
 // handleSucribeMqtt();
 
-// 启动人脸识别视频流
-startFaceVideoStreamApi().then((res) => {
-	if (res?.error) {
-		speakText("开启视频流失败")
-	} else {
-		isLoading.value = true;
-		speakText("请靠近摄像头, 开始人脸识别")
-		isStreamActive.value = true;
-	}
-});
+// 启动人脸识别视频流 -windows 版
+// startFaceVideoStreamApi().then((res) => {
+// 	if (res?.error) {
+// 		speakText("开启视频流失败")
+// 	} else {
+// 		isLoading.value = true;
+// 		speakText("请靠近摄像头, 开始人脸识别")
+// 		isStreamActive.value = true;
+// 	}
+// });
 // 组件挂载时打开摄像头
 onMounted(() => {
 	startFaceLogin();
@@ -273,11 +317,10 @@ onMounted(() => {
 			scaleX = styleWidth / videoWidth;
 			scaleY = styleHeight / videoHeight;
 
-			// startFaceTracking();
+			startFaceTracking();
 		});
 	}
-	// openCamera();
-
+	openCamera();
 
 });
 
@@ -285,7 +328,7 @@ onMounted(() => {
 onUnmounted(() => {
 	closeCamera();
 	// 关闭视屏流
-	stopFaceVideoStreamApi();
+	// stopFaceVideoStreamApi();
 	if (closeTimer) clearTimeout(closeTimer);
 });
 </script>
@@ -297,7 +340,8 @@ onUnmounted(() => {
 	-webkit-background-clip: text;
 	-webkit-text-fill-color: transparent;
 	background-clip: text;
-	color: #DC143C; /* 兜底颜色，防止不支持背景裁剪的浏览器 */
+	color: #DC143C;
+	/* 兜底颜色，防止不支持背景裁剪的浏览器 */
 	position: relative;
 	z-index: 9999;
 	display: block;
@@ -305,9 +349,12 @@ onUnmounted(() => {
 	font-weight: bold;
 	margin-top: 10px;
 	padding: 8px 12px;
-	min-height: 20px; /* 确保有最小高度 */
-	visibility: visible !important; /* 强制可见 */
-	opacity: 1 !important; /* 强制不透明 */
+	min-height: 20px;
+	/* 确保有最小高度 */
+	visibility: visible !important;
+	/* 强制可见 */
+	opacity: 1 !important;
+	/* 强制不透明 */
 }
 
 video {
