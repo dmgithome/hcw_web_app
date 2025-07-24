@@ -552,7 +552,11 @@ const subMenus = computed(() => {
       return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return' | 'management_inventory' | 'management_scanner_inventory'];
     }) || [];
     if (currentComponent.value) {
-      activeTab.value = currentComponent.value.name;
+      if (['management_none', 'management_single', 'management_hasOrderReturn', 'management_return', 'management_inventory', 'management_scanner_inventory'].includes(currentComponent.value.name)) {
+        activeTab.value = currentComponent.value.name;
+      } else {
+        activeTab.value = subMenus[0]?.name || '';
+      }
     } else
       activeTab.value = subMenus[0]?.name || '';
     return subMenus
