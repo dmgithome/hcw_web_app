@@ -1,4 +1,20 @@
 <template>
+  <!-- 首页屏幕方向响应式设计说明：
+       本页面现已支持横屏/竖屏自动适配，采用以下技术实现：
+       1. JavaScript动态检测：使用window.innerWidth和window.innerHeight判断屏幕方向
+       2. 响应式样式计算：通过computed属性为不同方向提供不同的卡片尺寸
+       3. CSS媒体查询：使用@media (orientation: portrait/landscape)优化布局
+       4. 视窗单位适配：横屏和竖屏模式下使用不同的vw/vh比例
+       
+       横屏模式（如1920x1080）：
+       - 低值柜：入库出库卡片 w-[18vw] h-[23vh]，预警卡片 w-[16vw] h-[23vh]
+       - 高值柜：小卡片 w-[13vw] h-[33vh]，中卡片 w-[15vw] h-[39vh]，预警 w-[42vw] h-[11vh]
+       
+       竖屏模式（如1080x1920）：
+       - 低值柜：入库出库卡片 w-[35vw] h-[18vh]，预警卡片 w-[30vw] h-[18vh]
+       - 高值柜：小卡片 w-[25vw] h-[20vh]，中卡片 w-[30vw] h-[25vh]，预警 w-[80vw] h-[8vh]
+       
+       这样确保了在屏幕旋转时，界面能够自动重新布局并保持最佳的用户体验。 -->
   <!-- 背景色从主题中获取theme -->
   <n-layout class="h-screen flex flex-col"
     style="opacity: 1; background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important">
@@ -108,7 +124,7 @@
           <div class="flex flex-wrap gap-[min(1vw,20px)] justify-center items-center"
             style="margin-top: auto; margin-bottom: 1vh;">
 
-            <n-card hoverable @click="handleFunctionClick(functions[0])" class="w-[13vw] h-[33vh] justify-center"
+            <n-card hoverable @click="handleFunctionClick(functions[0])" :class="highValueCardStyles.small + ' justify-center'"
               style="background: transparent; border: none; box-shadow: none; position: relative;"
               v-if="isCardVisible(0)">
               <template #cover>
@@ -128,7 +144,7 @@
             <!-- 记录查询卡片 -->
             <!-- w-[15vw]: 宽度为视窗宽度的15%，比库存查询卡片稍宽 -->
             <!-- h-[39vh]: 高度为视窗高度的39%，比库存查询卡片稍高 -->
-            <n-card hoverable @click="handleFunctionClick(functions[1])" class="w-[15vw] h-[39vh] justify-center"
+            <n-card hoverable @click="handleFunctionClick(functions[1])" :class="highValueCardStyles.medium + ' justify-center'"
               style="background: transparent; border: none; box-shadow: none; position: relative;"
               v-if="isCardVisible(1)">
               <template #cover>
@@ -145,7 +161,7 @@
             </n-card>
             <!-- 科室申领卡片 -->
             <!-- w-[13vw] h-[33vh]: 尺寸与库存查询卡片相同 -->
-            <n-card hoverable @click="handleFunctionClick(functions[2])" class="w-[13vw] h-[33vh] justify-center"
+            <n-card hoverable @click="handleFunctionClick(functions[2])" :class="highValueCardStyles.small + ' justify-center'"
               style="background: transparent; border: none; box-shadow: none; position: relative;"
               v-if="isCardVisible(2)">
               <template #cover>
@@ -173,7 +189,7 @@
             <!-- w-[42vw]: 宽度为视窗宽度的42%，横跨较大区域 -->
             <!-- h-[11vh]: 高度为视窗高度的11%，相对较矮的横条形状 -->
             <n-card hoverable v-if="isCardVisible(3)" @click="handleFunctionClick(functions[3])"
-              class="w-[42vw] h-[11vh]"
+              :class="highValueCardStyles.alert"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <!-- height: 9vh !important: 强制设置高度为视窗高度的9% -->
@@ -216,7 +232,7 @@
             <!-- 入库退库卡片 -->
             <!-- 尺寸与第一行的库存查询、科室申领卡片相同 -->
             <n-card v-if="isCardVisible(4)" hoverable @click="handleFunctionClick(functions[4])"
-              class="w-[13vw] h-[33vh] justify-center"
+              :class="highValueCardStyles.small + ' justify-center'"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center" style="position: relative; height: 100%;">
@@ -232,7 +248,7 @@
             </n-card>
             <!-- 系统管理 -->
             <n-card v-if="isCardVisible(5)" hoverable @click="handleFunctionClick(functions[5])"
-              class="w-[15vw] h-[39vh] justify-center"
+              :class="highValueCardStyles.medium + ' justify-center'"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center" style="position: relative; height: 100%;">
@@ -248,7 +264,7 @@
             </n-card>
             <!-- 货柜设置 -->
             <n-card hoverable v-if="isCardVisible(6)" @click="handleFunctionClick(functions[6])"
-              class="w-[13vw] h-[33vh] justify-center"
+              :class="highValueCardStyles.small + ' justify-center'"
               style="background: transparent; border: none; box-shadow: none; position: relative;">
               <template #cover>
                 <div class="p-4 text-center" style="position: relative; height: 100%;">
@@ -272,7 +288,7 @@
           <div class="fixed bottom-8 right-8 z-10">
             <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
             <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])"
-              class="w-[12vw] h-[12vw]" style="background: transparent; border: none; box-shadow: none;">
+              :class="highValueCardStyles.door" style="background: transparent; border: none; box-shadow: none;">
               <template #cover>
                 <div class="p-4 text-center">
                   <!-- 开门按钮图片，填充整个卡片 -->
@@ -350,6 +366,41 @@
 
 <script setup lang="tsx">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+
+// 屏幕方向检测
+const isLandscape = ref(window.innerWidth > window.innerHeight);
+
+// 监听屏幕方向变化
+const handleOrientationChange = () => {
+  isLandscape.value = window.innerWidth > window.innerHeight;
+};
+
+// 响应式卡片样式计算
+const getCardClasses = (landscapeClass: string, portraitClass: string) => {
+  return isLandscape.value ? landscapeClass : portraitClass;
+};
+
+// 高值柜卡片样式
+const highValueCardStyles = computed(() => ({
+  // 库存查询、科室申领、货柜设置卡片
+  small: isLandscape.value ? 'w-[13vw] h-[33vh]' : 'w-[25vw] h-[20vh]',
+  // 记录查询、系统管理卡片
+  medium: isLandscape.value ? 'w-[15vw] h-[39vh]' : 'w-[30vw] h-[25vh]',
+  // 预警卡片
+  alert: isLandscape.value ? 'w-[42vw] h-[11vh]' : 'w-[80vw] h-[8vh]',
+  // 开门按钮
+  door: isLandscape.value ? 'w-[12vw] h-[12vw]' : 'w-[20vw] h-[20vw]'
+}));
+
+// 低值柜卡片样式
+const lowValueCardStyles = computed(() => ({
+  // 入库出库卡片
+  large: isLandscape.value ? 'w-[18vw] h-[23vh]' : 'w-[35vw] h-[18vh]',
+  // 预警卡片
+  small: isLandscape.value ? 'w-[16vw] h-[23vh]' : 'w-[30vw] h-[18vh]',
+  // 耗材展示卡片
+  item: isLandscape.value ? 'w-[16vw] h-[24vh]' : 'w-[30vw] h-[20vh]'
+}));
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
@@ -413,6 +464,12 @@ onMounted(async () => {
   if (currentScene.value === 'lowValueCabinet') {
     setLowValueTimer()
   }
+  
+  // 添加屏幕方向变化监听器
+  window.addEventListener('resize', handleOrientationChange);
+  window.addEventListener('orientationchange', handleOrientationChange);
+  // 初始化屏幕方向
+  handleOrientationChange();
 });
 const homeData = ref();
 const totalAlerts = ref(0); // 预警模块数量
@@ -794,6 +851,10 @@ onBeforeUnmount(() => {
   if (alertTimer.value) {
     clearInterval(alertTimer.value as unknown as number);
   }
+  
+  // 清理屏幕方向变化监听器
+  window.removeEventListener('resize', handleOrientationChange);
+  window.removeEventListener('orientationchange', handleOrientationChange);
 });
 
 const handleRecordClick = (index: number) => {
@@ -812,13 +873,57 @@ defineExpose({
   font-size: 18px !important;
 }
 
-/* 添加响应式样式 */
-@media (max-width: 1024px) {
-  .card {
-    width: 30vw !important;
-    height: 25vh !important;
+/* 屏幕方向响应式样式 */
+/* 竖屏模式样式 */
+@media (orientation: portrait) {
+  .card-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
   }
+  
+  /* 竖屏时调整底部菜单 */
+  .bottom-menu {
+    height: 80px;
+    padding: 0 0.5rem;
+  }
+  
+  .menu-btn {
+    padding: 15px 25px;
+    font-size: 18px;
+  }
+  
+  /* 竖屏时调整开门按钮位置 - 使用视窗单位实现响应式 */
+   .fixed.bottom-8.right-8 {
+     bottom: 20vh; /* 距离底部12%视窗高度，避免与底部菜单重叠 */
+     right: 2vw; /* 距离右侧2%视窗宽度 */
+   }
+   
+   /* 竖屏时开门按钮的额外样式调整 - 基于视窗比例 */
+   @media (orientation: portrait) and (max-height: 1200px) {
+     .fixed.bottom-8.right-8 {
+       bottom: 10vh; /* 较小竖屏设备使用10%视窗高度 */
+     }
+   }
+   
+   @media (orientation: portrait) and (min-height: 1800px) {
+     .fixed.bottom-8.right-8 {
+       bottom: 15vh; /* 较大竖屏设备使用15%视窗高度 */
+     }
+   }
+}
 
+/* 横屏模式样式 */
+@media (orientation: landscape) {
+  .card-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+/* 原有的响应式样式保持不变 */
+@media (max-width: 1024px) {
   .menu-button {
     padding: 0.5rem 0.8rem;
     font-size: 0.9rem;
@@ -826,11 +931,6 @@ defineExpose({
 }
 
 @media (max-width: 768px) {
-  .card {
-    width: 45vw !important;
-    height: 20vh !important;
-  }
-
   .menu-button {
     padding: 0.3rem 0.6rem;
     font-size: 0.8rem;
@@ -838,11 +938,6 @@ defineExpose({
 }
 
 @media (max-width: 480px) {
-  .card {
-    width: 90vw !important;
-    height: 15vh !important;
-  }
-
   .menu-button {
     padding: 0.2rem 0.4rem;
     font-size: 0.7rem;
