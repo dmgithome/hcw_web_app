@@ -297,6 +297,7 @@ export const useInventoryStore = defineStore('inventory', {
                             // 高频无取用提示弹窗
                             this.showHighFrequencyInventoryDialog = true;
                             speakText("本次无取用操作,请确认本次是否需要归还耗材");
+                            window.$message?.info("本次无取用操作,请确认本次是否需要归还耗材");
                         } else {
                             speakText("本次无取用归还耗材");
                         }
