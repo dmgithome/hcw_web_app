@@ -29,7 +29,7 @@
             <n-icon color="#F0A020" size="16" class="mr-1">
               <WarningOutline />
             </n-icon>
-            <span>出库耗材{{ takeNum }}种，归还耗材{{ returnNum }}种</span>
+            <span>取用耗材{{ takeNum }}个，归还耗材{{ returnNum }}个</span>
           </div>
         </div>
       </div>
@@ -85,8 +85,8 @@ const recordId = ref<any>(null);
 const abortController = ref<AbortController | null>(null);
 
 // 存储统计数据
-const takeNum = ref<number>(0); // 出库耗材种数
-const returnNum = ref<number>(0); // 归还耗材种数
+const takeNum = ref<number>(0); // 取用耗材个数
+const returnNum = ref<number>(0); // 归还耗材个数
 
 // 对话框状态管理
 const objectionDialogVisible = ref(false);
@@ -239,8 +239,8 @@ const search = async (previousDate?: string) => {
     recordId.value = data.id; // id进行储存，在之后会用到
 
     // 更新统计数据
-    takeNum.value = data.takeNum || 0; // 出库耗材种数
-    returnNum.value = data.returnNum || 0; // 归还耗材种数
+    takeNum.value = data.takeNum || 0; // 取用耗材个数
+    returnNum.value = data.returnNum || 0; // 归还耗材个数
   }
   catch (error) {
     console.error('获取当日取用归还记录列表失败:', error);

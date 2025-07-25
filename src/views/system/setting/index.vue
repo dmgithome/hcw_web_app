@@ -15,7 +15,7 @@
                 label-align="left" class="px-16">
                 <div class="space-y-1">
                     <!-- 按顺序排列的两列布局 -->
-                    <!-- 第一行：系统名称 和 系统应用场景 -->
+                    <!-- 第一行：系统名称 和 系统首页 -->
                     <div class="flex gap-8">
                         <n-form-item label="系统名称" class="flex-1">
                             <n-input ref="firstInputRef" v-model:value="formData.systemName" placeholder="请输入系统名称"
@@ -23,10 +23,10 @@
                                 @blur="handleFirstInputBlur" />
                         </n-form-item>
 
-                        <n-form-item label="系统应用场景" class="flex-1">
+                        <n-form-item label="系统首页" class="flex-1">
                             <n-radio-group v-model:value="formData.systemApplicationScene">
-                                <n-radio value="highValueCabinet">高值柜</n-radio>
-                                <n-radio value="lowValueCabinet">低值柜</n-radio>
+                                <n-radio value="highValueCabinet">显示功能模块</n-radio>
+                                <n-radio value="lowValueCabinet">显示耗材照片</n-radio>
                                 <n-radio value="consumableHouse">耗材屋</n-radio>
                             </n-radio-group>
                         </n-form-item>
@@ -291,7 +291,7 @@ const isHandlingAutoFocus = ref(false)
 const formData = ref({
     // 
     systemName: '', // 系统名称
-    systemApplicationScene: '高值柜', // 系统应用场景：高值柜、低值柜、耗材屋
+    systemApplicationScene: '显示功能模块', // 系统首页：显示功能模块、显示耗材照片、耗材屋
     systemLoginMethods: [], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
     noOperationExitLoginWaitTime: 0, // 无操作时退出登录等待时长
     systemExitLoginDisplayPage: '登录页', // 系统退出登录后显示页：登录页、首页
@@ -347,7 +347,7 @@ onMounted(async () => {
             // 更新表单数据，保持向后兼容
             formData.value = {
                 systemName: response.data!.systemName || '', // 新增字段
-                systemApplicationScene: response.data!.systemApplicationScene || '高值柜', // 新增字段
+                systemApplicationScene: response.data!.systemApplicationScene || '显示功能模块', // 新增字段
                 systemLoginMethods: response.data!.systemLoginMethods || [], // 新增字段
                 noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
                 systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段

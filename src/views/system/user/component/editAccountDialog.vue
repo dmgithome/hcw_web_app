@@ -20,8 +20,8 @@
             <n-select v-model:value="formData.deptID" :options="deptOptions" />
           </n-form-item>
 
-          <!-- 耗材管理权限 -->
-          <n-divider class="!mb-6">耗材管理权限</n-divider>
+          <!-- 耗材取用权限 -->
+          <n-divider class="!mb-6">耗材取用权限</n-divider>
           <n-form-item label="用户权限" required>
             <n-select v-model:value="formData.dictionaryManagementPermission"
               :options="dictionaryManagementPermissionOptions" />

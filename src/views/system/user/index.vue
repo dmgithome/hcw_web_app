@@ -11,7 +11,7 @@
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
-                        <n-form-item label="耗材权限">
+                        <n-form-item label="耗材取用权限">
                             <n-select v-model:value="queryParams.dictionaryManagementPermission"
                                 :options="dictionaryManagementPermissionOptions" clearable style="width: 180px" />
                         </n-form-item>
@@ -143,7 +143,7 @@ const columns: DataTableColumns<any> = [
     },
     { title: '所属科室', key: 'dept' },
     {
-        title: '耗材权限',
+        title: '耗材取用权限',
         key: 'dictionaryManagementPermission',
         render: row => {
             const permissionMap = {
