@@ -65,7 +65,7 @@
         @save-success="handleFingerprintUpdate" />
       <n-modal v-model:show="showRecoverDialog">
         <n-card style="width: 500px" title="恢复用户确认">
-          <div class="py-4" style="font-size:18px;">是否要恢复用户 "{{ existingUserName }}"？</div>
+          <div class="py-4" style="font-size:18px;">该用户:"{{ existingUserName }}"已经存在且被逻辑删除，是否恢复正常?</div>
 
           <template #footer>
             <div class="flex justify-end gap-3">

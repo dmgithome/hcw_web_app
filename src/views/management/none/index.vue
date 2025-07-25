@@ -102,35 +102,43 @@ const columns = [
   {
     title: '序号',
     key: 'index',
-    render: (row: any, index: number) => index + 1
+    render: (row: any, index: number) => index + 1,
+    width: 70 
   },
   {
     title: '耗材子编码',
-    key: 'code'
+    key: 'code',
+    width: 150 
   },
   {
     title: '耗材名称',
-    key: 'name'
+    key: 'name',
+    width: 170 
   },
   {
     title: '规格型号',
-    key: 'spec'
+    key: 'spec',
+    width: 150 
   },
   {
     title: '生产厂家',
-    key: 'manufacturer'
+    key: 'manufacturer',
+    width: 150 
   },
   {
     title: '品牌',
-    key: 'brand'
+    key: 'brand',
+    width: 150 
   },
   {
     title: '单位',
-    key: 'unit'
+    key: 'unit',
+    width: 150 
   },
   {
     title: '唯一码',
-    key: 'rfid'
+    key: 'rfid',
+    width: 220 
   },
   {
     title: '批号',
