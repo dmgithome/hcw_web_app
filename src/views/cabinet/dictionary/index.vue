@@ -93,9 +93,13 @@ const handleSearch = () => {
 }
 
 const handlePageChange = (newPage: number) => {
-    console.log("当前页码:", newPage)
-    pagination.value.currentPage = newPage
-    loadData() // 新增
+  // 新增：边界检查确保页码有效
+  const totalPages = Math.ceil(pagination.value.totalItems / pagination.value.pagesize);
+  if (newPage < 1) newPage = 1;
+  if (newPage > totalPages) newPage = totalPages;
+  
+  pagination.value.currentPage = newPage;
+  loadData();
 }
 
 // 查询参数
@@ -164,6 +168,8 @@ const tableData = ref<CabinetManagement.DictionItemsParams[]>([]); // 初始化�
 const loadData = async () => {
     try {
         selectedRows.value = [];
+        // 新增：同步当前页码到查询参数
+        queryParams.value.page = pagination.value.currentPage;
         if (activeView.value === 'all') {
             const { data, error } = await fetchConsumableDictionaryList({
                 ...queryParams.value
@@ -184,7 +190,9 @@ const loadData = async () => {
                 pagination.value.pagesize = data.pagesize;
             }
         } else {
-            // 新增本地字典接口调用
+            // 本地字典分页参数同步
+            queryParams.value.page = pagination.value.currentPage;
+            // 调用本地耗材字典接口
             const { data, error } = await fetchLocalConsumableDictionaryList({
                 ...queryParams.value
             });
@@ -195,7 +203,6 @@ const loadData = async () => {
                 tableData.value = data.items;
                 pagination.value.totalItems = data.total;
             }
-            pagination.value.totalItems = data.total;
             pagination.value.currentPage = data.page;
             pagination.value.pagesize = data.pagesize;
         }
