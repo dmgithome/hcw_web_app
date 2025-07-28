@@ -1,6 +1,6 @@
 <template>
   <n-modal v-model:show="showModal" @update:show="(value) => $emit('update:show', value)">
-    <n-card style="width: 600px" :title="isEditMode ? '编辑接口' : '新增接口'" :header-style="{ padding: '20px 24px' }"
+    <n-card style="width: 600px" :title="isEditMode ? '编辑接口' : '新增接口'" :header-style="{ padding: '20px 24px' ,fontSize: '20px'}"
       :content-style="{ padding: '0 24px 20px' }">
       <n-form :model="formData" label-placement="left" label-width="120">
         <!-- 基础配置 -->

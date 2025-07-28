@@ -1,7 +1,7 @@
 <template>
   <n-modal v-model:show="showModal" :autoFocus="false" :maskClosable="false">
     <div> <!-- 添加包裹层 -->
-      <n-card style="width: 600px" :title="isEditMode ? '编辑用户信息' : '添加新用户'" :header-style="{ padding: '20px 24px' }"
+      <n-card style="width: 600px" :title="isEditMode ? '编辑用户信息' : '添加新用户'" :header-style="{ padding: '20px 24px',fontSize: '20px' }"
         :content-style="{ padding: '0 24px 20px' }">
         <n-form :model="formData" label-placement="left" label-width="120">
           <!-- 用户基本信息 -->
