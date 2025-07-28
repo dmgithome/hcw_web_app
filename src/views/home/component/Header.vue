@@ -2,8 +2,8 @@
 	<dark-mode-container class="global-header" :inverted="theme.header.inverted">
 		<n-layout-header
 			bordered
-			class="h-16 px-4 flex items-center"
-			style="background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important"
+			class="px-4 flex items-center"
+			style="height: 100%;background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important"
 		>
 			<div class="flex-1 flex items-center gap-4">
 				<hover-container 

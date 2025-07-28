@@ -273,7 +273,7 @@ async function handleSubmit(mac?: string) {
     // tableData.value = [];
     // takeCount.value = 0;
     // returnCount.value = 0;
-    emit('update:inventory-data', {});
+    // emit('update:inventory-data', {});
     emit('update:visible', false);
 
   } catch (e: any) {
@@ -284,7 +284,7 @@ async function handleSubmit(mac?: string) {
 // 更新emit部分
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void
-  (e: 'update:inventory-data', value: Record<string, any>): void // 新增emit类型
+  // (e: 'update:inventory-data', value: Record<string, any>): void // 新增emit类型
   (e: 'update:visible', value: boolean): void
 }>()
 
