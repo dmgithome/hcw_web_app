@@ -2,23 +2,22 @@
     <n-drawer :show="visible" @update:show="val => {
         $emit('update:visible', val);
         // 抽屉状态变化时处理事件监听
-
     }" placement="bottom" :mask="true" style="height: 100%;width: 100%;opacity: 1; ">
         <n-drawer-content>
             <template #header>
-               <div style="display: flex;align-items: center;">
-                <img src="/highvalue/returnhome.png"
-                style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
-                @click="()=>{$emit('update:visible', false); handleDrawerClose()}"/>
-                <h2> {{ activeStep === 'take' ? '扫码模式取用耗材' : '扫码模式归还耗材' }}</h2>
-               </div>
+                <div style="display: flex;align-items: center;">
+                    <img src="/highvalue/returnhome.png"
+                        style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
+                        @click="() => { $emit('update:visible', false); handleDrawerClose() }" />
+                    <h2> {{ activeStep === 'take' ? '扫码模式-取用耗材' : '扫码模式-归还耗材' }}</h2>
+                </div>
             </template>
 
             <div class="flex h-full">
                 <!-- 左侧步骤 -->
                 <div class="w-200px pr-4">
                     <n-steps vertical :current="currentStep">
-                        <n-step v-for="step in currentSteps" :key="step.title" :title="step.title"
+                        <n-step v-for="step in currentSteps" :key="step.key" :title="step.title"
                             :description="step.description" />
                     </n-steps>
                 </div>
@@ -28,24 +27,26 @@
 
                     <div class="flex gap-2 mb-4">
                         <n-input id="scanInput" ref="inputRef" v-model:value="searchKeyword" placeholder="输入耗材唯一码查询"
-                            clearable @keyup.enter.prevent="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+                            clearable @keyup.enter.prevent="handleSearch" @focus="handleInputFocus"
+                            @blur="handleInputBlur" />
                         <n-button type="primary" @click="handleSearch">查询</n-button>
                     </div>
 
                     <!-- 表格区域 -->
                     <div style="display: flex;flex-direction: column; justify-content: space-between;height: 80vh;">
                         <n-data-table :columns="columns" :data="tableData" class="flex-1 overflow-auto"
-                            :style="{ maxHeight: 'calc(100vh - 18rem)' }"   flex-height />
+                            :style="{ maxHeight: 'calc(100vh - 18rem)' }" flex-height />
                     </div>
-                    
+
                     <!-- 统计信息区域 -->
                     <div class="mt-2 mb-2">
                         <div class="flex items-center gap-4 text-base text-gray-700">
-                            <span>耗材种类：<strong class="text-blue-600">{{ statisticsInfo.uniqueCodeCount }}</strong> 种</span>
+                            <span>耗材种类：<strong class="text-blue-600">{{ statisticsInfo.uniqueCodeCount }}</strong>
+                                种</span>
                             <span>总数量：<strong class="text-green-600">{{ statisticsInfo.totalCount }}</strong> 件</span>
                         </div>
                     </div>
-                    
+
                     <!-- 底部按钮区域 - 调整布局：左侧为取用/归还按钮，右侧为确认提交和开门按钮 -->
                     <!-- 模仿首页底部菜单栏样式，添加倒角、悬停效果和渐变背景 -->
                     <div class="mt-4 flex justify-between">
@@ -53,14 +54,14 @@
                         <!-- 修改按钮颜色逻辑：选中状态显示蓝色，未选中状态显示灰色 -->
                         <!-- 增加选中状态的放大效果，并禁止被选中按钮的重复点击 -->
                         <div class="flex gap-4">
-                            <button :class="['scan-dialog-btn', activeStep === 'take' ? 'scan-dialog-btn-selected' : 'scan-dialog-btn-unselected']"
-                                @click="handleTake" @keydown.enter.prevent
-                                :disabled="activeStep === 'take'">
+                            <button
+                                :class="['scan-dialog-btn', activeStep === 'take' ? 'scan-dialog-btn-selected' : 'scan-dialog-btn-unselected']"
+                                @click="handleTake" @keydown.enter.prevent :disabled="activeStep === 'take'">
                                 取用
                             </button>
-                            <button :class="['scan-dialog-btn', activeStep === 'return' ? 'scan-dialog-btn-selected' : 'scan-dialog-btn-unselected']"
-                                @click="handleReturn" @keydown.enter.prevent
-                                :disabled="activeStep === 'return'">
+                            <button
+                                :class="['scan-dialog-btn', activeStep === 'return' ? 'scan-dialog-btn-selected' : 'scan-dialog-btn-unselected']"
+                                @click="handleReturn" @keydown.enter.prevent :disabled="activeStep === 'return'">
                                 归还
                             </button>
                         </div>
@@ -93,6 +94,7 @@ import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } 
 import { openDoor } from '@/service/api/door'; // 导入开门API - 从首页index.vue迁移开门功能
 import dayjs from 'dayjs';
 import { debounce } from 'lodash'; // 新增lodash防抖函数
+import { onBeforeMount } from 'vue';
 
 
 // 新增InventoryItem接口
@@ -118,7 +120,6 @@ const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore(); // 设备store，用于获取在线设备信息
 const searchKeyword = ref('');
 const authStore = useAuthStore()
-const systemStore = useSystemStore()
 const scanBuffer = ref('');  // 扫码缓冲区
 const isInputFocused = ref(false);
 const message = useMessage(); // 添加消息提示，用于开门操作的反馈
@@ -130,13 +131,7 @@ const message = useMessage(); // 添加消息提示，用于开门操作的反�
 const currentStep = computed(() => {
     const progress = inventoryStore.scanProgress || 0;
     const maxSteps = currentSteps.value.length;
-    
-    // 边界检查：确保进度值在有效范围内 (1 到 maxSteps)
-    // n-steps 组件期望的是从1开始的索引
-    if (progress < 1) return 1;
-    if (progress > maxSteps) return maxSteps;
-    
-    return progress;
+    return Math.min(Math.max(progress, 1), maxSteps); // 确保1 ≤ progress ≤ maxSteps
 });
 
 const activeStep = ref('take');
@@ -181,7 +176,7 @@ const tableData = ref<InventoryItem[]>([]); // 复用inventoryDialog的数据源
 const statisticsInfo = computed(() => {
     // 使用Set来统计不同的耗材子编码数量
     const uniqueCodes = new Set(tableData.value.map(item => item.code));
-    
+
     return {
         uniqueCodeCount: uniqueCodes.size, // 不同耗材子编码的种类数量
         totalCount: tableData.value.length // 表格总行数
@@ -191,16 +186,16 @@ const statisticsInfo = computed(() => {
 const currentSteps = computed(() => {
     return activeStep.value === 'take' ?
         [
-            { title: '开门', description: '打开柜门取用' },
-            { title: '取用', description: '取出耗材' },
-            { title: '扫码', description: '扫描待取用耗材' },
-            { title: '关门', description: '完成操作关闭柜门' }
+            { title: '开门', description: '打开柜门取用',key:'take_openDoor' },
+            { title: '取用', description: '取出耗材',key:'take_take' },
+            { title: '扫码', description: '扫描待取用耗材',key:'take_scan'  },
+            { title: '关门', description: '完成操作关闭柜门',key:'take_closeDoor' }
         ] :
         [
-            { title: '开门', description: '打开柜门准备归还' },
-            { title: '扫码', description: '扫描待归还耗材' },
-            { title: '归还', description: '确认归还' },
-            { title: '关门', description: '确认归还关闭柜门' }
+            { title: '开门', description: '打开柜门准备归还',key:'return_openDoor' },
+            { title: '扫码', description: '扫描待归还耗材' ,key:'return_scan' },
+            { title: '归还', description: '确认归还',key:'return_return' },
+            { title: '关门', description: '确认归还关闭柜门',key:'return_closeDoor' }
         ];
 });
 
@@ -211,7 +206,7 @@ const handleTake = () => {
     if (activeStep.value === 'take') {
         return;
     }
-    
+
     // 🐛 BUG修复：模式切换时正确重置步骤进度
     // 确保切换到取用模式时，步骤进度重置为第一步
     inventoryStore.updateScanProgress(1); // 重置步骤进度到第一步
@@ -227,7 +222,7 @@ const handleReturn = () => {
     if (activeStep.value === 'return') {
         return;
     }
-    
+
     // 🐛 BUG修复：模式切换时正确重置步骤进度
     // 确保切换到归还模式时，步骤进度重置为第一步
     inventoryStore.updateScanProgress(1); // 重置步骤进度到第一步
@@ -374,7 +369,7 @@ function handleDrawerClose() {
     inventoryStore.updateScanProgress(1);
     // 移除全局键盘事件监听 - 这是正确的清理方式
     window.removeEventListener('keydown', handleGlobalKeydown);
-    
+
     // 移除软件盘
     if (inputRef.value) {
         inputRef.value.readOnly = true; // 初始设置为只读
@@ -393,7 +388,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
                 handleSearch(); // 这里会触发搜索和可能的重复提示
                 scanBuffer.value = '';
             }
-        } else if (e.key.length === 1) {
+        } else if (e.key?.length === 1) {
             scanBuffer.value += e.key;
         }
     }
@@ -526,6 +521,10 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
     }
 }, { immediate: true });
 
+onBeforeMount(() => {
+    handleDrawerClose();
+})
+
 </script>
 
 <style scoped>
@@ -535,12 +534,16 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
     border: none;
     padding: 20px 40px;
     font-size: 30px;
-    border-radius: 10px; /* 倒角效果 */
+    border-radius: 10px;
+    /* 倒角效果 */
     cursor: pointer;
-    transition: all 0.3s ease; /* 平滑过渡动画 */
+    transition: all 0.3s ease;
+    /* 平滑过渡动画 */
     font-weight: bold;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); /* 文字阴影 */
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* 按钮阴影 */
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    /* 文字阴影 */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    /* 按钮阴影 */
     min-width: 120px;
     height: 80px;
     display: flex;
@@ -550,19 +553,23 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
 
 /* 悬停效果 - 模仿首页菜单按钮 */
 .scan-dialog-btn:hover {
-    transform: scale(1.05); /* 悬停时轻微放大 */
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3); /* 增强阴影效果 */
+    transform: scale(1.05);
+    /* 悬停时轻微放大 */
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+    /* 增强阴影效果 */
 }
 
 /* 按下效果 */
 .scan-dialog-btn:active {
-    transform: scale(0.95); /* 按下时轻微缩小 */
+    transform: scale(0.95);
+    /* 按下时轻微缩小 */
 }
 
 /* 禁用状态 */
 .scan-dialog-btn:disabled {
     cursor: not-allowed;
-    opacity: 0.8; /* 降低透明度表示禁用状态 */
+    opacity: 0.8;
+    /* 降低透明度表示禁用状态 */
 }
 
 .scan-dialog-btn:disabled:hover {
@@ -571,11 +578,15 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
 
 /* 选中且禁用状态：保持选中的外观和放大效果，使用更亮的蓝色 */
 .scan-dialog-btn-selected:disabled {
-    background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%) !important; /* 更亮的蓝色渐变 */
-    transform: scale(1.1) !important; /* 保持放大效果 */
-    box-shadow: 0 8px 16px rgba(64, 169, 255, 0.5) !important; /* 增强阴影效果 */
+    background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%) !important;
+    /* 更亮的蓝色渐变 */
+    transform: scale(1.1) !important;
+    /* 保持放大效果 */
+    box-shadow: 0 8px 16px rgba(64, 169, 255, 0.5) !important;
+    /* 增强阴影效果 */
     cursor: not-allowed;
-    opacity: 0.9; /* 提高透明度，让颜色更亮 */
+    opacity: 0.9;
+    /* 提高透明度，让颜色更亮 */
 }
 
 .scan-dialog-btn-selected:disabled:hover {
@@ -587,28 +598,35 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
 /* 取用和归还按钮的选中/未选中状态样式 */
 /* 选中状态：显示蓝色渐变背景，并添加放大效果 */
 .scan-dialog-btn-selected {
-    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%); /* 蓝色渐变 */
-    transform: scale(1.1); /* 选中状态放大效果 */
-    box-shadow: 0 8px 16px rgba(24, 144, 255, 0.4); /* 增强阴影效果，带有蓝色色调 */
+    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+    /* 蓝色渐变 */
+    transform: scale(1.1);
+    /* 选中状态放大效果 */
+    box-shadow: 0 8px 16px rgba(24, 144, 255, 0.4);
+    /* 增强阴影效果，带有蓝色色调 */
 }
 
 .scan-dialog-btn-selected:hover {
     background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%);
-    transform: scale(1.1); /* 保持放大状态 */
+    transform: scale(1.1);
+    /* 保持放大状态 */
 }
 
 /* 未选中状态：显示灰色背景 */
 .scan-dialog-btn-unselected {
-    background: #6c757d; /* 灰色背景 */
+    background: #6c757d;
+    /* 灰色背景 */
 }
 
 .scan-dialog-btn-unselected:hover {
-    background: #5a6268; /* 悬停时稍微深一点的灰色 */
+    background: #5a6268;
+    /* 悬停时稍微深一点的灰色 */
 }
 
 /* 保留原有的其他按钮样式 */
 .scan-dialog-btn-primary {
-    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%); /* 蓝色渐变 */
+    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+    /* 蓝色渐变 */
 }
 
 .scan-dialog-btn-primary:hover {
@@ -616,7 +634,8 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
 }
 
 .scan-dialog-btn-info {
-    background: linear-gradient(135deg, #13c2c2 0%, #08979c 100%); /* 青色渐变 */
+    background: linear-gradient(135deg, #13c2c2 0%, #08979c 100%);
+    /* 青色渐变 */
 }
 
 .scan-dialog-btn-info:hover {
@@ -624,8 +643,10 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
 }
 
 .scan-dialog-btn-success {
-    background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%); /* 绿色渐变 */
-    min-width: 200px; /* 确认提交按钮更宽 */
+    background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%);
+    /* 绿色渐变 */
+    min-width: 200px;
+    /* 确认提交按钮更宽 */
 }
 
 .scan-dialog-btn-success:hover {
@@ -634,21 +655,29 @@ watch(() => inventoryStore.showScanDialog, (newVal) => {
 
 /* 确认提交按钮的禁用状态：当表格无内容时显示灰色背景并取消悬停效果 */
 .scan-dialog-btn-success:disabled {
-    background: #6c757d !important; /* 灰色背景 */
+    background: #6c757d !important;
+    /* 灰色背景 */
     cursor: not-allowed;
-    opacity: 1; /* 保持完全不透明 */
-    transform: none !important; /* 取消任何变换效果 */
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important; /* 简单阴影 */
+    opacity: 1;
+    /* 保持完全不透明 */
+    transform: none !important;
+    /* 取消任何变换效果 */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+    /* 简单阴影 */
 }
 
 .scan-dialog-btn-success:disabled:hover {
-    background: #6c757d !important; /* 悬停时保持灰色 */
-    transform: none !important; /* 取消悬停放大效果 */
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important; /* 保持简单阴影 */
+    background: #6c757d !important;
+    /* 悬停时保持灰色 */
+    transform: none !important;
+    /* 取消悬停放大效果 */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+    /* 保持简单阴影 */
 }
 
 .scan-dialog-btn-warning {
-    background: linear-gradient(135deg, #fa8c16 0%, #d46b08 100%); /* 橙色渐变 */
+    background: linear-gradient(135deg, #fa8c16 0%, #d46b08 100%);
+    /* 橙色渐变 */
 }
 
 .scan-dialog-btn-warning:hover {
