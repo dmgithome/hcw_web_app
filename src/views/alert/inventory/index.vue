@@ -4,7 +4,7 @@
 		<div class="table-area">
 			<div style="margin-bottom: 1rem;display: flex;width: 100%;justify-content: space-between;">
 				<!-- 描述 -->
-				<label class="mr-2" style="width: 5rem; color: #797979;display: block;width: 30%;">
+				<label class="mr-2" style="width: 5rem; color: #797979;display: block;width: 30%;font-size: 20px !important;">
 					当前耗材库存不足: {{ tableData.length }} 种,耗材已申领:
 					{{ appliedCount }} 种,未申领: {{ unappliedCount }} 种
 				</label>

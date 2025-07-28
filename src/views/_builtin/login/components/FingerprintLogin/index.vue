@@ -9,6 +9,6 @@
 			position: relative;
 			z-index: 9999;
 			display: block;
-			font-size: 16px;">请将手指放在指静脉模块上</div>
+			font-size: 18px;">请将手指放在指静脉模块上</div>
 </template>
 <script setup lang="tsx"></script>

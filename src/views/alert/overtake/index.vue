@@ -4,7 +4,7 @@
 		<div class="table-area">
 			<div>
 				<!-- 描述 -->
-				<label class="mr-2" style="width: 5rem; color: #797979">
+				<label class="mr-2" style="width: 5rem; color: #797979;font-size: 20px !important;">
 					越权取用数量：{{ tableData.length }}
 				</label>
 			</div>

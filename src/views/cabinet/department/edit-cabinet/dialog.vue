@@ -2,7 +2,7 @@
 	<n-modal :show="visible"  @update:show="handleCancel"  preset="card"  closable style="width: fit-content;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
-				<h2 class="text-xl font-bold">编辑货柜</h2>
+				<h2 class="text-xl font-bold" style="font-size: 20px">编辑货柜</h2>
 			</div>
 		</template>
 		<n-card>

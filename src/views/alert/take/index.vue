@@ -4,7 +4,7 @@
 		<div class="table-area">
 			<div>
 				<!-- 描述 -->
-				<label class="mr-2" style="width: 5rem; color: #797979">
+				<label class="mr-2" style="width: 5rem; color: #797979;font-size: 20px !important;">
 					未归还耗材数：{{ pagination.totalItems }} 个
 				</label>
 			</div>

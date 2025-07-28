@@ -9,6 +9,6 @@
 			position: relative;
 			z-index: 9999;
 			display: block;
-			font-size: 16px;">请刷NFC卡登录</div>
+			font-size: 18px;">请刷NFC卡登录</div>
 </template>
 <script setup lang="tsx"></script>

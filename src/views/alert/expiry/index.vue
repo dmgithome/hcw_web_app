@@ -4,7 +4,7 @@
 		<div class="table-area">
 			<div style="margin-bottom: 2px">
 				<!-- 描述 -->
-				<label class="mr-2" style="width: 5rem; color: #797979">
+				<label class="mr-2" style="width: 5rem; color: #797979; font-size: 20px !important;">
 					近效期耗材: {{ nearExpiryCount }} 个，已过期耗材：{{
 						expiredCount
 					}}

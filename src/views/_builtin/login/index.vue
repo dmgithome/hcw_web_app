@@ -51,7 +51,7 @@
 									from: '#CADFFF',
 									to: '#1A469A'
 								}"
-								:size="18"
+								:size="20"
 								style="z-index: 9999 !important; position: relative;"
 							>
 								{{ activeModule.label }}
@@ -71,7 +71,7 @@
 				size="large"
 				class="!w-auto rounded-20px shadow-sm relative"
 				:style="{
-				marginTop: '-7vh',
+				marginTop: '-9vh',
 				width: 'min(90vw, 780px)',
 				height: 'auto',
 				minHeight: '300px',
@@ -83,7 +83,7 @@
 				<!-- <div class="w-[30vw] sm:w-[45vw]" style="margin: 0 auto; transform: translateX(-110px)"> -->
 					<div class="alternative-login">
 						<div class="divider">
-							<span style="color: white !important">或使用其他方式登录</span>
+							<span style="color: white !important;font-size: 20px">或使用其他方式登录</span>
 						</div>
 						<div class="login-methods flex justify-center">
 							<div 

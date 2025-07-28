@@ -3,7 +3,7 @@
         style="width: fit-content;width: 47%;height: 30rem;">
         <template #header>
             <div class="flex justify-between items-center w-full">
-                <h2 class="text-xl font-bold">批量添加货柜</h2>
+                <h2 class="text-xl font-bold" style="font-size: 20px">批量添加货柜</h2>
             </div>
         </template>
         <n-card>

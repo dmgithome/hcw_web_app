@@ -42,7 +42,7 @@
                     <n-checkbox value="reorderPoint" label="再订货点触发">
 
                     </n-checkbox>
-                    <div class="ml-5 flex" v-if="selectedTriggers.includes('reorderPoint')"
+                    <!-- <div class="ml-5 flex" v-if="selectedTriggers.includes('reorderPoint')"
                         style="width: 100%;height: 50px;display: flex; align-items: center;">
                         <label style="font-size: 18px;">时间：</label>
                         <n-time-picker v-model:formatted-value="reorderPointTime" format="HH:mm" value-format="HH:mm"
@@ -52,7 +52,7 @@
                             例如设置为08:00，则当库存低于再订货点时，
                             系统会自动在每天的08:00触发补货操作。
                         </label>
-                    </div>
+                    </div> -->
                     <n-checkbox value="fixedTime" label="固定时间触发">
                         <n-text class="ml-2 text-gray-400">每日固定时间自动检查库存</n-text>
                     </n-checkbox>

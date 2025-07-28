@@ -8,7 +8,7 @@
     >
         <template #header>
             <div class="flex justify-between items-center w-full">
-                <h2 class="text-xl font-bold">SPD仓库列表</h2>
+                <h2 class="text-xl font-bold" style="font-size: 20px">SPD仓库列表</h2>
             </div>
         </template>
         <n-card style="height: calc(100% - 40px);">

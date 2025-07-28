@@ -302,7 +302,7 @@
         }">
         <n-drawer-content :title="activeFunction?.meta.title">
           <template #header>
-            <div style="display: flex ;height:43px">
+            <div style="display: flex ;height:45px">
               <img src="/highvalue/returnhome.png"
                 style="width: 58px; height: 58px; margin-right: 24px; margin-top: 1px; cursor: pointer"
                 @click="backHome" />
@@ -850,7 +850,7 @@ const handleRecordClick = (index: number) => {
 <style scoped>
 /* 修改子菜单字体大小 */
 :deep(.n-tabs-tab__label) {
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .header {

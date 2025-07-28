@@ -1,5 +1,12 @@
 <template>
-    <n-modal v-model:show="visible" :title="dialogTitle" preset="card" style="width: 650px;">
+    <n-modal 
+      v-model:show="visible" 
+      preset="card" 
+      style="width: 650px;"
+    >
+      <template #header>
+        <span style="font-size: 20px !important;">{{ dialogTitle }}</span>
+      </template>
         <n-card style="width: 600px" :bordered="false">
             <!-- 耗材信息展示 -->
             <n-descriptions v-if="dialogType === 'edit'" label-placement="left" :column="2" class="mb-4 pl-10">

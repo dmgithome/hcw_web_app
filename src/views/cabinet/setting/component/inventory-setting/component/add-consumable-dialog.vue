@@ -1,6 +1,6 @@
 <template>
     <n-modal v-model:show="visible">
-        <n-card style="width: 80vw; max-width: 1200px" title="添加耗材" :bordered="false">
+        <n-card style="width: 80vw; max-width: 1200px;font-size: 20px;" title="添加耗材" :bordered="false">
             <!-- 查询条件 -->
             <n-form :model="queryParams" label-placement="left" label-width="auto">
                 <n-grid :cols="24" :x-gap="24">

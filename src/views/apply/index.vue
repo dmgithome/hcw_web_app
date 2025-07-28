@@ -3,12 +3,12 @@
     <!-- 添加标题和图标 -->
     <div class="flex items-center mb-4">
       <n-icon :component="ShoppingOutlined" class="text-2xl text-blue-600 mr-2" />
-      <h2 class="text-xl font-bold">新建申领单</h2>
+      <h2 class="text-xl font-bold" style="font-size: 24px;">新建申领单</h2>
     </div>
     <!-- 表格区域 -->
     <div class="table-container mt-4 relative">
       <!-- 添加提示文字 -->
-      <div class="mb-4">申领耗材种类：{{ consumablesSummary.totalTypes }}种，总申领数： {{ consumablesSummary.totalQuantity }}</div>
+      <div class="mb-4" style="font-size: 20px;">申领耗材种类：{{ consumablesSummary.totalTypes }}种，总申领数： {{ consumablesSummary.totalQuantity }}</div>
       <!-- 将按钮移至表格右上方 -->
       <div class="button-container absolute top-0 right-0">
         <n-button type="primary" @click="addOutOfStockMaterial">添加缺货耗材</n-button>
