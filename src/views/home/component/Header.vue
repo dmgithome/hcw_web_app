@@ -3,7 +3,7 @@
 		<n-layout-header
 			bordered
 			class="px-4 flex items-center"
-			style="height: 100%;background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important"
+			style="height: 100%;background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important;border-color: #1a2b44;"
 		>
 			<div class="flex-1 flex items-center gap-4">
 				<hover-container 
