@@ -534,12 +534,16 @@ const subMenus = computed(() => {
     }) || [];
     if (currentComponent.value) {
       if (['management_none', 'management_single', 'management_hasOrderReturn', 'management_return', 'management_inventory', 'management_scanner_inventory'].includes(currentComponent.value.name)) {
+        console.log('***', currentComponent.value.name)
         activeTab.value = currentComponent.value.name;
       } else {
+        console.log('空', currentComponent.value.name)
         activeTab.value = subMenus[0]?.name || '';
       }
-    } else
+    } else {
+      console.log('******1')
       activeTab.value = subMenus[0]?.name || '';
+    }
     return subMenus
   } else if (activeFunction.value?.name === "alert") {
     let subMenus = activeFunction.value?.children
@@ -644,9 +648,12 @@ function setLowValueTimer() {
 }
 
 function handleUpdateValue() {
+  console.log('切换测试', currentComponent.value, activeTab.value)
   if (currentComponent.value) {
+    console.log("有值", activeTab.value)
     currentComponent.value.name = activeTab.value
   } else {
+    console.log("无值", activeTab.value)
     currentComponent.value = { name: activeTab.value, meta: {} };
   }
 }
@@ -758,7 +765,7 @@ const handleMaterialSelect = (params: { type: string, material?: any, isRecordVa
 
 const clearSelectedMaterial = () => {
   selectedMaterial.value = null; // 清空选中物料数据
-  currentComponent.value = null; // 清空当前组件
+  currentComponent.value = { name: activeTab.value, meta: {} }; // 清空当前组件
 };
 
 
