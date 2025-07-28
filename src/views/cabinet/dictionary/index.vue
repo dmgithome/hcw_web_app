@@ -18,17 +18,18 @@
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="耗材名称">
-                            <n-input v-model:value="queryParams.name" style="width: 180px"/>
+                            <n-input v-model:value="queryParams.name" style="width: 180px" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="规格型号">
-                            <n-input v-model:value="queryParams.spec" style="width: 180px"/>
+                            <n-input v-model:value="queryParams.spec" style="width: 180px" />
                         </n-form-item>
                     </n-gi>
                     <n-gi :span="1">
                         <n-form-item label="字典状态">
-                            <n-select v-model:value="queryParams.type" :options="dictionaryStatusOptions" style="width: 180px"/>
+                            <n-select v-model:value="queryParams.type" :options="dictionaryStatusOptions"
+                                style="width: 180px" />
                         </n-form-item>
                     </n-gi>
                 </n-grid>
@@ -57,12 +58,12 @@
         <TablePaginate :total="pagination.totalItems" :page-size="pagination.pagesize"
             :current-page="pagination.currentPage" @page-change="handlePageChange" />
         <!-- 添加/编辑对话框 -->
-        <add-dialog ref="addDialogRef" @confirm="handleAddConfirm"/>
+        <add-dialog ref="addDialogRef" @confirm="handleAddConfirm" />
     </div>
 </template>
 
 <script setup lang="tsx">
-import { ref, h, onMounted ,watch} from 'vue'
+import { ref, h, onMounted, watch } from 'vue'
 import { NButton, NDataTable, NForm, NFormItem, NGrid, NGi, NSelect, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import AddDialog from './component/addDialog.vue'
@@ -93,13 +94,12 @@ const handleSearch = () => {
 }
 
 const handlePageChange = (newPage: number) => {
-  // 新增：边界检查确保页码有效
-  const totalPages = Math.ceil(pagination.value.totalItems / pagination.value.pagesize);
-  if (newPage < 1) newPage = 1;
-  if (newPage > totalPages) newPage = totalPages;
-  
-  pagination.value.currentPage = newPage;
-  loadData();
+    // 新增：边界检查确保页码有效
+    const totalPages = Math.ceil(pagination.value.totalItems / pagination.value.pagesize);
+    if (newPage < 1) newPage = 1;
+    if (newPage > totalPages) newPage = totalPages;
+    pagination.value.currentPage = newPage;
+    loadData();
 }
 
 // 查询参数
@@ -285,30 +285,65 @@ const handleDelete = () => {
     });
 }
 const handleSync = async () => {
+    const isSyncing = ref(false); // 新增加载状态变量
     window.$dialog?.warning({
         title: '同步确认',
-        content: '是否从SPD同步所有耗材信息？',
+        content: () => h('div', [
+            h('div',{style:'font-size:18px;'}, '是否从SPD同步所有耗材信息？'),
+            isSyncing.value && h('div', {
+                style: 'display: flex; align-items: center; margin-top: 8px; color: #999'
+            }, [
+                h('div', {
+                    style: 'width: 14px; height: 14px; border: 2px solid #ccc; border-top-color: #2d8cf0; border-radius: 50%; margin-right: 8px; animation: spin 1s linear infinite;font-size:18px;'
+                }),
+                '数据同步中...'
+            ])
+        ]),
         positiveText: '确认',
         negativeText: '取消',
+        positiveButtonProps: {          // 新增按钮配置
+            loading: isSyncing.value,   // 绑定加载状态
+            disabled: isSyncing.value   // 加载时禁用
+        },
+        negativeButtonProps: {
+            disabled: isSyncing.value   // 加载时禁用取消按钮
+        },
         onPositiveClick: async () => {
+            isSyncing.value = true;    // 开始加载
             try {
                 const { data, error } = await UpdateConsumableDictionaryList();
                 if (error) {
+                    isSyncing.value = false; // 错误时重置状态
                     return
                 }
                 window.$message?.success(data + "");
-                loadData(); // 同步成功后刷新数据
+                loadData();
             } catch (error) {
                 console.error('同步失败:', error);
                 window.$message?.error('同步失败');
+            } finally {
+                isSyncing.value = false; // 最终重置加载状态
             }
         }
     });
 }
+
 const handleClear = () => {
+    const isSyncing = ref(false); // 新增加载状态变量
     window.$dialog?.warning({
         title: '清空确认',
-        content: '是否清空所有耗材字典信息？',
+        content: () => h('div', [
+            h('div', {style: 'font-size:18px;'
+                },'是否清空所有耗材字典信息？'),
+            isSyncing.value && h('div', {
+                style: 'display: flex; align-items: center; margin-top: 8px; color: #999'
+            }, [
+                h('div', {
+                    style: 'width: 14px; height: 14px; border: 2px solid #ccc; border-top-color: #2d8cf0; border-radius: 50%; margin-right: 8px; animation: spin 1s linear infinite;font-size:18px;'
+                }),
+                '数据清空中...'
+            ])
+        ]),
         positiveText: '确认',
         negativeText: '取消',
         onPositiveClick: async () => {
@@ -322,6 +357,8 @@ const handleClear = () => {
             } catch (error) {
                 console.error('清空失败:', error);
                 window.$message?.error('清空失败');
+            } finally {
+                isSyncing.value = false; // 最终重置加载状态
             }
         }
     });
@@ -350,5 +387,14 @@ onMounted(() => {
 .dictionary-view {
     @apply rounded-lg;
 }
-</style>
 
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+</style>
