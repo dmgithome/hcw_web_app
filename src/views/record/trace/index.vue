@@ -57,7 +57,7 @@ import { ref } from 'vue';
 // import TablePaginate from '@/components/common/table-paginate.vue';
 // import { paginateSize } from '@/settings/table-paginate';
 import { fetchSearchByrfidList } from '@/service/api/record';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -87,22 +87,22 @@ const searchParams = ref<SearchParams>({
 // 修改表格列配置
 const columns = ref([
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     // 为 row 参数指定 any 类型，解决隐式 any 类型的问题
     render: (row: any, index: any) => index + 1
   },
   {
-    title: '操作时间',
+    title: () => createTableHeader('操作时间'),
     // 假设使用开门时间作为操作时间，可根据实际情况修改
     key: 'date'
   },
   {
-    title: '操作人',
+    title: () => createTableHeader('操作人'),
     key: 'userName'
   },
   {
-    title: '操作类型',
+    title: () => createTableHeader('操作类型'),
     key: 'type',
     render: (row) => {
       const typeMap = {
@@ -118,11 +118,11 @@ const columns = ref([
     }
   },
   {
-    title: '操作货柜',
+    title: () => createTableHeader('操作货柜'),
     key: 'cabinetName'
   },
   {
-    title: '操作记录单据编号',
+    title: () => createTableHeader('操作记录单据编号'),
     key: 'orderNo'
   }
 ]);

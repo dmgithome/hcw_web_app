@@ -1,6 +1,6 @@
 <template>
 	<n-modal :show="visible">
-		<n-card style="width: 600px" title="越权取用处理">
+		<n-card style="width: 600px" title="越权取用处理" :header-style="{ fontSize: '20px' }">
 			<n-form :model="formData" label-placement="left" :label-width="100">
 				<n-form-item label="唯一码">
 					<n-input v-model:value="rowData.rfid" disabled />

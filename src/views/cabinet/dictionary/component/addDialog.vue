@@ -62,7 +62,7 @@ import { CloseOutline } from '@vicons/ionicons5'
 import TablePaginate from '~/src/components/common/table-paginate.vue'
 import { paginateSize } from "@/settings/table-paginate";
 import { fetchConsumableDictionaryList, addLocalConsumableDictionaryList } from '@/service/api/dictionary';
-
+import { createTableHeader } from '@/composables/table-header';
 
 const showModal = ref(false)
 const selectedRows = ref<any[]>([])
@@ -134,17 +134,17 @@ const handlePageChange = async (newPage: number) => {
 
 // 表格列定义
 const columns: DataTableColumns<any> = [
-    { title: '耗材子编码', key: 'subCode' },
-    { title: '耗材名称', key: 'name' },
-    { title: '规格型号', key: 'specifiacation' },
-    { title: '生产厂家', key: 'manufacturer' },
-    { title: '品牌', key: 'brand' },
-    { title: '单位', key: 'unit' },
-    { title: '销售包装规格', key: 'packageSpec' },
-    { title: '销售包装含量', key: 'packageContent' },
-    { title: '销售包装单位', key: 'packageUnit' },
+    { title: () => createTableHeader('耗材子编码'), key: 'subCode' },
+    { title: () => createTableHeader('耗材名称'), key: 'name' },
+    { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
+    { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+    { title: () => createTableHeader('品牌'), key: 'brand' },
+    { title: () => createTableHeader('单位'), key: 'unit' },
+    { title: () => createTableHeader('销售包装规格'), key: 'packageSpec' },
+    { title: () => createTableHeader('销售包装含量'), key: 'packageContent' },
+    { title: () => createTableHeader('销售包装单位'), key: 'packageUnit' },
     {
-        title: '操作',
+        title: () => createTableHeader('操作'),
         key: 'actions',
         render: (row) => h(
             NButton,

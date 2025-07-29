@@ -26,7 +26,7 @@ import TablePaginate from "@/components/common/table-paginate.vue";
 import { paginateSize } from "@/settings/table-paginate";
 import { fetchExpiryWarningList } from '@/service/api/warning';
 import { useSystemStore } from "~/src/store";
-
+import { createTableHeader } from '@/composables/table-header';
 
 //分页配置
 const pagination = ref({
@@ -51,18 +51,18 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-	{ title: "货柜", key: "cabinet.name" },
-	{ title: "耗材子编码", key: "code" },
-	{ title: "耗材名称", key: "name" },
-	{ title: "规格型号", key: "spec" },
-	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "唯一码", key: "rfid" }, // 修正字段名
-	{ title: "批号", key: "batch" },  // 修正字段名
-	{ title: "生产日期", key: "productionDate" },
-	{ title: "失效日期", key: "expiryDate" },
-	{ title: "近效期天数", key: "nearExpiryDays" }, // 修正字段名
+	{ title: () => createTableHeader('货柜'), key: "cabinet.name" },
+	{ title: () => createTableHeader('耗材子编码'), key: "code" },
+	{ title: () => createTableHeader('耗材名称'), key: "name" },
+	{ title: () => createTableHeader('规格型号'), key: "spec" },
+	{ title: () => createTableHeader('生产厂家'), key: "manufacturer" },
+	{ title: () => createTableHeader('唯一码'), key: "rfid" }, // 修正字段名
+	{ title: () => createTableHeader('批号'), key: "batch" },  // 修正字段名
+	{ title: () => createTableHeader('生产日期'), key: "productionDate" },
+	{ title: () => createTableHeader('失效日期'), key: "expiryDate" },
+	{ title: () => createTableHeader('近效期天数'), key: "nearExpiryDays" }, // 修正字段名
 	{
-		title: "效期状态",
+		title: () => createTableHeader('效期状态'),
 		key: "expiryStatus",
 		render: (row: { expiryStatus: 'nearExpiry' | 'expired' | 'normal' }) => {
 			const statusMap = {
@@ -74,7 +74,7 @@ const columns = ref([
 		},
 	},
 	{
-		title: "操作",
+		title: () => createTableHeader('操作'),
 		key: "actions",
 		render(row: any) {
 			return h(

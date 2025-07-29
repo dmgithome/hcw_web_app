@@ -74,7 +74,7 @@ import EditAccountDialog from './component/editAccountDialog.vue'
 import EditPassword from './component/editPassword.vue'
 import { fetchUserInfoList, clearUserInfo, deleteUserAccount, resetPassword, fetchUserSelectData } from '@/service/api/system';
 import { useAuthStore } from '~/src/store'
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 在setup上下文中添加对话框实例
 const dialog = useDialog()
@@ -129,21 +129,21 @@ const dictionaryManagementPermissionOptions = [
 // 表格列定义
 const columns: DataTableColumns<any> = [
     {
-        title: '序号',
+        title: () => createTableHeader('序号'),
         key: 'index',
         render: (_, index) => index + 1
     },
-    { title: '用户名', key: 'name' },
+    { title: () => createTableHeader('用户名'), key: 'name' },
     {
-        title: '用户角色', key: 'role', render: (row) => {
+        title: () => createTableHeader('用户角色'), key: 'role', render: (row) => {
 
             //    显示role.name
             return row.role.name
         }
     },
-    { title: '所属科室', key: 'dept' },
+    { title: () => createTableHeader('所属科室'), key: 'dept' },
     {
-        title: '耗材取用权限',
+        title: () => createTableHeader('耗材取用权限'),
         key: 'dictionaryManagementPermission',
         render: row => {
             const permissionMap = {
@@ -164,25 +164,25 @@ const columns: DataTableColumns<any> = [
         }
     },
     {
-        title: '指静脉',
+        title: () => createTableHeader('指静脉'),
         key: 'vein',
         render: row => h(NTag, { type: row.vein?.id ? 'success' : 'default' },
             { default: () => row.vein && row.vein.id !== null ? '已录入' : '未录入' })
     },
     {
-        title: '人脸',
+        title: () => createTableHeader('人脸'),
         key: 'face',
         render: row => h(NTag, { type: row.face?.id ? 'success' : 'default' },
             { default: () => row.face && row.face.id !== null ? '已录入' : '未录入' })
     },
     {
-        title: 'NFC',
+        title: () => createTableHeader('NFC'),
         key: 'nfc',
         render: row => h(NTag, { type: row.nfc?.id ? 'success' : 'default' },
             { default: () => row.nfc && row.nfc.id !== null ? '已录入' : '未录入' })
     },
     {
-        title: '操作',
+        title: () => createTableHeader('操作'),
         key: 'actions',
         render: (row) => h('div', { class: 'flex gap-2' }, [
             h(NButton, { size: 'small', onClick: () => handleEdit(row) }, '编辑'),

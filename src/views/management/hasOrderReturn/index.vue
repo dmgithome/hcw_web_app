@@ -81,6 +81,7 @@ import InventoryLoading from '@/components/common/inventory-loading.vue'; // 导
 import { computed } from 'vue';
 import { ManagementOutbound } from "~/src/typings/stock";
 import { useInventoryStore } from '@/store/modules/inventory';
+import { createTableHeader } from '@/composables/table-header';
 
 const inventoryStore = useInventoryStore();
 const showLoading = ref(false);
@@ -441,48 +442,48 @@ const handleTabChange = (value: string) => {
 // 定义表格列
 const columns = [
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1
   },
   {
-    title: '耗材子编码',
+    title: () => createTableHeader('耗材子编码'),
     key: 'code'
   },
   {
-    title: '耗材名称',
+    title: () => createTableHeader('耗材名称'),
     key: 'name'
   },
   {
-    title: '规格型号',
+    title: () => createTableHeader('规格型号'),
     key: 'spec'
   },
   {
-    title: '生产厂家',
+    title: () => createTableHeader('生产厂家'),
     key: 'manufacturer'
   },
   {
-    title: '品牌',
+    title: () => createTableHeader('品牌'),
     key: 'brand'
   },
   {
-    title: '单位',
+    title: () => createTableHeader('单位'),
     key: 'unit'
   },
   {
-    title: '唯一码',
+    title: () => createTableHeader('唯一码'),
     key: 'rfid'
   },
   {
-    title: '批号',
+    title: () => createTableHeader('批号'),
     key: 'batch'
   },
   {
-    title: '退库数量',
+    title: () => createTableHeader('退库数量'),
     key: 'number'
   },
   {
-    title: "状态",
+    title: () => createTableHeader("状态"),
     key: "status",
     render: (row: { status: boolean; }) => {
       const isAdded = row.status === true;

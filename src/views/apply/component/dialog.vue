@@ -1,5 +1,5 @@
 <template>
-  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 85%;height: 35rem; margin: 0 auto;">
+  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 85%;height: 50rem; margin: 0 auto;">
     <template #header>
       <div class="flex justify-between items-center w-full">
         <h2 class="text-xl font-bold">添加其他耗材</h2>
@@ -40,7 +40,8 @@
       <div style="flex: 1; overflow: auto; min-height: 180px;">
         <n-data-table :columns="columns" :row-key="row => String(row.id)" :checked-row-keys="checkedRowKeys"
           :data="tableData" @update:checked-row-keys="handleCheck" :default-checked-row-keys="checkedRowKeys"
-          :single-line="false" :row-props="rowProps" />
+          :single-line="false" :row-props="rowProps"
+          :max-height="382" />
       </div>
     </n-card>
     <!-- 添加分页组件 -->
@@ -60,7 +61,7 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import type { DataTableColumns } from 'naive-ui'
 import { fetchLocalConsumableDictionaryList, Type } from '@/service/api/dictionary';
-
+import { createTableHeader } from '@/composables/table-header';
 
 
 // 搜索参数类型定义
@@ -208,15 +209,15 @@ const columns = ref<DataTableColumns<ConsumablesItem>>([{
   disabled: (row) => false, // 所有行都可选
   options: ['none', 'all']
 },
-{ title: '耗材子编码', key: 'subCode' },
-{ title: '耗材名称', key: 'name' },
-{ title: '规格型号', key: 'specifiacation' },
-{ title: '生产厂家', key: 'manufacturer' },
-{ title: '品牌', key: 'brand' },
-{ title: '单位', key: 'unit' },
-{ title: '销售包装规格', key: 'sellPkgSpec' },
-{ title: '销售包装单位', key: 'sellPkgUnit' },
-{ title: '销售包装数量', key: 'sellPkgUnitNum' },
+{ title: () => createTableHeader('耗材子编码'), key: 'subCode' },
+{ title: () => createTableHeader('耗材名称'), key: 'name' },
+{ title: () => createTableHeader('规格型号'), key: 'specifiacation' },
+{ title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+{ title: () => createTableHeader('品牌'), key: 'brand' },
+{ title: () => createTableHeader('单位'), key: 'unit' },
+{ title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' },
+{ title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' },
+{ title: () => createTableHeader('销售包装数量'), key: 'sellPkgUnitNum' },
 ]);
 
 

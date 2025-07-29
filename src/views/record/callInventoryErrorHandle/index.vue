@@ -74,7 +74,7 @@ import { fetchCallInventoryErrorHandleRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { SystemManagement } from '~/src/typings/api';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -164,11 +164,11 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-  { title: "货柜名称", key: "cabinet.name" }, // 耗材的子编码标识
-  { title: "耗材名称", key: "name" }, // 耗材的名称
-  { title: "唯一码", key: "rfid" }, // 耗材的RFID唯一标识码
+  { title: () => createTableHeader('货柜名称'), key: "cabinet.name" }, // 耗材的子编码标识
+  { title: () => createTableHeader('耗材名称'), key: "name" }, // 耗材的名称
+  { title: () => createTableHeader('唯一码'), key: "rfid" }, // 耗材的RFID唯一标识码
   {
-    title: "异常类型", // 异常类型列
+    title: () => createTableHeader('异常类型'), // 异常类型列
     key: "errorType",
     // 自定义渲染函数，将异常类型代码转换为中文显示
     render: (row: { errorType: 'excess' | 'shortage' }) => {
@@ -179,9 +179,9 @@ const columns = ref([
       return h("span", errorTypeMap[row.errorType]); // 返回对应的中文显示
     },
   }, // 异常类型
-  { title: "盘点时间", key: "callInventoryTime" }, // 盘点时间
+  { title: () => createTableHeader('盘点时间'), key: "callInventoryTime" }, // 盘点时间
   {
-    title: "处理方式", // 处理方式列
+    title: () => createTableHeader('处理方式'), // 处理方式列
     key: "handlingMethod",
     // 自定义渲染函数，将处理方式代码转换为中文显示
     render: (row: { handleType: 'takeAway' | 'correctRecord' | 'return' }) => {
@@ -195,11 +195,11 @@ const columns = ref([
     },
   },
   {
-    title: "说明",
+    title: () => createTableHeader('说明'),
     key: "description",
   }, // 说明
-  { title: "处理人员", key: "user.name" }, // 处理人姓名
-  { title: "处理时间", key: "handleTime" }, // 处理时间
+  { title: () => createTableHeader('处理人员'), key: "user.name" }, // 处理人姓名
+  { title: () => createTableHeader('处理时间'), key: "handleTime" }, // 处理时间
 
 
 

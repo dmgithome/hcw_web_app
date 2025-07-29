@@ -33,7 +33,7 @@ import TablePaginate from "@/components/common/table-paginate.vue";
 import { paginateSize } from "@/settings/table-paginate";
 import HandleDialog from "./component/dialog.vue";
 import { fetchOvertakeList, fetchOvertakeListHandle } from '@/service/api/warning';
-
+import { createTableHeader } from '@/composables/table-header';
 
 //分页配置
 const pagination = ref({
@@ -62,17 +62,17 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-	{ title: "耗材子编码", key: "code" },
-	{ title: "耗材名称", key: "name" },
-	{ title: "规格型号", key: "spec" },
-	{ title: "品牌", key: "brand" },
-	{ title: "单位", key: "unit" },
-	{ title: "唯一码", key: "rfid" },
-	{ title: "批号", key: "batch" },
-	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "操作人", key: "user.name" },
+	{ title: () => createTableHeader('耗材子编码'), key: "code" },
+	{ title: () => createTableHeader('耗材名称'), key: "name" },
+	{ title: () => createTableHeader('规格型号'), key: "spec" },
+	{ title: () => createTableHeader('品牌'), key: "brand" },
+	{ title: () => createTableHeader('单位'), key: "unit" },
+	{ title: () => createTableHeader('唯一码'), key: "rfid" },
+	{ title: () => createTableHeader('批号'), key: "batch" },
+	{ title: () => createTableHeader('生产厂家'), key: "manufacturer" },
+	{ title: () => createTableHeader('操作人'), key: "user.name" },
 	{
-		title: "处理方式",
+		title: () => createTableHeader('处理方式'),
 		key: "handlingMethod",
 		render: (row: { handlingMethod: 'negotiateReturn' | 'thisTimeAllowed'  }) => {
             const statusMap = {
@@ -83,7 +83,7 @@ const columns = ref([
         },
 	},
 	{
-		title: "操作",
+		title: () => createTableHeader('操作'),
 		key: "actions",
 		render(row: any) {
 			return h(

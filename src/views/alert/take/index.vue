@@ -30,7 +30,7 @@ import dayjs from 'dayjs';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { SystemManagement } from '~/src/typings/api';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -124,15 +124,15 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-	{ title: "耗材子编码", key: "code" },
-	{ title: "耗材名称", key: "name" },
-	{ title: "规格型号", key: "spec" },
-	{ title: "生产厂家", key: "manufacturer" },
-	{ title: "唯一码", key: "rfid" },          // 原 uniqueCode → rfid
-	{ title: "批号", key: "batch" },           // 原 batchNumber → batch
-	{ title: "取用人", key: "user.name" },     // 原 user → user.name
-	{ title: "取用时间", key: "time" },        // 原 takeTime → time
-	{ title: "取用货柜", key: "cabinetName" }, // 原 cabinet → cabinetName
+	{ title: () => createTableHeader('耗材子编码'), key: "code" },
+	{ title: () => createTableHeader('耗材名称'), key: "name" },
+	{ title: () => createTableHeader('规格型号'), key: "spec" },
+	{ title: () => createTableHeader('生产厂家'), key: "manufacturer" },
+	{ title: () => createTableHeader('唯一码'), key: "rfid" },          // 原 uniqueCode → rfid
+	{ title: () => createTableHeader('批号'), key: "batch" },           // 原 batchNumber → batch
+	{ title: () => createTableHeader('取用人'), key: "user.name" },     // 原 user → user.name
+	{ title: () => createTableHeader('取用时间'), key: "time" },        // 原 takeTime → time
+	{ title: () => createTableHeader('取用货柜'), key: "cabinetName" }, // 原 cabinet → cabinetName
 ]);
 
   // 表格数据

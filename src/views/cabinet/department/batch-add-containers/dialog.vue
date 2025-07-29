@@ -24,6 +24,8 @@ import { NDataTable, NButton, NCheckbox } from 'naive-ui';
 import { useMqttStore, useDeviceStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { batchAddCabinetInfoAPI } from '@/service/api';
+import { createTableHeader } from '@/composables/table-header';
+
 // 定义table数据类型
 interface CabinetParams {
     id: string | number;
@@ -78,19 +80,19 @@ const columns = [
         }
     },
     {
-        title: '货柜名称',
+        title: () => createTableHeader('货柜名称'),
         key: 'name'
     },
     {
-        title: 'IP地址',
+        title: () => createTableHeader('IP地址'),
         key: 'ipAddress'
     },
     {
-        title: 'MAC地址',
+        title: () => createTableHeader('MAC地址'),
         key: 'macAddress'
     },
     {
-        title: '状态',
+        title: () => createTableHeader('状态'),
         key: 'status',
         render: (row: CabinetParams) => {
             return h('span', {

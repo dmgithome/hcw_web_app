@@ -16,6 +16,12 @@ body,
 	font-size: 18px !important;
 	
   }
+  /* 新增表格标题行样式 */
+/* 全局表格样式 */
+.n-data-table .n-data-table-header {
+  font-size: 20px !important;
+}
+
   
   /* 覆盖标签字体大小 */
   label {

@@ -37,6 +37,7 @@ import lack from "./lack.vue";
 import excess from "./excess.vue";
 import { ManagementInventory } from "@/typings/stock.d";
 import { method } from "lodash-es";
+import { createTableHeader } from '@/composables/table-header';
 
 
 
@@ -108,20 +109,20 @@ const handleInventoryCorrection = (row: ManagementInventory.DetailDatum) => {
 const createColumns = (): DataTableColumns<ManagementInventory.DetailDatum> => {
   return [
     {
-      title: '序号',
+      title: () => createTableHeader('序号'),
       key: 'index',
       render: (row: ManagementInventory.DetailDatum | undefined, index: number) => index + 1
     },
-    { title: '耗材子编码', key: 'code' },
-    { title: '耗材名称', key: 'name' },
-    { title: '规格型号', key: 'spec' },
-    { title: '生产厂家', key: 'manufacturer' },
-    { title: '品牌', key: 'brand' },
-    { title: '单位', key: 'unit' },
-    { title: '唯一码', key: 'rfid' }, // 对应rfid字段
-    { title: '批号', key: 'batch' },
+    { title: () => createTableHeader('耗材子编码'), key: 'code' },
+    { title: () => createTableHeader('耗材名称'), key: 'name' },
+    { title: () => createTableHeader('规格型号'), key: 'spec' },
+    { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+    { title: () => createTableHeader('品牌'), key: 'brand' },
+    { title: () => createTableHeader('单位'), key: 'unit' },
+    { title: () => createTableHeader('唯一码'), key: 'rfid' }, // 对应rfid字段
+    { title: () => createTableHeader('批号'), key: 'batch' },
     {
-      title: '状态',
+      title: () => createTableHeader('状态'),
       key: 'status',
       render: (row: ManagementInventory.DetailDatum) => {
         const statusMap = {
@@ -133,7 +134,7 @@ const createColumns = (): DataTableColumns<ManagementInventory.DetailDatum> => {
       }
     },
     {
-      title: '操作', // 修改 key 避免重复
+      title: () => createTableHeader('操作'), // 修改 key 避免重复
       key: 'operations',
       render: (row: ManagementInventory.DetailDatum) => {
         const buttons = [];

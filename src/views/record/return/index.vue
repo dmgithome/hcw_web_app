@@ -87,7 +87,7 @@
   import { fetchInboundRecordList, Type } from '@/service/api/record';
   import { fetchUserSelectData } from '@/service/api/system';
   import { fetchCabinetSelectData } from '@/service/api/cabinet';
-
+  import { createTableHeader } from '@/composables/table-header';
   
 // 搜索参数类型定义
 interface SearchParams {
@@ -159,36 +159,36 @@ onMounted(async () => {
   // 表格列配置
 const columns = ref([
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1
   },
   {
-    title: '归还单号',
+    title: () => createTableHeader('归还单号'),
     key: 'id'
   },
   {
-    title: '归还人',
+    title: () => createTableHeader('归还人'), 
     key: 'user.name'
   },
   {
-    title: '开门时间',
+    title: () => createTableHeader('开门时间'),
     key: 'openDoorTime'
   },
   {
-    title: '关门时间',
+    title: () => createTableHeader('关门时间'),
     key: 'closeDoorTime'
   },
   {
-    title: '归还总数',
+    title: () => createTableHeader('归还总数'),
     key: 'returnNum'
   },
   {
-    title: '归还货柜',
+    title: () => createTableHeader('归还货柜'),
     key: 'cabinet.name'
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: row => {
       return h(

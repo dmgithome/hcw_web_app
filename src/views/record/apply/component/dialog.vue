@@ -44,6 +44,7 @@
 import { ref, watch } from "vue";
 import { fetchApplicationOrderDetail } from '@/service/api/record'; // 导入API和类型
 import { NDataTable } from 'naive-ui';
+import { createTableHeader } from '@/composables/table-header';
 
 interface FormData {//参考api.d.ts的“根据申领单ID查询申领记录返回响应表格“
 	items: Array<{
@@ -96,11 +97,11 @@ const fetchDetailData = async (recordOrderNumber: number) => {
 
 const columns = [
 	{
-		title: '耗材子编码',
+		title: () => createTableHeader('耗材子编码'),
 		key: 'code'
 	},
 	{
-		title: '耗材名称',
+		title: () => createTableHeader('耗材名称'),
 		key: 'name'
 	},
 	{
@@ -108,23 +109,23 @@ const columns = [
 		key: 'spec'
 	},
 	{
-		title: '生产厂家',
+		title: () => createTableHeader('生产厂家'),
 		key: 'manufacturer'
 	},
 	{
-		title: '品牌',
+		title: () => createTableHeader('品牌'),
 		key: 'brand'
 	},
 	{
-		title: '单位',
+		title: () => createTableHeader('单位'),
 		key: 'unit'
 	},
 	{
-		title: '当时库存量',
+		title: () => createTableHeader('当时库存量'),
 		key: 'stockQuantity'
 	},
 	{
-		title: '申领数量',
+		title: () => createTableHeader('申领数量'),
 		key: 'applyNumber'
 	}
 ];

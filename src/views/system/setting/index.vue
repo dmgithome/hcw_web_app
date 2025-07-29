@@ -6,7 +6,7 @@
                 <n-icon class="mr-1" size="23">
                     <Settings />
                 </n-icon>
-                <h1 class="text-xl font-semibold">系统设置</h1>
+                <h1 class="text-xl font-semibold" style="font-size: 24px !important;">系统设置</h1>
             </div>
         </n-card>
         <!-- 设置表单 -->

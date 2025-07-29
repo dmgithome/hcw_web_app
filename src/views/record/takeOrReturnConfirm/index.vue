@@ -68,7 +68,7 @@ import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
 import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -132,11 +132,11 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-  { title: "取用日期", key: "takeDate" },
-  { title: "取用数量", key: "takeNum" },
-  { title: "确认时间", key: "confirmDate" },
+  { title: () => createTableHeader('取用日期'), key: "takeDate" },
+  { title: () => createTableHeader('取用数量'), key: "takeNum" },
+  { title: () => createTableHeader('确认时间'), key: "confirmDate" },
   {
-    title: "确认类型",
+    title: () => createTableHeader('确认类型'),
     key: "confirmType",
     // 自定义渲染函数，将确认类型字符串值转换为中文显示
     render: (row: { confirmType: string }) => {
@@ -162,10 +162,10 @@ const columns = ref([
   //     );
   //   }
   // },
-  { title: "确认人员", key: "user.name" },
+  { title: () => createTableHeader('确认人'), key: "user.name" },
 
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: (row: TakeOrReturnConfirmRecordItem) => {
       return h(

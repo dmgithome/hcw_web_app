@@ -54,7 +54,7 @@
   import dayjs from 'dayjs';
   import { fetchExceptionRecordList } from '@/service/api/system';
   import { SystemManagement } from '~/src/typings/api';
-
+  import { createTableHeader } from '@/composables/table-header';
   
   const searchParams = ref({
     date: null as unknown as [number, number] | null, // 初始化为null
@@ -73,32 +73,32 @@
   // 表格列配置
   const columns = ref([
       {
-        title: '序号',
+        title: () => createTableHeader('序号'),
         key: 'index',
 render: (_: unknown, index: number) => index + 1
       },
       {
-        title: '货柜名称',
+        title: () => createTableHeader('货柜名称'),
         key: 'cabinet.name'
       },
       {
-        title: '异常时间',
+        title: () => createTableHeader('异常时间'),
         key: 'time' 
       },
       {
-        title: '异常原因',
+        title: () => createTableHeader('异常原因'),
         key: 'reason' 
       },
       {
-        title: '错误异常状态码',
+        title: () => createTableHeader('错误异常状态码'),
         key: 'status' 
       },
       {
-        title: '异常类型',
+        title: () => createTableHeader('异常类型'),
         key: 'type' 
       },
       {
-        title: '异常位置',
+        title: () => createTableHeader('异常位置'),
         key: 'position'
       }
   ]);

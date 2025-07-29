@@ -69,6 +69,7 @@ import { fetchOutboundRecordList, Type } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { SystemManagement } from '~/src/typings/api';
+import { createTableHeader } from '@/composables/table-header';
 
 
 // 搜索参数类型定义
@@ -142,36 +143,36 @@ const handlePageChange = (newPage: number) => {
 // 表格列配置
 const columns = ref([
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1
   },
   {
-    title: '取用单号',
+    title: () => createTableHeader('取用单号'),
     key: 'id'
   },
   {
-    title: '取用人',
+    title: () => createTableHeader('取用人'),
     key: 'user.name'
   },
   {
-    title: '开门时间',
+    title: () => createTableHeader('开门时间'),
     key: 'openDoorTime'
   },
   {
-    title: '关门时间',
+    title: () => createTableHeader('关门时间'),
     key: 'closeDoorTime'
   },
   {
-    title: '取用总数',
+    title: () => createTableHeader('取用总数'),
     key: 'takeNum'
   },
   {
-    title: '取用货柜',
+    title: () => createTableHeader('取用货柜'),
     key: 'cabinet.name'
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: row => {
       return h(

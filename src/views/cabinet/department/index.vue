@@ -121,7 +121,7 @@ import { setAsMainCabinet } from '@/service/api/deptcabinetgroup';
 // 从 vue 中导入 computed
 import { computed } from 'vue';
 import { useDeviceStore } from '@/store';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 新增控制编辑货柜对话框显示状态的响应式变量
 const showEditCabinetDialog = ref(false);
@@ -178,30 +178,30 @@ const columns = ref<DataTableColumns<CabinetParams>>([
     // 移除key属性
   },
   {
-    title: '货柜组名称',
+    title: () => createTableHeader('货柜组名称'),
     key: 'cabinetGroup.name'
   },
   {
-    title: '货柜名称',
+    title: () => createTableHeader('货柜名称'),
     key: 'name'
   },
   {
-    title: '货柜类型',
+    title: () => createTableHeader('货柜类型'),
     key: 'type',
     render: (row) => {
       return row.type === 'main' ? '主柜' : '副柜';
     }
   },
   {
-    title: 'IP地址',
+    title: () => createTableHeader('IP地址'),
     key: 'ipAddress'
   },
   {
-    title: 'Mac地址',
+    title: () => createTableHeader('Mac地址'),
     key: 'macAddress'
   },
   {
-    title: '状态',
+    title: () => createTableHeader('状态'),
     key: 'status',
     render: (row) => {
       return h('span', {
@@ -212,7 +212,7 @@ const columns = ref<DataTableColumns<CabinetParams>>([
     }
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: (row: CabinetParams) => {
       const buttons = [];

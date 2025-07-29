@@ -55,7 +55,7 @@
 
 <script setup lang="tsx">
 import { ref, h, onMounted, nextTick } from 'vue';
-
+import { createTableHeader } from '@/composables/table-header';
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchInventoryList } from '@/service/api/inventory'
@@ -129,18 +129,18 @@ const handlePageChange = (newPage: number) => {
 const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
   = [
     {
-      title: '序号',
+      title: () => createTableHeader('序号'),
       key: 'index',
       render: (_, index) => index + 1
     },
     {
-      title: '货柜名称',
+      title: () => createTableHeader('货柜名称'),
       key: 'cabinet.name',
       render: (row) => row.cabinet?.name || '-'
 
     },
     {
-      title: '耗材子编码',
+      title: () => createTableHeader('耗材子编码'),
       key: 'code',
       sortOrder: () => {
         const index = searchParams.value.orderbyName.indexOf('code')
@@ -154,28 +154,28 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
       }
     },
     {
-      title: '耗材名称',
+      title: () => createTableHeader('耗材名称'),
       key: 'name'
     },
     {
-      title: '规格型号',
+      title: () => createTableHeader('规格型号'),
       key: 'spec'
     },
     {
-      title: '生产厂家',
+      title: () => createTableHeader('生产厂家'),
       key: 'manufacturer'
     },
     {
-      title: '品牌',
+      title: () => createTableHeader('品牌'),
       key: 'brand'
     },
     {
-      title: '数量',
+      title: () => createTableHeader('数量'),
       key: 'number'
     },
 
     {
-      title: '耗材状态',
+      title: () => createTableHeader('耗材状态'),
       key: 'type',
       render: (row: any) => {
         let style = 'display: inline-block; padding: 4px 8px; color: white;';

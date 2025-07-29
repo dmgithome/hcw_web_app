@@ -62,6 +62,7 @@
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
 import dayjs from 'dayjs';
+import { createTableHeader } from '@/composables/table-header';
 import { paginateSize } from '@/settings/table-paginate';
 // 引入 fetchInventoryList 方法
 import { fetchInventoryList } from '@/service/api/inventory'
@@ -129,41 +130,41 @@ const handlePageChange = (newPage: number) => {
 const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
   = [
     {
-      title: '序号',
+      title: () => createTableHeader('序号'),
       key: 'index',
       render: (_, index) => index + 1
     },
     {
-      title: '货柜名称',
+      title: () => createTableHeader('货柜名称'),
       key: 'cabinet.name',
       render: (row) => row.cabinet?.name || '-'
     },
     {
-      title: '耗材子编码',
+      title: () => createTableHeader('耗材子编码'),
       key: 'code',
       sorter: {
         multiple: 1  // 设置排序优先级为最高
       },
-      sortOrder:()=> getSortOrder('code') 
+      sortOrder: () => getSortOrder('code')
     },
     {
-      title: '耗材名称',
+      title: () => createTableHeader('耗材名称'),
       key: 'name'
     },
     {
-      title: '规格型号',
+      title: () => createTableHeader('规格型号'),
       key: 'spec'
     },
     {
-      title: '生产厂家',
+      title: () => createTableHeader('生产厂家'),
       key: 'manufacturer'
     },
     {
-      title: '品牌',
+      title: () => createTableHeader('品牌'),
       key: 'brand'
     },
     {
-      title: '批号',
+      title: () => createTableHeader('批号'),
       key: 'batch',
       sorter: {
         multiple: 2  // 设置排序优先级次之
@@ -171,7 +172,7 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
       sortOrder: () => getSortOrder('batch')
     },
     {
-      title: '唯一码',
+      title: () => createTableHeader('唯一码'),
       key: 'rfid',
       sorter: {
         multiple: 3  // 设置排序优先级次之
@@ -179,15 +180,15 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
       sortOrder: () => getSortOrder('rfid')
     },
     {
-      title: '生产日期',
+      title: () => createTableHeader('生产日期'),
       key: 'productionDate'
     },
     {
-      title: '失效日期',
+      title: () => createTableHeader('失效日期'),
       key: 'expiryDate'
     },
     {
-      title: '耗材状态',
+      title: () => createTableHeader('耗材状态'),
       key: 'type',
 
       render: (row: any) => {

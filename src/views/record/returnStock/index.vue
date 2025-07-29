@@ -79,7 +79,7 @@ import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/ap
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { SystemManagement } from '~/src/typings/api';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -172,24 +172,24 @@ const handlePageChange = (newPage: number) => {
 // 表格列配置
 const columns = ref([
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1
   },
   {
-    title: '退库单号',
+    title: () => createTableHeader('退库单号'),
     key: 'orderNo'
   },
   {
-    title: '退库人',
+    title: () => createTableHeader('退库人'),
     key: 'user.name'
   },
   {
-    title: '退库时间',
+    title: () => createTableHeader('退库时间'),
     key: 'time'
   },
   {
-    title: '退库类型',
+    title: () => createTableHeader('退库类型'),
     key: 'orderType',
     render: (row) => {
       // 根据orderType的值显示对应的文本
@@ -197,11 +197,11 @@ const columns = ref([
     }
   },
   {
-    title: '退库总数',
+    title: () => createTableHeader('退库总数'),
     key: 'number'
   },
   {
-    title: '退库原因',
+    title: () => createTableHeader('退库原因'),
     key: 'reason',
     render: (row) => {
       const reasonMap = {
@@ -214,11 +214,11 @@ const columns = ref([
     }
   },
   {
-    title: '退库货柜',
+    title: () => createTableHeader('退库货柜'),
     key: 'cabinet.name'
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: row => {
       return h(

@@ -62,6 +62,8 @@ import { ManagementInventory } from "@/typings/stock.d";
 import { fetchSearchByrfidList, handleInventoryApi } from "@/service/api";
 import { useAuthStore, useDeviceStore } from "~/src/store";
 import { speakText } from "~/src/utils";
+import { createTableHeader } from '@/composables/table-header';
+
 import dayjs from "dayjs";
 const message = useMessage();
 const authStore = useAuthStore();
@@ -132,14 +134,14 @@ const searchParams = ref({
 const createColumns = (): DataTableColumns<ConsumablesItem> => {
   const baseColumns = [
     {
-      title: '序号',
+      title: () => createTableHeader('序号'),
       key: 'index',
       render: (row: ConsumablesItem | undefined, index: number) => index + 1
     },
-    { title: '操作时间', key: 'date' },
-    { title: '操作人', key: 'userName' },
+    { title: () => createTableHeader('操作时间'), key: 'date' },
+    { title: () => createTableHeader('操作人'), key: 'userName' },
     {
-      title: '操作类型',
+      title: () => createTableHeader('操作类型'),
       key: 'type',
       render: (row: ConsumablesItem) => {
         const typeMap = {
@@ -152,8 +154,8 @@ const createColumns = (): DataTableColumns<ConsumablesItem> => {
         return h('span', typeMap[row.type] || '未知操作');
       }
     },
-    { title: '操作货柜', key: 'cabinetName' },
-    { title: '操作记录单据编号', key: 'orderNo' }
+    { title: () => createTableHeader('操作货柜'), key: 'cabinetName' },
+    { title: () => createTableHeader('操作记录单据编号'), key: 'orderNo' }
   ];
   return baseColumns;
 };

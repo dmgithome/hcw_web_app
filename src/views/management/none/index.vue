@@ -3,12 +3,12 @@
     <!-- 添加上架入库图标、文字和无单入库标题 -->
     <div class="center-title">
       <div class="stock-in">
-        <h1 class="text-xl font-bold mb-4">上架入库</h1>
+        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important;">上架入库</h1>
       </div>
     </div>
     <!-- 添加显示数量的文字 -->
     <div class="mt-2 mb-2 flex justify-between items-center">
-      <div class="text-gray-400">
+      <div class="text-gray-400" style="font-size: 20px !important;">
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
       <div class="flex gap-2" style="width: 50%" v-if="showScannerInput">
@@ -44,6 +44,7 @@ import { debounce } from 'lodash';
 import openOrder from '~/src/components/common/open-order.vue';
 import { generateMockConsumables } from './utils';
 import { speakText } from '~/src/utils';
+import { createTableHeader } from '@/composables/table-header';
 
 type TableDataItem = {
   batch: string;
@@ -100,56 +101,56 @@ const handleCancel = (row: any) => {
 // 表格列配置
 const columns = [
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1,
     width: 70 
   },
   {
-    title: '耗材子编码',
+    title: () => createTableHeader('耗材子编码'),
     key: 'code',
     width: 150 
   },
   {
-    title: '耗材名称',
+    title: () => createTableHeader('耗材名称'),
     key: 'name',
     width: 170 
   },
   {
-    title: '规格型号',
+    title: () => createTableHeader('规格型号'),
     key: 'spec',
     width: 150 
   },
   {
-    title: '生产厂家',
+    title: () => createTableHeader('生产厂家'),
     key: 'manufacturer',
     width: 150 
   },
   {
-    title: '品牌',
+    title: () => createTableHeader('品牌'),
     key: 'brand',
     width: 150 
   },
   {
-    title: '单位',
+    title: () => createTableHeader('单位'),
     key: 'unit',
     width: 150 
   },
   {
-    title: '唯一码',
+    title: () => createTableHeader('唯一码'),
     key: 'rfid',
     width: 220 
   },
   {
-    title: '批号',
+    title: () => createTableHeader('批号'),
     key: 'batch'
   },
   {
-    title: '入库货柜',
+    title: () => createTableHeader('入库货柜'),
     key: 'cabinetName'
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: (row: any) => {
       return h(NButton, { type: 'error', onClick: () => handleCancel(row) }, '取消');

@@ -8,7 +8,7 @@
                     <n-icon class="mr-2" size="20">
                         <SettingsSharp />
                     </n-icon>
-                    <h1 class="text-xl font-bold">业务设置</h1>
+                    <h1 class="text-xl font-bold" style="font-size: 24px !important;">业务设置</h1>
                 </div>
             </n-card>
             <!-- 设置表单 -->

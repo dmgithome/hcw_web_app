@@ -72,7 +72,7 @@ import dayjs from 'dayjs';
 import { fetchApplicationOrderRecordList, Type, Result } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { SystemManagement } from '~/src/typings/api';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -145,28 +145,28 @@ const handlePageChange = (newPage: number) => {
 // 表格列配置
 const columns = ref([
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1
   },
   {
-    title: '申领单号',
+    title: () => createTableHeader('申领单号'),
     key: 'applyNo'
   },
   {
-    title: '申领人',
+    title: () => createTableHeader('申领人'),
     key: 'userName'
   },
   {
-    title: '申领时间',
+    title: () => createTableHeader('申领时间'),
     key: 'created_at'
   },
   {
-    title: '申领总数',
+    title: () => createTableHeader('申领总数'),
     key: 'number'
   },
   {
-    title: '申领类型',
+    title: () => createTableHeader('申领类型'),
     key: 'type',
     render: (row: { type: string }) => {
       // 根据type的值显示对应的文本
@@ -174,7 +174,7 @@ const columns = ref([
     }
   },
   {
-    title: '申领结果',
+    title: () => createTableHeader('申领结果'),
     key: 'result',
     render: (row: { result: boolean }) => {
       // 根据result的值显示对应的文本，并为失败结果添加红色样式
@@ -185,7 +185,7 @@ const columns = ref([
     }
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: (row: ApplicationRecordItem) => {
       return h(

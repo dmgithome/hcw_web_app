@@ -49,7 +49,7 @@ import Dialog from './component/dialog.vue'; // 导入对话框组件
 import { NInputNumber } from 'naive-ui';
 import { fetchInventoryConsumables, createApplyOrder } from '@/service/api/apply';
 import { useAuthStore } from '@/store';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 添加props接收数据
 const props = defineProps({
@@ -67,29 +67,29 @@ const selectedRowData = ref({});
 // 表格列配置
 const columns = ref([
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1
   },
   {
-    title: '耗材子编码',
+    title: () => createTableHeader('耗材子编码'),
     key: 'code'
   },
   {
-    title: '耗材名称',
+    title: () => createTableHeader('耗材名称'),
     key: 'name'
   },
   {
-    title: '规格型号',
+    title: () => createTableHeader('规格型号'),
     key: 'spec'
   },
   {
-    title: '单位',
+    title: () => createTableHeader('单位'),
     key: 'unit'
   },
 
   {
-    title: '申领数量',
+    title: () => createTableHeader('申领数量'),
     key: 'applyQuantity',
     render: (row) => {
       return h(NInputNumber, {
@@ -110,8 +110,8 @@ const columns = ref([
     }
   },
   {
-    title: "操作",
-    key: "actions",
+    title: () => createTableHeader('操作'),
+    key: 'actions',
     render(row: any) {
       return h(
         NButton,

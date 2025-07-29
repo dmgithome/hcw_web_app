@@ -38,6 +38,8 @@ import { useMessage, NButton } from 'naive-ui'; // 导入消息组件和按钮�
 import { fetchCabinetSelectData, getConsumeOrReturnConsumablesByBarcodeApi, queryStock, stockCheckApi } from '~/src/service'; // 导入API函数
 import { useAuthStore, useDeviceStore, useSystemStore } from '@/store'; // 导入store
 import type { ManagementOutbound } from '@/typings/stock'; // 导入类型定义
+import { createTableHeader } from '@/composables/table-header';
+
 // 初始化消息组件
 const message = useMessage();
 
@@ -281,15 +283,15 @@ const handleScannerInput = async () => {
 
 // 表格列定义
 const columns = [
-  { title: '耗材子编码', key: 'code', width: 150 },
-  { title: '耗材名称', key: 'name', width: 150 },
-  { title: '规格型号', key: 'spec', width: 150 },
-  { title: '生产厂家', key: 'manufacturer', width: 150 },
-  { title: '品牌', key: 'brand', width: 120 },
-  { title: '唯一码', key: 'rfid', width: 150 },
-  { title: '批号', key: 'batch', width: 100 },
+  { title: () => createTableHeader('耗材子编码'), key: 'code', width: 150 },
+  { title: () => createTableHeader('耗材名称'), key: 'name', width: 150 },
+  { title: () => createTableHeader('规格型号'), key: 'spec', width: 150 },
+  { title: () => createTableHeader('生产厂家'), key: 'manufacturer', width: 150 },
+  { title: () => createTableHeader('品牌'), key: 'brand', width: 120 },
+  { title: () => createTableHeader('唯一码'), key: 'rfid', width: 150 },
+  { title: () => createTableHeader('批号'), key: 'batch', width: 100 },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     width: 80,
     render: (row: any) => {

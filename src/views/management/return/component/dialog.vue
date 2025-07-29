@@ -35,7 +35,7 @@
       <!-- <n-button @click="handleCancel">取消</n-button> -->
       <n-button :disabled="tableData.length <= 0" type="primary" @click="handleSubmit">提交退库单</n-button>
     </div>
-    <open-order class="fixed top-13 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
+    <open-order class="fixed top-20 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
       style="transition-duration: 4s" />
   </div>
 </template>
@@ -48,7 +48,7 @@ import { DataTableColumns, useMessage } from 'naive-ui'
 import { useAuthStore, useDeviceStore, useSystemStore } from "~/src/store";
 import { createReturnOrderApi, getConsumeOrReturnConsumablesByBarcodeApi } from "~/src/service";
 import dayjs from "dayjs";
-
+import { createTableHeader } from '@/composables/table-header';
 
 const message = useMessage()
 const authStore = useAuthStore()
@@ -257,15 +257,15 @@ type ConsumablesItem = {
 const createColumns = (): DataTableColumns<ConsumablesItem> => {
   return [
     { type: 'selection' },
-    { title: '耗材名称', key: 'name' },
-    { title: '子编码', key: 'code' },
-    { title: '规格型号', key: 'spec' },
-    { title: '批号', key: 'batch' },
-    { title: '品牌', key: 'brand' },
-    { title: '生产厂家', key: 'manufacturer' },
-    { title: '货柜名称', key: 'cabinetName' },
-    { title: '退库数量', key: 'number' },
-    { title: '唯一码', key: 'rfid' }
+    { title: () => createTableHeader('耗材名称'), key: 'name' },
+    { title: () => createTableHeader('耗材子编码'), key: 'code' },
+    { title: () => createTableHeader('规格型号'), key: 'spec' },
+    { title: () => createTableHeader('批号'), key: 'batch' },
+    { title: () => createTableHeader('品牌'), key: 'brand' },
+    { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+    { title: () => createTableHeader('货柜名称'), key: 'cabinetName' },
+    { title: () => createTableHeader('退库数量'), key: 'number' },
+    { title: () => createTableHeader('唯一码'), key: 'rfid' }
   ];
 };
 

@@ -1,6 +1,6 @@
 <template>
   <div class="flex items-center mb-4">
-    <h2 class="text-xl font-bold">RFID库存盘点</h2>
+    <h2 class="text-xl font-bold" style="font-size: 24px !important;">RFID库存盘点</h2>
   </div>
   <!-- 使用 flex 布局 -->
   <div class="flex h-screen">
@@ -57,6 +57,7 @@ import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { ManagementInventory } from '@/typings/stock.d';
 import { batchInventoryAPI, stockCheckApi, highFrequencyInventoryAPI } from '@/service/api';
 import { debounce } from 'lodash-es';
+import { createTableHeader } from '@/composables/table-header';
 
 const deviceStore = useDeviceStore();
 const authStore = useAuthStore();
@@ -110,19 +111,19 @@ const handleDetail = (row: ManagementInventory.InventoryResult) => {
 
 // 表格列配置
 const columns = ref([
-  { title: '货柜名称', key: 'cabinetName' },
+  { title: () => createTableHeader('货柜名称'), key: 'cabinetName' },
   {
-    title: '库存数量',
+    title: () => createTableHeader('库存数量'),
     key: 'stockNum',
     render: (row: ManagementInventory.InventoryResult) => h('span', row.stockNum)
   },
   {
-    title: '实盘数量',
+    title: () => createTableHeader('实盘数量'),
     key: 'realStockNum',
     render: (row: ManagementInventory.InventoryResult) => h('span', row.realStockNum)
   },
   {
-    title: '校验结果',
+    title: () => createTableHeader('校验结果'),
     key: 'validateResult',
     render: (row: ManagementInventory.InventoryResult) => {
       const color = row.validateResult === ManagementInventory.ValidateResult.Normal ? 'green' : 'orange';
@@ -131,7 +132,7 @@ const columns = ref([
     }
   },
   {
-    title: '差异明细',
+    title: () => createTableHeader('差异明细'),
     key: 'detailData',
     render: (row: ManagementInventory.InventoryResult) => {
       return h('span', {
@@ -145,7 +146,7 @@ const columns = ref([
     }
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: (row: any) => {
       return h(NButton, {

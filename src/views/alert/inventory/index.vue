@@ -30,7 +30,7 @@ import { NButton } from 'naive-ui';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchInventoryWarningList } from '@/service/api/warning';
-
+import { createTableHeader } from '@/composables/table-header';
 
 //分页配置
 const pagination = ref({
@@ -77,15 +77,15 @@ const statusMap = ref<{
 
 // 更新表格列定义
 const columns = ref([
-	{ title: '耗材子编码', key: 'code' },
-	{ title: '耗材名称', key: 'name' },
-	{ title: '规格型号', key: 'spec' },
-	{ title: '品牌', key: 'brand' },
-	{ title: '生产厂家', key: 'manufacturer' },
-	{ title: '库存数量', key: 'number' }, // 修改为使用number字段
-	{ title: '库存预警值', key: 'safeStockQuantity' },
+	{ title: () => createTableHeader('耗材子编码'), key: 'code' },
+	{ title: () => createTableHeader('耗材名称'), key: 'name' },
+	{ title: () => createTableHeader('规格型号'), key: 'spec' },
+	{ title: () => createTableHeader('品牌'), key: 'brand' },
+	{ title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+	{ title: () => createTableHeader('库存数量'), key: 'number' }, // 修改为使用number字段
+	{ title: () => createTableHeader('库存预警值'), key: 'safeStockQuantity' },
 	{
-		title: '预警状态',
+		title: () => createTableHeader('预警状态'),
 		key: 'status',
 		render(row: { status: string }) {
 
@@ -93,7 +93,7 @@ const columns = ref([
 		}
 	},
 	{
-		title: '操作',
+		title: () => createTableHeader('操作'),
 		key: 'actions',
 		render(row: any) {
 			return row.status === 'unapplied'

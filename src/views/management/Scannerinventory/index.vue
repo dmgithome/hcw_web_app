@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="">
-      <h2 class="text-xl font-bold">扫码库存盘点</h2>
+      <h2 class="text-xl font-bold" style="font-size: 24px !important;">扫码库存盘点</h2>
     </div>
     <!-- 使用 flex 布局 -->
     <div class="flex-4 p-4">
@@ -34,6 +34,7 @@ import { useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { ManagementInventory } from '@/typings/stock.d';
 import { batchInventoryAPI, stockCheckApi } from '@/service/api';
 import { debounce } from 'lodash-es';
+import { createTableHeader } from '@/composables/table-header';
 
 const deviceStore = useDeviceStore();
 const authStore = useAuthStore();
@@ -77,15 +78,15 @@ const handleDetail = (row: ManagementInventory.InventoryResult) => {
 
 // 表格列配置
 const columns = ref([
-  { title: '货柜名称', key: 'cabinetName' },
-  { title: '库存数量', key: 'stockNum',
+  { title: () => createTableHeader('货柜名称'), key: 'cabinetName' },
+  { title: () => createTableHeader('库存数量'), key: 'stockNum',
   render: (row: ManagementInventory.InventoryResult) => h('span', row.stockNum)
   },
-  { title: '实盘数量', key: 'realStockNum',
+  { title: () => createTableHeader('实盘数量'), key: 'realStockNum',
   render: (row: ManagementInventory.InventoryResult) => h('span', row.realStockNum)
    },
   {
-    title: '校验结果', key: 'validateResult', 
+    title: () => createTableHeader('校验结果'), key: 'validateResult', 
     render: (row: ManagementInventory.InventoryResult) => {
       const color = row.validateResult === ManagementInventory.ValidateResult.Normal ? 'green' : 'orange';
       const text = row.validateResult === ManagementInventory.ValidateResult.Normal ? '正常' : '异常';
@@ -93,7 +94,7 @@ const columns = ref([
     }
   },
   {
-    title: '差异明细', key: 'detailData', render: (row: ManagementInventory.InventoryResult) => {
+    title: () => createTableHeader('差异明细'), key: 'detailData', render: (row: ManagementInventory.InventoryResult) => {
       return h('span', {
         onClick: () => handleDetail(row),
         style: { color: 'green', textDecoration: 'underline', cursor: 'pointer' }
@@ -101,7 +102,7 @@ const columns = ref([
     }
   },
   {
-  title: '操作', 
+  title: () => createTableHeader('操作'),
   key: 'actions', 
   render: (row: any) => {
     return h(NButton, {

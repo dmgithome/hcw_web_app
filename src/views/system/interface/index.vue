@@ -6,7 +6,7 @@
         <n-icon class="mr-1" size="23">
           <Settings />
         </n-icon>
-        <h1 class="text-xl font-semibold">接口管理</h1>
+        <h1 class="text-xl font-semibold" style="font-size: 24px !important;">接口管理</h1>
       </div>
     </n-card>
     <!-- 设置表单 -->
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { createTableHeader } from '@/composables/table-header';
 import { ref, watch, h } from "vue";
 import {
   NIcon,
@@ -112,16 +113,22 @@ const handleToggleStatus = async (row: InterfaceItem) => {
 const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList> => {
   const baseColumns = [
     {
-      title: '序号',
+      title: () => createTableHeader('序号'),
       key: 'index',
       render: (_: any, index: number) => index + 1
     },
-    { title: '接口类型', key: 'type' },
-    { title: '接口中文名称', key: 'interfaceChineseName' },
-    { title: '接口名称', key: 'interfaceName' },
-    { title: '值', key: 'value' },
     {
-      title: '接口状态',
+      title: () => createTableHeader('接口类型'),
+      key: 'type'
+    },
+    { title: () => createTableHeader('接口中文名称'),
+     key: 'interfaceChineseName' },
+    { title: () => createTableHeader('接口名称'),
+     key: 'interfaceName' },
+    { title: () => createTableHeader('值'),
+     key: 'value' },
+    {
+      title: () => createTableHeader('接口状态'),
       key: 'status',
       render: (row: InterfaceItem) => {
         if (row.status === 'stop') {  // 修改判断条件为stop
@@ -131,7 +138,7 @@ const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList
       }
     },
     {
-      title: '操作',
+      title: () => createTableHeader('操作'),
       key: 'action',
       render: (row: InterfaceItem) => {
         return h('div', { class: 'flex gap-2' }, [

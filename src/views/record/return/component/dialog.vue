@@ -31,6 +31,7 @@
 import { ref, watch } from "vue";
 import { fetchInboundRecordDetail, Type as RecordType } from '@/service/api/record'; // 导入API和类型
 import { NDataTable } from 'naive-ui';
+import { createTableHeader } from '@/composables/table-header';
 
 interface FormData {
 	items: Array<{
@@ -84,35 +85,35 @@ const fetchDetailData = async (recordOrderNumber: number) => {
 
 const columns = [
 	{
-		title: '耗材子编码',
+		title: () => createTableHeader('耗材子编码'),
 		key: 'code'
 	},
 	{
-		title: '耗材名称',
+		title: () => createTableHeader('耗材名称'),
 		key: 'name'
 	},
 	{
-		title: '规格型号',
+		title: () => createTableHeader('规格型号'),
 		key: 'spec'
 	},
 	{
-		title: '生产厂家',
+		title: () => createTableHeader('生产厂家'),
 		key: 'manufacturer'
 	},
 	{
-		title: '品牌',
+		title: () => createTableHeader('品牌'),	
 		key: 'brand'
 	},
 	{
-		title: '单位',
+		title: () => createTableHeader('单位'),	
 		key: 'unit'
 	},
 	{
-		title: '唯一码',
+		title: () => createTableHeader('唯一码'),
 		key: 'rfid'
 	},
 	{
-		title: '批号',
+		title: () => createTableHeader('批号'),
 		key: 'batch'
 	}
 ];

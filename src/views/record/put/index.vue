@@ -98,7 +98,7 @@ import dayjs from 'dayjs';
 import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
-
+import { createTableHeader } from '@/composables/table-header';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -185,24 +185,24 @@ const handlePageChange = (newPage: number) => {
 // 表格列配置
 const columns = ref([
   {
-    title: '序号',
+    title: () => createTableHeader('序号'),
     key: 'index',
     render: (row: any, index: number) => index + 1
   },
   {
-    title: '入库上架单号',
+    title: () => createTableHeader('入库上架单号'),
     key: 'orderNo'
   },
   {
-    title: '入库上架人',
+    title: () => createTableHeader('入库上架人'),
     key: 'user.name'
   },
   {
-    title: '入库上架时间',
+    title: () => createTableHeader('入库上架时间'),
     key: 'time'
   },
   {
-    title: '入库上架类型',
+    title: () => createTableHeader('入库上架类型'),
     key: 'orderType',
     render: (row) => {
       // 根据orderType的值显示对应的文本
@@ -210,15 +210,15 @@ const columns = ref([
     }
   },
   {
-    title: '入库上架总数',
+    title: () => createTableHeader('入库上架总数'),
     key: 'number'
   },
   {
-    title: '入库上架货柜',
+    title: () => createTableHeader('入库上架货柜'),
     key: 'cabinet.name'
   },
   {
-    title: '操作',
+    title: () => createTableHeader('操作'),
     key: 'actions',
     render: (row: InboundOrReturnOrderRecordItem) => {
       return h(
