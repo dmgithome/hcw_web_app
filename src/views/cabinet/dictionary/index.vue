@@ -129,9 +129,9 @@ interface DictionaryTableColumn {
     manufacturer: string;
     brand: string;
     unit: string;
-    procPkgSpec: string;
-    procPkgUnit: string;
-    procPkgUnitNum: number;
+    sellPkgSpec: string;
+    sellPkgUnit: string;
+    sellPkgUnitNum: number;
     dictionaryStatus: boolean;
 }
 
@@ -144,9 +144,9 @@ const createColumns = (): DataTableColumns<DictionaryTableColumn> => {
         { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
         { title: () => createTableHeader('品牌'), key: 'brand' },
         { title: () => createTableHeader('单位'), key: 'unit' },
-        { title: () => createTableHeader('销售包装规格'), key: 'procPkgSpec' },
-        { title: () => createTableHeader('销售包装单位'), key: 'procPkgUnit' },
-        { title: () => createTableHeader('销售包装含量'), key: 'procPkgUnitNum' },
+        { title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' },
+        { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' },
+        { title: () => createTableHeader('销售包装含量'), key: 'sellPkgUnitNum' },
         {
             title: () => createTableHeader('字典状态'),
             key: 'dictionaryStatus',

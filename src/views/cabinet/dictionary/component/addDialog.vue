@@ -111,9 +111,9 @@ const handleSearch = async () => {
             tableData.value = result.data.items.map(item => ({
                 ...item,
                 // 字段映射（根据实际接口返回字段调整）
-                packageSpec: item.procPkgSpec || '',
-                packageUnit: item.procPkgUnit || '',
-                packageContent: item.procPkgUnitNum || 0
+                packageSpec: item.sellPkgSpec || '',
+                packageUnit: item.sellPkgUnit || '',
+                packageContent: item.sellPkgUnitNum || 0
             }));
             pagination.value.totalItems = result.data.total;
             pagination.value.currentPage = result.data.page;
