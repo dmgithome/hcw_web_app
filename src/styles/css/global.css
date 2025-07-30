@@ -32,3 +32,12 @@ body,
   font-size: 20px !important;
 }
   
+/* 消息组件样式 */
+.n-dialog__content {
+  font-size: 18px !important;
+}
+
+.n-message .n-message-header {
+  font-size: 20px !important;
+  margin-bottom: 4px;
+}

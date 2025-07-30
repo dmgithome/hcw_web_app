@@ -1,26 +1,28 @@
 <template>
 	<div class="pagination-container flex justify-between items-center">
 		<!-- 左侧文字信息 -->
-		<div class="text-info">
+		<div class="text-info" style="font-size: 18px;">
 			共有 {{ total }} 条记录，{{ totalPages }} 页，当前是第
 			{{ currentPage }} 页
 		</div>
 
 		<!-- 右侧操作按钮 -->
 		<div class="action-buttons flex gap-2">
-			<n-button @click="goto(1)" :disabled="currentPage === 1"> 首页 </n-button>
-			<n-button @click="goto(currentPage - 1)" :disabled="currentPage === 1">
+			<n-button @click="goto(1)" :disabled="currentPage === 1" style="font-size: 18px;"> 首页 </n-button>
+			<n-button @click="goto(currentPage - 1)" :disabled="currentPage === 1" style="font-size: 18px;">
 				上一页
 			</n-button>
 			<n-button
 				@click="goto(currentPage + 1)"
 				:disabled="currentPage === totalPages || totalPages === 0"
+				style="font-size: 18px;"
 			>
 				下一页
 			</n-button>
 			<n-button
 				@click="goto(totalPages)"
 				:disabled="currentPage === totalPages || totalPages === 0"
+				style="font-size: 18px;"
 			>
 				尾页
 			</n-button>
