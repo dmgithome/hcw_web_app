@@ -123,9 +123,9 @@ declare namespace SystemManagement {
 
 	/** 查询系统设置 */
 	export interface getSystemSettingList {
-		systemName: string ; // 系统名称
+		systemName: string; // 系统名称
 		systemApplicationScene: string; // 系统应用场景
-		systemLoginMethods: [] ; // 系统登录方式
+		systemLoginMethods: []; // 系统登录方式
 		systemExitLoginDisplayPage: string; // 系统退出登录后显示的页面
 		inventoryCountingMethod: string; // 库存盘点方式
 		previousDayTakeConfirm: boolean; // 前一天取货签字确认
@@ -139,14 +139,14 @@ declare namespace SystemManagement {
 		restartTime: string; // 每日重启时间
 		dictionaryTime: string;//设定更新字典时间
 		dictionaryInterval: number;//设定更新字典时间间隔
-		expiryStatusTime: string ;//设定更新耗材效期状态的时间
+		expiryStatusTime: string;//设定更新耗材效期状态的时间
 		consumeRecord: number;//获取商品消耗记录的时间间隔，分钟
 		lastConsumeFetchTime: string;//查看上次更新消耗记录的时间
 		pendingTime: number;//获取待上架单的时间间隔，单位：分钟
 		lastPendingFetchTime: string;//查看上次更新待上架单的时间
 		takeOrReturnConfirmTime: string;//设定更新取用归还确认时间
-		spdinterfaceType:number;//spd接口类型，0表示使用诺浦spd接口，1表示其它spd接口
-		isShowHighFrequencyInventoryConfirm:boolean;//是否显示高频库存确认
+		spdinterfaceType: number;//spd接口类型，0表示使用诺浦spd接口，1表示其它spd接口
+		isShowHighFrequencyInventoryConfirm: boolean;//是否显示高频库存确认
 	}
 
 	//获取 接口管理列表
@@ -681,6 +681,7 @@ declare namespace CabinetManagement {
 		 * 申领人ID
 		 */
 		userID: number;
+		timestamp?: string; // 可选的时间戳字段
 	}
 
 	export interface SuppliesList {
@@ -1690,7 +1691,7 @@ declare namespace RecordManagement {
 		 * 处理日期范围
 		 */
 		date?: string | null;
-		confirmStatus?:string; // 取货确认记录状态 【confirmed-已确认；unconfirmed-未确认】
+		confirmStatus?: string; // 取货确认记录状态 【confirmed-已确认；unconfirmed-未确认】
 
 	}
 

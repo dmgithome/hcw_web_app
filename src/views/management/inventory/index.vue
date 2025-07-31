@@ -240,6 +240,7 @@ onMounted(() => {
         .padStart(18, '0');
 
       if (EPC) {
+        console.log("EPC:", EPC);
         // 检查IP地址是否存在
         if (IP) {
           // 如果IP地址已存在，更新对应的rfidList
@@ -282,12 +283,14 @@ onMounted(() => {
     let { ReaderId: IP, IsStopped = "" } = payload;
     // const macAddress = topic.split('/').pop();
 
+
     // 获取货柜信息
     const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
     const cabinetName = cabinet?.name || IP;
     if (IsStopped !== "" && IsStopped === false) {
       const ip = IP; // 确保ip是字符串类型
       // 添加空值检查
+      console.log("盘点停止");
       const _cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
 
       if (_cabinet) {
@@ -323,6 +326,7 @@ onMounted(() => {
         cabinet.isLoading = false;
       }
     } else if (IsStopped === true) {
+      console.log("盘点结束", IP, IsStopped);
       // 被终止 -关闭加载图标
       const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
       if (cabinet) {
@@ -335,14 +339,13 @@ onMounted(() => {
 
     } else {
       // 盘点开始
+      console.log("盘点开始");
       message.info(`正在对 ${cabinetName} 进行盘点...`);
       const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
       if (cabinet) {
         cabinet.isLoading = true;
       }
     }
-
-
   });
 })
 

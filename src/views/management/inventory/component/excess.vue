@@ -194,6 +194,7 @@ const handleSubmit = async () => {
   }
 
   let { error } = await handleInventoryApi({
+    timestamp:dayjs().format('YYYY-MM-DD HH:mm:ss'),
     userID: Number(authStore.userInfo.userId),
     rfid: props.rowData.rfid,
     type: searchParams.value.method,

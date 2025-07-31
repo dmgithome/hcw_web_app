@@ -21,7 +21,7 @@
         <div class="flex items-center justify-end gap-4 mr-2" style="margin-right: 0px">
           <span class="mr-2 whitespace-nowrap">输入唯一码:</span>
           <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable
-            :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;" @keyup.enter="handleSearch"
+            style="width: 300px;" @keyup.enter="handleSearch"
             @focus="handleInputFocus" @blur="handleInputBlur" />
           <n-button class="ml-3" type="primary" @click="handleSearch">添加</n-button>
         </div>
@@ -385,6 +385,7 @@ const handleSubmit = async () => {
     const params = {
       userID: Number(authStore.userInfo?.userId),
       type: "noOrder",
+      timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
       reason: searchParams.value.reason,
       list: checkedRowKeys.value.map(id => {
         const item = tableData.value.find(i => i.id === Number(id));

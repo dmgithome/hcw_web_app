@@ -12,7 +12,7 @@ export const getWarehousingOrderApi = async () => {
 }
 
 // 有单上架入库api接口
-export const hasOrderInboundApi = async (params: { "userID": number, "type": string, "items": ManagementSingle.Consumable[] }) => {
+export const hasOrderInboundApi = async (params: { "userID": number, "type": string, timestamp: string, "items": ManagementSingle.Consumable[] }) => {
      const data = await request.post<string>("/api/stock/hasOrderInbound", params);
      return data;
 }
@@ -31,7 +31,7 @@ export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
 }
 
 // 根据耗材ID处理校正库存盘点结果
-export const handleInventoryApi = async (params: { userID: number, rfid: string, type: string, remark?: string, cabinetID: number,inventoryTime:string,errorType:string }) => {
+export const handleInventoryApi = async (params: { userID: number,timestamp:string, rfid: string, type: string, remark?: string, cabinetID: number, inventoryTime: string, errorType: string }) => {
      const data = await request.post("/api/stock/handleInventoryCorrection", params);
      return data;
 }
@@ -83,14 +83,14 @@ export type NoOrderReturnParams = {
      userID: number;
      type: string;
      reason: string;
-     list: 
-          {
-               id: number, // 库存ID
-               rfid: string, // 耗材唯一码,
-               number: string,
-               cabinetID: number
-          }[];
-     
+     list:
+     {
+          id: number, // 库存ID
+          rfid: string, // 耗材唯一码,
+          number: string,
+          cabinetID: number
+     }[];
+
 }
 
 // 创建退库单 - 无单退库

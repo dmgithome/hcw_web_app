@@ -50,6 +50,8 @@ import { NInputNumber } from 'naive-ui';
 import { fetchInventoryConsumables, createApplyOrder } from '@/service/api/apply';
 import { useAuthStore } from '@/store';
 import { createTableHeader } from '@/composables/table-header';
+// 引入 dayjs 库
+import dayjs from 'dayjs';
 
 // 添加props接收数据
 const props = defineProps({
@@ -257,7 +259,8 @@ const submitApplication = async () => {
         num: Number(item.applyQuantity) || 0 // 申领数量
       })),
       type: 'manual' as CabinetManagement.ApplyType, // 手动申领
-      userID: Number(userId.value) // 申领人ID
+      userID: Number(userId.value), // 申领人ID
+      timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss') // 申领时间
     };
     // 调用API创建申领单
     const response = await createApplyOrder(applyOrderData);

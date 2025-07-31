@@ -9,7 +9,7 @@
       <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
       <div class="flex gap-2" style="width: 40%">
         <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode"
-          :allow-input="(value: string) => /^\d*$/.test(value)" placeholder="请输入院内码或条形码" clearable class="flex-1"
+          placeholder="请输入院内码或条形码" clearable class="flex-1"
           @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
       </div>
@@ -110,6 +110,7 @@ import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { ManagementSingle } from '@/typings/stock.d';
 import WarningDialog from './components/warningDialog.vue'; // 新增导入
 import InventoryLoading from '@/components/common/inventory-loading.vue';
+import dayjs from 'dayjs';
 
 interface OrderInboundData {
   orderNumber: number;
@@ -186,6 +187,7 @@ async function confirmShelving() {
   const { data, error, message: msg } = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
     type: "hasOrder",
+    timestamp:dayjs().format('YYYY-MM-DD HH:mm:ss'),
     items: allItems
   });
 

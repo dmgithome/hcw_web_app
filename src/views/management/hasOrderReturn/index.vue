@@ -51,7 +51,7 @@
           <span class="mr-2">扫码输入:</span>
           <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
           <n-input ref="scannerInputRef" v-model:value.trim="scannerInput" placeholder="请输入院内码" clearable
-            :allow-input="(value: string) => /^\d*$/.test(value)" style="width: 300px;"
+            style="width: 300px;"
             @keyup.enter="handleScannerInput" @focus="handleInputFocus" @blur="handleInputBlur" />
           <n-button type="primary" @click="handleScannerInput">添加</n-button>
         </div>

@@ -13,7 +13,7 @@
       </div>
       <div class="flex gap-2" style="width: 50%" v-if="showScannerInput">
         <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
-          :allow-input="(value: string) => /^\d*$/.test(value)" @keyup.enter="handleSearch" @focus="handleInputFocus"
+          @keyup.enter="handleSearch" @focus="handleInputFocus"
           @blur="handleInputBlur" />
         <n-button type="primary" @click="handleSearch">添加</n-button>
       </div>
@@ -45,6 +45,7 @@ import openOrder from '~/src/components/common/open-order.vue';
 import { generateMockConsumables } from './utils';
 import { speakText } from '~/src/utils';
 import { createTableHeader } from '@/composables/table-header';
+import dayjs from 'dayjs';
 
 type TableDataItem = {
   batch: string;
@@ -451,6 +452,7 @@ const handleConfirm = async () => {
     const params = {
       userID: Number(authStore.userInfo.userId),
       type: "noOrder",
+      timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
       items: tableData.value.map((item: { code: any; name: any; spec: any; manufacturer: any; brand: any; unit: any; rfid: any; batch: any; productionDate: any; expiryDate: any; num: any; price: any; cabinetName: string; }) => ({
         code: item.code,
         name: item.name,
