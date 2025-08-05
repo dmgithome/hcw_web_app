@@ -48,7 +48,7 @@
 				minHeight: '240px',  // 降低最小高度
 				backgroundColor: 'transparent',
 				boxShadow: 'none',
-				marginTop: '-7.5rem'  // 调整顶部间距
+				marginTop: '-6.5rem'  // 调整顶部间距
 			}">
 				<div class="w-full px-4" style="margin: 0 auto">
 					<!-- <div class="w-[30vw] sm:w-[45vw]" style="margin: 0 auto; transform: translateX(-110px)"> -->
