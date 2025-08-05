@@ -1,6 +1,6 @@
 <template>
     <n-modal v-model:show="showModal">
-        <n-card style="width: 80vw; max-width: 1200px; font-size: 20px;" title="添加耗材" :bordered="false">
+        <n-card style="width: 80vw;height: 80vh; max-width: 1200px; font-size: 20px;" title="添加耗材" :bordered="false">
             <!-- 查询条件 -->
             <n-form :model="searchParams" label-placement="left">
                 <n-grid :cols="24" :x-gap="24">
@@ -38,7 +38,8 @@
 
             <!-- 数据表格 -->
             <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
-                @update:checked-row-keys="handleCheck" />
+                @update:checked-row-keys="handleCheck" :style="{ height: `60vh` }"
+                flex-height />
             <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
                 :current-page="pagination.currentPage" @page-change="handlePageChange" />
 
@@ -69,23 +70,23 @@ const selectedRows = ref<any[]>([])
 
 // 查询参数
 const searchParams = ref<{
-  code: string
-  name: string
-  spec: string
-  manufacturer: string
-  brand: string
-  type: 'stop' | 'enable' 
-  page: number
-  pagesize: number
+    code: string
+    name: string
+    spec: string
+    manufacturer: string
+    brand: string
+    type: 'stop' | 'enable'
+    page: number
+    pagesize: number
 }>({
-  code: '',
-  name: '',
-  spec: '',
-  manufacturer: '',
-  brand: '',
-  type: 'enable',
-  page: 0,
-  pagesize: 0
+    code: '',
+    name: '',
+    spec: '',
+    manufacturer: '',
+    brand: '',
+    type: 'enable',
+    page: 0,
+    pagesize: 0
 })
 
 //分页配置
@@ -190,7 +191,7 @@ const handleReset = () => {
         spec: '',
         manufacturer: '',
         brand: '',
-        type:'enable',
+        type: 'enable',
         page: 1,
         pagesize: pagination.value.pageSize
     }

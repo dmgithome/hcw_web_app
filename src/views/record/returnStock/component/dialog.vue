@@ -1,5 +1,5 @@
 <template>
-	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 80%;height: 45rem;">
+	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 80%;height: 80vh;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<h2 class="text-xl font-bold">退库详情</h2>
@@ -31,7 +31,8 @@
 			  :columns="columns" 
 			  :data="formData.items" 
 			  style="margin-top: 20px;"
-			  :max-height="377"
+			  :style="{ height: `60vh` }"
+			  flex-height 
 			/>
 			<!-- 删除取消和提交按钮 -->
 		</n-card>

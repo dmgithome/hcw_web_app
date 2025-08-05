@@ -1,6 +1,6 @@
 <template>
 	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable
-		style="width: 80%;height: 45rem; margin: 0 auto;">
+		style="width: 80vw;height: 80vh; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<h2 class="text-xl font-bold">申领详情</h2>
@@ -27,7 +27,8 @@
 					<strong>申领时间:</strong> {{ rowData.created_at }}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :max-height="415" />
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :style="{ height: `60vh` }"
+			flex-height  />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
 		<!-- 添加返回和重新申领按钮 -->

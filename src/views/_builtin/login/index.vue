@@ -1,59 +1,34 @@
 <template>
-	<div
-		class="relative flex-center wh-full flex-col"
-	
-	>
-	<img 
-      src="/highvalue/login-background.png" 
-      class="absolute inset-0 w-full h-full object-cover"
-    />
-		<dark-mode-switch
-			:dark="theme.darkMode"
-			class="absolute left-48px top-24px z-3 text-20px"
-			@update:dark="theme.setDarkMode"
-		/>
+	<div class="relative flex-center wh-full flex-col">
+		<img src="/highvalue/login-background.png" class="absolute inset-0 w-full h-full object-cover" />
+		<dark-mode-switch :dark="theme.darkMode" class="absolute left-48px top-24px z-3 text-20px"
+			@update:dark="theme.setDarkMode" />
 		<div class="flex flex-col items-center gap-4 z-4">
-			<div class="text-center mb-[-80px]" style="margin-top: 55px"> 
-				<n-gradient-text 
-					:gradient="{
-						from: '#CADFFF',
-						to: '#1A469A'
-					}"
-					:size="28"
-					style="font-size: 28px"
-				>
-				{{ systemName }}
+			<div class="text-center mb-[-80px]" style="margin-top: 55px">
+				<n-gradient-text :gradient="{
+					from: '#CADFFF',
+					to: '#1A469A'
+				}" :size="28" style="font-size: 28px">
+					{{ systemName }}
 				</n-gradient-text>
 			</div>
-			<n-card
-				:bordered="false"
-				size="large"
-				class="!w-auto rounded-20px shadow-sm mt-30 relative"
-				:style="{
-					width: '90vw !important',
-					maxWidth: '780px',
-					height: 'auto',
-					minHeight: '400px',
-					backgroundColor: 'transparent',
-					boxShadow: 'none'
-				}"
-			>
-			<img 
-				src="/highvalue/login_x1.png" 
-				class="absolute inset-0 w-full h-full object-cover"
-			/>
-			<!-- 缩小输入框容器宽度 -->
+			<div :bordered="false" size="large" class="!w-auto rounded-20px shadow-sm mt-30 relative" :style="{
+				width: '90vw !important',
+				maxWidth: '780px',
+				height: 'auto',
+				minHeight: '400px',
+				backgroundColor: 'transparent',
+				boxShadow: 'none'
+			}">
+				<img src="/highvalue/login_x1.png" class="absolute inset-0 w-full h-full object-cover" />
+				<!-- 缩小输入框容器宽度 -->
 				<div class="w-[clamp(260px,80vw,325px)]" style="margin: 0 auto">
 					<main class="pt-24px">
 						<h3 class="text-18px text-primary font-medium">
-							<n-gradient-text 
-								:gradient="{
-									from: '#CADFFF',
-									to: '#1A469A'
-								}"
-								:size="20"
-								style="z-index: 9999 !important; position: relative;"
-							>
+							<n-gradient-text :gradient="{
+								from: '#CADFFF',
+								to: '#1A469A'
+							}" :size="20" style="z-index: 9999 !important; position: relative;">
 								{{ activeModule.label }}
 							</n-gradient-text>
 						</h3>
@@ -64,107 +39,73 @@
 						</div>
 					</main>
 				</div>
-			</n-card>
-			
-			<n-card
-				:bordered="false"
-				size="large"
-				class="!w-auto rounded-20px shadow-sm relative"
-				:style="{
-				marginTop: '-9vh',
-				width: 'min(90vw, 780px)',
+			</div>
+
+			<div :bordered="false" size="large" class="!w-auto rounded-20px shadow-sm relative" :style="{
+				width: '90vw !important',  // 保持与第一个卡片宽度一致
+				maxWidth: '780px',
 				height: 'auto',
-				minHeight: '300px',
+				minHeight: '240px',  // 降低最小高度
 				backgroundColor: 'transparent',
-				boxShadow: 'none'
-				}"
-			>
-			<div class="w-full px-4" style="margin: 0 auto">
-				<!-- <div class="w-[30vw] sm:w-[45vw]" style="margin: 0 auto; transform: translateX(-110px)"> -->
+				boxShadow: 'none',
+				marginTop: '-7.5rem'  // 调整顶部间距
+			}">
+				<div class="w-full px-4" style="margin: 0 auto">
+					<!-- <div class="w-[30vw] sm:w-[45vw]" style="margin: 0 auto; transform: translateX(-110px)"> -->
 					<div class="alternative-login">
 						<div class="divider">
 							<span style="color: white !important;font-size: 20px">或使用其他方式登录</span>
 						</div>
 						<div class="login-methods flex justify-center">
-							<div 
-								class="login-method" 
-								@click="handleLoginModuleClick('pwd-login')"
-								v-show="activeModule.key !== 'pwd-login' && enabledLoginMethods.includes('pwd-login')"
-							>
+							<div class="login-method" @click="handleLoginModuleClick('pwd-login')"
+								v-show="activeModule.key !== 'pwd-login' && enabledLoginMethods.includes('pwd-login')">
 								<n-icon size="80">
 									<!-- 密码登录 -->
-									<img 
-										src="/highvalue/password(x1).png" 
-										alt="密码登录"
-										style="width: 110px; height: 70px"
-									/>
+									<img src="/highvalue/password(x1).png" alt="密码登录"
+										style="width: 110px; height: 70px" />
 								</n-icon>
 								<span style="color: white !important"> {{ loginModuleLabels["pwd-login"] }}</span>
 							</div>
-							
-							<div 
-								class="login-method" 
-								@click="handleLoginModuleClick('face-login')"
-								v-show="activeModule.key !== 'face-login'&& enabledLoginMethods.includes('face-login')"
-							>
+
+							<div class="login-method" @click="handleLoginModuleClick('face-login')"
+								v-show="activeModule.key !== 'face-login' && enabledLoginMethods.includes('face-login')">
 								<n-icon size="80">
 									<!-- 人脸识别 -->
-									<img 
-										src="/highvalue/account(x1).png" 
-										alt="人脸识别"
-										style="width: 110px; height: 70px"
-									/>
+									<img src="/highvalue/account(x1).png" alt="人脸识别"
+										style="width: 110px; height: 70px" />
 								</n-icon>
 								<span style="color: white !important"> {{ loginModuleLabels["face-login"] }}</span>
 							</div>
-							<div 
-								class="login-method" 
-								@click="handleLoginModuleClick('fingerprint-login')"
-								v-show="activeModule.key !== 'fingerprint-login'&& enabledLoginMethods.includes('fingerprint-login')"
-							>
+							<div class="login-method" @click="handleLoginModuleClick('fingerprint-login')"
+								v-show="activeModule.key !== 'fingerprint-login' && enabledLoginMethods.includes('fingerprint-login')">
 								<n-icon size="80">
-								  <!-- 指静脉识别 -->
-								  <img 
-									src="/highvalue/fingerprint(x1).png" 
-									alt="指静脉识别"
-									style="width: 110px; height: 70px"
-								  />
+									<!-- 指静脉识别 -->
+									<img src="/highvalue/fingerprint(x1).png" alt="指静脉识别"
+										style="width: 110px; height: 70px" />
 								</n-icon>
-								<span style="color: white !important">{{ loginModuleLabels["fingerprint-login"] }}</span>
+								<span style="color: white !important">{{ loginModuleLabels["fingerprint-login"]
+								}}</span>
 							</div>
-							<div 
-								class="login-method" 
-								@click="handleLoginModuleClick('nfc-login')"
-								v-show="activeModule.key !== 'nfc-login'&& enabledLoginMethods.includes('nfc-login')"
-							>
+							<div class="login-method" @click="handleLoginModuleClick('nfc-login')"
+								v-show="activeModule.key !== 'nfc-login' && enabledLoginMethods.includes('nfc-login')">
 								<n-icon size="80">
-								  <!-- NFC识别 -->
-								  <img 
-									src="/highvalue/nfc(x1).png" 
-									alt="NFC识别"
-									style="width: 110px; height: 70px"
-								  />
+									<!-- NFC识别 -->
+									<img src="/highvalue/nfc(x1).png" alt="NFC识别" style="width: 110px; height: 70px" />
 								</n-icon>
 								<span style="color: white !important"> {{ loginModuleLabels["nfc-login"] }}</span>
 							</div>
-							<div 
-							class="login-method" 
-							@click="handleLoginModuleClick('fingermark-login')"
-							v-show="activeModule.key !== 'fingermark-login'&& enabledLoginMethods.includes('fingermark-login')"
-							>
-							<n-icon size="80">
-								<img 
-								src="/highvalue/fingerprint(x1).png" 
-								alt="指纹识别"
-								style="width: 110px; height: 70px"
-								/>
-							</n-icon>
-							<span style="color: white !important">{{ loginModuleLabels["fingermark-login"] }}</span>
+							<div class="login-method" @click="handleLoginModuleClick('fingermark-login')"
+								v-show="activeModule.key !== 'fingermark-login' && enabledLoginMethods.includes('fingermark-login')">
+								<n-icon size="80">
+									<img src="/highvalue/fingerprint(x1).png" alt="指纹识别"
+										style="width: 110px; height: 70px" />
+								</n-icon>
+								<span style="color: white !important">{{ loginModuleLabels["fingermark-login"] }}</span>
 							</div>
 						</div>
 					</div>
 				</div>
-			</n-card>
+			</div>
 			<login-bg :theme-color="bgThemeColor" />
 		</div>
 	</div>
@@ -283,41 +224,41 @@ const systemName = computed(() => systemStore.systemSettings?.systemName || '智
 const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
 
 onMounted(async () => {
-  await systemStore.initSystemSettings();
-  systemStore.initBusinessSettings()
-  document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
-  if (systemStore.systemSettings?.systemLoginMethods) {
-    enabledLoginMethods.value = [
-      ...enabledLoginMethods.value,
-      ...systemStore.systemSettings.systemLoginMethods
-        .map(method => {
-          switch(method) {
-            case 'face': return 'face-login';
-            case 'finger': return 'fingermark-login';
-            case 'vein': return 'fingerprint-login';
-            case 'nfc': return 'nfc-login';
-            default: return '';
-          }
-        })
-        .filter(Boolean)
-    ];
-  }
+	await systemStore.initSystemSettings();
+	systemStore.initBusinessSettings()
+	document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
+	if (systemStore.systemSettings?.systemLoginMethods) {
+		enabledLoginMethods.value = [
+			...enabledLoginMethods.value,
+			...systemStore.systemSettings.systemLoginMethods
+				.map(method => {
+					switch (method) {
+						case 'face': return 'face-login';
+						case 'finger': return 'fingermark-login';
+						case 'vein': return 'fingerprint-login';
+						case 'nfc': return 'nfc-login';
+						default: return '';
+					}
+				})
+				.filter(Boolean)
+		];
+	}
 });
 
 // 修改handleLoginModuleClick函数
 const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
-  if (enabledLoginMethods.value.includes(moduleKey)) {
-    activeModuleKey.value = moduleKey;
-  }
+	if (enabledLoginMethods.value.includes(moduleKey)) {
+		activeModuleKey.value = moduleKey;
+	}
 };
 const handleLogout = () => {
-  const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
-  if (exitPage === 'homepage') {
-    router.push('/');
-  } else {
-    // 默认显示登录页
-    router.push('/login');
-  }
+	const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
+	if (exitPage === 'homepage') {
+		router.push('/');
+	} else {
+		// 默认显示登录页
+		router.push('/login');
+	}
 };
 </script>
 
@@ -325,7 +266,8 @@ const handleLogout = () => {
 /* 定义主题色变量 */
 
 :root {
-	--primary-color: #60a5fa; /* 默认主题色 */
+	--primary-color: #60a5fa;
+	/* 默认主题色 */
 	--primary-dark-color: #3b82f6;
 	--primary-light-color: #93c5fd;
 	--text-color: #9ca3af;
@@ -358,20 +300,24 @@ const handleLogout = () => {
 }
 
 .login-methods {
-    display: flex;
-    flex-wrap: wrap; /* 改为不换行 */
-    justify-content: center;
-    gap: 1rem;
-    padding: 1rem;
-    width: 100%; /* 添加宽度100% */
-    overflow-x: auto; /* 添加水平滚动 */
+	display: flex;
+	flex-wrap: wrap;
+	/* 改为不换行 */
+	justify-content: center;
+	gap: 1rem;
+	padding: 1rem;
+	width: 100%;
+	/* 添加宽度100% */
+	overflow-x: auto;
+	/* 添加水平滚动 */
 }
 
 .login-method {
-    min-width: 80px;
-    width: 20vw;
-    max-width: 120px;
-    flex-shrink: 0; /* 防止缩小 */
+	min-width: 80px;
+	width: 20vw;
+	max-width: 120px;
+	flex-shrink: 0;
+	/* 防止缩小 */
 
 	display: flex;
 	flex-direction: column;
@@ -391,7 +337,7 @@ const handleLogout = () => {
 	color: var(--primary-color);
 	transition: all 0.3s;
 	height: 2em;
-    width: 2em;
+	width: 2em;
 }
 
 .login-method span {
@@ -470,6 +416,7 @@ const handleLogout = () => {
 	from {
 		transform: rotate(0deg);
 	}
+
 	to {
 		transform: rotate(360deg);
 	}
@@ -479,6 +426,7 @@ const handleLogout = () => {
 	from {
 		transform: rotate(0deg);
 	}
+
 	to {
 		transform: rotate(-360deg);
 	}
@@ -489,6 +437,7 @@ const handleLogout = () => {
 		transform: scale(0.9);
 		opacity: 0.7;
 	}
+
 	100% {
 		transform: scale(1.1);
 		opacity: 1;
@@ -500,6 +449,7 @@ const handleLogout = () => {
 		transform: scale(0.98);
 		opacity: 0.6;
 	}
+
 	100% {
 		transform: scale(1.02);
 		opacity: 0.9;
@@ -510,9 +460,11 @@ const handleLogout = () => {
 	0% {
 		transform: translateY(-500px);
 	}
+
 	50% {
 		transform: translateY(500px);
 	}
+
 	100% {
 		transform: translateY(-500px);
 	}

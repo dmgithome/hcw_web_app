@@ -1,5 +1,5 @@
 <template>
-	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 80%;height: 45rem; margin: 0 auto;">
+	<n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 80%;height: 80vh; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
 				<h2 class="text-xl font-bold">归还详情</h2>
@@ -21,7 +21,8 @@
 					<strong>关门时间:</strong> {{ rowData.closeDoorTime }}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :max-height="415"  />
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :style="{ height: `60vh` }"
+			flex-height />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
 	</n-modal>

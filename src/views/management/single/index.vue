@@ -380,7 +380,7 @@ async function handleSearch() {
       item.isShelfed = true;
 
       // 获取主柜货架IP地址，获取货柜组第一个
-      const cabinetID = deviceStore.getMainCabinet.id || Object.values(deviceStore.getDevicesObj)[0].id || 0  //cabinetList.value[tagData.IP]?.id;
+      const cabinetID = deviceStore.getMainCabinet?.id || Object.values(deviceStore.getDevicesObj)[0]?.id || 0  //cabinetList.value[tagData.IP]?.id;
 
       // 构造入库数据
       const consumable: ManagementSingle.Consumable = {

@@ -91,7 +91,7 @@ const pagination = ref({
 // 修改现有方法
 const handleSearch = () => {
     console.log('查询参数:', queryParams.value)
-
+    pagination.value.currentPage = 1; // 重置页码为1
     loadData() // 新增
 }
 
@@ -217,6 +217,7 @@ const loadData = async () => {
 // 修改视图切换监听
 watch(activeView, (newVal) => {
     handleReset()
+
     loadData()
 });
 // 字典状态选项
@@ -291,7 +292,7 @@ const handleSync = async () => {
     window.$dialog?.warning({
         title: '同步确认',
         content: () => h('div', [
-            h('div',{style:'font-size:18px;'}, '是否从SPD同步所有耗材信息？'),
+            h('div', { style: 'font-size:18px;' }, '是否从SPD同步所有耗材信息？'),
             isSyncing.value && h('div', {
                 style: 'display: flex; align-items: center; margin-top: 8px; color: #999'
             }, [
@@ -335,8 +336,9 @@ const handleClear = () => {
     window.$dialog?.warning({
         title: '清空确认',
         content: () => h('div', [
-            h('div', {style: 'font-size:18px;'
-                },'是否清空所有耗材字典信息？'),
+            h('div', {
+                style: 'font-size:18px;'
+            }, '是否清空所有耗材字典信息？'),
             isSyncing.value && h('div', {
                 style: 'display: flex; align-items: center; margin-top: 8px; color: #999'
             }, [
@@ -376,6 +378,7 @@ function handleReset() {
         page: 1,
         pagesize: pagination.value.pagesize,
     }
+    pagination.value.currentPage = 1;
     loadData()
 }
 
