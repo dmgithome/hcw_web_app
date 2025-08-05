@@ -8,9 +8,8 @@
       </h2>
       <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
       <div class="flex gap-2" style="width: 40%">
-        <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode"
-          placeholder="请输入院内码或条形码" clearable class="flex-1"
-          @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+        <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码"
+          clearable class="flex-1" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
       </div>
     </div>
@@ -187,7 +186,7 @@ async function confirmShelving() {
   const { data, error, message: msg } = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
     type: "hasOrder",
-    timestamp:dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
     items: allItems
   });
 
@@ -322,7 +321,7 @@ function subscribeMQTT() {
     if (IsStopped !== "" && IsStopped === false) {
       showModal.value = false;
       currentCount.value = 0;
-    } else if (IsStopped === true){
+    } else if (IsStopped === true) {
       message.warning(`盘点被中断，有可能是因为柜门被打开！`);
       showModal.value = false;
       currentCount.value = 0;
@@ -371,6 +370,10 @@ async function handleSearch() {
       message.warning('耗材异常！')
     } else {
       const { order, child, item } = matched;
+      if (item.isShelfed && item.isShelfed === true) {
+        message.warning('该耗材已添加，无需再次入库！')
+        return
+      }
       // 原子操作更新各级数量
       order.shelfedNumber = (order.shelfedNumber || 0) + 1;
       child.shelfedNumber = (child.shelfedNumber || 0) + 1;
