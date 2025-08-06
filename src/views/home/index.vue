@@ -393,7 +393,7 @@ const lowValueCardStyles = computed(() => ({
 }));
 
 
-import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore, useTakeConfirmStore } from '~/src/store';
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
@@ -625,7 +625,6 @@ watch(currentUserId, (newVal) => {
   if (newVal === "" && systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage") {
     showDrawer.value = false;
   }
-
 })
 
 function clearLowValueTimer() {
@@ -801,7 +800,6 @@ function handleMqttMessage() {
 }
 
 onMounted(async () => {
-  console.log('挂载')
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
@@ -818,7 +816,6 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  console.log('卸载')
   // 将 timer 显式转换为 number 类型
   clearInterval(timer as unknown as number);
   if (testTimer) {
