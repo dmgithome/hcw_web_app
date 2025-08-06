@@ -69,6 +69,7 @@ export const useAuthStore = defineStore("auth-store", {
 			const { resetRouteStore } = useRouteStore();
 			const route = unref(router.currentRoute);
 
+
 			clearAuthStorage();
 			this.$reset();
 			// 判断当前系统退登后页面是
@@ -80,10 +81,16 @@ export const useAuthStore = defineStore("auth-store", {
 			} else if (options.redirectToLogin && route.meta.requiresAuth && systemSettings === "loginpage") {
 				toLogin();
 			}
+			const inventoryStore = useInventoryStore();
+			const takeConfirmStore = useTakeConfirmStore();
 
 			nextTick(() => {
 				resetTabStore();
 				resetRouteStore();
+				inventoryStore.showScanDialog = false;
+				inventoryStore.showHighFrequencyInventoryDialog = false;
+				inventoryStore.showInventory = false;
+				takeConfirmStore.showDrawer = false;
 			});
 		},
 		/**
@@ -138,11 +145,11 @@ export const useAuthStore = defineStore("auth-store", {
 				if (systemStore.systemSettings?.previousDayTakeConfirm) {
 					try {
 						// const { data } = await isFirstLogin();
-						const {data,error} = await fetchTakeOrReturnConfirmRecordList({
+						const { data, error } = await fetchTakeOrReturnConfirmRecordList({
 							confirmStatus: "unconfirmed",
 							page: 1,
 							pagesize: 100
-						  });
+						});
 
 						if (error) {
 							return;
@@ -388,7 +395,7 @@ export const useAuthStore = defineStore("auth-store", {
 			} catch (e) {
 				console.error("NFC登录失败:", e);
 				window.$message?.error("NFC登录失败，请检查设备连接");
-			}finally{
+			} finally {
 				this.loginLoading = false;
 			}
 			return false;

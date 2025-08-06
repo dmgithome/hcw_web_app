@@ -393,7 +393,7 @@ const lowValueCardStyles = computed(() => ({
 }));
 
 
-import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore, useTakeConfirmStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
@@ -534,14 +534,12 @@ const subMenus = computed(() => {
     }) || [];
     if (currentComponent.value) {
       if (['management_none', 'management_single', 'management_hasOrderReturn', 'management_return', 'management_inventory', 'management_scanner_inventory'].includes(currentComponent.value.name)) {
-        console.log('***', currentComponent.value.name)
         activeTab.value = currentComponent.value.name;
       } else {
-        console.log('空', currentComponent.value.name)
         activeTab.value = subMenus[0]?.name || '';
       }
     } else {
-      console.log('******1')
+
       activeTab.value = subMenus[0]?.name || '';
     }
     return subMenus
@@ -627,6 +625,7 @@ watch(currentUserId, (newVal) => {
   if (newVal === "" && systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage") {
     showDrawer.value = false;
   }
+
 })
 
 function clearLowValueTimer() {
@@ -773,6 +772,7 @@ const clearSelectedMaterial = () => {
 function backHome() {
   showDrawer.value = false;
   // 跳转到首页功能模块
+  currentComponent.value = null
   activeFunction.value = null;
   router.push({ name: 'home' });
 }
@@ -801,6 +801,7 @@ function handleMqttMessage() {
 }
 
 onMounted(async () => {
+  console.log('挂载')
   systemStore.updateInventoryType("home");
   timer = setInterval(() => {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
@@ -817,6 +818,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  console.log('卸载')
   // 将 timer 显式转换为 number 类型
   clearInterval(timer as unknown as number);
   if (testTimer) {
