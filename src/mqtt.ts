@@ -114,6 +114,7 @@ export const uninitCabinetAlarm = () => {
 export function initCabinetDoorStatus() {
     const mqttStore = useMqttStore();
     const inventoryStore = useInventoryStore();
+    const lastCloseTimestamps = ref<Record<string, number>>({}); // 将防抖变量提升到函数作用域
 
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, async (payload: any, topic: string) => {
         console.log("收到柜门消息：", payload, topic);
@@ -144,8 +145,17 @@ export function initCabinetDoorStatus() {
             }
         }
         else if (Status === "closed") {
+            const now = Date.now();
+
+            // 防抖检查（应在业务逻辑前）
+            if (lastCloseTimestamps.value[MAC] && now - lastCloseTimestamps.value[MAC] < 500) {
+                console.log(`设备 ${MAC} 500ms内已触发关门事件，跳过处理`);
+                return;
+            }
+            lastCloseTimestamps.value[MAC] = now;
+
             inventoryStore.addCloseTime(currentTimestamp, MAC);
-            if ((systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && !["inbound","validate"].includes(systemStore.inventoryType))) {
+            if ((systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && !["inbound", "validate"].includes(systemStore.inventoryType))) {
                 console.log("开始盘点");
                 // setTimeout(async () => {
                 //     let _rs = await inventoryStore.startInventory(MAC)
@@ -159,7 +169,7 @@ export function initCabinetDoorStatus() {
 
             } else if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
                 inventoryStore.updateScanProgress(4); // 关门步骤
-            } else if (['inbound',"validate"].includes(systemStore.inventoryType) && systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
+            } else if (['inbound', "validate"].includes(systemStore.inventoryType) && systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
                 // 高频盘点时采用全盘
                 await inventoryStore.startHighFrequencyInventory(MAC, "Full")
             }
