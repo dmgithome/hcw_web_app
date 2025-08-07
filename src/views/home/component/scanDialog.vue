@@ -87,14 +87,15 @@
 <script setup lang="ts">
 // 这里复用inventoryDialog.vue的表格配置和数据逻辑
 import { computed, h, nextTick, ref, watch } from 'vue';
-import { useDeviceStore, useInventoryStore, useAuthStore, useSystemStore } from '~/src/store';
+import { useDeviceStore, useInventoryStore, useAuthStore} from '~/src/store';
 import { NButton, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi,queryStock } from '@/service/api';
 import { openDoor } from '@/service/api/door'; // 导入开门API - 从首页index.vue迁移开门功能
 import dayjs from 'dayjs';
 import { debounce } from 'lodash'; // 新增lodash防抖函数
 import { onBeforeMount } from 'vue';
+import { ManagementTakeOrReturn } from '~/src/typings/stock';
 
 
 // 新增InventoryItem接口
@@ -255,82 +256,8 @@ const debouncedHandleSearch = debounce(async () => {
     }
     isManualInput.value = false;
     if (!searchKeyword.value.trim()) return;
-
-    try {
-        // 先判断tableData中是否已经存在该rfid，如果存在则不再重复添加
-        const existingItem = tableData.value.find(item => item.rfid === searchKeyword.value);
-        if (existingItem) {
-            window.$message?.warning('该耗材已存在，无需重复添加');
-            searchKeyword.value = '';
-            return;
-        }
-
-        const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: [searchKeyword.value] });
-
-        // 根据当前操作类型处理数据
-        if (activeStep.value === 'take' && data) {
-            // 取用模式：合并takeList到表格，弹窗提示returnList和notInStockData
-            // 修改取用模式的数据处理
-            if (data.takeList) {
-                tableData.value.unshift(...data.takeList
-                    .map(item => ({
-                        ...item,
-                        type: 'take' as const,
-                        userID: Number(authStore.userInfo?.userId),
-                        userName: authStore.userInfo?.userName
-                    }))
-                    .filter(newItem =>
-                        !tableData.value.some(existing => existing.rfid === newItem.rfid)
-                    ));
-            }
-            if (data.returnList.length > 0) {
-                window.$message?.error(
-                    '异常提醒：\n' +
-                    `${data.returnList.map(item =>
-                        `${item.name} (${item.rfid}) 耗材已被取用无法再次出库`
-                    ).join('\n')}`
-                );
-            } else if (data.notInStockData.length > 0) {
-                window.$message?.error(
-                    '异常提醒：\n' +
-                    `${data.notInStockData.length > 0 ?
-                        '\n' + data.notInStockData.map(d =>
-                            `${d} 耗材未入库，请先上架入库`
-                        ).join('\n') : ''}`
-                );
-            }
-        } else if (activeStep.value === 'return' && data) {
-            // 归还模式：显示returnList，弹窗提示notInStockData
-            if (data && data.returnList) {
-                tableData.value.unshift(...data.returnList.map(item => ({
-                    ...item,
-                    type: 'return' as const,
-                    userID: Number(authStore.userInfo?.userId),
-                    userName: authStore.userInfo?.userName
-                })).filter(newItem =>
-                    !tableData.value.some(existing => existing.rfid === newItem.rfid)
-                ))
-            }
-
-            if (data && data.notInStockData.length > 0) {
-                window.$message?.error(
-                    '异常提醒：\n' +
-                    data.notInStockData.map(d => `${d}`).join('\n') + '耗材未入库，请先上架入库\n'
-                );
-            }
-            else if (data && data.takeList.length > 0) {
-                window.$message?.error(
-                    '异常提醒：\n' +
-                    data.takeList.map(d => `${d.name} (${d.rfid})`).join('\n') + '耗材未被取用，暂时无法进行归还操作\n'
-                );
-            }
-        }
-
-        searchKeyword.value = '';
-    } catch (error) {
-        console.error('搜索失败:', error);
-        window.$message?.error('查询失败，请检查网络连接');
-    }
+    searchByBarcode()
+    
 }, 500);
 
 // 在扫码处理中重置标记
@@ -338,6 +265,121 @@ const handleSearch = async () => {
     debouncedHandleSearch();
 };
 
+async function searchByBarcode(packageData?:Array<any>) {
+    try {
+        if (packageData) {
+            let isExit = false
+            packageData.forEach(async (product) => {
+                const existingItem = tableData.value.find(item => item.rfid === product);
+                if (existingItem) {
+                   isExit = true
+                    return;
+                 }
+            })
+            if (isExit) {
+                window.$message?.warning('耗材已存在，无需重复添加');
+                // searchKeyword.value = '';
+            }
+        }else{
+             // 先判断tableData中是否已经存在该rfid，如果存在则不再重复添加
+        const existingItem = tableData.value.find(item => item.rfid === searchKeyword.value);
+        if (existingItem) {
+            window.$message?.warning('该耗材已存在，无需重复添加');
+            searchKeyword.value = '';
+            return;
+        }
+        }
+       
+        const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: packageData?packageData:[searchKeyword.value] });
+        handleConsumableScan(data,activeStep.value as 'take' |'return',packageData?true:false);
+        searchKeyword.value = '';
+    } catch (error) {
+        console.error('搜索失败:', error);
+        window.$message?.error('查询失败，请检查网络连接');
+    }
+}
+
+// 处理耗材
+async function handleConsumableScan(data: ManagementTakeOrReturn.scanTakeAndReturnResponse | null,type?: 'take' | 'return',isPackage?:boolean) {
+
+// 根据当前操作类型处理数据
+if (type === 'take' && data) {
+    // 取用模式：合并takeList到表格，弹窗提示returnList和notInStockData
+    // 修改取用模式的数据处理
+    if (data.takeList) {
+        tableData.value.unshift(...data.takeList
+            .map((item: any) => ({
+                ...item,
+                type: 'take' as const,
+                userID: Number(authStore.userInfo?.userId),
+                userName: authStore.userInfo?.userName
+            }))
+            .filter((newItem: { rfid: string; }) =>
+                !tableData.value.some(existing => existing.rfid === newItem.rfid)
+            ));
+    }
+    if (data.returnList.length > 0) {
+        window.$message?.error(
+            '异常提醒：\n' +
+            `${data.returnList.map((item: { name: any; rfid: any; }) =>
+                `${item.name} (${item.rfid}) 耗材已被取用无法再次出库`
+            ).join('\n')}`
+        );
+    } 
+} else if (type === 'return' && data) {
+    // 归还模式：显示returnList，弹窗提示notInStockData
+    if (data && data.returnList) {
+        tableData.value.unshift(...data.returnList.map((item: any) => ({
+            ...item,
+            type: 'return' as const,
+            userID: Number(authStore.userInfo?.userId),
+            userName: authStore.userInfo?.userName
+        })).filter((newItem: { rfid: string; }) =>
+            !tableData.value.some(existing => existing.rfid === newItem.rfid)
+        ))
+    }
+    else if (data && data.takeList.length > 0) {
+        window.$message?.error(
+            '异常提醒：\n' +
+            data.takeList.map((d: { name: any; rfid: any; }) => `${d.name} (${d.rfid})`).join('\n') + '耗材未被取用，暂时无法进行归还操作\n'
+        );
+    }
+}
+
+// 统一处理异常
+if(data && data.notInStockData.length > 0) {
+    !isPackage?
+        handlePackageScan(data.notInStockData) :
+    type==='take'? 
+        window.$message?.error(
+            '异常提醒：\n' +
+            `${data!.notInStockData!.length > 0 ?
+                '\n' + data?.notInStockData.map((d: any) =>
+                    `${d} 耗材未入库，请先上架入库`
+                ).join('\n') : ''}`
+        ):
+        window.$message?.error(
+            '异常提醒：\n' +
+            data!.notInStockData!.map((d: any) => `${d}`).join('\n') + '耗材未入库，请先上架入库\n'
+        );
+}
+}
+
+// 耗材包处理
+async function handlePackageScan(currentBarcodeList: Array<string>) {
+
+    currentBarcodeList.map(async(currentBarcode: string)=>{
+        let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };
+    let consumablePackagefidList: string[] = [];
+    if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
+      // 耗材包数据
+      // 并将数组对象中rfid提取出来
+      consumablePackagefidList = stockData.items.map(item => item.rfid);
+      searchByBarcode(consumablePackagefidList);
+    }
+    })
+   
+}
 
 const handleInputBlur = () => {
     isInputFocused.value = false;
@@ -480,8 +522,8 @@ const handleSubmit = async () => {
         const { data } = await createTakeAndReturnLogApi({
             cabinetID: mainCabinet.id!,
             userID,
-            openDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-            closeDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+            openDoorTime:inventoryStore.inventoryInfo[mainCabinet.macAddress!]?.openDoorTime|| dayjs().format('YYYY-MM-DD HH:mm:ss'),
+            closeDoorTime:inventoryStore.inventoryInfo[mainCabinet.macAddress!]?.closeDoorTime|| dayjs().format('YYYY-MM-DD HH:mm:ss'),
             takeList,
             returnList,
         });
