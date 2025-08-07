@@ -102,7 +102,7 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
-import { getConsumeOrReturnConsumablesByBarcodeApi, getWarehousingOrderApi, hasOrderInboundApi } from "@/service/api";
+import { getConsumeOrReturnConsumablesByBarcodeApi, getWarehousingOrderApi, hasOrderInboundApi, queryStock } from "@/service/api";
 import type { ApiWarehousingOrder } from "@/typings/stock"; // 新增类型导入
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
@@ -164,12 +164,13 @@ async function confirmShelving() {
 
   // 先过滤掉未完成的订单
   const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
-    const isValid = data.list.length === data.orderNumber;
+    const isValid = data.list.length >= data.orderNumber;
     if (!isValid) {
       pendingOrders.push(orderNo);
     }
     return isValid;
   });
+  console.log('validEntries', validEntries, inboundData.value, pendingOrders)
 
   if (validEntries.length === 0) {
     message.error('待上架单中耗材未全部入库，该单据的耗材暂时不能入库上架');
@@ -343,24 +344,37 @@ async function handleSearch() {
     message.error('请输入院内码或条形码');
     return;
   }
+  // 耗材报数据
+  let consumablePackage: Array<any> | null = null;
   // 新增自动清空逻辑
   const currentBarcode = searchBarcode.value;
+  let consumablePackagefidList = [] // 耗材包中的数组
   searchBarcode.value = ''; // 清空输入框以便下次扫码
 
   // 先判断这个标签是都再待上架单里
   const matched = rfidMap.value.get(currentBarcode);
   if (!matched) {
-    message.error('该标签不在待上架单里，无法入库！')
-    return
+    // message.error('该标签不在待上架单里，无法入库！')
+    // message.info("该标签不在待上架单里，正在查询该耗材是否为耗材包...")
+    let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };
+    if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
+      // 耗材包数据
+      consumablePackage = stockData.items;
+      // 并将数组对象中rfid提取出来
+      consumablePackagefidList = consumablePackage.map(item => item.rfid);
+    } else {
+      message.error('该标签不在待上架单里，无法入库！')
+      return
+    }
   }
 
   const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-    dataList: [currentBarcode]
+    dataList: consumablePackage ? [currentBarcode] : consumablePackagefidList,
   });
 
   if (data) {
     if (data.takeList.length > 0) {
-      message.warning('该耗材已在其他货柜入库，无需再次入库！')
+      message.warning(`下述耗材已在其他货柜入库，无需再次入库:${data.takeList.forEach(item => item.rfid)}`)
       return
     }
     else if (data.returnList.length > 0) {
@@ -369,6 +383,28 @@ async function handleSearch() {
     } else if (data.errorData.length > 0) {
       message.warning('耗材异常！')
     } else {
+      // 新增耗材包逻辑
+      if (consumablePackage) {
+        // 耗材包
+        for (const item of consumablePackage) {
+          const matched = rfidMap.value.get(item.rfid);
+          if (matched) {
+            searchRfidInOrders(matched)
+
+          } else {
+            message.warning(`该耗材包中的${item.rfid}不在待上架单里，无法入库！`)
+          }
+        }
+        message.success(`已成功添加 ${consumablePackage.length} 个耗材`)
+      } else {
+        // 单个耗材
+        searchRfidInOrders(matched)
+        message.success('已成功添加该耗材')
+      }
+
+    }
+
+    function searchRfidInOrders(matched: any) {
       const { order, child, item } = matched;
       if (item.isShelfed && item.isShelfed === true) {
         message.warning('该耗材已添加，无需再次入库！')
@@ -407,7 +443,6 @@ async function handleSearch() {
       inboundData.value[order.orderNo].list.push(consumable);
     }
   }
-
 }
 
 // 全局扫码监听方法
@@ -475,7 +510,8 @@ onUnmounted(() => {
   } else {
     mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   }
-  systemStore.updateInventoryType("other")
+  systemStore.updateInventoryType("other");
+  inboundData.value = {};
 })
 </script>
 
