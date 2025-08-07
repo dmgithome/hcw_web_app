@@ -389,7 +389,7 @@ async function handleSearch() {
         for (const item of consumablePackage) {
           const matched = rfidMap.value.get(item.rfid);
           if (matched) {
-            searchRfidInOrders(matched)
+            searchRfidInOrders(matched,item.rfid)
 
           } else {
             message.warning(`该耗材包中的${item.rfid}不在待上架单里，无法入库！`)
@@ -398,13 +398,13 @@ async function handleSearch() {
         message.success(`已成功添加 ${consumablePackage.length} 个耗材`)
       } else {
         // 单个耗材
-        searchRfidInOrders(matched)
+        searchRfidInOrders(matched,currentBarcode)
         message.success('已成功添加该耗材')
       }
 
     }
 
-    function searchRfidInOrders(matched: any) {
+    function searchRfidInOrders(matched: any,rfid:string) {
       const { order, child, item } = matched;
       if (item.isShelfed && item.isShelfed === true) {
         message.warning('该耗材已添加，无需再次入库！')
@@ -420,7 +420,7 @@ async function handleSearch() {
 
       // 构造入库数据
       const consumable: ManagementSingle.Consumable = {
-        rfid: currentBarcode,
+        rfid: rfid,
         cabinetID,
         name: item.name,
         batch: item.batch,
