@@ -202,6 +202,13 @@ export function initHeartbeatEvent() {
                         status: 'offline'
                     });
                 }
+            }else {
+                if (device.status === 'offline') { // 仅在当前离线时更新
+                    deviceStore.updateDevice({
+                        mac: device.macAddress,
+                        status: 'online'
+                    });
+                }
             }
         });
     }, 1000);
