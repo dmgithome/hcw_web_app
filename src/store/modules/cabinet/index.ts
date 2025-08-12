@@ -35,6 +35,13 @@ export const useDeviceStore = defineStore('device', {
   }),
 
   actions: {
+        // 添加重置设备状态方法
+    resetDeviceState() {
+      this.devices = [];
+      this.devicesObj = {};
+      this.cabinetLoginInfo = {};
+      this.heartbeatDevices = {};
+    },
     // 修改fetchDevices时的初始化逻辑
     async fetchDevices() {
       try {

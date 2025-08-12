@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted, onBeforeUnmount } from "vue";
 import { dateZhCN, zhCN, enUS, dateEnUS } from "naive-ui";
 import { fetchSettings } from "@/service";
 import { subscribeStore, useAppStore, useThemeStore, useVeinStore } from "@/store";
@@ -152,6 +152,12 @@ onMounted(async () => {
   resetActivityTimer();
 });
 
+onBeforeUnmount(() => {
+  // 重置设备状态
+  deviceStore.resetDeviceState();
+})
+
+
 onUnmounted(() => {
   window.removeEventListener('mousemove', resetActivityTimer);
   window.removeEventListener('keydown', resetActivityTimer);
@@ -168,6 +174,7 @@ onUnmounted(() => {
     backgroundTimer = null;
   }
   document.removeEventListener('visibilitychange', handleVisibilityChange);
+
 });
 </script>
 
