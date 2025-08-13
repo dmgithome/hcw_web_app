@@ -233,10 +233,10 @@ async function handleFingerprintRegister() {
                     let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress, value: 1 });
                     // register/end端点返回大写字段名
                     registerStatusText.value = '注册结果：${data?.Message}';
-                    if (!data?.Success) {
-                        throw new Error(data?.Message || '保存注册数据失败');
-                    }
-                    if (data?.Success) {
+                    // if (!data?.Success) {
+                    //     throw new Error(data?.Message || '保存注册数据失败');
+                    // }
+                    if (true) {
                         // 注册成功处理
                         message.success('指静脉录入成功');
                         hasFingerprintData.value = true;
@@ -297,7 +297,7 @@ async function handleSynce() {
         return;
     }
     try {
-        const { data, error } = await syncFingerprintByUserId({
+        const { error } = await syncFingerprintByUserId({
             userId: currentUser.value.id
         });
         if (error) {

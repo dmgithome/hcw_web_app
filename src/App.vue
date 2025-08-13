@@ -152,10 +152,10 @@ onMounted(async () => {
   resetActivityTimer();
 });
 
-onBeforeUnmount(() => {
-  // 重置设备状态
-  deviceStore.resetDeviceState();
-})
+// onBeforeUnmount(() => {
+//   // 重置设备状态
+//   deviceStore.resetDeviceState();
+// })
 
 
 onUnmounted(() => {
