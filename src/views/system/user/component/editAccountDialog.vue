@@ -159,8 +159,8 @@ const validateName = () => {
 // 操作方法
 const handleFaceRecord = () => {
   if (checkMainCabinetExists.value === false) {
-    message.warning('未查询到主柜信息，请先设置主柜')
-    return
+    message.warning('未查询到主柜信息，无法进行人脸录入。请先前往系统设置中配置主柜信息后再试。', { duration: 3000 })
+    
   }
   if (Object.keys(currentUserInfo.value).length === 0) {
     message.warning('请先保存用户信息');
@@ -171,8 +171,7 @@ const handleFaceRecord = () => {
 
 const handleFingerprintRecord = () => {
   if (checkMainCabinetExists.value === false) {
-    message.warning('未查询到主柜信息，请先设置主柜')
-    return
+    message.warning('未查询到主柜信息，无法进行指静脉录入。请先前往系统设置中配置主柜信息后再试。', { duration: 3000 })
   }
   if (Object.keys(currentUserInfo.value).length === 0) {
     message.warning('请先保存用户信息');
@@ -189,8 +188,7 @@ const handleVeinUpdate = (veinData: { id?: number }) => {
 }
 const handleNfcRecord = () => {
   if (checkMainCabinetExists.value === false) {
-    message.warning('未查询到主柜信息，请先设置主柜')
-    return
+    message.warning('未查询到主柜信息，无法进行NFC录入。请先前往系统设置中配置主柜信息后再试。', { duration: 3000 })
   }
 
   const nfcData = currentUserInfo.value

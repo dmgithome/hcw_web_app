@@ -107,7 +107,7 @@
           <!-- 底部菜单栏 -->
           <div v-if="headerRef?.isLoggedIn" class="bottom-menu">
             <template v-for="(func, index) in functions" :key="index">
-              <button v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'lowValueCabinet' && func.name === 'operation_mode') && !(func.name === 'open' && !systemStore.systemSettings?.homepageOpenButton)" class="menu-btn"
+              <button v-if="func.meta.permissions.includes(currentUserRole)" class="menu-btn"
                 @click="handleFunctionClick(func)">
                 {{ func.meta.title }}
               </button>
@@ -277,7 +277,7 @@
         <!-- bottom-8: 距离底部8个单位（2rem） -->
         <!-- right-8: 距离右侧8个单位（2rem） -->
         <!-- z-10: 层级为10，确保在其他元素上方 -->
-        <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;" v-if="systemStore.systemSettings?.homepageOpenButton">
+        <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;">
           <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
           <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
             style="background: transparent; border: none; box-shadow: none;">
@@ -291,36 +291,7 @@
         </div>
       </template>
 
-      <!-- 耗材屋首页 -->
-      <template v-else-if="currentScene === 'consumableHouse'">
-
-        <div class="flex-1 p-4">
-          <!-- 顶部功能模块卡片 -->
-          <div id="contentDiv" style="margin-top: 4vh; height: 100%; width: 100%; display: flex; flex-wrap: wrap; row-gap: 30px; column-gap: 20px; margin-left: auto; margin-right: auto;">
-            <template v-for="(func, index) in functions" :key="index">
-              <div  v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open')" class="menu-btn" style="flex: 0 0 calc(15% - 10px); box-sizing: border-box; ;height: 130px;" 
-                @click="handleFunctionClick(func)">
-                {{ func.meta.title }}
-            </div>
-            </template>
-          </div>
-
-          <!-- 开门按钮-->
-          <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;" v-if="systemStore.systemSettings?.homepageOpenButton">
-          <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
-          <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
-            style="background: transparent; border: none; box-shadow: none;">
-            <template #cover>
-              <div class="p-4 text-center">
-                <!-- 开门按钮图片，填充整个卡片 -->
-                <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
-              </div>
-            </template>
-          </n-card>
-        </div>
-        </div>
-
-      </template>
+     
 
 
 
@@ -493,9 +464,9 @@ onMounted(async () => {
   await systemStore.initSystemSettings();
   document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
   // 如果是耗材屋，跳转到404页面
-  // if (currentScene.value === 'consumableHouse') {
-  //   router.push('/404');
-  // }
+  if (currentScene.value === 'consumableHouse') {
+    router.push('/404');
+  }
   if (currentScene.value === 'lowValueCabinet') {
     setLowValueTimer()
   }
