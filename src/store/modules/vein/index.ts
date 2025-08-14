@@ -115,7 +115,7 @@ export const useVeinStore = defineStore('vein', {
                 } finally {
                     target.status = 'idle'
                 }
-            }, 2000)
+            }, 1000)
 
             this.timers[ip] = interval; // 保存定时器引用
 
