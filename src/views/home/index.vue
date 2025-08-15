@@ -687,7 +687,6 @@ const handleFunctionClick = (item: any, child?: any) => {
     // 获取设备store实例
     const deviceStore = useDeviceStore();
     const onlineDevices = deviceStore.devices.filter(device =>
-      // device.status === "online" // 根据实际状态字段调整
       true 
     );
 
