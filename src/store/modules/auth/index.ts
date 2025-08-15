@@ -98,18 +98,30 @@ export const useAuthStore = defineStore("auth-store", {
 		 */
 		async handleActionAfterLogin(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
 			const deviceStore = useDeviceStore();
+			const systemStore = useSystemStore(); // 新增：导入系统store
+
+			if(systemStore.systemSettings===null){
+				await systemStore.initSystemSettings();
+			}
 
 			// 统一处理开门逻辑
 			const handleOpenDoor = async () => {
 				const currentDevice = deviceStore.getMainCabinet;
-				if (!currentDevice?.ipAddress) return;
+				console.log('*********************当前主货柜信息***********************',currentDevice);
+				if (!currentDevice?.ipAddress) {
+					console.log('*********************当前没有主货柜信息***********************');
+					return
+				};
 				try {
+					console.log('*********************当前主货柜ipAddress***********************',currentDevice.ipAddress);
 					await openDoor(currentDevice.ipAddress);
 				} catch (error) {
 					window.$message?.error("开门失败");
 				}
 			};
-			if (type && ["password", "face", "nfc", "vein"].includes(type)) {
+			// 修改：添加系统设置loginDefaultOpen的检查
+			if (type && ["password", "face", "nfc", "vein"].includes(type) && systemStore.systemSettings?.loginDefaultOpen) {
+				console.log('*********************系统设置loginDefaultOpen***********************',systemStore.systemSettings?.loginDefaultOpen);
 				// 所有需要开门的登录方式统一处理
 				handleOpenDoor();
 			}
@@ -144,7 +156,7 @@ export const useAuthStore = defineStore("auth-store", {
 				if (systemStore.systemSettings?.previousDayTakeConfirm) {
 					try {
 						// const { data } = await isFirstLogin();
-						const {data,error} = await fetchTakeOrReturnConfirmRecordList({
+						const { data, error } = await fetchTakeOrReturnConfirmRecordList({
 							confirmStatus: "unconfirmed",
 							page: 1,
 							pagesize: 100
@@ -176,6 +188,14 @@ export const useAuthStore = defineStore("auth-store", {
 		 */
 		async loginByToken(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
 			let successFlag = false;
+
+			// 新增：调用库存模块记录用户信息
+			const deviceStore = useDeviceStore();
+
+			// 检查设备列表是否为空，如果为空则重新获取
+			if (deviceStore.devices.length === 0) {
+				await deviceStore.fetchDevices();
+			}
 
 			// 先把token存储到缓存中(后面接口的请求头需要token)
 			const { token, refreshToken } = backendToken;
@@ -288,6 +308,14 @@ export const useAuthStore = defineStore("auth-store", {
 		async login(userName: string, password: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
+				// 新增：调用库存模块记录用户信息
+			const deviceStore = useDeviceStore();
+
+			// 检查设备列表是否为空，如果为空则重新获取
+			if (deviceStore.devices.length === 0) {
+			 await deviceStore.fetchDevices();
+			}
+
 			const { data } = await fetchLogin(userName, password);
 
 			// if (data && data.status != 0) {
@@ -314,6 +342,14 @@ export const useAuthStore = defineStore("auth-store", {
 		async loginByface(faceImg: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
+				// 新增：调用库存模块记录用户信息
+			const deviceStore = useDeviceStore();
+
+			// 检查设备列表是否为空，如果为空则重新获取
+			if (deviceStore.devices.length === 0) {
+				await deviceStore.fetchDevices();
+			}
+
 			const { data, error } = await faceLogin({ image: faceImg });
 			if (error) {
 				speakText('用户不存在');
@@ -372,6 +408,14 @@ export const useAuthStore = defineStore("auth-store", {
 		async loginByNFC(IP: string, cardNumber: string, MAC: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
+
+			const deviceStore = useDeviceStore();
+
+			// 检查设备列表是否为空，如果为空则重新获取
+			if (deviceStore.devices.length === 0) {
+				await deviceStore.fetchDevices();
+			}
+
 			if (IP === '') {
 				window.$message?.error("未获取到IP地址");
 				return false;
@@ -394,7 +438,7 @@ export const useAuthStore = defineStore("auth-store", {
 			} catch (e) {
 				console.error("NFC登录失败:", e);
 				window.$message?.error("NFC登录失败，请检查设备连接");
-			}finally{
+			} finally {
 				this.loginLoading = false;
 			}
 			return false;
@@ -407,6 +451,14 @@ export const useAuthStore = defineStore("auth-store", {
 		async loginByVein(userFID: number, MAC: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
+
+			const deviceStore = useDeviceStore();
+
+			// 检查设备列表是否为空，如果为空则重新获取
+			if (deviceStore.devices.length === 0) {
+			  await	deviceStore.fetchDevices();
+			}
+
 			if (!MAC) {
 				window.$message?.error("未获取到IP地址");
 				return false;
