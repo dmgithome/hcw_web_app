@@ -88,8 +88,7 @@
         </div>
         <!-- 修改此处样式，让按钮居中并位于底部 -->
         <div class="mt-3 flex justify-center items-center h-3 ">
-          <n-button type="primary" @click="confirmShelving"
-            :disabled="Object.values(inboundData).length <= 0">确认上架</n-button>
+          <n-button type="primary" @click="confirmShelving">确认上架</n-button>
         </div>
       </div>
     </div>
