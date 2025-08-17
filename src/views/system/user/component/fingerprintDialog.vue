@@ -229,19 +229,20 @@ async function handleFingerprintRegister() {
             if (attempt === 7) {
                 try {
                     registerStatusText.value = '正在保存注册数据...';
-                    
+
                     // 调用接口保存指静脉信息
                     let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress, value: 1 });
                     // register/end端点返回大写字段名
                     registerStatusText.value = '注册结果：${data?.Message}';
-                    // if (!data?.Success) {
-                    //     throw new Error(data?.Message || '保存注册数据失败');
-                    // }
-                    if (true) {
+                    console.log('注册结果：', data);
+                    if (!data?.Success) {
+                        throw new Error(data?.Message || '保存注册数据失败');
+                    }
+                    else if (data?.Success) {
                         // 注册成功处理
                         message.success('指静脉录入成功');
                         hasFingerprintData.value = true;
-                        speakText('指静脉录入完成', 1.2);
+                        speakText('指静脉录入完成', 1.2);5
                         registerStatusText.value = '指静脉录入完成';
                         // 调用注册接口将数据保存导数据库中 saveFingerprintToDB
                         let { error, message: msg } = await saveFingerprintToDB({
