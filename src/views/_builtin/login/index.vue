@@ -112,7 +112,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from "vue";
+import { computed, ref, onMounted, watch, onBeforeUnmount } from "vue";
+import { useRoute } from "vue-router";
 import { useSystemStore } from "@/store/modules/system";
 import { useVeinStore } from "@/store/modules/vein";
 import type { Component } from "vue";
@@ -222,6 +223,7 @@ const speakText = () => {
 // 处理登录模块点击事件
 const systemStore = useSystemStore();
 const veinStore = useVeinStore();
+const route = useRoute();
 const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
 const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
 
@@ -257,6 +259,20 @@ watch(activeModuleKey, (newKey, oldKey) => {
 		veinStore.deactivateDetection();
 	}
 }, { immediate: true });
+
+// 监听路由变化，确保离开登录页面时停止检测
+watch(() => route.name, (newRouteName) => {
+	if (newRouteName !== 'login') {
+		console.log("离开登录页面，停用指静脉检测");
+		veinStore.deactivateDetection();
+	}
+});
+
+// 组件卸载时确保停止检测
+onBeforeUnmount(() => {
+	console.log("登录组件卸载，停用指静脉检测");
+	veinStore.deactivateDetection();
+});
 
 // 修改handleLoginModuleClick函数
 const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {

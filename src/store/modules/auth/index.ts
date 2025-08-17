@@ -466,8 +466,10 @@ export const useAuthStore = defineStore("auth-store", {
 			try {
 				const { data, error } = await fingerLogin({ userFID });
 				if (error) {
+					console.log('指静脉登录失败:', error);
 					// speakText('vein:用户不存在');
-					return;
+					this.loginLoading = false;
+					return false;
 				}
 				if (data) {
 					xgenAfterLogin(data as unknown as XgenResLogin);
@@ -475,13 +477,14 @@ export const useAuthStore = defineStore("auth-store", {
 					this.loginLoading = false;
 					return true;
 				}
+				this.loginLoading = false;
+				return false;
 			} catch (e) {
 				console.error("指静脉登录失败:", e);
 				window.$message?.error("指静脉登录失败，请重试");
-			} finally {
 				this.loginLoading = false;
+				return false;
 			}
-			return false;
 		},
 		// 是否是同一用户
 		isSameUserFun(newUserId: number) {

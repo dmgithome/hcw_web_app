@@ -125,8 +125,18 @@ export const useVeinStore = defineStore('vein', {
                         const authStore = useAuthStore()
                         const { data: verifyResult } = await verifyFingerprintApi({ ip })
                         if (verifyResult?.Success === true && verifyResult.MatchedId) {
-                            authStore.loginByVein(verifyResult.MatchedId, this.devices.find(d => d.ip === ip)?.mac || '')
+                            console.log("指静脉登录成功，停止检测");
+                            // 立即停止检测，避免登录成功后继续轮询
+                            this.deactivateDetection();
 
+                            // 执行登录
+                            const loginResult = await authStore.loginByVein(verifyResult.MatchedId, this.devices.find(d => d.ip === ip)?.mac || '')
+
+                            // 如果登录失败，重新激活检测
+                            if (!loginResult) {
+                                console.log("指静脉登录失败，重新激活检测");
+                                this.activateDetection();
+                            }
                         }
 
                     } else if (this.currentMode === 'register') {
