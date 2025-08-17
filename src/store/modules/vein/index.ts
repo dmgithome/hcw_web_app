@@ -22,8 +22,8 @@ interface VeinState {
     timers: Record<string, NodeJS.Timeout>; // 新增定时器存储
     registrationStatus: 'idle' | 'verifying' | 'registering';
     lastDetectionTime: number;
-    detectionEnabled: boolean; // 是否启用检测
     detectionInterval: number; // 检测间隔（毫秒）
+    isDetectionActive: boolean; // 是否正在进行检测
 }
 
 export const useVeinStore = defineStore('vein', {
@@ -37,8 +37,8 @@ export const useVeinStore = defineStore('vein', {
         timers: {}, // 初始化定时器存储
         registrationStatus: 'idle', // 新增注册状态
         lastDetectionTime: 0, // 新增上次检测时间
-        detectionEnabled: true, // 默认启用检测
         detectionInterval: 1000, // 默认1秒间隔
+        isDetectionActive: false, // 默认不激活检测
 
     }),
 
@@ -54,20 +54,28 @@ export const useVeinStore = defineStore('vein', {
 
             // 从系统设置加载配置
             if (systemStore.systemSettings) {
-                this.detectionEnabled = systemStore.systemSettings.veinDetectionEnabled ?? true
                 this.detectionInterval = systemStore.systemSettings.veinDetectionInterval ?? 1000
             }
 
-            this.startDetection()
+            console.log("设备列表初始化完成，等待按需启动检测");
         },
 
         // 启动检测循环
         startDetection() {
-            console.log("启动检测循环", this.devices, "检测状态:", this.detectionEnabled);
+            const systemStore = useSystemStore()
+            const isVeinLoginEnabled = systemStore.systemSettings?.systemLoginMethods?.includes('vein') ?? false
 
-            // 检查是否启用检测
-            if (!this.detectionEnabled) {
-                console.log("指静脉检测已禁用，跳过启动检测");
+            console.log("启动检测循环", this.devices, "指静脉登录启用状态:", isVeinLoginEnabled, "检测激活状态:", this.isDetectionActive);
+
+            // 检查是否启用指静脉登录
+            if (!isVeinLoginEnabled) {
+                console.log("指静脉登录未启用，跳过启动检测");
+                return;
+            }
+
+            // 检查是否已激活检测
+            if (!this.isDetectionActive) {
+                console.log("检测未激活，跳过启动检测");
                 return;
             }
 
@@ -191,22 +199,42 @@ export const useVeinStore = defineStore('vein', {
         },
 
         // 更新检测配置
-        updateDetectionConfig(enabled: boolean, interval: number) {
-            console.log("更新指静脉检测配置:", { enabled, interval });
+        updateDetectionConfig(interval: number) {
+            console.log("更新指静脉检测配置:", { interval });
 
-            const wasEnabled = this.detectionEnabled;
-            this.detectionEnabled = enabled;
             this.detectionInterval = interval;
 
-            // 如果从启用变为禁用，停止所有检测
-            if (wasEnabled && !enabled) {
+            // 重新启动检测以应用新的间隔配置
+            this.stopDetection(); // 先停止现有检测
+            this.startDetection(); // 重新启动检测
+        },
+
+        // 更新登录方式配置
+        updateLoginMethodsConfig(loginMethods: string[]) {
+            console.log("更新登录方式配置:", loginMethods);
+
+            const isVeinEnabled = loginMethods.includes('vein');
+
+            if (!isVeinEnabled) {
+                // 禁用指静脉登录，停止检测并重置激活状态
                 this.stopDetection();
+                this.isDetectionActive = false;
             }
-            // 如果从禁用变为启用，或者间隔时间改变，重新启动检测
-            else if ((!wasEnabled && enabled) || (enabled && wasEnabled)) {
-                this.stopDetection(); // 先停止现有检测
-                this.startDetection(); // 重新启动检测
-            }
+            // 注意：这里不自动启动检测，需要等待用户打开指静脉窗口
+        },
+
+        // 激活检测（当用户打开指静脉窗口时调用）
+        activateDetection() {
+            console.log("激活指静脉检测");
+            this.isDetectionActive = true;
+            this.startDetection();
+        },
+
+        // 停用检测（当用户关闭指静脉窗口时调用）
+        deactivateDetection() {
+            console.log("停用指静脉检测");
+            this.isDetectionActive = false;
+            this.stopDetection();
         },
 
     },

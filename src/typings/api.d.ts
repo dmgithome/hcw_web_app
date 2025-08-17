@@ -140,7 +140,6 @@ declare namespace SystemManagement {
 		dictionaryTime: string;//设定更新字典时间
 		dictionaryInterval: number;//设定更新字典时间间隔
 		expiryStatusTime: string;//设定更新耗材效期状态的时间
-		veinDetectionEnabled: boolean; // 是否启用指静脉检测功能
 		veinDetectionInterval: number; // 指静脉检测轮询间隔（毫秒）
 		consumeRecord: number;//获取商品消耗记录的时间间隔，分钟
 		lastConsumeFetchTime: string;//查看上次更新消耗记录的时间

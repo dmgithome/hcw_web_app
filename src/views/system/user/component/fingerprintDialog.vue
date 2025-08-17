@@ -229,6 +229,7 @@ async function handleFingerprintRegister() {
             if (attempt === 7) {
                 try {
                     registerStatusText.value = '正在保存注册数据...';
+                    
                     // 调用接口保存指静脉信息
                     let { data } = await cancelLastRegisterApi({ ip: mainCabinet.value!.ipAddress, value: 1 });
                     // register/end端点返回大写字段名
@@ -278,15 +279,11 @@ async function handleFingerprintRegister() {
 
 const close = () => {
     veinStore.setDetectionMode('login');
-    // 启用定时器
-    // veinStore.stopDetection();
-    veinStore.initDevices();
-    veinStore.startDetection();
+    // 停用指静脉检测
+    veinStore.deactivateDetection();
     visible.value = false;
     hasFingerprintData.value = false;
     emit('update:vein', { id: currentUser.value?.vein?.id });
-
-    // 
 }
 
 
@@ -334,8 +331,8 @@ defineExpose({
             id: mainCabinetData.id || 0
         };
 
-        // 停止定时器
-        veinStore.stopDetection();
+        // 激活指静脉检测
+        veinStore.activateDetection();
 
         currentUser.value = user;
         hasFingerprintData.value = user.vein?.id;

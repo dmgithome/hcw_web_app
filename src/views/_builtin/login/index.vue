@@ -112,8 +112,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from "vue";
+import { computed, ref, onMounted, watch } from "vue";
 import { useSystemStore } from "@/store/modules/system";
+import { useVeinStore } from "@/store/modules/vein";
 import type { Component } from "vue";
 import { loginModuleLabels } from "@/constants";
 import { useThemeStore } from "@/store";
@@ -220,6 +221,7 @@ const speakText = () => {
 
 // 处理登录模块点击事件
 const systemStore = useSystemStore();
+const veinStore = useVeinStore();
 const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
 const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
 
@@ -245,9 +247,27 @@ onMounted(async () => {
 	}
 });
 
+// 监听活动模块变化，控制指静脉检测
+watch(activeModuleKey, (newKey, oldKey) => {
+	if (newKey === 'fingerprint-login') {
+		// 切换到指静脉登录，激活检测
+		veinStore.activateDetection();
+	} else if (oldKey === 'fingerprint-login') {
+		// 从指静脉登录切换到其他方式，停用检测
+		veinStore.deactivateDetection();
+	}
+}, { immediate: true });
+
 // 修改handleLoginModuleClick函数
 const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 	if (enabledLoginMethods.value.includes(moduleKey)) {
+		// 如果切换到指静脉登录，激活检测
+		if (moduleKey === 'fingerprint-login') {
+			veinStore.activateDetection();
+		} else {
+			// 如果切换到其他登录方式，停用指静脉检测
+			veinStore.deactivateDetection();
+		}
 		activeModuleKey.value = moduleKey;
 	}
 };

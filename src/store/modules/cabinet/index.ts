@@ -60,11 +60,10 @@ export const useDeviceStore = defineStore('device', {
         this.convertArrayToObject(); // 转换数组为对象
 
 
-        // 调用定时器
+        // 初始化指静脉设备列表，但不自动启动检测
         const veinStore = useVeinStore();
         veinStore.stopDetection();
         veinStore.initDevices();
-        veinStore.startDetection();
       } catch (error) {
         window.$message?.error('获取设备信息失败:' + error);
       }
