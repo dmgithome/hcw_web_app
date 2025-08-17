@@ -18,12 +18,10 @@ export const views: Record<
   apply: () => import('./apply/index.vue'),
   cabinet_department: () => import('./cabinet/department/index.vue'),
   cabinet_dictionary: () => import('./cabinet/dictionary/index.vue'),
-  'cabinet_setting_component_auto-apply-setting': () =>
-    import('./cabinet/setting/component/auto-apply-setting/index.vue'),
+  'cabinet_setting_component_auto-apply-setting': () => import('./cabinet/setting/component/auto-apply-setting/index.vue'),
   'cabinet_setting_component_expiry-setting': () => import('./cabinet/setting/component/expiry-setting/index.vue'),
   cabinet_setting_component: () => import('./cabinet/setting/component/index.vue'),
-  'cabinet_setting_component_inventory-setting': () =>
-    import('./cabinet/setting/component/inventory-setting/index.vue'),
+  'cabinet_setting_component_inventory-setting': () => import('./cabinet/setting/component/inventory-setting/index.vue'),
   cabinet_setting: () => import('./cabinet/setting/index.vue'),
   dashboard_analysis: () => import('./dashboard/analysis/index.vue'),
   dashboard_workbench: () => import('./dashboard/workbench/index.vue'),

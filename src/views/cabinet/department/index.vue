@@ -58,22 +58,23 @@
     <!-- 科室信息卡片 -->
     <div class="flex-1 h-full">
       <n-card class="h-full" title="科室信息">
-        <div v-if="!isEditingDepartmentName">
+        <div v-if="!isEditingDepartmentName" class="inline-flex items-center mb-2">
           <span>科室名称: {{ cabinetGroupInfo.dept?.name }}</span>
           <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="handleEditDepartmentName" />
         </div>
-        <div v-else class="inline-flex items-center">
+        <div v-else class="inline-flex items-center mb-2">
           <span class="mr-2">科室名称:</span>
           <n-input v-model:value="cabinetGroupInfo.dept.name" :disabled="isSaving" size="small" style="width: 200px" />
         </div>
-        <div v-if="!isEditingDepartmentLocation">
+        <n-button type="primary" class="ml-2 mb-2" @click="showDeptSelectDialog = true">选择</n-button>
+          <span class="ml-4">科室编号: {{ cabinetGroupInfo.dept?.code }}</span>
+        <div v-if="!isEditingDepartmentLocation" class="mt-2">
           <span>科室位置: {{ cabinetGroupInfo.dept?.address }}</span>
           <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="handleEditDepartmentLocation" />
         </div>
-        <div v-else class="inline-flex items-center">
+        <div v-else class="inline-flex items-center mt-2">
           <span class="mr-2">科室位置:</span>
-          <n-input v-model:value="cabinetGroupInfo.dept.address" :disabled="isSaving" size="small"
-            style="width: 200px" />
+          <n-input v-model:value="cabinetGroupInfo.dept.address" :disabled="isSaving" size="small" style="width: 200px" />
         </div>
       </n-card>
     </div>
@@ -99,6 +100,12 @@
 
   <BatchAddContainersDialog :existing-cabinets="tableData" v-model:visible="showBatchAddContainersDialog"
     :cabinet-group-id="cabinetGroupInfo.id" @refresh="refreshTableData" />
+    <!-- 科室选择对话框组件 -->
+  <DeptSelectDialog v-model:visible="showDeptSelectDialog"
+    :dept-name="cabinetGroupInfo.dept?.name || ''"
+    :dept-id="cabinetGroupInfo.dept?.id || null"
+    :dept-code="cabinetGroupInfo.dept?.code || ''"
+   @bind-success="handleDeptBindSuccess" />
 </template>
 
 <script setup lang="ts">
@@ -106,6 +113,7 @@ import { ref, h, onMounted } from 'vue';
 import { NDataTable, NButton, NIcon, NInput } from 'naive-ui';
 import { EditOutlined } from '@vicons/antd'; // 导入编辑图标
 import HandleDialog from "./edit-warehouse-name/dialog.vue"; // 导入对话框组件
+import DeptSelectDialog from "./edit-dept-name/dialog.vue";// 导入科室选择对话框组件
 import EditCabinetDialog from "./edit-cabinet/dialog.vue"; // 导入编辑货柜对话框组件
 // 导入设置主柜对话框组件
 import SetAsMainCabinetDialog from "./setas-main-cabinet/dialog.vue";
@@ -159,7 +167,8 @@ interface cabinetGroupInfo {
   dept: {  // 修改为对象类型
     id: string;
     name: string;
-    address: string;
+    address: string; 
+    code: string;
   };
   id: number;
   name: string;
@@ -255,6 +264,7 @@ const tableData = ref<any[]>([]);
 // 科室信息
 const departmentName = ref(''); // 修改为 departmentName
 const address = ref('');
+const departmentCode = ref(''); // 新增科室编号
 
 const cabinetGroupInfo = ref<any>({}); // 新增货柜组信息响应式变量
 
@@ -273,6 +283,8 @@ onMounted(async () => {
       if (cabinetGroupInfo.value.dept) {
         departmentName.value = cabinetGroupInfo.value.dept.name || '';
         address.value = cabinetGroupInfo.value.dept.address || '';
+        departmentCode.value = cabinetGroupInfo.value.dept.code || ''; // 新增科室编号
+        console.log("-----------", cabinetGroupInfo.value.dept);
       }
     }
   } catch (error) {
@@ -382,6 +394,8 @@ const handleSubmitCabinetEdit = (formData: any) => {
   }
 };
 
+//新增选择对话框显示状态的响应式变量
+const showDeptSelectDialog = ref(false);
 
 const refreshTableData = async () => {
   try {
@@ -400,11 +414,13 @@ const handleSaveAllChanges = async () => {
       sdCode: cabinetGroupInfo.value.sdCode,
       name: cabinetGroupInfo.value.name,
       deptName: cabinetGroupInfo.value.dept?.name,
+      deptCode: cabinetGroupInfo.value.dept?.code,  // 添加科室编号
       deptAddress: cabinetGroupInfo.value.dept?.address,
       addressIP: cabinetGroupInfo.value.addressIp,
       rpId: cabinetGroupInfo.value.rpId,
       rpName: cabinetGroupInfo.value.rpName
     };
+    console.log("999",params);
 
     const { data, error } = await updateCabinetGroup(params);
     if (error) {
@@ -416,6 +432,7 @@ const handleSaveAllChanges = async () => {
     isEditingGroupName.value = false;
     isEditingDepartmentName.value = false;
     isEditingDepartmentLocation.value = false;
+    departmentCode.value = ''; // 新增：重置科室编号
     refreshTableData();
   } catch (error) {
     console.error('保存失败:', error);
@@ -429,6 +446,21 @@ const handleBindSuccess = (payload: { rpName: string, rpId: number|null }) => {
   cabinetGroupInfo.value.rpName = payload.rpName;
   cabinetGroupInfo.value.rpId = payload.rpId;
 };
+
+// 科室绑定成功返回处理函数
+const handleDeptBindSuccess = (payload: { name: string, id: string|null, orgcode: string, deptaddress: string }) => {
+  if (!cabinetGroupInfo.value.dept) {
+    cabinetGroupInfo.value.dept = {};
+  }
+  cabinetGroupInfo.value.dept.name = payload.name;
+  cabinetGroupInfo.value.dept.id = payload.id;
+  cabinetGroupInfo.value.dept.code = payload.orgcode; // 科室编号
+  cabinetGroupInfo.value.dept.address = payload.deptaddress; // 科室地址
+  message.success('科室选择成功');
+  console.log("2222",cabinetGroupInfo.value.dept);
+  
+};
+
 // 新增控制批量添加货柜对话框显示状态的响应式变量
 const showBatchAddContainersDialog = ref(false);
 

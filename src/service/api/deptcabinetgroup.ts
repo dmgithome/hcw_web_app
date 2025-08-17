@@ -15,6 +15,10 @@ export const updateCabinetGroup = (data: DeptCabinetGroup.UpdateCabinetGroupPara
   return request.post<DeptCabinetGroup.UpdateCabinetGroupResponse>('/api/cabinet/updateCabinetGroup', data);
 };
 
+//获取科室列表
+export const getDepartmentList = () => {
+  return request.post<DeptCabinetGroup.DepartmentList>('/api/cabinet/getDepartmentInfoFromSpd');
+};
 
 
 

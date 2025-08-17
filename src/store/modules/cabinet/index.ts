@@ -47,6 +47,7 @@ export const useDeviceStore = defineStore('device', {
       try {
         const { data } = await fetchDevicesApi(1);
         if (data?.length === 0) {
+          window.$message?.info('暂无设备信息');
           return
         }
         console.log('获取设备信息列表成功:', data);
@@ -123,6 +124,8 @@ export const useDeviceStore = defineStore('device', {
     updateHeartbeatDevice(payload: { IpAddress: string; MacAddress: string }) {
       const deviceKey = `${payload.IpAddress}-${payload.MacAddress}`;
       const actualDevice = this.devices.find(d => d.macAddress === payload.MacAddress);
+
+      console.log('设备心跳 actualDevice', actualDevice);
 
       this.heartbeatDevices[deviceKey] = {
         ...this.heartbeatDevices[deviceKey],
