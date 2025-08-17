@@ -42,6 +42,37 @@
                         </n-checkbox-group>
                     </n-form-item>
 
+                    <!-- 指静脉检测配置 -->
+                    <div class="flex gap-8">
+                        <n-form-item label="指静脉检测功能" class="flex-1">
+                            <n-radio-group v-model:value="formData.veinDetectionEnabled">
+                                <n-radio :value="true">启用</n-radio>
+                                <n-radio :value="false">禁用</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+
+                        <n-form-item label="指静脉检测间隔（毫秒）" class="flex-1">
+                            <div class="flex items-center">
+                                <n-input-number
+                                    v-model:value="formData.veinDetectionInterval"
+                                    :min="500"
+                                    :max="10000"
+                                    :step="100"
+                                    class="w-full max-w-[180px]"
+                                    :disabled="!formData.veinDetectionEnabled"
+                                    @update:value="(val) => {
+                                        if (val === null || val < 500) {
+                                            formData.veinDetectionInterval = 500;
+                                        } else if (val > 10000) {
+                                            formData.veinDetectionInterval = 10000;
+                                        }
+                                    }"
+                                />
+                                <span class="hint-text ml-3">建议1000毫秒</span>
+                            </div>
+                        </n-form-item>
+                    </div>
+
                     <!-- 第三行：无操作时退出登录等待时长 和 系统退出登录后显示页 -->
                     <div class="flex gap-8">
                         <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
@@ -278,8 +309,10 @@ import { fetchSystemSettingList, updateSystemSettingList } from '@/service/api/s
 import { useMessage } from 'naive-ui'
 // 引入系统状态管理
 import { useSystemStore } from '@/store'
+import { useVeinStore } from '@/store/modules/vein'
 const message = useMessage()
 const systemStore = useSystemStore() // 初始化系统状态管理
+const veinStore = useVeinStore() // 初始化指静脉状态管理
 
 // 第一个输入框的引用
 const firstInputRef = ref()
@@ -312,6 +345,8 @@ const formData = ref({
     takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
     spdinterfaceType: 0,// 设定更新取用归还确认时间
     isShowHighFrequencyInventoryConfirm: false, // 是否显示高频盘点无操作提示确认框
+    veinDetectionEnabled: true, // 是否启用指静脉检测功能
+    veinDetectionInterval: 1000, // 指静脉检测轮询间隔（毫秒）
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -367,7 +402,9 @@ onMounted(async () => {
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
                 spdinterfaceType: response.data!.spdinterfaceType || 0,// 设定更新取用归还确认时间
-                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm // 是否显示高频盘点无操作提示确认框
+                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
+                veinDetectionEnabled: response.data!.veinDetectionEnabled ?? true, // 是否启用指静脉检测功能
+                veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000 // 指静脉检测轮询间隔（毫秒）
             };
         }
     } catch (error) {
@@ -398,7 +435,9 @@ const handleSave = async () => {
             pendingTime: formData.value.pendingTime, // 获取待上架单的时间间隔，单位：分钟
             takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
             spdinterfaceType: formData.value.spdinterfaceType, // 对接接口
-            isShowHighFrequencyInventoryConfirm: formData.value.isShowHighFrequencyInventoryConfirm // 是否显示高频盘点无操作提示确认框
+            isShowHighFrequencyInventoryConfirm: formData.value.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
+            veinDetectionEnabled: formData.value.veinDetectionEnabled, // 是否启用指静脉检测功能
+            veinDetectionInterval: formData.value.veinDetectionInterval // 指静脉检测轮询间隔（毫秒）
 
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
@@ -410,6 +449,12 @@ const handleSave = async () => {
 
         // 保存成功后，更新全局系统设置
         await systemStore.initSystemSettings()
+
+        // 实时更新指静脉检测配置
+        veinStore.updateDetectionConfig(
+            formData.value.veinDetectionEnabled,
+            formData.value.veinDetectionInterval
+        )
 
     } catch (error) {
         console.error('更新系统设置失败:', error);

@@ -22,6 +22,8 @@ interface SystemState {
         systemName: string | null;
         consumeRecord: number;//消耗记录，获取商品消耗记录的时间间隔，分钟
         lastConsumeFetchTime: string;//更新消耗记录时间，上次更新消耗记录的时间
+        veinDetectionEnabled: boolean; // 是否启用指静脉检测功能
+        veinDetectionInterval: number; // 指静脉检测轮询间隔（毫秒）
         pendingTime: number;//待上架时间间隔，获取待上架时间的间隔，单位：分钟
         lastPendingFetchTime: string;//更新待上架单时间，上次更新待上架单的时间
         takeOrReturnConfirmTime: string;//更新取用归还确认时间，上次更新取用归还确认的时间

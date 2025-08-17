@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { cancelLastRegisterApi, detectFinger, fingerRegisterApi, verifyFingerprintApi } from '@/service/api/system'
 import { useDeviceStore } from '../cabinet'
 import { useAuthStore } from '../auth'
+import { useSystemStore } from '../system'
 import dayjs from 'dayjs'
 import { speakText } from '~/src/utils'
 
@@ -21,6 +22,8 @@ interface VeinState {
     timers: Record<string, NodeJS.Timeout>; // 新增定时器存储
     registrationStatus: 'idle' | 'verifying' | 'registering';
     lastDetectionTime: number;
+    detectionEnabled: boolean; // 是否启用检测
+    detectionInterval: number; // 检测间隔（毫秒）
 }
 
 export const useVeinStore = defineStore('vein', {
@@ -34,6 +37,8 @@ export const useVeinStore = defineStore('vein', {
         timers: {}, // 初始化定时器存储
         registrationStatus: 'idle', // 新增注册状态
         lastDetectionTime: 0, // 新增上次检测时间
+        detectionEnabled: true, // 默认启用检测
+        detectionInterval: 1000, // 默认1秒间隔
 
     }),
 
@@ -41,17 +46,31 @@ export const useVeinStore = defineStore('vein', {
         // 初始化设备列表
         async initDevices() {
             const deviceStore = useDeviceStore()
+            const systemStore = useSystemStore()
+
             this.devices = deviceStore.devices
                 .filter((d: { status: string }) => d.status === 'online')
                 .map((d: { ipAddress: any; macAddress: any }) => ({ ip: d.ipAddress, mac: d.macAddress }))
+
+            // 从系统设置加载配置
+            if (systemStore.systemSettings) {
+                this.detectionEnabled = systemStore.systemSettings.veinDetectionEnabled ?? true
+                this.detectionInterval = systemStore.systemSettings.veinDetectionInterval ?? 1000
+            }
 
             this.startDetection()
         },
 
         // 启动检测循环
-        startDetection() {  
-            console.log("启动检测循环",this.devices);
-              
+        startDetection() {
+            console.log("启动检测循环", this.devices, "检测状态:", this.detectionEnabled);
+
+            // 检查是否启用检测
+            if (!this.detectionEnabled) {
+                console.log("指静脉检测已禁用，跳过启动检测");
+                return;
+            }
+
             this.devices.forEach(device => {
                 console.log("启动检测任务",device);
                 this.scheduleDetection(device.ip)
@@ -96,7 +115,7 @@ export const useVeinStore = defineStore('vein', {
                         console.log("指静脉登录");
                         // 调用认证接口
                         const authStore = useAuthStore()
-                        const { error, data: verifyResult } = await verifyFingerprintApi({ ip })
+                        const { data: verifyResult } = await verifyFingerprintApi({ ip })
                         if (verifyResult?.Success === true && verifyResult.MatchedId) {
                             authStore.loginByVein(verifyResult.MatchedId, this.devices.find(d => d.ip === ip)?.mac || '')
 
@@ -104,7 +123,7 @@ export const useVeinStore = defineStore('vein', {
 
                     } else if (this.currentMode === 'register') {
                         console.log("指静脉注册");
-                        
+
 
                         // 立即清除当前设备的定时器
                         // clearInterval(interval);
@@ -115,7 +134,7 @@ export const useVeinStore = defineStore('vein', {
                 } finally {
                     target.status = 'idle'
                 }
-            }, 1000)
+            }, this.detectionInterval)
 
             this.timers[ip] = interval; // 保存定时器引用
 
@@ -169,6 +188,25 @@ export const useVeinStore = defineStore('vein', {
         cancelRegistration(ip: string) {
             this.registerAttempts = 0;
             return cancelLastRegisterApi({ ip });
+        },
+
+        // 更新检测配置
+        updateDetectionConfig(enabled: boolean, interval: number) {
+            console.log("更新指静脉检测配置:", { enabled, interval });
+
+            const wasEnabled = this.detectionEnabled;
+            this.detectionEnabled = enabled;
+            this.detectionInterval = interval;
+
+            // 如果从启用变为禁用，停止所有检测
+            if (wasEnabled && !enabled) {
+                this.stopDetection();
+            }
+            // 如果从禁用变为启用，或者间隔时间改变，重新启动检测
+            else if ((!wasEnabled && enabled) || (enabled && wasEnabled)) {
+                this.stopDetection(); // 先停止现有检测
+                this.startDetection(); // 重新启动检测
+            }
         },
 
     },
