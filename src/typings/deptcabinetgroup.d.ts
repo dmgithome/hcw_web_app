@@ -1,12 +1,24 @@
 //科室与货柜组
 declare namespace DeptCabinetGroup {
-    // //获取科室信息
-    // export interface DeptInfo {
-    //     address?: null | string;//科室位置
-    //     id: number;//ID
-    //     name: string;//部门名称
-    //     status: boolean;//状态，true-正常，false-停用
-    // }
+    //获取科室信息
+    export interface DepartmentList {
+       /**
+     * 科室地址
+     */
+    deptaddress: string;
+    /**
+     * 科室名称
+     */
+    deptname: string;
+    /**
+     * 科室id，ID 编号
+     */
+    id: string;
+    /**
+     * 科室编号
+     */
+    orgcode: string;
+    }
     //获取货柜组和科室信息
     export interface DeptCabinetGroupData {
       addressIp: string;//主柜IP地址
