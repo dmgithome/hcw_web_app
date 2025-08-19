@@ -148,6 +148,9 @@ declare namespace SystemManagement {
 		takeOrReturnConfirmTime: string;//设定更新取用归还确认时间
 		spdinterfaceType: number;//spd接口类型，0表示使用诺浦spd接口，1表示其它spd接口
 		isShowHighFrequencyInventoryConfirm: boolean;//是否显示高频库存确认
+		homepageOpenButton: boolean;//首页开门按钮
+		loginDefaultOpen: boolean;//登录时默认开门
+		takeReturnPage: string;//取用归还页面
 	}
 
 	//获取 接口管理列表

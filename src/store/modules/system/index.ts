@@ -3,7 +3,7 @@ import { fetchBusinessSettingList, fetchSystemSettingList } from '@/service/api/
 
 
 interface SystemState {
-    inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | "home" | 'hasReturn';
+    inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | "home" | 'hasReturn' | 'surgeryMode';
     nfcAuthStatus: 'logging' | 'registering';
     nfcCardNumber: string;
     systemSettings: {
@@ -27,6 +27,9 @@ interface SystemState {
         lastPendingFetchTime: string;//更新待上架单时间，上次更新待上架单的时间
         takeOrReturnConfirmTime: string;//更新取用归还确认时间，上次更新取用归还确认的时间
         isShowHighFrequencyInventoryConfirm: boolean; //是否显示高频盘点确认
+        homepageOpenButton: boolean; // 首页开门按钮
+        loginDefaultOpen: boolean; // 登录时默认开门
+        takeReturnPage: string; // 取用归还页面
     } | null; // 允许为null
     businessSettings: {
         isEnableAutoApplication: boolean;

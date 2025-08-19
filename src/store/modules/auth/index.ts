@@ -120,7 +120,7 @@ export const useAuthStore = defineStore("auth-store", {
 				}
 			};
 			// 修改：添加系统设置loginDefaultOpen的检查
-			if (type && ["password", "face", "nfc", "vein"].includes(type)) {
+			if (type && ["password", "face", "nfc", "vein"].includes(type)&& systemStore.systemSettings?.loginDefaultOpen) {
 				console.log('*********************系统设置loginDefaultOpen***********************');
 				// 所有需要开门的登录方式统一处理
 				handleOpenDoor();

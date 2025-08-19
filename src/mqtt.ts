@@ -1,7 +1,7 @@
 import { Ref, ref } from 'vue';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { useMqttStore, useAuthStore, useDeviceStore, useInventoryStore, useSystemStore } from '~/src/store';
-import { useMessage } from 'naive-ui';
+import { c, useMessage } from 'naive-ui';
 import { highFrequencyLock, highFrequencyUnlock, nfcLogin } from './service/api';
 import { speakText } from './utils/speechUtils';
 import { debounce } from 'lodash-es';
@@ -128,6 +128,12 @@ export function initCabinetDoorStatus() {
         const currentTimestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
         if (Status === "opened") {
             inventoryStore.addOpenTime(currentTimestamp, MAC);
+
+            // 我需要判断systemStore.systemSettings.takeAndReturnSettings ==="surgerytakeReturn"？ 
+            if(systemStore.systemSettings?.takeReturnPage === "surgerytakeReturn"){
+                return;
+            }
+
             // 扫码模式下打开弹窗
             if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner' && (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other')) {
                 inventoryStore.showScanDialog = true;
@@ -146,21 +152,25 @@ export function initCabinetDoorStatus() {
         }
         else if (Status === "closed") {
             const now = Date.now();
-
+  lastCloseTimestamps.value[MAC] = now;
+            inventoryStore.addCloseTime(currentTimestamp, MAC);
             // 防抖检查（应在业务逻辑前）
             if (lastCloseTimestamps.value[MAC] && now - lastCloseTimestamps.value[MAC] < 500) {
                 console.log(`设备 ${MAC} 500ms内已触发关门事件，跳过处理`);
                 return;
             }
-            lastCloseTimestamps.value[MAC] = now;
 
-            inventoryStore.addCloseTime(currentTimestamp, MAC);
+            // 我需要判断systemStore.systemSettings.takeAndReturnSettings ==="surgerytakeReturn"？ 
+            // if(systemStore.systemSettings?.takeReturnPage === "surgerytakeReturn" && systemStore.inventoryType === 'surgeryMode'){
+            //     return;
+            // }
+          
             if ((systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && !["inbound", "validate"].includes(systemStore.inventoryType))) {
                 console.log("开始盘点");
                 // setTimeout(async () => {
                 //     let _rs = await inventoryStore.startInventory(MAC)
                 // }, 100);
-                if (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID') {
+                if (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ) {
                     await inventoryStore.startInventory(MAC)
                 } else if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
                     await highFrequencyLock(deviceStore.getDeviceBymac(MAC).ipAddress!)
@@ -216,6 +226,7 @@ export function initHeartbeatEvent() {
     return mqttStore.subscribe(MQTT_TOPICS.CABINET_TEMPERATURE, (payload) => {
 
         const { MacAddress, IpAddress } = payload;
+        console.log('设备心跳 payload', payload);
         // 更新store中的心跳设备信息
         deviceStore.updateHeartbeatDevice({ IpAddress, MacAddress });
 

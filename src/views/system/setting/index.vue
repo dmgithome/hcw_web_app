@@ -27,13 +27,14 @@
                             <n-radio-group v-model:value="formData.systemApplicationScene">
                                 <n-radio value="highValueCabinet">显示功能模块</n-radio>
                                 <n-radio value="lowValueCabinet">显示耗材照片</n-radio>
-                                <n-radio value="consumableHouse">耗材屋</n-radio>
+                                <n-radio value="consumableHouse">全功能显示</n-radio>
                             </n-radio-group>
                         </n-form-item>
                     </div>
 
                     <!-- 第二行：系统其他登录方式（跨两列） -->
-                    <n-form-item label="系统其他登录方式">
+                    <div class="flex gap-8">
+                        <n-form-item label="系统其他登录方式" class="flex-1">
                         <n-checkbox-group v-model:value="formData.systemLoginMethods">
                             <n-checkbox value="face">人脸识别</n-checkbox>
                             <n-checkbox value="vein">指静脉登录</n-checkbox>
@@ -42,6 +43,15 @@
                         </n-checkbox-group>
                     </n-form-item>
 
+                    <n-form-item label="取用归还页面" class="flex-1">
+                            <n-radio-group v-model:value="formData.takeReturnPage">
+                                <n-radio value="RFIDtakeReturn">RFID取用归还</n-radio>
+                                <n-radio value="scantakeReturn">扫码取用归还</n-radio>
+                                <n-radio value="surgerytakeReturn">手术模式取用归还</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+                    </div>
+                    
                     <!-- 指静脉检测间隔配置 -->
                     <div class="flex gap-8">
                         <n-form-item label="指静脉检测间隔（毫秒）" class="flex-1">
@@ -94,15 +104,27 @@
                         </n-form-item>
                     </div>
 
+                    <div class="flex gap-8">
+                        <n-form-item label="首页开门按钮" class="flex-1">
+                            <n-radio-group v-model:value="formData.homepageOpenButton">
+                                <n-radio :value="true">启用</n-radio>
+                                <n-radio :value="false">停用</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+
+                        <n-form-item label="登录时默认开门" class="flex-1">
+                            <n-radio-group v-model:value="formData.loginDefaultOpen">
+                                <n-radio :value="true">启用</n-radio>
+                                <n-radio :value="false">停用</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
+                    </div>
                     <!-- 第四行：盘点方式 和 库存盘点轮次 -->
                     <div class="flex gap-8">
                         <n-form-item label="盘点方式" class="flex-1">
-                            <n-radio-group v-model:value="formData.inventoryCountingMethod">
-                                <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 -->
-                                <n-radio value="ultraHighFrequencyRFID">超高频RFID盘点</n-radio>
-                                <n-radio value="highFrequencyRFID">高频RFID盘点</n-radio>
-                                <n-radio value="scanner">扫码枪</n-radio>
-                            </n-radio-group>
+                             <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 RFIDReader-RFID读码器 -->
+                            <n-select v-model:value="formData.inventoryCountingMethod"
+                                :options="inventoryCountingMethodOptions" clearable style="width: 180px" />
                         </n-form-item>
 
                         <n-form-item label="整库盘点模式" class="flex-1">
@@ -309,6 +331,14 @@ import { useSystemStore } from '@/store'
 import { useVeinStore } from '@/store/modules/vein'
 const message = useMessage()
 const systemStore = useSystemStore() // 初始化系统状态管理
+
+// 盘点方式选项
+const inventoryCountingMethodOptions = [
+    { label: '超高频RFID盘点', value: 'ultraHighFrequencyRFID' },
+    { label: '高频RFID盘点', value: 'highFrequencyRFID' },
+    { label: '扫码枪', value: 'scanner' },
+    { label: 'RFID读码器', value: 'RFIDReader' }
+];
 const veinStore = useVeinStore() // 初始化指静脉状态管理
 
 // 第一个输入框的引用
@@ -342,7 +372,10 @@ const formData = ref({
     takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
     spdinterfaceType: 0,// 设定更新取用归还确认时间
     isShowHighFrequencyInventoryConfirm: false, // 是否显示高频盘点无操作提示确认框
+    homepageOpenButton: false, // 首页开门按钮
+    loginDefaultOpen: false, // 登录时默认开门
     veinDetectionInterval: 1000, // 指静脉检测轮询间隔（毫秒）
+    takeReturnPage: 'surgerytakeReturn', // 取用归还页面
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -398,8 +431,11 @@ onMounted(async () => {
                 pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
                 takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
                 spdinterfaceType: response.data!.spdinterfaceType || 0,// 设定更新取用归还确认时间
-                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
-                veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000 // 指静脉检测轮询间隔（毫秒）
+                isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm,// 是否显示高频盘点无操作提示确认框
+                homepageOpenButton: response.data!.homepageOpenButton, // 首页开门按钮
+                loginDefaultOpen: response.data!.loginDefaultOpen, // 登录时默认开门
+                veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
+                takeReturnPage: response.data!.takeReturnPage || 'surgerytakeReturn', // 取用归还页面
             };
         }
     } catch (error) {
@@ -431,8 +467,10 @@ const handleSave = async () => {
             takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
             spdinterfaceType: formData.value.spdinterfaceType, // 对接接口
             isShowHighFrequencyInventoryConfirm: formData.value.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
-            veinDetectionInterval: formData.value.veinDetectionInterval // 指静脉检测轮询间隔（毫秒）
-
+            homepageOpenButton: formData.value.homepageOpenButton, // 首页开门按钮
+            loginDefaultOpen: formData.value.loginDefaultOpen, // 登录时默认开门
+            veinDetectionInterval: formData.value.veinDetectionInterval, // 指静脉检测轮询间隔（毫秒）
+            takeReturnPage: formData.value.takeReturnPage, // 取用归还页面
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
         if (error) {
