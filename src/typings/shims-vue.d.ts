@@ -12,4 +12,5 @@ declare module "@vicons/antd" {
 	export const SafetyCertificateFilled: Component;
 	export const UnlockFilled: Component;
 	export const DeleteOutlined: Component;
+	export const DesktopOutlined: Component;
 }

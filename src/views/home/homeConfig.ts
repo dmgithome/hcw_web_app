@@ -28,6 +28,10 @@ import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
 import InterfaceManagement from '@/views/system/interface/index.vue';
 import ErrorRecord from '@/views/system/error/index.vue';
+import OperationMode from '~/src/views/surgery/operation/OperationMaterial.vue';
+import OperationTake from '~/src/views/surgery/surgerytake/index.vue';
+import OperationReturn from '~/src/views/surgery/surgeryreturn/index.vue';
+
 import DisabledAlert from "@/views/_builtin/blank-page/index.vue"
 import {
     AlertFilled,
@@ -37,6 +41,7 @@ import {
     AppstoreOutlined,
     SettingFilled,
     SafetyCertificateFilled,
+    DesktopOutlined,
     UnlockFilled
 } from '@vicons/antd';
 
@@ -273,6 +278,7 @@ export const functions = [
             }
         ]
     },
+    
     // 开门模块放在右下角
     {
         name: 'open',
@@ -282,5 +288,35 @@ export const functions = [
             component: 'OpenIndex',
             permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
         }
-    }
+    },
+    // 手术模式模块
+    {
+        name: 'operation_mode',
+        meta: {
+            title: '手术模式',
+            icon: DesktopOutlined,
+            component: 'OperationModeIndex',
+            permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+        },
+        children: [
+            {
+                name: 'operation_take', meta: {
+                    title: '耗材取用', component: OperationTake,
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+                }
+            },
+            {
+                name: 'operation_mode', meta: {
+                    title: '手术模式', component: OperationMode,
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+                }
+            },
+            {
+                name: 'operation_return', meta: {
+                    title: '耗材归还', component: OperationReturn,
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+                }
+            },
+        ]
+    },
 ];

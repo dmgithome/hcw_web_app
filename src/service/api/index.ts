@@ -9,4 +9,6 @@ export * from "./stock";
 export * from "./record"
 export * from "./parameter"
 export * from "./door";
+export * from "./surgery";
+
 

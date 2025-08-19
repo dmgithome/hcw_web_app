@@ -152,8 +152,7 @@ export function initCabinetDoorStatus() {
         }
         else if (Status === "closed") {
             const now = Date.now();
-  lastCloseTimestamps.value[MAC] = now;
-            inventoryStore.addCloseTime(currentTimestamp, MAC);
+          
             // 防抖检查（应在业务逻辑前）
             if (lastCloseTimestamps.value[MAC] && now - lastCloseTimestamps.value[MAC] < 500) {
                 console.log(`设备 ${MAC} 500ms内已触发关门事件，跳过处理`);
@@ -164,7 +163,9 @@ export function initCabinetDoorStatus() {
             // if(systemStore.systemSettings?.takeReturnPage === "surgerytakeReturn" && systemStore.inventoryType === 'surgeryMode'){
             //     return;
             // }
-          
+            
+            lastCloseTimestamps.value[MAC] = now;
+            inventoryStore.addCloseTime(currentTimestamp, MAC);
             if ((systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && !["inbound", "validate"].includes(systemStore.inventoryType))) {
                 console.log("开始盘点");
                 // setTimeout(async () => {
