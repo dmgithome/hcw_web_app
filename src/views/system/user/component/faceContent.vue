@@ -3,16 +3,22 @@
         <n-grid cols="24" x-gap="12" class="h-[50vh]">
             <!-- 摄像头区域 -->
             <n-gi v-show="!hasCanvasContent" :span="24" :s-span="24" :m-span="12">
-                <div class="relative" style="width: 100%; height: 400px">
-                    <video ref="videoEl" autoplay style="width: 100%; height: 100%"
-                        class="absolute top-0 left-0 object-cover" v-show="!!videoEl?.srcObject" />
+                <div class="relative" style="width: 100%; height: 400px;overflow: hidden">
+                    <video 
+                        ref="videoEl" 
+                        autoplay 
+                        :style="videoStyle"
+                        style="overflow: hidden"
+                        class="absolute top-0 left-0 object-cover" 
+                        v-show="!!videoEl?.srcObject" 
+                    />
                     <img src="/highvalue/user1.png" alt="人脸图片"
                         class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/2 object-contain"
                         style="transform: translate(-50%, -50%);" v-show="!videoEl?.srcObject" />
                 </div>
                 <div v-if="countdown > 0"
                     class="text-3xl text-white font-bold text-center absolute inset-0 flex items-center justify-center"
-                    style=" width: 480px;height: 440px; text-shadow: 0 1px 1px rgba(0,0,0,0.5); background: rgba(0,0,0,0.3)">
+                    style=" width: 480px;height: 440px; text-shadow: 0 1px 1px rgba(0,0,0,0.5); background: rgba(0,0,0,0.3)"  >
                     <div class="animate-pulse">
                         {{ countdown }} 秒
                         <div class="text-sm mt-2">请保持正对摄像头</div>
@@ -37,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { registerFaceApi } from '@/service/api/system'
 
 const videoEl = ref<HTMLVideoElement>()
@@ -163,7 +169,7 @@ const startFaceDetection = () => {
             clearInterval(faceDetectionInterval)
             isProcessing.value = true // 锁定处理状态
 
-            countdown.value = 3
+            countdown.value = 10
             const timer = setInterval(() => {
                 if (countdown.value <= 0) {
                     clearInterval(timer)
@@ -178,6 +184,30 @@ const startFaceDetection = () => {
 }
 const isRegistering = ref(false) // 新增注册状态变量
 // 截图并提交
+// 新增store引用和样式计算
+import { useSystemStore } from '@/store/modules/system'
+
+const systemStore = useSystemStore()
+
+const videoStyle = computed(() => {
+    const direction = systemStore.systemSettings?.cameraDirection || 'up'
+    return {
+        transform: getTransformByDirection(direction),
+        transition: 'transform 0.3s ease'
+    }
+})
+
+const getTransformByDirection = (direction: string) => {
+    switch(direction) {
+        case 'up': return 'rotate(0deg)'
+        case 'down': return 'rotate(180deg)'
+        case 'left': return 'rotate(270deg) scaleX(-1)'
+        case 'right': return 'rotate(90deg) scaleX(-1)'
+        default: return ''
+    }
+}
+
+// 修改截图方法
 const captureAndSubmit = async () => {
     if (!videoEl.value || !canvasEl.value) return
 
@@ -185,7 +215,14 @@ const captureAndSubmit = async () => {
     if (ctx) {
         canvasEl.value.width = videoEl.value.videoWidth
         canvasEl.value.height = videoEl.value.videoHeight
+        
+        // 应用方向变换
+        ctx.save()
+        const direction = systemStore.systemSettings?.cameraDirection || 'up'
+        applyCanvasTransform(ctx, direction, canvasEl.value.width, canvasEl.value.height)
+        
         ctx.drawImage(videoEl.value, 0, 0)
+        ctx.restore()
 
         try {           
             isProcessing.value = true
@@ -217,6 +254,23 @@ const captureAndSubmit = async () => {
     }
 }
 
+const applyCanvasTransform = (ctx: CanvasRenderingContext2D, direction: string, width: number, height: number) => {
+    switch(direction) {
+        case 'down':
+            ctx.translate(width, height)
+            ctx.rotate(Math.PI)
+            break
+        case 'left':
+            ctx.translate(0, height)
+            ctx.rotate(-Math.PI/2)
+            break
+        case 'right':
+            ctx.translate(width, 0)
+            ctx.rotate(Math.PI/2)
+            ctx.scale(-1, 1)
+            break
+    }
+}
 // 清理资源
 const stopCamera = () => {
     stream.value?.getTracks().forEach(track => track.stop())

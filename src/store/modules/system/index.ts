@@ -30,6 +30,7 @@ interface SystemState {
         homepageOpenButton: boolean; // 首页开门按钮
         loginDefaultOpen: boolean; // 登录时默认开门
         takeReturnPage: string; // 取用归还页面
+        cameraDirection: string; // 相机方向 up上 down下 left 左 right 右
     } | null; // 允许为null
     businessSettings: {
         isEnableAutoApplication: boolean;

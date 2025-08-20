@@ -353,6 +353,7 @@ export const useAuthStore = defineStore("auth-store", {
 			const { data, error } = await faceLogin({ image: faceImg });
 			if (error) {
 				speakText('用户不存在');
+				this.loginLoading = false;
 				return false;
 			}
 

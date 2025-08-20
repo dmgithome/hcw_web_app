@@ -151,6 +151,7 @@ declare namespace SystemManagement {
 		homepageOpenButton: boolean;//首页开门按钮
 		loginDefaultOpen: boolean;//登录时默认开门
 		takeReturnPage: string;//取用归还页面
+		cameraDirection: string;//相机方向
 	}
 
 	//获取 接口管理列表

@@ -2,12 +2,24 @@
     <n-modal v-model:show="visible">
         <n-card style="width: 37.5rem;height: 43rem;display: flex;justify-content: center;align-items: center;"
             title="人脸录入"> <!-- 加宽对话框 -->
+
+            <n-button text class="absolute top-3 right-3" @click="rotateCameraDirection">
+                <n-icon size="24">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+                        <path fill="currentColor"
+                            d="M12 6.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H4v-2h8a3.5 3.5 0 0 0 3.5-3.5a3.5 3.5 0 0 0-3.5-3.5H6.83l1.59 1.59L7 13L3 9l4-4l1.41 1.41L6.83 8H12m10 5.5a5.5 5.5 0 0 1-5.5 5.5H12v2h4.5a5.5 5.5 0 0 0 5.5-5.5a5.5 5.5 0 0 0-5.5-5.5h-5.17l1.59-1.59L13 9l-4 4l4 4l1.41-1.41L14.83 14H20a3.5 3.5 0 0 1-3.5 3.5A3.5 3.5 0 0 1 13 14h-2v-2h2a5.5 5.5 0 0 0 5.5 5.5A5.5 5.5 0 0 0 22 12z" />
+                    </svg>
+                </n-icon>
+            </n-button>
             <div class="flex flex-col items-center"
                 style="width: 30rem; height: 30rem;align-items: center;justify-content: center;"
                 v-if="!showFaceContent">
                 <template v-if="currentUser?.face?.id">
-                    <img :src="currentUser?.face?.face_img" alt="人脸图片" class="w-100 h-100 rounded-1 mb-1 mt-0"
-                        @error="handleImageError" />
+                    <img :src="currentUser.face.face_img" 
+             class="w-100 h-100 rounded-1 mb-1 mt-0"
+             @load="handleImageLoad"
+             @error="handleImageError" />
+                        
                     <span class="text-gray-500 text-sm mt-5">该用户已采集人脸信息</span>
                 </template>
             </div>
@@ -42,9 +54,12 @@ import { speakText } from '@/utils/speechUtils'
 // import { faceRegister, faceLogout } from '@/service/api'
 
 import FaceContent from './faceContent.vue'
-import { unbindFaceInfoByUserIdApi } from '~/src/service';
+import { unbindFaceInfoByUserIdApi, updateSystemSettingList } from '~/src/service';
 
+// 新增store引用
+import { useSystemStore } from '@/store/modules/system'
 
+const systemStore = useSystemStore()
 const props = defineProps<{
     userData?: {
         faceData?: string;
@@ -67,7 +82,11 @@ const close = () => {
     // emit("save-success", currentUser.value)
 }
 
+const imageLoaded = ref(false);
 
+const handleImageLoad = () => {
+    imageLoaded.value = true;
+};
 const handleImageError = (e: Event) => {
     const target = e.target as HTMLImageElement;
     target.style.display = 'none';
@@ -76,6 +95,9 @@ const handleImageError = (e: Event) => {
 
 defineExpose({
     open: (user: any) => {
+        if (user.face?.face_img && !user.face.face_img.startsWith('data:image/')) {
+            user.face.face_img = `data:image/jpeg;base64,${user.face.face_img}`;
+        };
         currentUser.value = user;
         hasFaceData.value = user.face?.id ? true : false;
         visible.value = true;
@@ -147,4 +169,29 @@ const handleUnbindFace = async () => {
         message.error('解绑请求失败');
     }
 };
+
+
+// 摄像头方向切换方法
+const rotateCameraDirection = async() => {
+    const directions = ['up', 'right', 'down', 'left']
+    const currentIndex = directions.indexOf(systemStore?.systemSettings?.cameraDirection || 'up')
+    const newDirection = directions[(currentIndex + 1) % 4]
+    if (systemStore?.systemSettings) {
+        systemStore.systemSettings.cameraDirection = newDirection;
+        try {
+            // 调用接口更新设置
+            const { error } = await updateSystemSettingList(systemStore.systemSettings as SystemManagement.getSystemSettingList)
+            if (!error) {
+                message.success('摄像头方向设置已保存')
+            }
+        } catch (error) {
+            console.error('保存摄像头方向失败:', error)
+            message.error('方向设置保存失败')
+        }
+    }
+    // 调用接口更新设置
+    // updateSystemSettings({ cameraDirection: newDirection })  
+    
+
+}
 </script>
