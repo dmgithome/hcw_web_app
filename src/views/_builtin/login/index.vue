@@ -229,7 +229,11 @@ const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码�
 
 onMounted(async () => {
 	await systemStore.initSystemSettings();
-	systemStore.initBusinessSettings()
+	systemStore.initBusinessSettings();
+
+	// 切换到指静脉登录，激活检测
+	veinStore.activateDetection();
+
 	document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
 	if (systemStore.systemSettings?.systemLoginMethods) {
 		enabledLoginMethods.value = [
@@ -251,13 +255,14 @@ onMounted(async () => {
 
 // 监听活动模块变化，控制指静脉检测
 watch(activeModuleKey, (newKey, oldKey) => {
-	if (newKey === 'fingerprint-login') {
-		// 切换到指静脉登录，激活检测
-		veinStore.activateDetection();
-	} else if (oldKey === 'fingerprint-login') {
-		// 从指静脉登录切换到其他方式，停用检测
-		veinStore.deactivateDetection();
-	}
+	// if (newKey === 'fingerprint-login') {
+	// 	// 切换到指静脉登录，激活检测
+	// 	veinStore.activateDetection();
+	// } else if (oldKey === 'fingerprint-login') {
+	// 	// 从指静脉登录切换到其他方式，停用检测
+	// 	veinStore.deactivateDetection();
+	// }
+	// 重置登录状态
 }, { immediate: true });
 
 // 监听路由变化，确保离开登录页面时停止检测

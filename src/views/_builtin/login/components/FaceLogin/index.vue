@@ -1,29 +1,33 @@
 <template>
-	<div>
-		<!--<h3>人脸登录</h3> -->
-		<!-- <n-button @click="startFaceLogin" style="color: white" v-show="!isLoading">开始人脸识别</n-button> -->
+	<div style="display: flex;justify-content: center;align-items: center;">
+		<n-button text class="absolute top-3 right-[11.7rem]" @click="rotateCameraDirection">
+			<n-icon size="24">
+				<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+					<path fill="currentColor"
+						d="M12 6.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H4v-2h8a3.5 3.5 0 0 0 3.5-3.5a3.5 3.5 0 0 0-3.5-3.5H6.83l1.59 1.59L7 13L3 9l4-4l1.41 1.41L6.83 8H12m10 5.5a5.5 5.5 0 0 1-5.5 5.5H12v2h4.5a5.5 5.5 0 0 0 5.5-5.5a5.5 5.5 0 0 0-5.5-5.5h-5.17l1.59-1.59L13 9l-4 4l4 4l1.41-1.41L14.83 14H20a3.5 3.5 0 0 1-3.5 3.5A3.5 3.5 0 0 1 13 14h-2v-2h2a5.5 5.5 0 0 0 5.5 5.5A5.5 5.5 0 0 0 22 12z" />
+				</svg>
+			</n-icon>
+		</n-button>
 		<div v-if="isLoading">识别中...</div>
 		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
-		<div v-show="isShowVideo" style="position: relative; margin-top: -60px">
-			<!-- 设置 canvas 样式尺寸 -->
-			<video ref="videoElement" autoplay playsinline></video>
-			<canvas ref="canvasElement"
-				style="position: absolute; top: 0; left: 0; width: 40rem; height: 30rem"></canvas>
-			<!--<img :src="videoStreamUrl" alt="视频流" style="width: 95%; max-width: 640px;margin-top:15px;margin-left:13px" v-if="isStreamActive">
-			<div v-else class="alert alert-warning">
-				视频流未连接
-			</div>  -->
+		<div v-show="isShowVideo" style="position: relative; margin-top: -1.3rem; overflow: hidden; aspect-ratio: 16/13;">
+			<!-- 新增宽高比约束 -->
+			<video ref="videoElement" autoplay playsinline :style="{ transform: videoTransform }"
+				style="width: 100%; height: 100%; object-fit: cover"> <!-- 修改为填充容器 -->
+			</video>
+			<canvas ref="canvasElement" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%">
+			</canvas>
 		</div>
 
 	</div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, onBeforeUnmount, watch } from "vue";
-import { NButton } from "naive-ui";
+import { ref, onMounted, computed, onBeforeUnmount, watch } from "vue";
+import { NButton, useMessage } from "naive-ui";
 import { MQTT_TOPICS } from "~/src/settings/mqttTopic";
-import { useMqttStore, useAuthStore, useDeviceStore } from "~/src/store";
-import { startFaceVideoStreamApi, stopFaceVideoStreamApi } from "~/src/service";
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from "~/src/store";
+import { startFaceVideoStreamApi, stopFaceVideoStreamApi ,updateSystemSettingList} from "~/src/service";
 import { speakText } from "~/src/utils";
 // tracking 已经全局引入，无需再次引入
 
@@ -31,6 +35,8 @@ import { speakText } from "~/src/utils";
 const authStore = useAuthStore();
 const mqttStore = useMqttStore();
 const deviceStore = useDeviceStore()
+const systemStore = useSystemStore()
+const message = useMessage()
 //  videoStreamUrl: 'http://localhost:8080',
 const isStreamActive = ref(false);
 const videoStreamUrl = computed(() => {
@@ -49,6 +55,78 @@ let scaleY = 1;
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 let isRegistering = false;
 let lastRegisterTime = 0;
+
+
+// 新增方向转换方法
+const getTransformByDirection = (direction: string) => {
+	switch (direction) {
+		case 'down': return 'rotate(180deg)'
+		case 'left': return 'rotate(-90deg)'
+		case 'right': return 'rotate(90deg)'
+		default: return 'none'
+	}
+}
+
+const videoTransform = computed(() => getTransformByDirection(systemStore.systemSettings?.cameraDirection || 'up'))
+
+const applyCanvasTransform = (ctx: CanvasRenderingContext2D, direction: string, width: number, height: number) => {
+	switch (direction) {
+		case 'down':
+			ctx.translate(width, height)
+			ctx.rotate(Math.PI)
+			break
+		case 'left':
+			ctx.translate(0, height)
+			ctx.rotate(-Math.PI / 2)
+			break
+		case 'right':
+			ctx.translate(width, 0)
+			ctx.rotate(Math.PI / 2)
+			ctx.scale(-1, 1)
+			break
+	}
+}
+
+const canvas = document.createElement("canvas");
+if (videoElement.value) {
+	const direction = systemStore.systemSettings?.cameraDirection || 'up';
+	canvas.width = direction === 'left' || direction === 'right'
+		? videoElement.value.videoHeight
+		: videoElement.value.videoWidth;
+	canvas.height = direction === 'left' || direction === 'right'
+		? videoElement.value.videoWidth
+		: videoElement.value.videoHeight;
+
+	const ctx = canvas.getContext("2d");
+	if (ctx) {
+		ctx.save();
+
+		const direction = systemStore.systemSettings?.cameraDirection || 'up';
+		applyCanvasTransform(ctx, direction, videoElement.value.videoWidth, videoElement.value.videoHeight);
+		ctx.drawImage(videoElement.value, 0, 0, videoElement.value.videoWidth, videoElement.value.videoHeight);
+		ctx.restore();
+	}
+}
+
+
+// 新增摄像头方向切换方法（与faceDialog.vue中的实现一致）
+const rotateCameraDirection = async() => {
+    const directions = ['up', 'right', 'down', 'left']
+    const currentIndex = directions.indexOf(systemStore?.systemSettings?.cameraDirection || 'up')
+    const newDirection = directions[(currentIndex + 1) % 4]
+    if (systemStore?.systemSettings) {
+        systemStore.systemSettings.cameraDirection = newDirection;
+        try {
+            // const { error } = await updateSystemSettingList(systemStore.systemSettings as SystemManagement.getSystemSettingList)
+            // if (!error) {
+            //     message.success('摄像头方向设置已保存')
+            // }
+        } catch (error) {
+            console.error('保存摄像头方向失败:', error)
+            message.error('方向设置保存失败')
+        }
+    }
+}
 
 // 打开摄像头
 const openCamera = async () => {
@@ -125,59 +203,38 @@ const startFaceTracking = () => {
 			trackerTask = tracking.track(videoElement.value, tracker);
 		}
 
+		// 修改人脸追踪截图逻辑
 		tracker.on("track", (event: any) => {
 			if (ctx && canvasElement.value) {
 				ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
 				event.data.forEach((rect: any) => {
-					// 添加人脸方向过滤（简单示例）
-					if (Math.abs(rect.width - rect.height) > 20) { // 简单判断宽高比
-						return; // 跳过非正面人脸
-					}
-					// 保存上下文状态
-					ctx.save();
-					// 设置绘制线宽
-					ctx.lineWidth = 2;
-					// 转换坐标
-
-					const scaledX = rect.x;
-					const scaledY = rect.y;
-					const scaledWidth = rect.width;
-					const scaledHeight = rect.height;
-
-					// 使用转换后的坐标绘制人脸矩形框
-					ctx.strokeStyle = "#a64ceb";
-					ctx.strokeRect(scaledX, scaledY, scaledWidth, scaledHeight);
-					// 显示人脸位置信息
-					ctx.font = "11px Helvetica";
-					ctx.fillStyle = "#fff";
-					ctx.fillText(
-						`x: ${scaledX.toFixed(0)}px`,
-						scaledX + scaledWidth + 5,
-						scaledY + 11,
-					);
-					ctx.fillText(
-						`y: ${scaledY.toFixed(0)}px`,
-						scaledX + scaledWidth + 5,
-						scaledY + 22,
-					);
-					// 恢复上下文状态
-					ctx.restore();
+					// ... existing code ...
 					if (rect.width > 0) {
-						isLoading.value = true;
-						// 在绘制人脸框后立即截图
 						const canvas = document.createElement("canvas");
 						if (videoElement.value) {
-							canvas.width = videoElement.value.videoWidth;
-							canvas.height = videoElement.value.videoHeight;
-							const ctx = canvas.getContext("2d");
-							ctx?.drawImage(videoElement.value, 0, 0, canvas.width, canvas.height);
+							const direction = systemStore.systemSettings?.cameraDirection || 'up'
+							canvas.width = direction === 'left' || direction === 'right'
+								? videoElement.value.videoHeight
+								: videoElement.value.videoWidth
+							canvas.height = direction === 'left' || direction === 'right'
+								? videoElement.value.videoWidth
+								: videoElement.value.videoHeight
+
+							const ctx = canvas.getContext("2d")
+							if (ctx) {
+								ctx.save()
+								applyCanvasTransform(ctx, direction, videoElement.value.videoWidth, videoElement.value.videoHeight)
+								ctx.drawImage(videoElement.value, 0, 0, videoElement.value.videoWidth, videoElement.value.videoHeight)
+								ctx.restore()
+							}
 						}
-						const imageData = canvas.toDataURL("image/jpeg", 0.8);
-						startFaceRegistration(imageData);
+						const imageData = canvas.toDataURL("image/jpeg", 0.8)
+						startFaceRegistration(imageData)
 					}
-				});
+				})
 			}
-		});
+		})
+
 	}
 };
 
