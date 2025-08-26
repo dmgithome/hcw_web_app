@@ -31,7 +31,7 @@
           <!-- 第一行卡片 -->
           <div class="card-row flex-wrap gap-12 justify-center items-center">
             <!-- 卡片1 -->
-            <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[18vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(0, 1)" :key="index" class="w-[16vw] h-[25vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日入库：{{
@@ -47,7 +47,7 @@
             </n-card>
 
             <!-- 卡片2 -->
-            <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[18vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(1, 2)" :key="index + 1" class="w-[16vw] h-[25vh]"
               style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日出库：{{
@@ -63,7 +63,7 @@
             </n-card>
 
             <!-- 卡片3 -->
-            <n-card v-for="(item, index) in functions.slice(2, 3)" :key="index + 3" class="w-[16vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(2, 3)" :key="index + 3" class="w-[16vw] h-[25vh]"
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%;">库存预警</p>
@@ -73,7 +73,7 @@
             </n-card>
 
             <!-- 卡片4 -->
-            <n-card v-for="(item, index) in functions.slice(3, 4)" :key="index + 4" class="w-[16vw] h-[23vh]"
+            <n-card v-for="(item, index) in functions.slice(3, 4)" :key="index + 4" class="w-[16vw] h-[25vh]"
               style="background: GoldenRod; border: none; box-shadow: none;">
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">近效期提醒：</p>
@@ -87,20 +87,23 @@
 
           <!-- 第二行卡片 -->
           <!-- 第二行卡片 - 耗材展示 -->
-          <div class="card-row flex-wrap gap-12 justify-center items-center">
-            <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[16vw] h-[24vh]"
-              style="background: white; border: none; box-shadow: none;">
-              <div>
-                <img :src="item.picture" alt="耗材图片"
-                  style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
-              </div>
-              <div style="width: 16vw; height: 5.3vh; background-color: DodgerBlue; margin-left: -24px; margin-top: 0px; 
-                      display: flex; justify-content: center; align-items: center;">
-                <span style="color: white; font-weight: bold;font-size:x-large">
-                  {{ item.name }} {{ item.number }}{{ item.unit }}
-                </span>
-              </div>
-            </n-card>
+          <div class="overflow-x-auto pb-4 scrollbar-custom" style="width: 74vw;margin: 0 auto;">
+            <div class="flex gap-16 min-w-max">
+              
+              <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[16vw] h-[25vh] flex-shrink-0" 
+                      style="background: white; border: none; box-shadow: none;">
+                <div>
+                  <img :src="item.picture" alt="耗材图片"
+                       style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
+                </div>
+                <div style="width: 16vw; height: 5.3vh; background-color: DodgerBlue; margin-left: -24px; margin-top: 0px; 
+                        display: flex; justify-content: center; align-items: center;">
+                  <span style="color: white; font-weight: bold;font-size:20px">
+                    {{ item.name }} {{ item.number }}{{ item.unit }}
+                  </span>
+                </div>
+              </n-card>
+            </div>
           </div>
 
 
@@ -884,6 +887,31 @@ const handleRecordClick = (index: number) => {
 </script>
 
 <style scoped>
+/* 自定义水平滚动条样式 - 适配深蓝色渐变背景 */
+.scrollbar-custom {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(1, 14, 27, 0.5) rgba(2, 18, 43, 0.3);
+}
+
+/* WebKit浏览器兼容 */
+.scrollbar-custom::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scrollbar-custom::-webkit-scrollbar-track {
+  background: rgba(3, 25, 57, 0.3); /* 背景渐变深色部分半透明 */
+  border-radius: 3px;
+}
+
+.scrollbar-custom::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 120, 140, 0.5); /* 蓝灰色半透明滑块 */
+  border-radius: 3px;
+  border: 1px solid rgba(2, 18, 42, 0.8); /* 边框与背景融合 */
+}
+
+.scrollbar-custom::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(120, 140, 160, 0.7); /* 悬停时略微提亮 */
+}
 /* 修改子菜单字体大小 */
 :deep(.n-tabs-tab__label) {
   font-size: 20px;
