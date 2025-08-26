@@ -31,7 +31,7 @@
 			  :columns="columns" 
 			  :data="formData.items" 
 			  style="margin-top: 20px;"
-			  :style="{ height: `60vh` }"
+			  :style="{ height: `55vh` }"
 			  flex-height 
 			/>
 			<!-- 删除取消和提交按钮 -->

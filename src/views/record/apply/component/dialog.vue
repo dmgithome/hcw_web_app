@@ -27,7 +27,7 @@
 					<strong>申领时间:</strong> {{ rowData.created_at }}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :style="{ height: `60vh` }"
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :style="{ height: `45vh` }"
 			flex-height  />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>

@@ -38,7 +38,7 @@
 
             <!-- 数据表格 -->
             <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
-                @update:checked-row-keys="handleCheck" :style="{ height: `60vh` }"
+                @update:checked-row-keys="handleCheck" :style="{ height: `45vh` }"
                 flex-height />
             <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
                 :current-page="pagination.currentPage" @page-change="handlePageChange" />
