@@ -3,7 +3,7 @@
         <n-card style="width: 37.5rem;height: 43rem;display: flex;justify-content: center;align-items: center;"
             title="人脸录入"> <!-- 加宽对话框 -->
 
-            <n-button text class="absolute top-3 right-3" @click="rotateCameraDirection">
+            <n-button text class="absolute top-3 right-3" @click="openDirectionSettings">
                 <n-icon size="24">
                     <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
                         <path fill="currentColor"
@@ -15,11 +15,11 @@
                 style="width: 30rem; height: 30rem;align-items: center;justify-content: center;"
                 v-if="!showFaceContent">
                 <template v-if="currentUser?.face?.id">
-                    <img :src="currentUser.face.face_img" 
+                    <img :src="currentUser.face.face_img"
              class="w-100 h-100 rounded-1 mb-1 mt-0"
              @load="handleImageLoad"
              @error="handleImageError" />
-                        
+
                     <span class="text-gray-500 text-sm mt-5">该用户已采集人脸信息</span>
                 </template>
             </div>
@@ -45,6 +45,12 @@
             </n-space>
         </n-card>
     </n-modal>
+
+    <!-- 方向设置drawer -->
+    <DirectionSettings
+        v-model:visible="directionSettingsVisible"
+        @settings-saved="handleDirectionSettingsSaved"
+    />
 </template>
 
 <script setup lang="ts">
@@ -54,6 +60,7 @@ import { speakText } from '@/utils/speechUtils'
 // import { faceRegister, faceLogout } from '@/service/api'
 
 import FaceContent from './faceContent.vue'
+import DirectionSettings from './DirectionSettings.vue'
 import { unbindFaceInfoByUserIdApi, updateSystemSettingList } from '~/src/service';
 
 // 新增store引用
@@ -77,7 +84,7 @@ const currentUser = ref<any>(null)
 const close = () => {
     visible.value = false;
     hasFaceData.value = false;
-    // stopCamera 
+    // stopCamera
     faceContentRef.value?.stopCamera();
     // emit("save-success", currentUser.value)
 }
@@ -171,27 +178,18 @@ const handleUnbindFace = async () => {
 };
 
 
-// 摄像头方向切换方法
-const rotateCameraDirection = async() => {
-    const directions = ['up', 'right', 'down', 'left']
-    const currentIndex = directions.indexOf(systemStore?.systemSettings?.cameraDirection || 'up')
-    const newDirection = directions[(currentIndex + 1) % 4]
-    if (systemStore?.systemSettings) {
-        systemStore.systemSettings.cameraDirection = newDirection;
-        try {
-            // 调用接口更新设置
-            const { error } = await updateSystemSettingList(systemStore.systemSettings as SystemManagement.getSystemSettingList)
-            if (!error) {
-                message.success('摄像头方向设置已保存')
-            }
-        } catch (error) {
-            console.error('保存摄像头方向失败:', error)
-            message.error('方向设置保存失败')
-        }
-    }
-    // 调用接口更新设置
-    // updateSystemSettings({ cameraDirection: newDirection })  
-    
+// 打开方向设置页面
+const openDirectionSettings = () => {
+    // 跳转到方向设置测试页面
+    directionSettingsVisible.value = true
+}
 
+// 方向设置drawer的显示状态
+const directionSettingsVisible = ref(false)
+
+// 处理方向设置保存后的回调
+const handleDirectionSettingsSaved = () => {
+    directionSettingsVisible.value = false
+    message.success('方向设置已保存')
 }
 </script>

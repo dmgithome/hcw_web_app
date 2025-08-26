@@ -32,9 +32,12 @@
 								{{ activeModule.label }}
 							</n-gradient-text>
 						</h3>
-						<div class="pt-24px">
+						<div class="pt-24px" :key="`container-${componentKey}`">
 							<transition name="fade-slide" mode="out-in" appear>
-								<component :is="activeModule.component" />
+								<component
+									:is="activeModule.component"
+								
+								/>
 							</transition>
 						</div>
 					</main>
@@ -196,6 +199,12 @@ const modules: LoginModule[] = [
 // 使用 ref 维护当前活动模块的 key
 const activeModuleKey = ref<UnionKey.LoginModule>(props.module);
 
+// 添加组件key用于强制重新渲染
+const componentKey = ref(0);
+
+// 控制组件是否应该渲染
+const shouldRenderComponent = ref(true);
+
 const activeModule = computed(() => {
 	const findItem = modules.find((item) => item.key === activeModuleKey.value);
 	return findItem || modules[0];
@@ -253,15 +262,27 @@ onMounted(async () => {
 	}
 });
 
-// 监听活动模块变化，控制指静脉检测
+// 监听活动模块变化，控制指静脉检测和人脸登录资源清理
 watch(activeModuleKey, (newKey, oldKey) => {
+	console.log(`🔄 登录方式切换: ${oldKey} → ${newKey}`);
+
+	// 处理人脸登录的特殊清理逻辑
+	if (oldKey === 'face-login' && newKey !== 'face-login') {
+		console.log('🎥 从人脸登录切换，开始彻底重建组件渲染');
+
+		// 第一步：立即停止组件渲染
+		shouldRenderComponent.value = false;
+		console.log('🔄 已停止组件渲染');
+
+	}
+
+	// 处理指静脉检测
 	// if (newKey === 'fingerprint-login') {
-	// 	// 切换到指静脉登录，激活检测
 	// 	veinStore.activateDetection();
 	// } else if (oldKey === 'fingerprint-login') {
-	// 	// 从指静脉登录切换到其他方式，停用检测
 	// 	veinStore.deactivateDetection();
 	// }
+
 	// 重置登录状态
 }, { immediate: true });
 
@@ -273,10 +294,67 @@ watch(() => route.name, (newRouteName) => {
 	}
 });
 
+// 监听人脸登录清理完成事件
+onMounted(() => {
+	// 监听人脸登录组件的清理完成事件
+	window.addEventListener('face-login-cleanup-complete', handleFaceLoginCleanupComplete);
+	window.addEventListener('face-login-final-cleanup', handleFaceLoginFinalCleanup);
+});
+
+// 处理人脸登录清理完成
+const handleFaceLoginCleanupComplete = () => {
+	console.log('📢 收到人脸登录清理完成通知，强制更新页面');
+	// 强制触发页面重新渲染
+	setTimeout(() => {
+		const event = new Event('resize');
+		window.dispatchEvent(event);
+		// 强制重新计算布局
+		document.body.style.display = 'none';
+		document.body.offsetHeight; // 触发重排
+		document.body.style.display = '';
+	}, 50);
+};
+
+// 处理人脸登录最终清理完成
+const handleFaceLoginFinalCleanup = () => {
+	console.log('📢 收到人脸登录最终清理完成通知，彻底重建组件');
+
+	// 彻底重建组件渲染
+	shouldRenderComponent.value = false;
+	console.log('🔄 停止组件渲染以进行彻底重建');
+
+	setTimeout(() => {
+		componentKey.value += 1;
+		shouldRenderComponent.value = true;
+		console.log(`🔄 最终清理后组件重建完成，key更新为: ${componentKey.value}`);
+
+		// 延迟再次确保组件正常渲染
+		setTimeout(() => {
+			shouldRenderComponent.value = false;
+			setTimeout(() => {
+				// componentKey.value += 1;
+				shouldRenderComponent.value = true;
+				console.log(`🔄 延迟后组件key再次更新为: ${componentKey.value}`);
+			}, 50);
+
+			// 强制DOM重新计算
+			const loginContainer = document.querySelector('.pt-24px');
+			if (loginContainer) {
+				loginContainer.style.display = 'none';
+				loginContainer.offsetHeight; // 触发重排
+				loginContainer.style.display = '';
+			}
+		}, 100);
+	}, 100);
+};
+
 // 组件卸载时确保停止检测
 onBeforeUnmount(() => {
 	console.log("登录组件卸载，停用指静脉检测");
 	veinStore.deactivateDetection();
+	// 移除事件监听器
+	window.removeEventListener('face-login-cleanup-complete', handleFaceLoginCleanupComplete);
+	window.removeEventListener('face-login-final-cleanup', handleFaceLoginFinalCleanup);
 });
 
 // 修改handleLoginModuleClick函数

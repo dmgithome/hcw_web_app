@@ -31,6 +31,7 @@ interface SystemState {
         loginDefaultOpen: boolean; // 登录时默认开门
         takeReturnPage: string; // 取用归还页面
         cameraDirection: string; // 相机方向 up上 down下 left 左 right 右
+        imageDirection: string; // 图片方向 left 左 right 右 up上 down下
     } | null; // 允许为null
     businessSettings: {
         isEnableAutoApplication: boolean;

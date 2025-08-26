@@ -35,15 +35,15 @@
                     <!-- 第二行：系统其他登录方式（跨两列） -->
                     <div class="flex gap-8">
                         <n-form-item label="系统其他登录方式" class="flex-1">
-                        <n-checkbox-group v-model:value="formData.systemLoginMethods">
-                            <n-checkbox value="face">人脸识别</n-checkbox>
-                            <n-checkbox value="vein">指静脉登录</n-checkbox>
-                            <n-checkbox value="nfc">NFC登录</n-checkbox>
-                            <n-checkbox value="finger">指纹登录</n-checkbox>
-                        </n-checkbox-group>
-                    </n-form-item>
+                            <n-checkbox-group v-model:value="formData.systemLoginMethods">
+                                <n-checkbox value="face">人脸识别</n-checkbox>
+                                <n-checkbox value="vein">指静脉登录</n-checkbox>
+                                <n-checkbox value="nfc">NFC登录</n-checkbox>
+                                <n-checkbox value="finger">指纹登录</n-checkbox>
+                            </n-checkbox-group>
+                        </n-form-item>
 
-                    <n-form-item label="取用归还页面" class="flex-1">
+                        <n-form-item label="取用归还页面" class="flex-1">
                             <n-radio-group v-model:value="formData.takeReturnPage">
                                 <n-radio value="RFIDtakeReturn">RFID取用归还</n-radio>
                                 <n-radio value="scantakeReturn">扫码取用归还</n-radio>
@@ -51,33 +51,25 @@
                             </n-radio-group>
                         </n-form-item>
                     </div>
-                    
+
                     <!-- 指静脉检测间隔配置 -->
                     <div class="flex gap-8">
                         <n-form-item label="指静脉检测间隔（毫秒）" class="flex-1">
                             <div class="flex items-center">
-                                <n-input-number
-                                    v-model:value="formData.veinDetectionInterval"
-                                    :min="500"
-                                    :max="10000"
-                                    :step="100"
-                                    class="w-full max-w-[180px]"
-                                    :disabled="!formData.systemLoginMethods.includes('vein')"
-                                    @update:value="(val) => {
+                                <n-input-number v-model:value="formData.veinDetectionInterval" :min="500" :max="10000"
+                                    :step="100" class="w-full max-w-[180px]"
+                                    :disabled="!formData.systemLoginMethods.includes('vein')" @update:value="(val) => {
                                         if (val === null || val < 500) {
                                             formData.veinDetectionInterval = 500;
                                         } else if (val > 10000) {
                                             formData.veinDetectionInterval = 10000;
                                         }
-                                    }"
-                                />
+                                    }" />
                                 <span class="hint-text ml-3">建议1000毫秒（仅在启用指静脉登录时生效）</span>
                             </div>
                         </n-form-item>
 
-                        <div class="flex-1">
-                            <!-- 占位，保持布局平衡 -->
-                        </div>
+
                     </div>
 
                     <!-- 第三行：无操作时退出登录等待时长 和 系统退出登录后显示页 -->
@@ -122,7 +114,7 @@
                     <!-- 第四行：盘点方式 和 库存盘点轮次 -->
                     <div class="flex gap-8">
                         <n-form-item label="盘点方式" class="flex-1">
-                             <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 RFIDReader-RFID读码器 -->
+                            <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 RFIDReader-RFID读码器 -->
                             <n-select v-model:value="formData.inventoryCountingMethod"
                                 :options="inventoryCountingMethodOptions" clearable style="width: 180px" />
                         </n-form-item>
@@ -308,6 +300,18 @@
 
                         </div>
 
+
+                    </div>
+
+                    <div class="flex gap-8" v-if="false">
+                        <n-form-item label="摄像头方向" class="flex-1" >
+                            <n-radio-group v-model:value="formData.cameraDirection">
+                                <n-radio value="up">上</n-radio>
+                                <n-radio value="down">下</n-radio>
+                                <n-radio value="left">左</n-radio>
+                                <n-radio value="right">右</n-radio>
+                            </n-radio-group>
+                        </n-form-item>
                     </div>
 
                     <!-- 操作按钮 -->
@@ -376,6 +380,7 @@ const formData = ref({
     loginDefaultOpen: false, // 登录时默认开门
     veinDetectionInterval: 1000, // 指静脉检测轮询间隔（毫秒）
     takeReturnPage: 'surgerytakeReturn', // 取用归还页面
+    cameraDirection: 'up', // 摄像头方向
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -436,6 +441,7 @@ onMounted(async () => {
                 loginDefaultOpen: response.data!.loginDefaultOpen, // 登录时默认开门
                 veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
                 takeReturnPage: response.data!.takeReturnPage || 'surgerytakeReturn', // 取用归还页面
+                cameraDirection: response.data!.cameraDirection || 'up', // 摄像头方向
             };
         }
     } catch (error) {
@@ -471,6 +477,7 @@ const handleSave = async () => {
             loginDefaultOpen: formData.value.loginDefaultOpen, // 登录时默认开门
             veinDetectionInterval: formData.value.veinDetectionInterval, // 指静脉检测轮询间隔（毫秒）
             takeReturnPage: formData.value.takeReturnPage, // 取用归还页面
+            cameraDirection: formData.value.cameraDirection, // 摄像头方向
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
         if (error) {

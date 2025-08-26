@@ -10,6 +10,7 @@
         v-model:value="patientName"
         placeholder="患者名称"
         style="width: 240px; margin-right: 12px;"
+        ref="patientNameInput"  
       />
       <n-button type="primary" @click="handleQuery">查询</n-button>
       <n-button
@@ -152,6 +153,9 @@ onMounted(() => {
   fetchSurgeryData();
 });
 
+
+// 添加原始数据存储状态
+const originalData = ref<SurgeryRow[]>([]);
 // 调用API获取手术数据
 const fetchSurgeryData = async () => {
   try {
@@ -168,6 +172,7 @@ const fetchSurgeryData = async () => {
         comment: item.comment || '无'
       }));
       tableData.value = formattedData;
+      originalData.value = formattedData; // 存储原始数据
       total.value = formattedData.length;
     } else {
       console.error('获取手术数据失败:', response.message);
@@ -177,18 +182,45 @@ const fetchSurgeryData = async () => {
   }
 };
 
+// 添加患者名称输入框的ref
+const patientNameInput = ref<HTMLInputElement | null>(null)
+
 // 更新查询方法
 const handleQuery = () => {
   console.log('查询条件：', surgeryName.value, patientName.value)
-  // 实际项目中可根据搜索条件筛选数据
-  fetchSurgeryData();
+  // 筛选本地数据
+  const filteredData = originalData.value.filter(item => {
+    const matchesSurgeryName = surgeryName.value 
+      ? item.surgeryName.toLowerCase().includes(surgeryName.value.toLowerCase()) 
+      : true;
+    const matchesPatientName = patientName.value 
+      ? item.patientName.toLowerCase().includes(patientName.value.toLowerCase()) 
+      : true;
+    return matchesSurgeryName && matchesPatientName;
+  });
+
+  // 更新表格数据和分页
+  tableData.value = filteredData;
+  total.value = filteredData.length;
+  page.value = 1; // 重置到第一页
+
+  // 保持患者名称输入框的焦点
+  if (patientNameInput.value) {
+    // 使用setTimeout确保DOM更新完成后再聚焦
+    setTimeout(() => {
+      patientNameInput.value?.focus();
+    }, 0);
+  }
 }
 
 // 更新重置方法
 const handleReset = () => {
   surgeryName.value = ''
   patientName.value = ''
-  fetchSurgeryData();
+  // 恢复原始数据
+  tableData.value = [...originalData.value];
+  total.value = originalData.value.length;
+  page.value = 1; // 重置到第一页
 }
 
 // 保持handlePageChange方法不变

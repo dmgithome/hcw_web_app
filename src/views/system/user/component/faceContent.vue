@@ -4,13 +4,13 @@
             <!-- 摄像头区域 -->
             <n-gi v-show="!hasCanvasContent" :span="24" :s-span="24" :m-span="12">
                 <div class="relative" style="width: 100%; height: 400px;overflow: hidden">
-                    <video 
-                        ref="videoEl" 
-                        autoplay 
+                    <video
+                        ref="videoEl"
+                        autoplay
                         :style="videoStyle"
                         style="overflow: hidden"
-                        class="absolute top-0 left-0 object-cover" 
-                        v-show="!!videoEl?.srcObject" 
+                        class="absolute top-0 left-0 object-cover"
+                        v-show="!!videoEl?.srcObject"
                     />
                     <img src="/highvalue/user1.png" alt="人脸图片"
                         class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/2 object-contain"
@@ -207,24 +207,83 @@ const getTransformByDirection = (direction: string) => {
     }
 }
 
-// 修改截图方法
+// 以中心为基准的截图方法，保证中间信息完整
 const captureAndSubmit = async () => {
     if (!videoEl.value || !canvasEl.value) return
 
     const ctx = canvasEl.value.getContext('2d')
     if (ctx) {
-        canvasEl.value.width = videoEl.value.videoWidth
-        canvasEl.value.height = videoEl.value.videoHeight
-        
-        // 应用方向变换
-        ctx.save()
-        const direction = systemStore.systemSettings?.cameraDirection || 'up'
-        applyCanvasTransform(ctx, direction, canvasEl.value.width, canvasEl.value.height)
-        
-        ctx.drawImage(videoEl.value, 0, 0)
-        ctx.restore()
+        const direction = systemStore.systemSettings?.imageDirection || 'up'
 
-        try {           
+        console.log('=== 开始正确的截取流程 ===')
+        console.log('视频尺寸:', videoEl.value.videoWidth, 'x', videoEl.value.videoHeight)
+        console.log('截图方向:', direction)
+
+        // 第一步：创建临时Canvas，应用旋转变换
+        const tempCanvas = document.createElement('canvas')
+        const originalCanvasWidth = direction === 'left' || direction === 'right'
+            ? videoEl.value.videoHeight
+            : videoEl.value.videoWidth
+        const originalCanvasHeight = direction === 'left' || direction === 'right'
+            ? videoEl.value.videoWidth
+            : videoEl.value.videoHeight
+
+        tempCanvas.width = originalCanvasWidth
+        tempCanvas.height = originalCanvasHeight
+        const tempCtx = tempCanvas.getContext('2d')
+
+        console.log('临时Canvas尺寸:', tempCanvas.width, 'x', tempCanvas.height)
+
+        if (tempCtx) {
+            // 清除临时Canvas
+            tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height)
+
+            // 在临时Canvas上应用旋转变换
+            tempCtx.save()
+            applyCanvasTransform(tempCtx, direction, tempCanvas.width, tempCanvas.height)
+            tempCtx.drawImage(videoEl.value, 0, 0, videoEl.value.videoWidth, videoEl.value.videoHeight)
+            tempCtx.restore()
+
+            console.log('✅ 第一步完成：旋转变换已应用到临时Canvas')
+
+            // 第二步：从旋转后的临时Canvas中心截取600x600
+            const centerCaptureParams = calculateCenterCaptureParams(
+                tempCanvas.width,
+                tempCanvas.height,
+                'up' // 临时Canvas已经旋转过了，所以这里用'up'
+            )
+
+            // 设置最终Canvas为600x600
+            canvasEl.value.width = 600
+            canvasEl.value.height = 600
+
+            console.log('最终Canvas尺寸:', canvasEl.value.width, 'x', canvasEl.value.height)
+            console.log('中心截取参数:', centerCaptureParams.sourceRegion)
+
+            // 清除最终Canvas
+            ctx.clearRect(0, 0, canvasEl.value.width, canvasEl.value.height)
+            ctx.fillStyle = '#f0f0f0'
+            ctx.fillRect(0, 0, canvasEl.value.width, canvasEl.value.height)
+
+            // 从临时Canvas中心截取到最终Canvas（不需要再次旋转）
+            ctx.drawImage(
+                tempCanvas,
+                centerCaptureParams.sourceRegion.x,
+                centerCaptureParams.sourceRegion.y,
+                centerCaptureParams.sourceRegion.width,
+                centerCaptureParams.sourceRegion.height,
+                centerCaptureParams.destRegion.x,
+                centerCaptureParams.destRegion.y,
+                centerCaptureParams.destRegion.width,
+                centerCaptureParams.destRegion.height
+            )
+
+            console.log('✅ 第二步完成：中心截取已完成')
+            console.log('=== 截取流程结束 ===')
+        }
+    }
+
+        try {
             isProcessing.value = true
             isRegistering.value = true // 开始注册时显示提示
             const imageBase64 = canvasEl.value.toDataURL('image/jpeg', 0.8)
@@ -252,22 +311,90 @@ const captureAndSubmit = async () => {
             countdown.value = 0
         }
     }
+
+
+// 计算以中心为基准的截取参数，保证中间信息完整
+const calculateCenterCaptureParams = (videoWidth: number, videoHeight: number, direction: string) => {
+    // 定义目标尺寸（可以根据需要调整）
+    const targetWidth = 600  // 目标宽度
+    const targetHeight = 600 // 目标高度，使用正方形保证中心信息完整
+
+    let canvasWidth: number
+    let canvasHeight: number
+
+    // 根据旋转方向调整Canvas尺寸
+    if (direction === 'left' || direction === 'right') {
+        canvasWidth = targetHeight  // 旋转90度时宽高互换
+        canvasHeight = targetWidth
+    } else {
+        canvasWidth = targetWidth
+        canvasHeight = targetHeight
+    }
+
+    // 计算视频中心点
+    const videoCenterX = videoWidth / 2
+    const videoCenterY = videoHeight / 2
+
+    // 计算以中心为基准的截取区域
+    const sourceWidth = Math.min(videoWidth, targetWidth)
+    const sourceHeight = Math.min(videoHeight, targetHeight)
+
+    // 从中心开始计算截取区域，确保中心信息完整
+    const sourceX = Math.max(0, videoCenterX - sourceWidth / 2)
+    const sourceY = Math.max(0, videoCenterY - sourceHeight / 2)
+
+    // 如果视频尺寸小于目标尺寸，居中显示
+    const destWidth = sourceWidth
+    const destHeight = sourceHeight
+    const destX = (targetWidth - destWidth) / 2
+    const destY = (targetHeight - destHeight) / 2
+
+    console.log('中心截取计算:', {
+        video: { width: videoWidth, height: videoHeight, centerX: videoCenterX, centerY: videoCenterY },
+        target: { width: targetWidth, height: targetHeight },
+        canvas: { width: canvasWidth, height: canvasHeight },
+        source: { x: sourceX, y: sourceY, width: sourceWidth, height: sourceHeight },
+        dest: { x: destX, y: destY, width: destWidth, height: destHeight }
+    })
+
+    return {
+        canvasWidth,
+        canvasHeight,
+        sourceRegion: {
+            x: sourceX,
+            y: sourceY,
+            width: sourceWidth,
+            height: sourceHeight
+        },
+        destRegion: {
+            x: destX,
+            y: destY,
+            width: destWidth,
+            height: destHeight
+        }
+    }
 }
 
 const applyCanvasTransform = (ctx: CanvasRenderingContext2D, direction: string, width: number, height: number) => {
+    console.log(`🔧 applyCanvasTransform: ${direction}, Canvas尺寸: ${width}x${height}`)
+
     switch(direction) {
         case 'down':
             ctx.translate(width, height)
             ctx.rotate(Math.PI)
+            console.log('   down变换: translate(' + width + ', ' + height + ') + rotate(180deg)')
             break
         case 'left':
             ctx.translate(0, height)
             ctx.rotate(-Math.PI/2)
+            console.log('   left变换: translate(0, ' + height + ') + rotate(-90deg)')
             break
         case 'right':
-            ctx.translate(width, 0)
-            ctx.rotate(Math.PI/2)
-            ctx.scale(-1, 1)
+            // 修复right变换，确保中心对齐
+            console.log('   🔍 修复right变换，确保中心对齐')
+            ctx.translate(width, 0)      // 移动到右上角
+            ctx.rotate(Math.PI/2)        // 顺时针旋转90度
+            console.log('   right变换: translate(' + width + ', 0) + rotate(90deg)')
             break
     }
 }

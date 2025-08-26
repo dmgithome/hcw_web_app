@@ -1,6 +1,6 @@
 <template>
 	<div style="display: flex;justify-content: center;align-items: center;">
-		<n-button text class="absolute top-3 right-[11.7rem]" @click="rotateCameraDirection">
+		<n-button text class="absolute top-3 right-[11.7rem]" @click="openDirectionSettings">
 			<n-icon size="24">
 				<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
 					<path fill="currentColor"
@@ -10,7 +10,8 @@
 		</n-button>
 		<div v-if="isLoading">识别中...</div>
 		<div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
-		<div v-show="isShowVideo" style="position: relative; margin-top: -1.3rem; overflow: hidden; aspect-ratio: 16/13;">
+		<div v-show="isShowVideo"
+			style="position: relative; margin-top: -1.3rem; overflow: hidden; aspect-ratio: 16/13;">
 			<!-- 新增宽高比约束 -->
 			<video ref="videoElement" autoplay playsinline :style="{ transform: videoTransform }"
 				style="width: 100%; height: 100%; object-fit: cover"> <!-- 修改为填充容器 -->
@@ -20,15 +21,19 @@
 		</div>
 
 	</div>
+
+	<!-- 方向设置drawer -->
+	<DirectionSettings v-model:visible="directionSettingsVisible" @settings-saved="handleDirectionSettingsSaved" />
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, onBeforeUnmount, watch } from "vue";
+import { ref, onMounted, computed, onBeforeUnmount, onActivated, onDeactivated, watch, onUnmounted } from "vue";
 import { NButton, useMessage } from "naive-ui";
 import { MQTT_TOPICS } from "~/src/settings/mqttTopic";
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from "~/src/store";
-import { startFaceVideoStreamApi, stopFaceVideoStreamApi ,updateSystemSettingList} from "~/src/service";
+import { startFaceVideoStreamApi, stopFaceVideoStreamApi, updateSystemSettingList } from "~/src/service";
 import { speakText } from "~/src/utils";
+import DirectionSettings from "~/src/views/system/user/component/DirectionSettings.vue";
 // tracking 已经全局引入，无需再次引入
 
 
@@ -57,75 +62,141 @@ let isRegistering = false;
 let lastRegisterTime = 0;
 
 
-// 新增方向转换方法
+// 新增方向转换方法 - 与faceContent.vue保持一致
 const getTransformByDirection = (direction: string) => {
 	switch (direction) {
+		case 'up': return 'rotate(0deg)'
 		case 'down': return 'rotate(180deg)'
-		case 'left': return 'rotate(-90deg)'
-		case 'right': return 'rotate(90deg)'
-		default: return 'none'
+		case 'left': return 'rotate(270deg) scaleX(-1)'
+		case 'right': return 'rotate(90deg) scaleX(-1)'
+		default: return ''
 	}
 }
 
 const videoTransform = computed(() => getTransformByDirection(systemStore.systemSettings?.cameraDirection || 'up'))
 
+// 计算以中心为基准的截取参数，保证中间信息完整
+const calculateCenterCaptureParams = (videoWidth: number, videoHeight: number, direction: string) => {
+	// 定义目标尺寸（可以根据需要调整）
+	const targetWidth = 600  // 目标宽度
+	const targetHeight = 600 // 目标高度，使用正方形保证中心信息完整
+
+	let canvasWidth: number
+	let canvasHeight: number
+
+	// 根据旋转方向调整Canvas尺寸
+	if (direction === 'left' || direction === 'right') {
+		canvasWidth = targetHeight  // 旋转90度时宽高互换
+		canvasHeight = targetWidth
+	} else {
+		canvasWidth = targetWidth
+		canvasHeight = targetHeight
+	}
+
+	// 计算视频中心点
+	const videoCenterX = videoWidth / 2
+	const videoCenterY = videoHeight / 2
+
+	// 计算以中心为基准的截取区域
+	const sourceWidth = Math.min(videoWidth, targetWidth)
+	const sourceHeight = Math.min(videoHeight, targetHeight)
+
+	// 从中心开始计算截取区域，确保中心信息完整
+	const sourceX = Math.max(0, videoCenterX - sourceWidth / 2)
+	const sourceY = Math.max(0, videoCenterY - sourceHeight / 2)
+
+	// 如果视频尺寸小于目标尺寸，居中显示
+	const destWidth = sourceWidth
+	const destHeight = sourceHeight
+	const destX = (targetWidth - destWidth) / 2
+	const destY = (targetHeight - destHeight) / 2
+
+	console.log('FaceLogin中心截取计算:', {
+		video: { width: videoWidth, height: videoHeight, centerX: videoCenterX, centerY: videoCenterY },
+		target: { width: targetWidth, height: targetHeight },
+		canvas: { width: canvasWidth, height: canvasHeight },
+		source: { x: sourceX, y: sourceY, width: sourceWidth, height: sourceHeight },
+		dest: { x: destX, y: destY, width: destWidth, height: destHeight }
+	})
+
+	return {
+		canvasWidth,
+		canvasHeight,
+		sourceRegion: {
+			x: sourceX,
+			y: sourceY,
+			width: sourceWidth,
+			height: sourceHeight
+		},
+		destRegion: {
+			x: destX,
+			y: destY,
+			width: destWidth,
+			height: destHeight
+		}
+	}
+}
+
 const applyCanvasTransform = (ctx: CanvasRenderingContext2D, direction: string, width: number, height: number) => {
+	console.log(`🔧 FaceLogin applyCanvasTransform: ${direction}, Canvas尺寸: ${width}x${height}`)
+
 	switch (direction) {
 		case 'down':
 			ctx.translate(width, height)
 			ctx.rotate(Math.PI)
+			console.log('   down变换: translate(' + width + ', ' + height + ') + rotate(180deg)')
 			break
 		case 'left':
 			ctx.translate(0, height)
 			ctx.rotate(-Math.PI / 2)
+			console.log('   left变换: translate(0, ' + height + ') + rotate(-90deg)')
 			break
 		case 'right':
-			ctx.translate(width, 0)
-			ctx.rotate(Math.PI / 2)
-			ctx.scale(-1, 1)
+			// 修复right变换，确保中心对齐
+			console.log('   🔍 修复right变换，确保中心对齐')
+			ctx.translate(width, 0)      // 移动到右上角
+			ctx.rotate(Math.PI / 2)        // 顺时针旋转90度
+			console.log('   right变换: translate(' + width + ', 0) + rotate(90deg)')
 			break
 	}
 }
 
 const canvas = document.createElement("canvas");
 if (videoElement.value) {
-	const direction = systemStore.systemSettings?.cameraDirection || 'up';
-	canvas.width = direction === 'left' || direction === 'right'
-		? videoElement.value.videoHeight
-		: videoElement.value.videoWidth;
-	canvas.height = direction === 'left' || direction === 'right'
-		? videoElement.value.videoWidth
-		: videoElement.value.videoHeight;
+	// 截取图像时使用imageDirection，而不是cameraDirection
+	const direction = systemStore.systemSettings?.imageDirection || 'up';
+
+	// 根据旋转方向调整canvas尺寸，确保所见即所得
+	if (direction === 'left' || direction === 'right') {
+		canvas.width = videoElement.value.videoHeight;  // 旋转时宽高互换
+		canvas.height = videoElement.value.videoWidth;
+	} else {
+		canvas.width = videoElement.value.videoWidth;
+		canvas.height = videoElement.value.videoHeight;
+	}
 
 	const ctx = canvas.getContext("2d");
 	if (ctx) {
 		ctx.save();
-
-		const direction = systemStore.systemSettings?.cameraDirection || 'up';
-		applyCanvasTransform(ctx, direction, videoElement.value.videoWidth, videoElement.value.videoHeight);
+		applyCanvasTransform(ctx, direction, canvas.width, canvas.height);
 		ctx.drawImage(videoElement.value, 0, 0, videoElement.value.videoWidth, videoElement.value.videoHeight);
 		ctx.restore();
 	}
 }
 
 
-// 新增摄像头方向切换方法（与faceDialog.vue中的实现一致）
-const rotateCameraDirection = async() => {
-    const directions = ['up', 'right', 'down', 'left']
-    const currentIndex = directions.indexOf(systemStore?.systemSettings?.cameraDirection || 'up')
-    const newDirection = directions[(currentIndex + 1) % 4]
-    if (systemStore?.systemSettings) {
-        systemStore.systemSettings.cameraDirection = newDirection;
-        try {
-            // const { error } = await updateSystemSettingList(systemStore.systemSettings as SystemManagement.getSystemSettingList)
-            // if (!error) {
-            //     message.success('摄像头方向设置已保存')
-            // }
-        } catch (error) {
-            console.error('保存摄像头方向失败:', error)
-            message.error('方向设置保存失败')
-        }
-    }
+// 打开方向设置页面
+const openDirectionSettings = () => {
+	directionSettingsVisible.value = true
+}
+
+// 方向设置drawer的显示状态
+const directionSettingsVisible = ref(false)
+
+// 处理方向设置保存后的回调
+const handleDirectionSettingsSaved = () => {
+	directionSettingsVisible.value = false
+	message.success('方向设置已保存')
 }
 
 // 打开摄像头
@@ -178,7 +249,7 @@ const startFaceRegistration = async (imageData: string) => {
 		const result = await authStore.loginByface(imageData);
 		if (result) {
 			closeCamera();
-			speakText('人脸登录成功');
+			// speakText('人脸登录成功');
 		}
 	} catch (error) {
 		errorMessage.value = "人脸登录失败，请重试";
@@ -192,68 +263,150 @@ const startFaceRegistration = async (imageData: string) => {
 
 // 开始人脸追踪
 const startFaceTracking = () => {
-	if (videoElement.value && canvasElement.value) {
-		const ctx = canvasElement.value.getContext("2d");
-		tracker = new tracking.ObjectTracker("face");
-		tracker.setInitialScale(4);
-		tracker.setStepSize(2);
-		tracker.setEdgesDensity(0.1);
+  if (videoElement.value && canvasElement.value) {
+    // const ctx = canvasElement.value.getContext("2d");
+    // 移除人脸追踪器相关代码
 
-		if (videoElement.value) {
-			trackerTask = tracking.track(videoElement.value, tracker);
-		}
+    // 添加定时调用逻辑 - 每1秒执行一次截图和登录请求
+    const captureInterval = setInterval(() => {
+      if (videoElement.value) {
+        // 保留原有的截图逻辑
+        const canvas = document.createElement("canvas");
+        // 截取图像时使用imageDirection，而不是cameraDirection
+        const direction = systemStore.systemSettings?.imageDirection || 'up';
 
-		// 修改人脸追踪截图逻辑
-		tracker.on("track", (event: any) => {
-			if (ctx && canvasElement.value) {
-				ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
-				event.data.forEach((rect: any) => {
-					// ... existing code ...
-					if (rect.width > 0) {
-						const canvas = document.createElement("canvas");
-						if (videoElement.value) {
-							const direction = systemStore.systemSettings?.cameraDirection || 'up'
-							canvas.width = direction === 'left' || direction === 'right'
-								? videoElement.value.videoHeight
-								: videoElement.value.videoWidth
-							canvas.height = direction === 'left' || direction === 'right'
-								? videoElement.value.videoWidth
-								: videoElement.value.videoHeight
+        if (direction === 'left' || direction === 'right') {
+          canvas.width = videoElement.value.videoHeight;
+          canvas.height = videoElement.value.videoWidth;
+        } else {
+          canvas.width = videoElement.value.videoWidth;
+          canvas.height = videoElement.value.videoHeight;
+        }
 
-							const ctx = canvas.getContext("2d")
-							if (ctx) {
-								ctx.save()
-								applyCanvasTransform(ctx, direction, videoElement.value.videoWidth, videoElement.value.videoHeight)
-								ctx.drawImage(videoElement.value, 0, 0, videoElement.value.videoWidth, videoElement.value.videoHeight)
-								ctx.restore()
-							}
-						}
-						const imageData = canvas.toDataURL("image/jpeg", 0.8)
-						startFaceRegistration(imageData)
-					}
-				})
-			}
-		})
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.save();
+          applyCanvasTransform(ctx, direction, canvas.width, canvas.height);
+          ctx.drawImage(videoElement.value, 0, 0, videoElement.value.videoWidth, videoElement.value.videoHeight);
+          ctx.restore();
+        }
 
-	}
+        const imageBase64 = canvas.toDataURL("image/jpeg", 0.8);
+        const formattedImage = "data:image/jpeg;base64," + imageBase64.split(',')[1];
+        startFaceRegistration(formattedImage);
+      }
+    }, 1000); // 1秒间隔
+
+    // 组件卸载时清除定时器
+    onUnmounted(() => {
+      clearInterval(captureInterval);
+    });
+  }
 };
 
-// 关闭摄像头
+// 关闭摄像头 - 增强版本，完全清理资源
 const closeCamera = () => {
-	if (stream) { // 只有当流存在时才执行关闭
-		stream.getTracks().forEach((track) => track.stop());
+	console.log('🔧 开始关闭摄像头和清理资源...')
+
+	// 1. 停止视频流
+	if (stream) {
+		stream.getTracks().forEach((track) => {
+			track.stop();
+			console.log('视频轨道已停止:', track.kind)
+		});
 		stream = null;
-		console.log('摄像头已成功关闭');
+		console.log('✅ 视频流已清理');
 	}
-	// 添加清理追踪器的逻辑
+
+	// 2. 清理视频元素 - 增强清理
+	if (videoElement.value) {
+		// 暂停视频
+		videoElement.value.pause();
+		// 清除源
+		videoElement.value.srcObject = null;
+		videoElement.value.src = '';
+		// 重置视频元素状态
+		videoElement.value.load();
+		// 移除所有事件监听器
+		videoElement.value.onloadedmetadata = null;
+		videoElement.value.onplay = null;
+		videoElement.value.onerror = null;
+		console.log('✅ 视频元素已完全清理');
+	}
+
+	// 3. 清理追踪器
 	if (trackerTask) {
 		trackerTask.stop();
 		trackerTask = null;
+		console.log('✅ 追踪任务已停止');
 	}
 	if (tracker) {
 		tracker.removeAllListeners();
 		tracker = null;
+		console.log('✅ 追踪器已清理');
 	}
+
+	// 4. 清理Canvas
+	if (canvasElement.value) {
+		const ctx = canvasElement.value.getContext('2d');
+		if (ctx) {
+			ctx.clearRect(0, 0, canvasElement.value.width, canvasElement.value.height);
+		}
+		console.log('✅ Canvas已清理');
+	}
+
+	// 5. 重置状态
+	isLoading.value = false;
+	errorMessage.value = "";
+	isShowVideo.value = false;
+
+	// 6. 清理DOM引用，防止内存泄漏
+	setTimeout(() => {
+		// 强制清理可能的DOM引用
+		if (videoElement.value) {
+			const parent = videoElement.value.parentNode;
+			if (parent) {
+				const newVideo = document.createElement('video');
+				newVideo.autoplay = true;
+				newVideo.playsInline = true;
+				newVideo.muted = true;
+				parent.replaceChild(newVideo, videoElement.value);
+			}
+		}
+		console.log('✅ DOM引用已清理');
+	}, 50);
+
+	// 7. 强制垃圾回收提示（开发环境）
+	if (process.env.NODE_ENV === 'development') {
+		setTimeout(() => {
+			if (window.gc) {
+				window.gc();
+				console.log('🗑️ 已触发垃圾回收');
+			}
+		}, 100);
+	}
+
+	// 8. 清理全局状态，防止影响其他组件
+	setTimeout(() => {
+		// 清理可能的全局CSS影响
+		document.body.classList.remove('face-login-active');
+		// 清理可能的全局事件监听器
+		window.removeEventListener('beforeunload', closeCamera);
+		console.log('✅ 全局状态已清理');
+	}, 100);
+
+	// 9. 通知父组件清理完成
+	setTimeout(() => {
+		console.log('📢 通知父组件：人脸登录资源清理完成');
+		window.dispatchEvent(new CustomEvent('face-login-cleanup-complete', {
+			detail: {
+				timestamp: Date.now(),
+				componentType: 'FaceLogin'
+			}
+		}));
+	}, 150);
+
+	console.log('🎉 摄像头和资源清理完成');
 }
 
 let lastImageData = ""; // 新增变量，用于存储上一次的图像数据
@@ -266,40 +419,114 @@ const startFaceLogin = async () => {
 
 	try {
 		if (videoElement.value) {
-			const canvas = document.createElement("canvas");
-			canvas.width = videoElement.value.videoWidth;
-			canvas.height = videoElement.value.videoHeight;
-			const ctx = canvas.getContext("2d");
-			if (ctx) {
-				ctx.drawImage(videoElement.value, 0, 0, canvas.width, canvas.height);
-				const imageData = canvas.toDataURL("image/jpeg", 0.8);
-
-				// 比较当前图像数据和上一次的图像数据
-				if (imageData === lastImageData) {
-					console.log("检测到相同人脸，跳过请求");
-					return;
-				}
-
-				lastImageData = imageData; // 更新上一次的图像数据
-
-				// 调用人脸识别 API
-				console.log("开始人脸识别");
-				// const response = await fetch('/api/face-login', {
-				//   method: 'POST',
-				//   headers: {
-				//     'Content-Type': 'application/json',
-				//   },
-				//   body: JSON.stringify({ image: imageData }),
-				// });
-
-				// if (!response.ok) {
-				//   throw new Error('人脸识别失败');
-				// }
-
-				// const data = await response.json();
-				// console.log('登录成功:', data);
+			// 检查视频尺寸
+			if (videoElement.value.videoWidth === 0 || videoElement.value.videoHeight === 0) {
+				console.log('视频尺寸无效，无法进行截取')
+				// 设置一个默认的尺寸
+				videoElement.value.width = 640;
+				videoElement.value.height = 600;
+				await new Promise(resolve => setTimeout(resolve, 100)); // 等待视频加载
+				return
 			}
+
+			const canvas = document.createElement("canvas");
+			const direction = systemStore.systemSettings?.imageDirection || 'up';
+
+			console.log('=== startFaceLogin截取开始 ===');
+			console.log('视频尺寸:', videoElement.value.videoWidth, 'x', videoElement.value.videoHeight);
+			console.log('截图方向:', direction);
+
+			// 第一步：创建临时Canvas，应用旋转变换
+			const tempCanvas = document.createElement('canvas');
+			const originalCanvasWidth = direction === 'left' || direction === 'right'
+				? videoElement.value.videoHeight
+				: videoElement.value.videoWidth;
+			const originalCanvasHeight = direction === 'left' || direction === 'right'
+				? videoElement.value.videoWidth
+				: videoElement.value.videoHeight;
+
+			tempCanvas.width = originalCanvasWidth;
+			tempCanvas.height = originalCanvasHeight;
+			const tempCtx = tempCanvas.getContext("2d");
+
+			console.log('临时Canvas尺寸:', tempCanvas.width, 'x', tempCanvas.height);
+
+			if (tempCtx) {
+				// 清除临时Canvas
+				tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+				// 在临时Canvas上应用旋转变换
+				tempCtx.save();
+				applyCanvasTransform(tempCtx, direction, tempCanvas.width, tempCanvas.height);
+				tempCtx.drawImage(videoElement.value, 0, 0, videoElement.value.videoWidth, videoElement.value.videoHeight);
+				tempCtx.restore();
+
+				console.log('✅ 第一步完成：旋转变换已应用');
+
+				// 第二步：从旋转后的临时Canvas中心截取600x600
+				const centerCaptureParams = calculateCenterCaptureParams(
+					tempCanvas.width,
+					tempCanvas.height,
+					'up' // 临时Canvas已经旋转过了，所以这里用'up'
+				);
+
+				// 设置最终Canvas为600x600
+				canvas.width = 600;
+				canvas.height = 600;
+
+				const ctx = canvas.getContext("2d");
+				if (ctx) {
+					// 清除最终Canvas
+					ctx.clearRect(0, 0, canvas.width, canvas.height);
+					ctx.fillStyle = '#f0f0f0';
+					ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+					// 从临时Canvas中心截取到最终Canvas（不需要再次旋转）
+					ctx.drawImage(
+						tempCanvas,
+						centerCaptureParams.sourceRegion.x,
+						centerCaptureParams.sourceRegion.y,
+						centerCaptureParams.sourceRegion.width,
+						centerCaptureParams.sourceRegion.height,
+						centerCaptureParams.destRegion.x,
+						centerCaptureParams.destRegion.y,
+						centerCaptureParams.destRegion.width,
+						centerCaptureParams.destRegion.height
+					);
+
+					console.log('✅ 第二步完成：中心截取已完成');
+					console.log('最终图片尺寸:', canvas.width, 'x', canvas.height);
+				}
+			}
+
+			const imageData = canvas.toDataURL("image/jpeg", 0.8);
+
+			// 比较当前图像数据和上一次的图像数据
+			if (imageData === lastImageData) {
+				console.log("检测到相同人脸，跳过请求");
+				return;
+			}
+
+			lastImageData = imageData; // 更新上一次的图像数据
+
+			// 调用人脸识别 API
+			console.log("开始人脸识别");
+			// const response = await fetch('/api/face-login', {
+			//   method: 'POST',
+			//   headers: {
+			//     'Content-Type': 'application/json',
+			//   },
+			//   body: JSON.stringify({ image: imageData }),
+			// });
+
+			// if (!response.ok) {
+			//   throw new Error('人脸识别失败');
+			// }
+
+			// const data = await response.json();
+			// console.log('登录成功:', data);
 		}
+
 	} catch (error) {
 		errorMessage.value = "人脸识别失败，请重试";
 	} finally {
@@ -393,28 +620,92 @@ watch(userID, (newValue,) => {
 		// 关闭摄像头
 		closeCamera();
 		// 关闭视频流
-		stopFaceVideoStreamApi();
+		// stopFaceVideoStreamApi();
 		if (closeTimer) clearTimeout(closeTimer);
 	}
 });
 
+// 组件激活时重新初始化（用于keep-alive场景）
+onActivated(() => {
+	console.log('🔄 FaceLogin组件激活，重新初始化');
+	// 延迟一点时间确保DOM完全渲染
+	setTimeout(() => {
+		if (!stream) { // 只有在没有视频流时才重新开启
+			openCamera();
+			startFaceLogin();
+		}
+	}, 100);
+});
+
+// 组件停用时清理资源（用于keep-alive场景）
+onDeactivated(() => {
+	console.log('🔄 FaceLogin组件停用，清理资源');
+	// 立即清理资源
+	closeCamera();
+	// 延迟清理，确保彻底清理
+	setTimeout(() => {
+		closeCamera();
+	}, 100);
+});
+
 // 组件卸载时关闭摄像头
 onBeforeUnmount(() => {
-	// 清除trackerTask
+	console.log('🔄 FaceLogin组件即将卸载，开始彻底清理资源');
+
+	// 立即清理资源
 	if (trackerTask) {
 		trackerTask.stop();
 		trackerTask = null;
 	}
-	// 清除tracker
 	if (tracker) {
 		tracker.removeAllListeners();
 		tracker = null;
 	}
-	//
 	closeCamera();
+
+	// 清理定时器
+	if (closeTimer) clearTimeout(closeTimer);
+
+	// 强制清理所有可能的DOM引用
+	setTimeout(() => {
+		console.log('🔄 FaceLogin第一次延迟清理执行');
+		closeCamera();
+
+		// 清理可能的内存泄漏
+		if (videoElement.value) {
+			videoElement.value.remove();
+		}
+		if (canvasElement.value) {
+			canvasElement.value.remove();
+		}
+
+		// 强制垃圾回收
+		if (window.gc) {
+			window.gc();
+		}
+	}, 100);
+
+	// 延迟清理，确保在组件切换过程中彻底清理
+	setTimeout(() => {
+		console.log('🔄 FaceLogin第二次延迟清理执行');
+		closeCamera();
+
+		// 强制清理全局视频流（防止残留）
+		navigator.mediaDevices.getUserMedia({ video: false, audio: false }).catch(() => {
+			// 忽略错误，这只是为了触发浏览器清理
+		});
+
+		// 最终通知清理完成
+		window.dispatchEvent(new CustomEvent('face-login-final-cleanup', {
+			detail: {
+				timestamp: Date.now(),
+				phase: 'onBeforeUnmount'
+			}
+		}));
+	}, 300);
+
 	// 关闭视屏流
 	// stopFaceVideoStreamApi();
-	if (closeTimer) clearTimeout(closeTimer);
 });
 </script>
 

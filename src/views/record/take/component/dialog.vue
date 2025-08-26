@@ -3,7 +3,7 @@
 	:show="visible" 
 	@update:show="handleCancel" 
 	preset="card" 
-	closable 
+	closable
 	style="width: 80%;height: 80vh; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
@@ -26,7 +26,7 @@
 					<strong>关门时间:</strong> {{ rowData.closeDoorTime }}
 				</div>
 			</div>
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :style="{ height: `60vh` }"
+			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :style="{ height: `55vh` }"
 			flex-height   />
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
