@@ -2,14 +2,29 @@
 	<n-modal :show="visible"  @update:show="(value) => emit('update:visible', value)"  preset="card"  closable style="width: 80%;height: 80vh; margin: 0 auto;">
 		<template #header>
 			<div class="flex justify-between items-center w-full">
-				<h2 class="text-xl font-bold">取用归还确认记录</h2>
+				<h2 class="text-xl font-bold">取用归还确认记录详情</h2>
 				<!-- 这里不需要手动添加关闭按钮，n-modal 会自动处理 -->
 			</div>
 		</template>
 		<n-card>
-
-			<n-data-table :columns="columns" :data="formData.items" style="margin-top: 20px;" :style="{ height: `55vh` }"
-			flex-height />
+			<div class="text-lg grid grid-cols-2 gap-4">
+				<div>
+					<strong>确认人:</strong> {{ rowData.user.name }}
+				</div>
+				<div>
+					<strong>确认类型:</strong> {{ getConfirmStatus(rowData.confirmType) }}
+				</div>
+				<div>
+					<strong>确认时间:</strong> {{ rowData.confirmDate }}
+				</div>
+			</div>
+			<n-data-table 
+			  :columns="columns" 
+			  :data="formData.items" 
+			  style="margin-top: 20px;"
+			  :style="{ height: `50vh` }"
+			  flex-height 
+			/>
 			<!-- 删除取消和提交按钮 -->
 		</n-card>
 
@@ -150,6 +165,14 @@ watch(() => props.visible,
 
 // 移除了重新申领按钮和相关函数，现在是纯展示组件
 
+const statusMap = {
+  'true': '有异议',
+  'false': '确认无误'
+} as const;
+
+const getConfirmStatus = (confirmType: string) => {
+  return statusMap[confirmType as keyof typeof statusMap];
+};
 </script>
 
 <style>
