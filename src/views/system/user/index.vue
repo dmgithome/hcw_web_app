@@ -49,6 +49,13 @@
 
         <!-- 数据表格 -->
         <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" />
+        <!-- 添加分页组件 -->
+        <TablePaginate 
+            :total="pagination.totalItems"
+            :page-size="pagination.pageSize"
+            :current-page="pagination.currentPage"
+            @page-change="handlePageChange"
+        />
         <EditAccountDialog ref="createDialog" @submit="handleSubmit" @refresh="handleRefresh" />
         <!-- 在模板底部添加密码修改对话框 -->
         <EditPassword ref="passwordDialog" @submit="handlePasswordSubmit" />
@@ -75,6 +82,8 @@ import EditPassword from './component/editPassword.vue'
 import { fetchUserInfoList, clearUserInfo, deleteUserAccount, resetPassword, fetchUserSelectData } from '@/service/api/system';
 import { useAuthStore } from '~/src/store'
 import { createTableHeader } from '@/composables/table-header';
+import TablePaginate from '@/components/common/table-paginate.vue';
+import { paginateSize } from '@/settings/table-paginate';
 
 // 在setup上下文中添加对话框实例
 const dialog = useDialog()
@@ -243,7 +252,8 @@ const loadUserData = async () => {
 
 
         }));
-
+        // 添加总条数赋值
+        pagination.value.totalItems = response.data?.total || 0;
     } catch (error) {
         console.error('用户数据加载失败:', error);
         message.error('用户数据加载失败');
@@ -318,14 +328,16 @@ function handleSearch() {
     loadUserData(); // 直接调用现有的数据加载方法
 }
 
+// 修改重置方法
 function handleReset() {
     queryParams.value = {
         name: null,
         dictionaryManagementPermission: null,
-        page: 1,          // 添加分页参数
-        pagesize: 10       // 添加分页参数
-    }
-    loadUserData()
+        page: 1,
+        pagesize: pagination.value.pageSize
+    };
+    pagination.value.currentPage = 1;
+    loadUserData();
 }
 
 // 在setup顶部声明对话框引用 (约第50行)
@@ -430,6 +442,19 @@ const handleConfirmClear = async () => {
 };
 
 // 删除原有的 handleClear 方法
+// 添加分页状态管理
+const pagination = ref({
+    totalItems: 0,
+    pageSize: paginateSize,
+    currentPage: 1
+});
+
+// 添加分页事件处理
+const handlePageChange = (newPage: number) => {
+    pagination.value.currentPage = newPage;
+    queryParams.value.page = newPage;
+    loadUserData();
+};
 </script>
 
 
