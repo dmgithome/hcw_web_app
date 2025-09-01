@@ -242,11 +242,14 @@ const handleAdd = () => {
 
 
 // 修改处理方法
-const handleAddConfirm = async (selected: any[]) => {
+const handleAddConfirm = async (successRows: any[]) => {
     try {
-        await loadData(); // 刷新本地字典数据
-        selectedRows.value = []; // 新增：清空复选框选中状态
-        window.$message?.success('添加成功');
+        await loadData(); 
+        selectedRows.value = []; 
+        // 仅在有新添加时显示提示
+        if (successRows.length > 0) {
+            window.$message?.success('添加成功');
+        }
     } catch (error) {
         console.error('数据刷新失败:', error);
     }

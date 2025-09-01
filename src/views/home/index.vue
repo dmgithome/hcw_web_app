@@ -91,14 +91,14 @@
             <div class="flex gap-16 min-w-max">
               
               <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[16vw] h-[25vh] flex-shrink-0" 
-                      style="background: white; border: none; box-shadow: none;">
+                      style="background: white; border: none; box-shadow: none; position: relative; overflow: hidden;">
                 <div>
                   <img :src="item.picture" alt="耗材图片"
                        style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
                 </div>
-                <div style="width: 16vw; height: 5.3vh; background-color: DodgerBlue; margin-left: -24px; margin-top: 0px; 
+                <div style="width: 100%; height: 6.3vh; background-color: DodgerBlue; position: absolute; bottom: 0; left: 0; 
                         display: flex; justify-content: center; align-items: center;">
-                  <span style="color: white; font-weight: bold;font-size:20px">
+                  <span style="color: white; font-weight: bold;font-size:20px;text-align: center;">
                     {{ item.name }} {{ item.number }}{{ item.unit }}
                   </span>
                 </div>
@@ -299,9 +299,9 @@
 
         <div class="flex-1 p-4">
           <!-- 顶部功能模块卡片 -->
-          <div id="contentDiv" style="margin-top: 4vh; height: 100%; width: 100%; display: flex; flex-wrap: wrap; row-gap: 30px; column-gap: 20px; margin-left: auto; margin-right: auto;">
+          <div id="contentDiv" style="margin-top: 4vh; height: 100%; width: 80%; display: flex; flex-wrap: wrap; justify-content: center; row-gap: 40px; column-gap: 30px; margin-left: auto; margin-right: auto;">
             <template v-for="(func, index) in functions" :key="index">
-              <div  v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open')" class="menu-btn" style="flex: 0 0 calc(15% - 10px); box-sizing: border-box; ;height: 130px;" 
+              <div  v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open')" class="menu-btn" style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;" 
                 @click="handleFunctionClick(func)">
                 {{ func.meta.title }}
             </div>
@@ -391,7 +391,7 @@
 
 
 <script setup lang="tsx">
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, onUnmounted } from 'vue';
 
 // 屏幕方向检测
 const isLandscape = ref(window.innerWidth > window.innerHeight);
@@ -479,7 +479,7 @@ watch(currentScene, (newScene) => {
 });
 
 // 新增定时器变量
-const alertTimer = ref<NodeJS.Timer>();
+let alertTimer: NodeJS.Timeout | null = null;
 
 onMounted(async () => {
   recordImages.value = [
@@ -664,6 +664,7 @@ watch(currentUserId, (newVal) => {
   }
 })
 
+
 function clearLowValueTimer() {
   // 清除定时器
   if (lowValueTimer.value) {
@@ -706,7 +707,7 @@ const isCardVisible = (index: number) => {
     4: ['库管员'].includes(currentUserRole.value), // 入库退库
     5: false, // 系统设置（默认隐藏）
     6: ['库管员'].includes(currentUserRole.value), // 货柜设置
-    7: ['库管员', '护士'].includes(currentUserRole.value) // 开门
+    7: ['库管员', '医生/护士'].includes(currentUserRole.value) // 开门
   };
   return cardPermissions[index as keyof typeof cardPermissions] ?? false;
 };
@@ -847,12 +848,57 @@ onMounted(async () => {
   }, 1000);
 
   handleMqttMessage(); //监听mqtt盘点消息
-  fetchAlertNumberFunc();
-  // 设置定时器（60秒）
-  alertTimer.value = setInterval(() => {
-    fetchAlertNumberFunc();
-  }, 60 * 1000);
+  
+  if (!showDrawer.value) {
+    startAlertTimer();
+  }
 
+});
+
+// 启动预警定时器 
+const startAlertTimer = () => { 
+ // 新增场景判断条件：当前必须是highValueCabinet场景
+  if (alertTimer || showDrawer.value || currentScene.value !== 'highValueCabinet') return;
+  
+  fetchAlertNumberFunc(); // 初始调用 
+  
+  // 设置5分钟定时器 
+  alertTimer = setInterval(() => { 
+    fetchAlertNumberFunc(); 
+  }, 30000); 
+}; 
+ 
+// 停止预警定时器 
+const stopAlertTimer = () => { 
+  if (alertTimer) { 
+    clearInterval(alertTimer); 
+    alertTimer = null; 
+  } 
+}; 
+ 
+// 新增场景变化监听器
+watch(
+  () => currentScene,
+  (newScene) => {
+    if (newScene.value === 'highValueCabinet' && !showDrawer.value) {
+      // 切换到高值柜场景且抽屉关闭时启动定时器
+      startAlertTimer();
+    } else {
+      // 其他场景时停止定时器
+      stopAlertTimer();
+    }
+  },
+  { immediate: true } // 初始立即执行一次
+);
+
+// 修改抽屉状态监听器，增加场景依赖
+watch(showDrawer, (newVal) => {
+  if (newVal) {
+    stopAlertTimer();
+  } else if (currentScene.value === 'highValueCabinet') {
+    // 抽屉关闭且当前是高值柜场景时才启动
+    startAlertTimer();
+  }
 });
 
 onBeforeUnmount(() => {
@@ -870,8 +916,8 @@ onBeforeUnmount(() => {
   }
 
   // 清除定时器
-  if (alertTimer.value) {
-    clearInterval(alertTimer.value as unknown as number);
+  if (alertTimer) {
+    clearInterval(alertTimer as unknown as number);
   }
 
   // 清理屏幕方向变化监听器
@@ -883,6 +929,11 @@ const handleRecordClick = (index: number) => {
   activeTab.value = subMenus.value[index].name;
 };
 
+// 组件卸载时清理
+onUnmounted(() => {
+  // ... existing code ...
+  stopAlertTimer();
+});
 
 </script>
 

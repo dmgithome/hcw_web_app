@@ -95,12 +95,19 @@
     <!-- 添加弹窗组件 -->
     <warning-dialog :error-tags="errorTags" @confirm="handleErrorConfirm" />
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
+    <!-- 新增加载弹窗 -->
+    <div v-if="isSubmitting" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
+            <n-spin size="medium" />
+            <span class="text-lg">正在处理上架请求...请稍候</span>
+        </div>
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue';
-import { NButton, useMessage } from 'naive-ui';
+import { NButton, useMessage, NSpin } from 'naive-ui';
 import { getConsumeOrReturnConsumablesByBarcodeApi, getWarehousingOrderApi, hasOrderInboundApi, queryStock } from "@/service/api";
 import type { ApiWarehousingOrder } from "@/typings/stock"; // 新增类型导入
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
@@ -137,6 +144,8 @@ const rfidMap = ref();
 const errorTags = ref<{ RFID: string, CabinetName: string }[]>([]);
 const showModal = ref(false);
 const currentCount = ref(0);
+// 新增加载状态变量
+const isSubmitting = ref(false);
 // 修改类型定义
 const activeOrder = ref<string[]>();  // 严格使用字符串类型匹配订单号
 const activeItem = ref<number>();   // 使用数字类型匹配子项索引
@@ -159,7 +168,10 @@ function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
 }
 
 async function confirmShelving() {
-  const pendingOrders: string[] = [];
+  // 新增状态控制
+  isSubmitting.value = true;
+  try {
+    const pendingOrders: string[] = [];
 
   // 先过滤掉未完成的订单
   const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
@@ -216,6 +228,10 @@ async function confirmShelving() {
   }
 
   await fetchOrders();
+  } finally {
+    // 确保无论成功失败都关闭弹窗
+    isSubmitting.value = false;
+  }
 }
 
 function handleErrorConfirm() {
