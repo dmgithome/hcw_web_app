@@ -97,10 +97,24 @@
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
     <!-- 新增加载弹窗 -->
     <div v-if="isSubmitting" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-        <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
-            <n-spin size="medium" />
-            <span class="text-lg">正在处理上架请求...请稍候</span>
-        </div>
+      <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
+        <n-spin size="medium" />
+        <span class="text-lg">正在处理上架订单...请稍候</span>
+      </div>
+    </div>
+    <!-- 添加订单加载提示 -->
+    <div v-if="isFetchingOrders" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
+        <n-spin size="medium" />
+        <span class="text-lg">正在加载订单数据，请稍候...</span>
+      </div>
+    </div>
+    <!-- 新增：耗材查询加载弹窗 -->
+    <div v-if="isQueryingStock" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
+        <n-spin size="medium" />
+        <span class="text-lg">正在查询耗材信息，请稍候...</span>
+      </div>
     </div>
   </div>
 </template>
@@ -146,6 +160,13 @@ const showModal = ref(false);
 const currentCount = ref(0);
 // 新增加载状态变量
 const isSubmitting = ref(false);
+// 添加订单加载状态变量
+const isFetchingOrders = ref(false);
+// 新增：queryStock接口加载状态
+const isQueryingStock = ref(false);
+// 添加防抖控制变量
+const lastWarningTime = ref(0);
+const isDuplicateScan = ref(false); // 添加重复扫描标志
 // 修改类型定义
 const activeOrder = ref<string[]>();  // 严格使用字符串类型匹配订单号
 const activeItem = ref<number>();   // 使用数字类型匹配子项索引
@@ -173,61 +194,61 @@ async function confirmShelving() {
   try {
     const pendingOrders: string[] = [];
 
-  // 先过滤掉未完成的订单
-  const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
-    const isValid = data.list.length >= data.orderNumber;
-    if (!isValid) {
-      pendingOrders.push(orderNo);
-    }
-    return isValid;
-  });
-  console.log('validEntries', validEntries, inboundData.value, pendingOrders)
+    // 先过滤掉未完成的订单
+    const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
+      const isValid = data.list.length >= data.orderNumber;
+      if (!isValid) {
+        pendingOrders.push(orderNo);
+      }
+      return isValid;
+    });
+    console.log('validEntries', validEntries, inboundData.value, pendingOrders)
 
-  if (validEntries.length === 0) {
-    message.error('待上架单中耗材未全部入库，该单据的耗材暂时不能入库上架');
-    return;
-  }
-
-  if (!authStore.userInfo.userId) {
-    message.error('获取用户信息失败，请先登录');
-    return;
-  }
-
-  const allItems = validEntries.flatMap(([_, data]) => data.list);
-
-  const { data, error, message: msg } = await hasOrderInboundApi({
-    userID: Number(authStore.userInfo.userId),
-    type: "hasOrder",
-    timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    items: allItems
-  });
-
-  if (error) return;
-
-  if (data) {
-    // 处理未完成的订单
-    if (pendingOrders.length > 0) {
-      message.warning(`${pendingOrders.join(', ')} 待上架入库单上的耗材未全部入库，上述单据的耗材暂时不能入库上架`);
-      // 移除未完成的条目
-      pendingOrders.forEach(orderNo => {
-        delete inboundData.value[orderNo];
-      });
+    if (validEntries.length === 0) {
+      message.error('待上架单中耗材未全部入库，该单据的耗材暂时不能入库上架');
+      return;
     }
 
-    message.success(msg + '');
-    // 仅清空已提交的数据
-    validEntries.forEach(([orderNo]) => {
-      delete inboundData.value[orderNo];
+    if (!authStore.userInfo.userId) {
+      message.error('获取用户信息失败，请先登录');
+      return;
+    }
+
+    const allItems = validEntries.flatMap(([_, data]) => data.list);
+
+    const { data, error, message: msg } = await hasOrderInboundApi({
+      userID: Number(authStore.userInfo.userId),
+      type: "hasOrder",
+      timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+      items: allItems
     });
 
-    // 其他清理逻辑保持不变
-    cabinet.value.number = 0;
-    cabinet.value.cabinetlist = [];
-    orders.value = [];
-    EPCList.value = [];
-  }
+    if (error) return;
 
-  await fetchOrders();
+    if (data) {
+      // 处理未完成的订单
+      if (pendingOrders.length > 0) {
+        message.warning(`${pendingOrders.join(', ')} 待上架入库单上的耗材未全部入库，上述单据的耗材暂时不能入库上架`);
+        // 移除未完成的条目
+        pendingOrders.forEach(orderNo => {
+          delete inboundData.value[orderNo];
+        });
+      }
+
+      message.success(msg + '');
+      // 仅清空已提交的数据
+      validEntries.forEach(([orderNo]) => {
+        delete inboundData.value[orderNo];
+      });
+
+      // 其他清理逻辑保持不变
+      cabinet.value.number = 0;
+      cabinet.value.cabinetlist = [];
+      orders.value = [];
+      EPCList.value = [];
+    }
+
+    await fetchOrders();
   } finally {
     // 确保无论成功失败都关闭弹窗
     isSubmitting.value = false;
@@ -240,23 +261,26 @@ function handleErrorConfirm() {
 
 // 获取待上架订单数据
 async function fetchOrders() {
-  const { data, error } = await getWarehousingOrderApi();
-  // 确保数据结构正确
-  if (error) {
-    console.log(error)
-    orders.value = [];
-    return
+  isFetchingOrders.value = true; // 开始加载
+  try {
+    const { data, error } = await getWarehousingOrderApi();
+    // 确保数据结构正确
+    if (error) {
+      console.log(error)
+      orders.value = [];
+      return
+    }
+    // 将数据处理逻辑移至try块内部
+    orders.value = data || [];
+    // 创建RFID到耗材的映射加速查找
+    rfidMap.value = new Map(orders.value!.flatMap((order: ApiWarehousingOrder.Datum) =>
+      order.children.flatMap((child: ApiWarehousingOrder.DatumChild) =>
+        child.children.map(item => [item.rfid, { order, child, item }])
+      )
+    ));
+  } finally {
+    isFetchingOrders.value = false; // 无论成功失败都关闭加载
   }
-
-
-  orders.value = data || [];
-  // 创建RFID到耗材的映射加速查找
-  rfidMap.value = new Map(orders.value!.flatMap((order: ApiWarehousingOrder.Datum) =>
-    order.children.flatMap((child: ApiWarehousingOrder.DatumChild) =>
-      child.children.map(item => [item.rfid, { order, child, item }])
-    )
-  ));
-
 }
 // 处理标签数据
 function handleTagData(tagData: any) {
@@ -352,6 +376,94 @@ function subscribeMQTT() {
   })
 }
 
+// 新增：模拟queryStock接口的方法
+// const mockQueryStock = (barcode: string) => {
+
+//   // 查找匹配的RFID数据
+//   const matched = rfidMap.value.get(barcode);
+
+
+//   if (!matched) {
+//     console.log('return matched', matched);
+//     return {
+//       data: {
+//         items: [{
+//           "orderNo": "PO202508001",
+//           "name": "高值耗材演示商品",
+//           "code": "00002-0201",
+//           "rfid": "202405212327000201",
+//           "spec": "TEST-2",
+//           "batch": "2024052102",
+//           "productionDate": "2024-05-02",
+//           "expiryDate": "2031-05-04",
+//           "manufacturer": "待补充",
+//           "brand": "待补充",
+//           "unit": "个",
+//           "quantity": 1,
+//           "createTime": "2025-08-28T04:54:18.688Z"
+//         }]
+//       },
+//       msg: "success",
+//       status: 200
+//     };
+//   }
+
+//   // 如果找到匹配的RFID，返回相应数据
+//   return {
+//     data: {
+//       items: {
+//         data: [matched]
+//       }
+//     },
+//     msg: "success",
+//     status: 200
+//   };
+// };
+
+// 修改为异步函数并添加1秒延迟
+// const mockQueryStock = async (barcode: string): Promise<{ data: any, msg: string, status: number }> => {
+//   // 1秒延迟
+//   await new Promise(resolve => setTimeout(resolve, 1000));
+  
+//   // 查找匹配的RFID数据
+//   const matched = rfidMap.value.get(barcode);
+//   console.log('return matched', matched);
+  
+//   if (!matched) {
+//     return {
+//       data: {
+//         items: [{
+//           "orderNo": "PO202508001",
+//           "name": "高值耗材演示商品",
+//           "code": "00002-0201",
+//           "rfid": "202405212327000201",
+//           "spec": "TEST-2",
+//           "batch": "2024052102",
+//           "productionDate": "2024-05-02",
+//           "expiryDate": "2031-05-04",
+//           "manufacturer": "待补充",
+//           "brand": "待补充",
+//           "unit": "个",
+//           "quantity": 1,
+//           "createTime": "2025-08-28T04:54:18.688Z"
+//         }]
+//       },
+//       msg: "success",
+//       status: 200
+//     };
+//   }
+  
+//   // 如果找到匹配的RFID，返回相应数据
+//   return {
+//     data: {
+//       items: {
+//         data: [matched]
+//       }
+//     },
+//     msg: "success",
+//     status: 200
+//   };
+// };
 
 // 扫码有单入库
 async function handleSearch() {
@@ -368,18 +480,29 @@ async function handleSearch() {
 
   // 先判断这个标签是都再待上架单里
   const matched = rfidMap.value.get(currentBarcode);
+
   if (!matched) {
     // message.error('该标签不在待上架单里，无法入库！')
     // message.info("该标签不在待上架单里，正在查询该耗材是否为耗材包...")
-    let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };
-    if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
-      // 耗材包数据
-      consumablePackage = stockData.items;
-      // 并将数组对象中rfid提取出来
-      consumablePackagefidList = consumablePackage.map(item => item.rfid);
-    } else {
-      message.error('该标签不在待上架单里，无法入库！')
-      return
+    // console.log('查询', matched);
+
+    isQueryingStock.value = true;
+    try {
+      let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };
+      // await mockQueryStock(currentBarcode) as unknown as { data: { items: { data: any[] } } };
+      // 
+      console.log('stockData', stockData);
+      if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
+        // 耗材包数据
+        consumablePackage = stockData.items;
+        // 并将数组对象中rfid提取出来
+        consumablePackagefidList = consumablePackage.map(item => item.rfid);
+      } else {
+        message.error('该标签不在待上架单里，无法入库！')
+        return
+      }
+    } finally {
+      isQueryingStock.value = false;
     }
   }
 
@@ -401,29 +524,55 @@ async function handleSearch() {
       // 新增耗材包逻辑
       if (consumablePackage) {
         // 耗材包
+        let successCount = 0;
+        let failCount = 0;
+        const failedRfids = [];
+
         for (const item of consumablePackage) {
+          // 需要判断耗材是否在rfidMap，状态是都是
           const matched = rfidMap.value.get(item.rfid);
           if (matched) {
-            searchRfidInOrders(matched,item.rfid)
-
+            const isAdd = searchRfidInOrders(matched, item.rfid)
+            if (isAdd) {
+              successCount++
+            }
           } else {
-            message.warning(`该耗材包中的${item.rfid}不在待上架单里，无法入库！`)
+            // 收集失败信息，不直接弹出提示
+            failCount++;
+            failedRfids.push(item.rfid);
           }
         }
-        message.success(`已成功添加 ${consumablePackage.length} 个耗材`)
+
+        // 循环结束后统一显示提示
+        if (failCount > 0) {
+          message.warning(`耗材包中共有${failCount}个RFID不在待上架单里，无法入库：${failedRfids.join(', ')}`);
+        }
+        if (successCount > 0) {
+          message.success(`已成功添加${successCount}个耗材`);
+        }
       } else {
         // 单个耗材
-        searchRfidInOrders(matched,currentBarcode)
-        message.success('已成功添加该耗材')
+        searchRfidInOrders(matched, currentBarcode)
+        // 添加条件判断，仅当非重复扫描时显示成功提示
+        if (!isDuplicateScan.value) {
+          message.success('已成功添加该耗材')
+        }
+        isDuplicateScan.value = false; // 重置标志
       }
 
     }
 
-    function searchRfidInOrders(matched: any,rfid:string) {
+    function searchRfidInOrders(matched: any, rfid: string) {
       const { order, child, item } = matched;
       if (item.isShelfed && item.isShelfed === true) {
-        message.warning('该耗材已添加，无需再次入库！')
-        return
+        const now = Date.now();
+        // 检查是否在1秒内已显示过警告
+        if (now - lastWarningTime.value > 1000) {
+          message.warning('该耗材已添加，无需再次入库！')
+          lastWarningTime.value = now;
+          isDuplicateScan.value = true; // 设置重复扫描标志
+        }
+        return false;
       }
       // 原子操作更新各级数量
       order.shelfedNumber = (order.shelfedNumber || 0) + 1;
@@ -456,6 +605,8 @@ async function handleSearch() {
         };
       }
       inboundData.value[order.orderNo].list.push(consumable);
+
+      return true;
     }
   }
 }
