@@ -4,9 +4,8 @@ import { adapter } from "@/utils";
 import { adapterOfHasOrderReturn } from "./stock.adapter";
 
 // 获取所有待入库上架列表
-export const getWarehousingOrderApi = async () => {
-     const data = await request.get<Array<ApiWarehousingOrder.Datum>>("/api/stock/getWarehousingOrder");
-
+export const getWarehousingOrderApi = async (type: "Get" | "Update") => {
+     const data = await request.get<Array<ApiWarehousingOrder.Datum>>("/api/stock/getWarehousingOrder?type=" + type);
      return data;
 
 }

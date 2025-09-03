@@ -11,10 +11,13 @@
         <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码"
           clearable class="flex-1" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
+        <n-button type="primary" @click="handleUpdate">同步更新</n-button>
       </div>
     </div>
 
     <div v-show="orders?.length === 0">
+      <!-- 更新按钮 -->
+
       <p class="text-center text-2xl text-gray-400">暂无订单数据...</p>
     </div>
 
@@ -248,7 +251,7 @@ async function confirmShelving() {
       EPCList.value = [];
     }
 
-    await fetchOrders();
+    await fetchOrders("Update");
   } finally {
     // 确保无论成功失败都关闭弹窗
     isSubmitting.value = false;
@@ -260,10 +263,10 @@ function handleErrorConfirm() {
 }
 
 // 获取待上架订单数据
-async function fetchOrders() {
+async function fetchOrders(type?: "Get" | "Update") {
   isFetchingOrders.value = true; // 开始加载
   try {
-    const { data, error } = await getWarehousingOrderApi();
+    const { data, error } = await getWarehousingOrderApi(type || "Get");
     // 确保数据结构正确
     if (error) {
       console.log(error)
@@ -424,11 +427,11 @@ function subscribeMQTT() {
 // const mockQueryStock = async (barcode: string): Promise<{ data: any, msg: string, status: number }> => {
 //   // 1秒延迟
 //   await new Promise(resolve => setTimeout(resolve, 1000));
-  
+
 //   // 查找匹配的RFID数据
 //   const matched = rfidMap.value.get(barcode);
 //   console.log('return matched', matched);
-  
+
 //   if (!matched) {
 //     return {
 //       data: {
@@ -452,7 +455,7 @@ function subscribeMQTT() {
 //       status: 200
 //     };
 //   }
-  
+
 //   // 如果找到匹配的RFID，返回相应数据
 //   return {
 //     data: {
@@ -656,7 +659,7 @@ onMounted(async () => {
   cabinet.value.cabinetlist = [];
   orders.value = [];
   EPCList.value = [];
-  await fetchOrders()
+  await fetchOrders("Get")
   // showModal.value = false;
   if (showScannerInput.value) {
     // 扫码
@@ -669,6 +672,10 @@ onMounted(async () => {
 
 
 });
+
+function handleUpdate() {
+  fetchOrders("Update")
+}
 
 onUnmounted(() => {
   if (showScannerInput.value) {
