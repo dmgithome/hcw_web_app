@@ -11,7 +11,8 @@
         <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码"
           clearable class="flex-1" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
-        <n-button type="primary" @click="handleUpdate">同步更新</n-button>
+        <!--  -->
+        <n-button type="primary" @click="handleUpdate" @keydown.enter.prevent>同步更新</n-button>
       </div>
     </div>
 
@@ -251,7 +252,7 @@ async function confirmShelving() {
       EPCList.value = [];
     }
 
-    await fetchOrders("Update");
+    await fetchOrders("Get");
   } finally {
     // 确保无论成功失败都关闭弹窗
     isSubmitting.value = false;

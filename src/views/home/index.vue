@@ -514,13 +514,16 @@ const totalAlerts = ref(0); // 预警模块数量
 
 // 加载首页数据
 const loadHomeData = async () => {
-  try {
-    const res = await fetchlvCabinetHomeInfoAPI();
-    if (res.data) {
-      homeData.value = res.data;
+
+  if (!showDrawer.value) {
+    try {
+      const res = await fetchlvCabinetHomeInfoAPI();
+      if (res.data) {
+        homeData.value = res.data;
+      }
+    } catch (error) {
+      console.error('获取低值柜首页数据失败:', error);
     }
-  } catch (error) {
-    console.error('获取低值柜首页数据失败:', error);
   }
 };
 
@@ -680,7 +683,7 @@ function setLowValueTimer() {
     clearInterval(lowValueTimer.value);
     lowValueTimer.value = null;
   }
-  lowValueTimer.value = setInterval(loadHomeData, 30 * 1000);
+  lowValueTimer.value = setInterval(loadHomeData, 5 * 60 * 1000);
 }
 
 function handleUpdateValue() {
@@ -865,7 +868,7 @@ const startAlertTimer = () => {
   // 设置5分钟定时器 
   alertTimer = setInterval(() => { 
     fetchAlertNumberFunc(); 
-  }, 30000); 
+  }, 5 * 60 * 1000); 
 }; 
  
 // 停止预警定时器 
