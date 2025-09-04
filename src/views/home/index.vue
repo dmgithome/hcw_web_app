@@ -5,15 +5,15 @@
        2. 响应式样式计算：通过computed属性为不同方向提供不同的卡片尺寸
        3. CSS媒体查询：使用@media (orientation: portrait/landscape)优化布局
        4. 视窗单位适配：横屏和竖屏模式下使用不同的vw/vh比例
-       
+
        横屏模式（如1920x1080）：
        - 低值柜：入库出库卡片 w-[18vw] h-[23vh]，预警卡片 w-[16vw] h-[23vh]
        - 高值柜：小卡片 w-[13vw] h-[33vh]，中卡片 w-[15vw] h-[39vh]，预警 w-[42vw] h-[11vh]
-       
+
        竖屏模式（如1080x1920）：
        - 低值柜：入库出库卡片 w-[35vw] h-[18vh]，预警卡片 w-[30vw] h-[18vh]
        - 高值柜：小卡片 w-[25vw] h-[20vh]，中卡片 w-[30vw] h-[25vh]，预警 w-[80vw] h-[8vh]
-       
+
        这样确保了在屏幕旋转时，界面能够自动重新布局并保持最佳的用户体验。 -->
   <!-- 背景色从主题中获取theme -->
   <n-layout class="h-screen"
@@ -89,14 +89,14 @@
           <!-- 第二行卡片 - 耗材展示 -->
           <div class="overflow-x-auto pb-4 scrollbar-custom" style="width: 74vw;margin: 0 auto;">
             <div class="flex gap-16 min-w-max">
-              
-              <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[16vw] h-[25vh] flex-shrink-0" 
+
+              <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[16vw] h-[25vh] flex-shrink-0"
                       style="background: white; border: none; box-shadow: none; position: relative; overflow: hidden;">
                 <div>
                   <img :src="item.picture" alt="耗材图片"
                        style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
                 </div>
-                <div style="width: 100%; height: 6.3vh; background-color: DodgerBlue; position: absolute; bottom: 0; left: 0; 
+                <div style="width: 100%; height: 6.3vh; background-color: DodgerBlue; position: absolute; bottom: 0; left: 0;
                         display: flex; justify-content: center; align-items: center;">
                   <span style="color: white; font-weight: bold;font-size:20px;text-align: center;">
                     {{ item.name }} {{ item.number }}{{ item.unit }}
@@ -202,9 +202,9 @@
                 <!-- 新增预警数量显示 -->
                 <!-- v-if="alertData?.totalAlerts > 0"  -->
                 <div v-show="totalAlerts > 0" style="position: absolute; top: 12%; left: 54%; color: #D00000;border: 3px solid #D00000;
-                          padding:0.4rem 0.4rem; border-radius: 50%; display: flex; 
+                          padding:0.4rem 0.4rem; border-radius: 50%; display: flex;
                            align-items: center; justify-content: center; font-size: 1vw;
-                           font-weight: bold; 
+                           font-weight: bold;
                            box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 2">
                   {{ totalAlerts }}
                 </div>
@@ -301,7 +301,7 @@
           <!-- 顶部功能模块卡片 -->
           <div id="contentDiv" style="margin-top: 4vh; height: 100%; width: 80%; display: flex; flex-wrap: wrap; justify-content: center; row-gap: 40px; column-gap: 30px; margin-left: auto; margin-right: auto;">
             <template v-for="(func, index) in functions" :key="index">
-              <div  v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open')" class="menu-btn" style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;" 
+              <div  v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open')" class="menu-btn" style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;"
                 @click="handleFunctionClick(func)">
                 {{ func.meta.title }}
             </div>
@@ -322,10 +322,7 @@
           </n-card>
         </div>
         </div>
-
       </template>
-
-
 
 
       <!-- Function Drawer -->
@@ -471,17 +468,24 @@ const message = useMessage();
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
 // 监听当前场景变化
 watch(currentScene, (newScene) => {
-  if (newScene === 'lowValueCabinet') {
-    setLowValueTimer()
+  // 场景变化时重新启动统一定时器
+  if (newScene === 'lowValueCabinet' || newScene === 'highValueCabinet') {
+    if (!showDrawer.value) {
+      startUnifiedTimer();
+    }
   } else {
-    clearLowValueTimer()
+    stopUnifiedTimer();
   }
 });
 
-// 新增定时器变量
-let alertTimer: NodeJS.Timeout | null = null;
+// 统一定时器变量
+let unifiedTimer: NodeJS.Timeout | null = null;
+// 当前接口请求的AbortController
+let currentAbortController: AbortController | null = null;
 
 onMounted(async () => {
+  console.log('🚀 首页组件挂载开始');
+
   recordImages.value = [
     new URL('@/assets/record/take.png', import.meta.url).href,
     new URL('@/assets/record/return.png', import.meta.url).href,
@@ -493,14 +497,25 @@ onMounted(async () => {
     new URL('@/assets/record/apply.png', import.meta.url).href,
     new URL('@/assets/record/trace.png', import.meta.url).href
   ];
+
   await systemStore.initSystemSettings();
   document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
-  // 如果是耗材屋，跳转到404页面
-  // if (currentScene.value === 'consumableHouse') {
-  //   router.push('/404');
-  // }
-  if (currentScene.value === 'lowValueCabinet') {
-    setLowValueTimer()
+
+  // 获取货柜列表
+  deviceStore.fetchDevices();
+
+  systemStore.updateInventoryType("home");
+  timer = setInterval(() => {
+    currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
+    inventoryStore.autoSubmitTakeOrResult();
+  }, 1000);
+
+  handleMqttMessage(); //监听mqtt盘点消息
+
+  // 启动统一定时器
+  if (currentScene.value === 'lowValueCabinet' || currentScene.value === 'highValueCabinet') {
+    console.log('🎯 准备启动统一定时器');
+    startUnifiedTimer();
   }
 
   // 添加屏幕方向变化监听器
@@ -508,6 +523,8 @@ onMounted(async () => {
   window.addEventListener('orientationchange', handleOrientationChange);
   // 初始化屏幕方向
   handleOrientationChange();
+
+  console.log('✅ 首页组件挂载完成');
 });
 const homeData = ref();
 const totalAlerts = ref(0); // 预警模块数量
@@ -621,7 +638,99 @@ const activeComponent = computed(() => {
 // 实时时间显示
 const currentTime = ref('');
 let timer: NodeJS.Timer;
-const lowValueTimer = ref<NodeJS.Timeout | null>(null); // 新增定时器变量
+// 移除原有的lowValueTimer，使用统一定时器
+
+// 统一的接口调用函数
+const callApiByScene = async () => {
+  console.log(`🔄 定时器触发，检查请求状态...`);
+
+  // 如果上一次请求还在进行中，跳过本次调用
+  if (currentAbortController) {
+    console.log('⏭️ 上一次接口请求还未完成，跳过本次调用');
+    return;
+  }
+
+  try {
+    console.log(`🚀 开始新的接口调用，场景: ${currentScene.value}`);
+
+    // 创建新的AbortController，设置10分钟超时
+    currentAbortController = new AbortController();
+    const timeoutId = setTimeout(() => {
+      if (currentAbortController) {
+        console.log('⏰ 接口请求超时，取消请求');
+        currentAbortController.abort();
+        currentAbortController = null;
+      }
+    }, 10 * 60 * 1000); // 10分钟超时
+
+    console.log(`📡 根据场景 ${currentScene.value} 调用对应接口`);
+
+    let result;
+    if (currentScene.value === 'lowValueCabinet') {
+      result = await fetchlvCabinetHomeInfoAPI();
+      // 更新低值柜首页数据
+      if (result.data) {
+        homeData.value = result.data;
+      }
+    } else if (currentScene.value === 'highValueCabinet') {
+      // 获取业务设置参数
+      const { isEnableExpiryWarning = false, isEnableOverprivilegeWarning = false, isEnableTakeUnreturnWarning = false, isEnableStockWarning = false } = systemStore.businessSettings || {};
+      result = await fetchAlertNumber(isEnableExpiryWarning, isEnableOverprivilegeWarning, isEnableStockWarning, isEnableTakeUnreturnWarning);
+      // 更新预警数量
+      if (result.data) {
+        totalAlerts.value = result.data?.expireNumber + result.data?.InventoryNumber + result.data?.overTakeNumber + result.data?.overTimeNumber;
+      }
+    }
+
+    // 请求成功，清除超时定时器和AbortController
+    clearTimeout(timeoutId);
+    currentAbortController = null;
+    console.log('✅ 接口调用成功完成，已清理请求状态');
+
+  } catch (error: any) {
+    // 清除超时定时器和AbortController
+    currentAbortController = null;
+
+    if (error.name === 'AbortError') {
+      console.log('❌ 接口请求被取消（超时），已清理请求状态');
+    } else {
+      console.error('❌ 接口调用失败:', error, '已清理请求状态');
+    }
+  }
+};
+
+// 启动统一定时器
+const startUnifiedTimer = () => {
+  // 清除现有定时器
+  stopUnifiedTimer();
+
+  console.log('启动统一定时器，每10分钟调用一次接口');
+
+  // 立即调用一次
+  callApiByScene();
+
+  // 设置10分钟定时器
+  unifiedTimer = setInterval(() => {
+    console.log('定时器触发，调用接口');
+    callApiByScene();
+  },  10 * 60 *1000); // 10分钟
+};
+
+// 停止统一定时器
+const stopUnifiedTimer = () => {
+  if (unifiedTimer) {
+    clearInterval(unifiedTimer);
+    unifiedTimer = null;
+    console.log('统一定时器已停止');
+  }
+
+  // 取消当前进行中的请求
+  if (currentAbortController) {
+    currentAbortController.abort();
+    currentAbortController = null;
+    console.log('当前接口请求已取消');
+  }
+};
 
 // 控制盘库弹窗显示
 const showInventory = computed({
@@ -639,7 +748,17 @@ const currentUserId = computed(() => authStore.userInfo.userId);
 
 
 watch(showDrawer, (newVal: any) => {
-  if (!newVal) {
+  if (newVal) {
+    // 打开抽屉时停止统一定时器
+    console.log('打开drawer，停止统一定时器');
+    stopUnifiedTimer();
+  } else {
+    // 关闭抽屉时重新启动统一定时器
+    console.log('关闭drawer，重新启动统一定时器');
+    if (currentScene.value === 'lowValueCabinet' || currentScene.value === 'highValueCabinet') {
+      startUnifiedTimer();
+    }
+
     // 添加延迟确保组件完全卸载
     setTimeout(() => {
       handleMqttMessage();
@@ -668,23 +787,7 @@ watch(currentUserId, (newVal) => {
 })
 
 
-function clearLowValueTimer() {
-  // 清除定时器
-  if (lowValueTimer.value) {
-    clearInterval(lowValueTimer.value);
-    lowValueTimer.value = null;
-  }
-}
-
-// 跟新低值柜首页数据定时器
-function setLowValueTimer() {
-  loadHomeData();
-  if (lowValueTimer.value) {
-    clearInterval(lowValueTimer.value);
-    lowValueTimer.value = null;
-  }
-  lowValueTimer.value = setInterval(loadHomeData, 5 * 60 * 1000);
-}
+// 原有的定时器函数已移除，使用统一定时器管理
 
 function handleUpdateValue() {
   console.log('切换测试', currentComponent.value, activeTab.value)
@@ -724,7 +827,7 @@ const handleFunctionClick = (item: any, child?: any) => {
     // 获取设备store实例
     const deviceStore = useDeviceStore();
     const onlineDevices = deviceStore.devices.filter(device =>
-      true 
+      true
     );
 
     if (onlineDevices.length === 0) {
@@ -817,20 +920,7 @@ function backHome() {
   router.push({ name: 'home' });
 }
 
-// 获取预警模块中预警耗材数量
-async function fetchAlertNumberFunc() {
-  try {
-    // 判断system.businessSettings中是否有isEnableExpiryWarning、isEnableOverprivilegeWarning、isEnableTakeUnreturnWarning、isEnableStockWarning字段
-    let { isEnableExpiryWarning = false, isEnableOverprivilegeWarning = false, isEnableTakeUnreturnWarning = false, isEnableStockWarning = false } = systemStore.businessSettings || {};
-    await fetchAlertNumber(isEnableExpiryWarning, isEnableOverprivilegeWarning, isEnableStockWarning, isEnableTakeUnreturnWarning).then((res: any) => {
-      if (res.data) {
-        totalAlerts.value = res.data.expireNumber + res.data.InventoryNumber + res.data.overTakeNumber + res.data.overTimeNumber;
-      }
-    });
-  } catch (error) {
-    console.error('获取预警模块中预警耗材数量失败:', error);
-  }
-}
+// fetchAlertNumberFunc函数已移除，逻辑已整合到统一定时器的callApiByScene函数中
 
 // 初始化MQTT消息处理器参数
 const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
@@ -840,69 +930,11 @@ function handleMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, handleInventoryResult);
 }
 
-onMounted(async () => {
-  // 获取货柜列表
-  deviceStore.fetchDevices();
-  
-  systemStore.updateInventoryType("home");
-  timer = setInterval(() => {
-    currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    inventoryStore.autoSubmitTakeOrResult();
-  }, 1000);
+// 第二个onMounted已合并到第一个onMounted中
 
-  handleMqttMessage(); //监听mqtt盘点消息
-  
-  if (!showDrawer.value) {
-    startAlertTimer();
-  }
+// 旧的预警定时器函数已移除，使用统一定时器管理
 
-});
-
-// 启动预警定时器 
-const startAlertTimer = () => { 
- // 新增场景判断条件：当前必须是highValueCabinet场景
-  if (alertTimer || showDrawer.value || currentScene.value !== 'highValueCabinet') return;
-  
-  fetchAlertNumberFunc(); // 初始调用 
-  
-  // 设置5分钟定时器 
-  alertTimer = setInterval(() => { 
-    fetchAlertNumberFunc(); 
-  }, 5 * 60 * 1000); 
-}; 
- 
-// 停止预警定时器 
-const stopAlertTimer = () => { 
-  if (alertTimer) { 
-    clearInterval(alertTimer); 
-    alertTimer = null; 
-  } 
-}; 
- 
-// 新增场景变化监听器
-watch(
-  () => currentScene,
-  (newScene) => {
-    if (newScene.value === 'highValueCabinet' && !showDrawer.value) {
-      // 切换到高值柜场景且抽屉关闭时启动定时器
-      startAlertTimer();
-    } else {
-      // 其他场景时停止定时器
-      stopAlertTimer();
-    }
-  },
-  { immediate: true } // 初始立即执行一次
-);
-
-// 修改抽屉状态监听器，增加场景依赖
-watch(showDrawer, (newVal) => {
-  if (newVal) {
-    stopAlertTimer();
-  } else if (currentScene.value === 'highValueCabinet') {
-    // 抽屉关闭且当前是高值柜场景时才启动
-    startAlertTimer();
-  }
-});
+// 旧的场景变化监听器已移除，使用统一的监听器管理
 
 onBeforeUnmount(() => {
   // 将 timer 显式转换为 number 类型
@@ -910,7 +942,7 @@ onBeforeUnmount(() => {
   if (testTimer) {
     clearInterval(testTimer)
   }
-  clearLowValueTimer()
+  stopUnifiedTimer()
   const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
   if (exitPage === 'homepage') {
     // 保持在首页
@@ -918,10 +950,7 @@ onBeforeUnmount(() => {
     router.push('/login');
   }
 
-  // 清除定时器
-  if (alertTimer) {
-    clearInterval(alertTimer as unknown as number);
-  }
+  // alertTimer已移除，使用统一定时器管理
 
   // 清理屏幕方向变化监听器
   window.removeEventListener('resize', handleOrientationChange);
@@ -932,11 +961,7 @@ const handleRecordClick = (index: number) => {
   activeTab.value = subMenus.value[index].name;
 };
 
-// 组件卸载时清理
-onUnmounted(() => {
-  // ... existing code ...
-  stopAlertTimer();
-});
+// 重复的卸载清理已移除，统一在onBeforeUnmount中处理
 
 </script>
 
@@ -1304,7 +1329,7 @@ onUnmounted(() => {
   /* @media (orientation: portrait) and (min-height: 1800px) {
     .fixed.bottom-8.right-8 {
       bottom: 10vh;
-    } 
+    }
   }*/
 }
 

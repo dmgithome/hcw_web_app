@@ -53,6 +53,9 @@ export default class CustomAxiosInstance {
 		this.setInterceptor();
 		this.isRefreshing = false;
 		this.retryQueues = [];
+		// 超时时间 10分钟
+		this.instance.defaults.timeout = 1000 * 60 * 10;
+
 	}
 
 	/** 设置请求拦截器 */
