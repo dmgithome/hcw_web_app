@@ -28,7 +28,7 @@ import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
 import InterfaceManagement from '@/views/system/interface/index.vue';
 import ErrorRecord from '@/views/system/error/index.vue';
-
+import SystemLog from '@/views/system/log/index.vue';
 import OperationMode from '~/src/views/surgery/operation/OperationMaterial.vue';
 import OperationTake from '~/src/views/surgery/surgerytake/index.vue';
 import OperationReturn from '~/src/views/surgery/surgeryreturn/index.vue';
@@ -244,6 +244,12 @@ export const functions = [
             {
                 name: 'system_error', meta: {
                     title: '异常记录查询', component: ErrorRecord,
+                    permissions: ['admin', '管理员', '运维人员']
+                }
+            },
+            {
+                name: 'system_log', meta: {
+                    title: '操作日志', component: SystemLog,
                     permissions: ['admin', '管理员', '运维人员']
                 }
             }

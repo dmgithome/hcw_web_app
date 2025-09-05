@@ -13,7 +13,8 @@ import {
 	faceLogin,
 	isFirstLogin,
 	setLastLoginDate,
-	fetchTakeOrReturnConfirmRecordList
+	fetchTakeOrReturnConfirmRecordList,
+	addLoginLogoutLogApi
 } from "@/service";
 import type { XgenResLogin } from "@/store";
 import { xgenAfterLogin, useAppStore, useThemeStore, useInventoryStore, useDeviceStore, useSystemStore, useTakeConfirmStore } from "@/store";
@@ -63,11 +64,18 @@ export const useAuthStore = defineStore("auth-store", {
 	},
 	actions: {
 		/** 重置auth状态 */
-		resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }) {
+		resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }, type?: string) {
 			const { toLogin, toHome } = useRouterPush(false);
 			const { resetTabStore } = useTabStore();
 			const { resetRouteStore } = useRouteStore();
 			const route = unref(router.currentRoute);
+				//添加登录登出日志
+			addLoginLogoutLogApi({
+				result: "success",
+				type: "logout",
+				userID: Number(this.userInfo.userId),
+				way: type?type:"autologout",
+			});
 
 			clearAuthStorage();
 			this.$reset();
@@ -91,6 +99,9 @@ export const useAuthStore = defineStore("auth-store", {
 				inventoryStore.showInventory = false;
 				takeConfirmStore.showDrawer = false;
 			});
+
+		
+		
 		},
 		/**
 		 * 处理登录后成功或失败的逻辑
@@ -100,27 +111,27 @@ export const useAuthStore = defineStore("auth-store", {
 			const deviceStore = useDeviceStore();
 			const systemStore = useSystemStore(); // 新增：导入系统store
 
-			if(systemStore.systemSettings===null){
+			if (systemStore.systemSettings === null) {
 				await systemStore.initSystemSettings();
 			}
 
 			// 统一处理开门逻辑
 			const handleOpenDoor = async () => {
 				const currentDevice = deviceStore.getMainCabinet;
-				console.log('*********************当前主货柜信息***********************',currentDevice);
+				console.log('*********************当前主货柜信息***********************', currentDevice);
 				if (!currentDevice?.ipAddress) {
 					console.log('*********************当前没有主货柜信息***********************');
 					return
 				};
 				try {
-					console.log('*********************当前主货柜ipAddress***********************',currentDevice.ipAddress);
+					console.log('*********************当前主货柜ipAddress***********************', currentDevice.ipAddress);
 					await openDoor(currentDevice.ipAddress);
 				} catch (error) {
 					window.$message?.error("开门失败");
 				}
 			};
 			// 修改：添加系统设置loginDefaultOpen的检查
-			if (type && ["password", "face", "nfc", "vein"].includes(type)&& systemStore.systemSettings?.loginDefaultOpen) {
+			if (type && ["password", "face", "nfc", "vein"].includes(type) && systemStore.systemSettings?.loginDefaultOpen) {
 				console.log('*********************系统设置loginDefaultOpen***********************');
 				// 所有需要开门的登录方式统一处理
 				handleOpenDoor();
@@ -173,6 +184,32 @@ export const useAuthStore = defineStore("auth-store", {
 						console.error('检查首次登录状态失败:', error);
 					}
 				}
+
+				if (type) {
+					// 登录成功后添加登录登出日志
+					// "password", "face", "nfc", "vein" 转换成"account","fingerprint","face","nfc","manualogout","autologout"
+					switch (type) {
+						case "password":
+							type = "account";
+							break;
+						case "face":
+							type = "face";
+							break;
+						case "nfc":
+							type = "nfc";
+							break;
+						case "vein":
+							type = "fingerprint";
+							break;
+					}
+					addLoginLogoutLogApi({
+						result: "success",
+						type: "login",
+						userID: Number(this.userInfo.userId),
+						way: type,
+					});
+				}
+
 				return;
 			}
 
@@ -308,12 +345,12 @@ export const useAuthStore = defineStore("auth-store", {
 		async login(userName: string, password: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
-				// 新增：调用库存模块记录用户信息
+			// 新增：调用库存模块记录用户信息
 			const deviceStore = useDeviceStore();
 
 			// 检查设备列表是否为空，如果为空则重新获取
 			if (deviceStore.devices.length === 0) {
-			 await deviceStore.fetchDevices();
+				await deviceStore.fetchDevices();
 			}
 
 			const { data } = await fetchLogin(userName, password);
@@ -332,6 +369,7 @@ export const useAuthStore = defineStore("auth-store", {
 				xgenAfterLogin(data as unknown as XgenResLogin);
 				await this.handleActionAfterLogin(data, "password");
 			}
+
 			this.loginLoading = false;
 		},
 		/**
@@ -342,7 +380,7 @@ export const useAuthStore = defineStore("auth-store", {
 		async loginByface(faceImg: string) {
 			this.loginLoading = true;
 			this.isSameUser = null;
-				// 新增：调用库存模块记录用户信息
+			// 新增：调用库存模块记录用户信息
 			const deviceStore = useDeviceStore();
 
 			// 检查设备列表是否为空，如果为空则重新获取
@@ -457,7 +495,7 @@ export const useAuthStore = defineStore("auth-store", {
 
 			// 检查设备列表是否为空，如果为空则重新获取
 			if (deviceStore.devices.length === 0) {
-			  await	deviceStore.fetchDevices();
+				await deviceStore.fetchDevices();
 			}
 
 			if (!MAC) {

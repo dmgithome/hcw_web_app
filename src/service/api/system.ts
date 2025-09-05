@@ -282,3 +282,13 @@ export const deleteFaceApi = (id: number) => {
 export const unbindFaceInfoByUserIdApi = (userId: number) => {
   return request.post<SystemManagement.Response>(`/api/face/unbindFaceInfoByUserId`, { userId });
 }
+
+//获取获取登录登出日志
+export const getLoginLogoutLogListApi = (params: SystemManagement.LoginLogoutLogSearchParams) => {
+  return request.post<SystemManagement.LoginLogoutLogResponse>('/api/log/getlog', params );
+};
+
+//添加登录登出日志
+export const addLoginLogoutLogApi = (params: SystemManagement.AddLoginLogoutLogParams) => {
+  return request.post<SystemManagement.Response>('/api/log/addlog', params );
+};
