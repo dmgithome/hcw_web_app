@@ -283,26 +283,48 @@ onMounted(() => {
     let { ReaderId: IP, IsStopped = "" } = payload;
     // const macAddress = topic.split('/').pop();
 
-
     // 获取货柜信息
     const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
     const cabinetName = cabinet?.name || IP;
-    if (IsStopped !== "" && IsStopped === false) {
-      const ip = IP; // 确保ip是字符串类型
-      // 添加空值检查
-      console.log("盘点停止");
-      const _cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
 
+    // 处理盘点结束的逻辑
+    if (IsStopped === true || IsStopped === false) {
+      console.log("盘点结束", IP, IsStopped);
+      const ip = IP; // 确保ip是字符串类型
+
+      // 关闭加载状态
+      const _cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
       if (_cabinet) {
         _cabinet.isLoading = false;
       }
+
+      // 检查是否有盘点数据
       if (!cabinetRFIDMap.value[ip]) {
         console.warn(`未找到${ip}的盘点数据`);
+        message.warning(`${cabinetName} 盘点完成，但未收集到标签数据`);
         return;
       }
+
+      // 处理盘点数据
       if (cabinetRFIDMap.value[ip]) {
         let _data = cabinetRFIDMap.value[ip];
-        delete cabinetRFIDMap.value[ip];
+
+        // 显示盘点结果toast
+        const tagCount = _data.rfidList.length;
+        message.success(`${_data.cabinetName} 盘点完成，共盘到 ${tagCount} 个标签`, {
+          duration: 5000,
+          keepAliveOnHover: true
+        });
+
+        console.log('盘点调试信息:', {
+          cabinetID: _data.cabinetID,
+          cabinetName: _data.cabinetName,
+          rfidCount: _data.rfidList.length,
+          rfidList: _data.rfidList,
+          ip: ip
+        });
+
+        // 调用API进行库存校验
         stockCheckApi(_data).then(res => {
           if (!res.error) {
             // 查找现有数据的索引
@@ -315,28 +337,12 @@ onMounted(() => {
             } else {
               tableData.value.push(res.data);
             }
-
           }
         });
-      }
-      message.success(`对 ${cabinetName} 进行盘点完成`);
-      // 找到cabinetOnlineStatus.value 中对应的IP
-      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
-      if (cabinet) {
-        cabinet.isLoading = false;
-      }
-    } else if (IsStopped === true) {
-      console.log("盘点结束", IP, IsStopped);
-      // 被终止 -关闭加载图标
-      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
-      if (cabinet) {
-        cabinet.isLoading = false;
-      }
-      // 清空对应盘点数据
-      if (cabinetRFIDMap.value[IP]) {
-        delete cabinetRFIDMap.value[IP];
-      }
 
+        // 清空盘点数据
+        delete cabinetRFIDMap.value[ip];
+      }
     } else {
       // 盘点开始
       console.log("盘点开始");

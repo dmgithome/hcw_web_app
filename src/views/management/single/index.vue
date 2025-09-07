@@ -132,7 +132,7 @@ const cabinet = ref<{ number: number; cabinetlist: Array<string> }>({
 
 const inboundData = ref<Record<string, OrderInboundData>>({});
 const cabinetList = ref(deviceStore.getDevicesObj); // 新增货柜列表
-const rfidMap = ref();
+const rfidMap = ref(new Map());
 // 异常标签
 const errorTags = ref<{ RFID: string, CabinetName: string }[]>([]);
 const showModal = ref(false);
@@ -245,6 +245,13 @@ async function fetchOrders() {
 // 处理标签数据
 function handleTagData(tagData: any) {
   console.log('收到标签数据:', tagData.EPC);
+
+  // 安全检查：确保 rfidMap 已初始化
+  if (!rfidMap.value) {
+    console.warn('rfidMap 未初始化，跳过标签处理');
+    return;
+  }
+
   const matched = rfidMap.value.get(tagData.EPC);
 
   if (matched) {
@@ -351,6 +358,10 @@ async function handleSearch() {
   searchBarcode.value = ''; // 清空输入框以便下次扫码
 
   // 先判断这个标签是都再待上架单里
+  if (!rfidMap.value) {
+    message.error('系统未初始化完成，请稍后重试');
+    return;
+  }
   const matched = rfidMap.value.get(currentBarcode);
   if (!matched) {
     // message.error('该标签不在待上架单里，无法入库！')
@@ -386,6 +397,10 @@ async function handleSearch() {
       if (consumablePackage) {
         // 耗材包
         for (const item of consumablePackage) {
+          if (!rfidMap.value) {
+            message.error('系统未初始化完成，请稍后重试');
+            return;
+          }
           const matched = rfidMap.value.get(item.rfid);
           if (matched) {
             searchRfidInOrders(matched,item.rfid)

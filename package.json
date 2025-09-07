@@ -42,7 +42,7 @@
 		"dev": "cross-env VITE_SERVICE_ENV=dev vite",
 		"dev:test": "cross-env VITE_SERVICE_ENV=test vite",
 		"dev:prod": "cross-env VITE_SERVICE_ENV=prod vite",
-		"build": " cross-env VITE_SERVICE_ENV=prod vite build",
+		"build": " cross-env VITE_SERVICE _ENV=prod vite build",
 		"build:dev": "npm run typecheck && cross-env VITE_SERVICE_ENV=dev vite build --mode development",
 		"build:test": "npm run typecheck && cross-env VITE_SERVICE_ENV=test vite build",
 		"build:android": "cross-env VITE_SERVICE_ENV=android vite build --mode android",
