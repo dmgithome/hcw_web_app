@@ -3,6 +3,14 @@
 		<img src="/highvalue/login-background.png" class="absolute inset-0 w-full h-full object-cover" />
 		<dark-mode-switch :dark="theme.darkMode" class="absolute left-48px top-24px z-3 text-20px"
 			@update:dark="theme.setDarkMode" />
+		<!-- 服务器设置按钮 -->
+		<n-button text class="absolute right-48px top-24px z-3 text-20px" @click="showServerSettings = true">
+			<n-icon size="20">
+				<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+					<path fill="currentColor" d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97c0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1c0 .33.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66Z"/>
+				</svg>
+			</n-icon>
+		</n-button>
 		<div class="flex flex-col items-center gap-4 z-4">
 			<div class="text-center mb-[-80px]" style="margin-top: 55px">
 				<n-gradient-text :gradient="{
@@ -112,6 +120,9 @@
 			<login-bg :theme-color="bgThemeColor" />
 		</div>
 	</div>
+
+	<!-- 服务器设置弹窗 -->
+	<ServerSettings v-model:visible="showServerSettings" @saved="handleServerSettingsSaved" />
 </template>
 
 <script setup lang="ts">
@@ -133,6 +144,7 @@ import {
 	FingermarkLogin,
 	NFCLogin,
 } from "./components";
+import ServerSettings from "./components/ServerSettings.vue";
 import CameraDisplay from "./components/CameraDisplay.vue";
 import {
 	FingerPrintOutline,
@@ -204,6 +216,9 @@ const componentKey = ref(0);
 
 // 控制组件是否应该渲染
 const shouldRenderComponent = ref(true);
+
+// 服务器设置弹窗控制
+const showServerSettings = ref(false);
 
 const activeModule = computed(() => {
 	const findItem = modules.find((item) => item.key === activeModuleKey.value);
@@ -370,6 +385,13 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
 		activeModuleKey.value = moduleKey;
 	}
 };
+
+// 处理服务器设置保存
+const handleServerSettingsSaved = () => {
+	console.log('服务器设置已保存，可能需要重新加载页面或重新初始化请求配置');
+	// 这里可以添加一些提示或者其他逻辑
+};
+
 const handleLogout = () => {
 	const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
 	if (exitPage === 'homepage') {

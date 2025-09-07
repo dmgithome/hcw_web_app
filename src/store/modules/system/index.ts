@@ -32,6 +32,7 @@ interface SystemState {
         takeReturnPage: string; // 取用归还页面
         cameraDirection: string; // 相机方向 up上 down下 left 左 right 右
         imageDirection: string; // 图片方向 left 左 right 右 up上 down下
+        serverAddress?: string; // 后端服务器地址（可选，用于前端动态配置）
     } | null; // 允许为null
     businessSettings: {
         isEnableAutoApplication: boolean;
@@ -70,6 +71,10 @@ export const useSystemStore = defineStore('system', {
         // 获取业务设置
         getBusinessSettings(): SystemState['businessSettings'] {
             return this.businessSettings;
+        },
+        // 获取配置的服务器地址
+        getServerAddress(): string | null {
+            return this.systemSettings?.serverAddress || null;
         }
     },
 
@@ -92,6 +97,19 @@ export const useSystemStore = defineStore('system', {
             try {
                 const res = await fetchSystemSettingList();
                 this.systemSettings = res.data;
+
+                // 同步系统设置到localStorage，供请求配置使用
+                if (res.data) {
+                    localStorage.setItem('systemSettings', JSON.stringify(res.data));
+
+                    // 如果有服务器地址配置，更新请求baseURL
+                    if (res.data.serverAddress) {
+                        // 动态导入避免循环依赖
+                        const { updateRequestBaseURL } = await import('@/service/request');
+                        updateRequestBaseURL(res.data.serverAddress);
+                    }
+                }
+
                 return res.data;
             } catch (error) {
                 console.error('Failed to load system settings:', error);

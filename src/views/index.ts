@@ -47,6 +47,8 @@ export const views: Record<
   record_take: () => import('./record/take/index.vue'),
   record_takeOrReturnConfirm: () => import('./record/takeOrReturnConfirm/index.vue'),
   record_trace: () => import('./record/trace/index.vue'),
+  surgery_surgeryreturn: () => import('./surgery/surgeryreturn/index.vue'),
+  surgery_surgerytake: () => import('./surgery/surgerytake/index.vue'),
   system_error: () => import('./system/error/index.vue'),
   system_interface: () => import('./system/interface/index.vue'),
   system_setting: () => import('./system/setting/index.vue'),

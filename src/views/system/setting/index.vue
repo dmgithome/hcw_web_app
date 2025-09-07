@@ -32,6 +32,30 @@
                         </n-form-item>
                     </div>
 
+                    <!-- 服务器地址配置 -->
+                    <div class="flex gap-8">
+                        <n-form-item label="后端服务器地址" class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <n-input v-model:value="formData.serverAddress"
+                                    placeholder="例如: http://192.168.1.100:5099"
+                                    class="w-full" style="width: 300px"
+                                    :status="serverAddressStatus"
+                                    @blur="validateServerAddressInput" />
+                                <n-button size="small" type="primary" @click="testServerConnection"
+                                    :loading="testingConnection"
+                                    :disabled="!formData.serverAddress">
+                                    测试连接
+                                </n-button>
+                            </div>
+                            <div class="hint-text mt-1">
+                                留空则使用默认配置。格式：http://IP地址:端口号
+                            </div>
+                            <div v-if="serverAddressError" class="text-red-500 text-sm mt-1">
+                                {{ serverAddressError }}
+                            </div>
+                        </n-form-item>
+                    </div>
+
                     <!-- 第二行：系统其他登录方式（跨两列） -->
                     <div class="flex gap-8">
                         <n-form-item label="系统其他登录方式" class="flex-1">
@@ -336,6 +360,13 @@ import { useVeinStore } from '@/store/modules/vein'
 const message = useMessage()
 const systemStore = useSystemStore() // 初始化系统状态管理
 
+// 测试连接状态
+const testingConnection = ref(false)
+
+// 服务器地址验证状态
+const serverAddressStatus = ref<'success' | 'warning' | 'error' | undefined>(undefined)
+const serverAddressError = ref('')
+
 // 盘点方式选项
 const inventoryCountingMethodOptions = [
     { label: '超高频RFID盘点', value: 'ultraHighFrequencyRFID' },
@@ -381,6 +412,7 @@ const formData = ref({
     veinDetectionInterval: 1000, // 指静脉检测轮询间隔（毫秒）
     takeReturnPage: 'surgerytakeReturn', // 取用归还页面
     cameraDirection: 'up', // 摄像头方向
+    serverAddress: '', // 后端服务器地址
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -442,6 +474,7 @@ onMounted(async () => {
                 veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
                 takeReturnPage: response.data!.takeReturnPage || 'surgerytakeReturn', // 取用归还页面
                 cameraDirection: response.data!.cameraDirection || 'up', // 摄像头方向
+                serverAddress: response.data!.serverAddress || '', // 后端服务器地址
             };
         }
     } catch (error) {
@@ -478,6 +511,7 @@ const handleSave = async () => {
             veinDetectionInterval: formData.value.veinDetectionInterval, // 指静脉检测轮询间隔（毫秒）
             takeReturnPage: formData.value.takeReturnPage, // 取用归还页面
             cameraDirection: formData.value.cameraDirection, // 摄像头方向
+            serverAddress: formData.value.serverAddress, // 后端服务器地址
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
         if (error) {
@@ -489,6 +523,12 @@ const handleSave = async () => {
         // 保存成功后，更新全局系统设置
         await systemStore.initSystemSettings()
 
+        // 如果服务器地址有变化，立即更新请求配置
+        if (formData.value.serverAddress) {
+            const { updateRequestBaseURL } = await import('@/service/request');
+            updateRequestBaseURL(formData.value.serverAddress);
+        }
+
         // 实时更新指静脉检测配置
         veinStore.updateDetectionConfig(formData.value.veinDetectionInterval)
 
@@ -497,6 +537,121 @@ const handleSave = async () => {
 
     } catch (error) {
         console.error('更新系统设置失败:', error);
+    }
+};
+
+/**
+ * 验证服务器地址输入
+ */
+const validateServerAddressInput = () => {
+    const address = formData.value.serverAddress;
+
+    if (!address || !address.trim()) {
+        serverAddressStatus.value = undefined;
+        serverAddressError.value = '';
+        return;
+    }
+
+    const validation = validateServerAddress(address);
+    if (validation.valid) {
+        serverAddressStatus.value = 'success';
+        serverAddressError.value = '';
+    } else {
+        serverAddressStatus.value = 'error';
+        serverAddressError.value = validation.message || '';
+    }
+};
+
+/**
+ * 验证服务器地址格式
+ */
+const validateServerAddress = (address: string): { valid: boolean; message?: string } => {
+    if (!address || !address.trim()) {
+        return { valid: false, message: '服务器地址不能为空' };
+    }
+
+    // URL格式验证
+    const urlPattern = /^https?:\/\/[^\s/$.?#].[^\s]*$/;
+    if (!urlPattern.test(address)) {
+        return { valid: false, message: '服务器地址格式不正确，请使用 http:// 或 https:// 开头' };
+    }
+
+    // 检查是否包含端口号
+    const hasPort = /:\d+/.test(address);
+    if (!hasPort) {
+        return { valid: false, message: '建议包含端口号，例如: http://192.168.1.100:5099' };
+    }
+
+    return { valid: true };
+};
+
+// 测试服务器连接
+const testServerConnection = async () => {
+    if (!formData.value.serverAddress) {
+        message.warning('请先输入服务器地址');
+        return;
+    }
+
+    // 验证地址格式
+    const validation = validateServerAddress(formData.value.serverAddress);
+    if (!validation.valid) {
+        message.error(validation.message || '服务器地址格式不正确');
+        return;
+    }
+
+    testingConnection.value = true;
+    try {
+        // 尝试访问多个可能的健康检查接口
+        const baseUrl = formData.value.serverAddress.endsWith('/')
+            ? formData.value.serverAddress.slice(0, -1)
+            : formData.value.serverAddress;
+
+        const testUrls = [
+            `${baseUrl}/api/health`,
+            `${baseUrl}/api/system/getSystemSettingList`,
+            `${baseUrl}/`,
+        ];
+
+        let success = false;
+        let lastError = null;
+
+        for (const testUrl of testUrls) {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000); // 5秒超时
+
+                const response = await fetch(testUrl, {
+                    method: 'GET',
+                    signal: controller.signal,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                clearTimeout(timeoutId);
+
+                if (response.ok || response.status === 401 || response.status === 403) {
+                    // 200 OK, 401 Unauthorized, 403 Forbidden 都表示服务器可访问
+                    success = true;
+                    break;
+                }
+            } catch (error) {
+                lastError = error;
+                continue;
+            }
+        }
+
+        if (success) {
+            message.success('服务器连接测试成功！服务器可正常访问');
+        } else {
+            console.error('服务器连接测试失败:', lastError);
+            message.error('服务器连接测试失败，请检查地址是否正确或服务器是否可访问');
+        }
+    } catch (error) {
+        console.error('服务器连接测试失败:', error);
+        message.error('服务器连接测试失败，请检查地址是否正确或服务器是否可访问');
+    } finally {
+        testingConnection.value = false;
     }
 };
 
