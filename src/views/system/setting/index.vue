@@ -44,11 +44,8 @@
                         </n-form-item>
 
                         <n-form-item label="取用归还页面" class="flex-1">
-                            <n-radio-group v-model:value="formData.takeReturnPage">
-                                <n-radio value="RFIDtakeReturn">RFID取用归还</n-radio>
-                                <n-radio value="scantakeReturn">扫码取用归还</n-radio>
-                                <n-radio value="surgerytakeReturn">手术模式取用归还</n-radio>
-                            </n-radio-group>
+                             <n-select v-model:value="formData.takeReturnPage"
+                                :options="takeReturnPageOptions" clearable style="width: 180px" />
                         </n-form-item>
                     </div>
 
@@ -124,6 +121,7 @@
                                 <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 -->
                                 <n-radio value="RFID">RFID盘点</n-radio>
                                 <n-radio value="scanner">扫码盘点</n-radio>
+                                <n-radio value="Reader">RFID读码器盘点</n-radio>
                             </n-radio-group>
                         </n-form-item>
 
@@ -343,6 +341,14 @@ const inventoryCountingMethodOptions = [
     { label: '扫码枪', value: 'scanner' },
     { label: 'RFID读码器', value: 'RFIDReader' }
 ];
+
+// 取还页选项
+const takeReturnPageOptions = [
+    { label: 'RFID取用归还', value: 'RFIDtakeReturn' },
+    { label: '扫码取用归还', value: 'scantakeReturn' },
+    { label: '手术模式取用归还', value: 'surgerytakeReturn' },
+    { label: '读码器取用归还', value: 'ReadertakeReturn' },
+]
 const veinStore = useVeinStore() // 初始化指静脉状态管理
 
 // 第一个输入框的引用
