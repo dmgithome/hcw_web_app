@@ -281,16 +281,32 @@
         <!-- right-8: 距离右侧8个单位（2rem） -->
         <!-- z-10: 层级为10，确保在其他元素上方 -->
         <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;" v-if="systemStore.systemSettings?.homepageOpenButton">
-          <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
-          <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
-            style="background: transparent; border: none; box-shadow: none;">
-            <template #cover>
-              <div class="p-4 text-center">
-                <!-- 开门按钮图片，填充整个卡片 -->
-                <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
-              </div>
-            </template>
-          </n-card>
+          <!-- 开门按钮容器 -->
+          <div class="flex flex-col gap-2">
+            <!-- 开关门状态模拟按钮 - 移到上方，变小 -->
+            <n-card v-if="isCardVisible(7) && isSimulateDoorButtonVisible"
+              hoverable @click="handleSimulateDoorStatus" class="simulate-door-small"
+              style="background: rgba(255, 165, 0, 0.8); border: none; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+              <template #cover>
+                <div class="p-1 text-center flex flex-col justify-center items-center h-full">
+                  <div class="text-white font-bold text-xs">模拟</div>
+                  <div class="text-white font-bold text-xs">开关门</div>
+                </div>
+              </template>
+            </n-card>
+
+            <!-- 原开门按钮 -->
+            <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
+            <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
+              style="background: transparent; border: none; box-shadow: none;">
+              <template #cover>
+                <div class="p-4 text-center">
+                  <!-- 开门按钮图片，填充整个卡片 -->
+                  <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
+                </div>
+              </template>
+            </n-card>
+          </div>
         </div>
       </template>
 
@@ -310,17 +326,33 @@
 
           <!-- 开门按钮-->
           <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;" v-if="systemStore.systemSettings?.homepageOpenButton">
-          <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
-          <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
-            style="background: transparent; border: none; box-shadow: none;">
-            <template #cover>
-              <div class="p-4 text-center">
-                <!-- 开门按钮图片，填充整个卡片 -->
-                <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
-              </div>
-            </template>
-          </n-card>
-        </div>
+            <!-- 开门按钮容器 -->
+            <div class="flex flex-col gap-2">
+              <!-- 开关门状态模拟按钮 - 移到上方，变小 -->
+              <n-card v-if="isCardVisible(7) && isSimulateDoorButtonVisible"
+                hoverable @click="handleSimulateDoorStatus" class="simulate-door-small"
+                style="background: rgba(255, 165, 0, 0.8); border: none; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+                <template #cover>
+                  <div class="p-1 text-center flex flex-col justify-center items-center h-full">
+                    <div class="text-white font-bold text-xs">模拟</div>
+                    <div class="text-white font-bold text-xs">开关门</div>
+                  </div>
+                </template>
+              </n-card>
+
+              <!-- 原开门按钮 -->
+              <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
+              <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
+                style="background: transparent; border: none; box-shadow: none;">
+                <template #cover>
+                  <div class="p-4 text-center">
+                    <!-- 开门按钮图片，填充整个卡片 -->
+                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
+                  </div>
+                </template>
+              </n-card>
+            </div>
+          </div>
         </div>
 
       </template>
@@ -399,6 +431,16 @@ const isLandscape = ref(window.innerWidth > window.innerHeight);
 // 监听屏幕方向变化
 const handleOrientationChange = () => {
   isLandscape.value = window.innerWidth > window.innerHeight;
+};
+
+// 模拟按钮显示状态（从localStorage读取）
+const isSimulateDoorButtonVisible = ref(JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false'));
+
+// 监听localStorage变化，实时更新显示状态
+const handleStorageChange = (e: StorageEvent) => {
+  if (e.key === 'homepageSimulateDoorButton') {
+    isSimulateDoorButtonVisible.value = JSON.parse(e.newValue || 'false');
+  }
 };
 
 // 响应式卡片样式计算
@@ -506,6 +548,9 @@ onMounted(async () => {
   // 添加屏幕方向变化监听器
   window.addEventListener('resize', handleOrientationChange);
   window.addEventListener('orientationchange', handleOrientationChange);
+
+  // 添加localStorage变化监听器
+  window.addEventListener('storage', handleStorageChange);
   // 初始化屏幕方向
   handleOrientationChange();
 });
@@ -754,6 +799,70 @@ const handleFunctionClick = (item: any, child?: any) => {
   showDrawer.value = true;
 };
 
+// 模拟开关门状态功能
+const handleSimulateDoorStatus = async () => {
+  if (!headerRef.value?.isLoggedIn) {
+    window.$message?.warning('请先登录！');
+    return;
+  }
+
+  // 获取设备store实例
+  const deviceStore = useDeviceStore();
+  const onlineDevices = deviceStore.devices.filter(device => true);
+
+  if (onlineDevices.length === 0) {
+    message.error('货柜组中暂无货柜设备在线或货柜组中未添加设备...');
+    return;
+  }
+
+  // 获取第一个在线设备的信息作为readerId
+  const firstDevice = onlineDevices[0];
+  const readerId = firstDevice.macAddress;
+
+  if (!readerId) {
+    message.error('无法获取设备MAC地址');
+    return;
+  }
+
+  try {
+    // 构造开门消息payload
+    const openPayload = {
+      ReaderId: readerId, // 设备的CPU序列号，这里使用MAC地址
+      MacAddress: readerId, // 设备的CPU序列号，这里使用MAC地址
+      IpAddress: firstDevice.ipAddress || '192.168.1.100', // 设备的当前IP地址
+      NetworkAdapter: 'eth0', // 网络适配器名称
+      Timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'), // 消息发送时的时间戳
+      Status: 'opened'
+    };
+
+    // 构造关门消息payload
+    const closePayload = {
+      ReaderId: readerId,
+      MacAddress: readerId,
+      IpAddress: firstDevice.ipAddress || '192.168.1.100',
+      NetworkAdapter: 'eth0',
+      Timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+      Status: 'closed'
+    };
+
+    // 发送开门消息
+    const openTopic = `zk_cabinet/door_status/${readerId}`;
+    mqttStore.client?.publish(openTopic, openPayload);
+    message.info('已发送开门模拟信号');
+
+    // 1秒后发送关门消息
+    setTimeout(() => {
+      closePayload.Timestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
+      mqttStore.client?.publish(openTopic, closePayload);
+      message.info('已发送关门模拟信号');
+    }, 1000);
+
+  } catch (error) {
+    console.error('发送模拟开关门信号失败:', error);
+    message.error('发送模拟开关门信号失败');
+  }
+};
+
 // 接收预警组件传递的数据
 const handleMaterialSelect = (params: { type: string, material?: any, isRecordValue?: number }) => {
   let { type, material, isRecordValue } = params
@@ -877,6 +986,9 @@ onBeforeUnmount(() => {
   // 清理屏幕方向变化监听器
   window.removeEventListener('resize', handleOrientationChange);
   window.removeEventListener('orientationchange', handleOrientationChange);
+
+  // 清理localStorage变化监听器
+  window.removeEventListener('storage', handleStorageChange);
 });
 
 const handleRecordClick = (index: number) => {
@@ -1394,6 +1506,61 @@ const handleRecordClick = (index: number) => {
 
   &:active {
     transform: scale(0.95);
+  }
+}
+
+/* 模拟开关门按钮样式 */
+.simulate-door {
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.3) !important;
+    background: rgba(255, 140, 0, 0.9) !important;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+/* 小尺寸模拟开关门按钮样式 */
+.simulate-door-small {
+  width: 8vw;
+  height: 4vh;
+  min-width: 60px;
+  min-height: 30px;
+  max-width: 100px;
+  max-height: 40px;
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.3) !important;
+    background: rgba(255, 140, 0, 0.9) !important;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+/* 响应式适配 */
+@media (max-width: 768px) {
+  .simulate-door-small {
+    width: 15vw;
+    height: 5vh;
+    min-width: 80px;
+    min-height: 35px;
+  }
+}
+
+@media (orientation: portrait) {
+  .simulate-door-small {
+    width: 20vw;
+    height: 4vh;
+    min-width: 70px;
+    min-height: 32px;
   }
 }
 </style>

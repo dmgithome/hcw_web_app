@@ -311,7 +311,18 @@ export function initInventoryHandlers() {
         const { ReaderId: MAC, IsStopped = "" } = payload;
         console.log("收到盘点结果：", payload);
         if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && IsStopped !== "" && IsStopped === false) {
-            console.log("盘点结束");
+            // 获取盘点到的标签数量
+            const tagCount = inventoryStore.inStockCabinet[MAC]?.RFID?.length || 0;
+            console.log(`盘点结束，共盘到 ${tagCount} 个标签`);
+
+            // 显示盘点调试信息
+            console.log('盘点调试信息:', {
+                MAC: MAC,
+                tagCount: tagCount,
+                rfidList: inventoryStore.inStockCabinet[MAC]?.RFID || [],
+                currentRFIDCount: inventoryStore.currentRFIDCount
+            });
+
             // 将防抖函数提到外层作用域
             try {
                 // inventoryStore.loadingVisible = false;

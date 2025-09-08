@@ -151,6 +151,7 @@ declare namespace SystemManagement {
 		isShowHighFrequencyInventoryConfirm: boolean;//是否显示高频库存确认
 		homepageOpenButton: boolean;//首页开门按钮
 		loginDefaultOpen: boolean;//登录时默认开门
+		homepageSimulateDoorButton: boolean;//首页开关门模拟按钮
 		takeReturnPage: string;//取用归还页面
 		cameraDirection: string;//相机方向
 		imageDirection: string; // 图片方向 left 左 right 右 up上 down下
