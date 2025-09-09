@@ -135,6 +135,22 @@
                             </n-radio-group>
                         </n-form-item>
                     </div>
+
+                    <div class="flex gap-8">
+                        <n-form-item label="首页开关门模拟按钮" class="flex-1">
+                            <n-radio-group v-model:value="formData.homepageSimulateDoorButton">
+                                <n-radio :value="true">显示</n-radio>
+                                <n-radio :value="false">隐藏</n-radio>
+                            </n-radio-group>
+                            <div class="hint-text mt-1">
+                                控制首页右下角的模拟开关门按钮是否显示（设置保存在浏览器本地）
+                            </div>
+                        </n-form-item>
+
+                        <div class="flex-1">
+                            <!-- 占位，保持布局对齐 -->
+                        </div>
+                    </div>
                     <!-- 第四行：盘点方式 和 库存盘点轮次 -->
                     <div class="flex gap-8">
                         <n-form-item label="盘点方式" class="flex-1">
@@ -413,6 +429,7 @@ const formData = ref({
     takeReturnPage: 'surgerytakeReturn', // 取用归还页面
     cameraDirection: 'up', // 摄像头方向
     serverAddress: '', // 后端服务器地址
+    homepageSimulateDoorButton: false, // 首页开关门模拟按钮（保存在localStorage）
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -474,44 +491,60 @@ onMounted(async () => {
                 veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
                 takeReturnPage: response.data!.takeReturnPage || 'surgerytakeReturn', // 取用归还页面
                 cameraDirection: response.data!.cameraDirection || 'up', // 摄像头方向
-                serverAddress: response.data!.serverAddress || '', // 后端服务器地址
+                // 优先使用localStorage中的服务器地址，如果没有则使用后端返回的
+                serverAddress: localStorage.getItem('serverAddress') || response.data!.serverAddress || '',
+                // 从localStorage读取模拟按钮显示状态
+                homepageSimulateDoorButton: JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false'),
             };
         }
     } catch (error) {
         console.log('获取系统设置列表失败:', error);
+        // 即使后端请求失败，也要从localStorage读取本地设置
+        formData.value.homepageSimulateDoorButton = JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false');
+        formData.value.serverAddress = localStorage.getItem('serverAddress') || '';
     }
 });
 
 const handleSave = async () => {
     try {
+        // 先保存本地设置到localStorage
+        localStorage.setItem('homepageSimulateDoorButton', JSON.stringify(formData.value.homepageSimulateDoorButton));
+        localStorage.setItem('serverAddress', formData.value.serverAddress || '');
+        console.log('本地设置已保存到localStorage:', {
+            homepageSimulateDoorButton: formData.value.homepageSimulateDoorButton,
+            serverAddress: formData.value.serverAddress
+        });
+
+        // 从请求数据中排除localStorage字段，只发送后端需要的字段
+        const { homepageSimulateDoorButton, ...backendData } = formData.value;
         const requestData = {
-            systemName: formData.value.systemName, // 新增字段
-            systemApplicationScene: formData.value.systemApplicationScene, // 新增字段
-            systemLoginMethods: formData.value.systemLoginMethods, // 新增字段
-            noOperationExitLoginWaitTime: formData.value.noOperationExitLoginWaitTime,
-            systemExitLoginDisplayPage: formData.value.systemExitLoginDisplayPage, // 新增字段
-            inventoryCountingMethod: formData.value.inventoryCountingMethod, // 新增字段
-            inventoryCountingCycle: formData.value.inventoryCountingCycle,
-            fullInventoryMode: formData.value.fullInventoryMode, // 新增字段
-            inventoryCountingTime: formData.value.inventoryCountingTime,
-            reportCabinetDataInterval: formData.value.reportCabinetDataInterval,
-            previousDayTakeConfirm: formData.value.previousDayTakeConfirm, // 修改为布尔类型
-            //isEnableInStationMessage: formData.value.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
-            isEnableScheduledRestart: formData.value.isEnableScheduledRestart,
-            restartTime: formData.value.restartTime ? formData.value.restartTime : null, // 补全秒数，处理空值情况
-            dictionaryTime: formData.value.dictionaryTime, // 设定更新字典时间
-            expiryStatusTime: formData.value.expiryStatusTime ? formData.value.expiryStatusTime : null, // 设定更新耗材效期状态的时间
-            consumeRecord: formData.value.consumeRecord, // 获取商品消耗记录的时间间隔，分钟
-            pendingTime: formData.value.pendingTime, // 获取待上架单的时间间隔，单位：分钟
-            takeOrReturnConfirmTime: formData.value.takeOrReturnConfirmTime ? formData.value.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
-            spdinterfaceType: formData.value.spdinterfaceType, // 对接接口
-            isShowHighFrequencyInventoryConfirm: formData.value.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
-            homepageOpenButton: formData.value.homepageOpenButton, // 首页开门按钮
-            loginDefaultOpen: formData.value.loginDefaultOpen, // 登录时默认开门
-            veinDetectionInterval: formData.value.veinDetectionInterval, // 指静脉检测轮询间隔（毫秒）
-            takeReturnPage: formData.value.takeReturnPage, // 取用归还页面
-            cameraDirection: formData.value.cameraDirection, // 摄像头方向
-            serverAddress: formData.value.serverAddress, // 后端服务器地址
+            systemName: backendData.systemName, // 新增字段
+            systemApplicationScene: backendData.systemApplicationScene, // 新增字段
+            systemLoginMethods: backendData.systemLoginMethods, // 新增字段
+            noOperationExitLoginWaitTime: backendData.noOperationExitLoginWaitTime,
+            systemExitLoginDisplayPage: backendData.systemExitLoginDisplayPage, // 新增字段
+            inventoryCountingMethod: backendData.inventoryCountingMethod, // 新增字段
+            inventoryCountingCycle: backendData.inventoryCountingCycle,
+            fullInventoryMode: backendData.fullInventoryMode, // 新增字段
+            inventoryCountingTime: backendData.inventoryCountingTime,
+            reportCabinetDataInterval: backendData.reportCabinetDataInterval,
+            previousDayTakeConfirm: backendData.previousDayTakeConfirm, // 修改为布尔类型
+            //isEnableInStationMessage: backendData.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
+            isEnableScheduledRestart: backendData.isEnableScheduledRestart,
+            restartTime: backendData.restartTime ? backendData.restartTime : null, // 补全秒数，处理空值情况
+            dictionaryTime: backendData.dictionaryTime, // 设定更新字典时间
+            expiryStatusTime: backendData.expiryStatusTime ? backendData.expiryStatusTime : null, // 设定更新耗材效期状态的时间
+            consumeRecord: backendData.consumeRecord, // 获取商品消耗记录的时间间隔，分钟
+            pendingTime: backendData.pendingTime, // 获取待上架单的时间间隔，单位：分钟
+            takeOrReturnConfirmTime: backendData.takeOrReturnConfirmTime ? backendData.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
+            spdinterfaceType: backendData.spdinterfaceType, // 对接接口
+            isShowHighFrequencyInventoryConfirm: backendData.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
+            homepageOpenButton: backendData.homepageOpenButton, // 首页开门按钮
+            loginDefaultOpen: backendData.loginDefaultOpen, // 登录时默认开门
+            veinDetectionInterval: backendData.veinDetectionInterval, // 指静脉检测轮询间隔（毫秒）
+            takeReturnPage: backendData.takeReturnPage, // 取用归还页面
+            cameraDirection: backendData.cameraDirection, // 摄像头方向
+            serverAddress: backendData.serverAddress, // 后端服务器地址
         };
         const { data, error } = await updateSystemSettingList(requestData as any); // 临时使用类型断言解决类型不匹配问题
         if (error) {

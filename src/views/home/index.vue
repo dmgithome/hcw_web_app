@@ -289,8 +289,7 @@
               style="background: rgba(255, 165, 0, 0.8); border: none; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
               <template #cover>
                 <div class="p-1 text-center flex flex-col justify-center items-center h-full">
-                  <div class="text-white font-bold text-xs">模拟</div>
-                  <div class="text-white font-bold text-xs">开关门</div>
+                  <div class="text-white font-bold text-xs">模拟开关门</div>                  
                 </div>
               </template>
             </n-card>

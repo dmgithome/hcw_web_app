@@ -277,12 +277,22 @@ export function initInventoryHandlers() {
     const authStore = useAuthStore();
     const message = useMessage();
 
+    // 添加MQTT标签消息计数器，按设备MAC地址分别计数
+    const mqttTagMessageCount = ref<Record<string, number>>({});
+
     // 处理RFID标签消息
     const handleRFIDTags = (payload: any, topic: string) => {
         const { EPC: rawEPC, IP: MAC } = payload;
         const EPC = rawEPC.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
         if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID')) {
             console.log("收到RFID标签消息：", rawEPC,);
+
+            // 增加MQTT标签消息计数
+            if (!mqttTagMessageCount.value[MAC]) {
+                mqttTagMessageCount.value[MAC] = 0;
+            }
+            mqttTagMessageCount.value[MAC]++;
+
             if (!inventoryStore.inStockCabinet[MAC]) {
                 // inventoryStore.currentRFIDCount++
                 inventoryStore.inStockCabinet[MAC] = {
@@ -313,12 +323,16 @@ export function initInventoryHandlers() {
         if ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') && (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') && IsStopped !== "" && IsStopped === false) {
             // 获取盘点到的标签数量
             const tagCount = inventoryStore.inStockCabinet[MAC]?.RFID?.length || 0;
+            const mqttMessageCount = mqttTagMessageCount.value[MAC] || 0;
+
             console.log(`盘点结束，共盘到 ${tagCount} 个标签`);
+            console.log(`盘点期间收到 ${mqttMessageCount} 条MQTT标签消息`);
 
             // 显示盘点调试信息
             console.log('盘点调试信息:', {
                 MAC: MAC,
                 tagCount: tagCount,
+                mqttMessageCount: mqttMessageCount,
                 rfidList: inventoryStore.inStockCabinet[MAC]?.RFID || [],
                 currentRFIDCount: inventoryStore.currentRFIDCount
             });
@@ -342,6 +356,8 @@ export function initInventoryHandlers() {
                 inventoryStore.inStockCabinet[MAC].RFID = [];
                 inventoryStore.currentRFIDCount = 0;
                 inventoryStore.inventoryInfo[MAC].isProcessing = false;
+                // 清空MQTT消息计数
+                mqttTagMessageCount.value[MAC] = 0;
                 // 关闭加载动画
                 if (inventoryStore.loadingVisible) {
                     inventoryStore.loadingVisible = false;
@@ -349,6 +365,9 @@ export function initInventoryHandlers() {
             }
         } else {
             console.log("盘点开始");
+            // 盘点开始时重置MQTT消息计数器
+            mqttTagMessageCount.value[MAC] = 0;
+
             // 盘点开始
             // if (!inventoryStore.showInventory) {
             //     inventoryStore.loadingVisible = true;
@@ -361,7 +380,8 @@ export function initInventoryHandlers() {
     };
     return {
         handleRFIDTags,
-        handleInventoryResult
+        handleInventoryResult,
+        mqttTagMessageCount
     };
 }
 
