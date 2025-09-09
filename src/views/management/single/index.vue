@@ -12,7 +12,12 @@
           clearable class="flex-1" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
         <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
         <!--  -->
-        <n-button type="primary" @click="handleUpdate" @keydown.enter.prevent>同步更新</n-button>
+        <n-button 
+          type="primary" 
+          @click="handleUpdate" 
+          @keydown.enter.prevent
+          :style="!showScannerInput ? { marginLeft: '25vw' } : {}"
+        >同步更新</n-button>
       </div>
     </div>
 
