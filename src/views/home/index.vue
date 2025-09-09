@@ -36,11 +36,11 @@
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日入库：{{
                   homeData?.todayInbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.todayInbound?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayInbound?.totalNum || 0
-                  }}个</p>
+                }}个</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayInbound?.price || 0 }}
                 </p>
               </div>
@@ -52,11 +52,11 @@
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">今日出库：{{
                   homeData?.todayOutbound?.consumableTypeCount || 0
-                  }}种耗材</p>
+                }}种耗材</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.todayOutbound?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.todayOutbound?.totalNum || 0
-                  }}个</p>
+                }}个</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">金额:{{ homeData?.todayOutbound?.price || 0 }}
                 </p>
               </div>
@@ -80,7 +80,7 @@
                 <p style="font-size: 20px; text-align: left; width: 100%">耗材:{{
                   homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种</p>
                 <p style="font-size: 20px; text-align: left; width: 100%">总计:{{ homeData?.nearExpiryAlert?.totalNum || 0
-                  }}个</p>
+                }}个</p>
               </div>
             </n-card>
           </div>
@@ -91,10 +91,10 @@
             <div class="flex gap-16 min-w-max">
 
               <n-card v-for="(item, index) in homeData?.items" :key="index" class="w-[16vw] h-[25vh] flex-shrink-0"
-                      style="background: white; border: none; box-shadow: none; position: relative; overflow: hidden;">
+                style="background: white; border: none; box-shadow: none; position: relative; overflow: hidden;">
                 <div>
                   <img :src="item.picture" alt="耗材图片"
-                       style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
+                    style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%;" />
                 </div>
                 <div style="width: 100%; height: 6.3vh; background-color: DodgerBlue; position: absolute; bottom: 0; left: 0;
                         display: flex; justify-content: center; align-items: center;">
@@ -280,11 +280,12 @@
         <!-- bottom-8: 距离底部8个单位（2rem） -->
         <!-- right-8: 距离右侧8个单位（2rem） -->
         <!-- z-10: 层级为10，确保在其他元素上方 -->
-        <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;" v-if="systemStore.systemSettings?.homepageOpenButton">
+        <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;"
+          v-if="systemStore.systemSettings?.homepageOpenButton">
           <!-- 开门按钮容器 -->
           <div class="flex flex-col gap-2">
             <!-- 开关门状态模拟按钮 - 移到上方，变小 -->
-            <n-card v-if="isCardVisible(7) && isSimulateDoorButtonVisible"
+            <n-card v-if="isCardVisible(8) && isSimulateDoorButtonVisible"
               hoverable @click="handleSimulateDoorStatus" class="simulate-door-small"
               style="background: rgba(255, 165, 0, 0.8); border: none; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
               <template #cover>
@@ -314,21 +315,25 @@
 
         <div class="flex-1 p-4">
           <!-- 顶部功能模块卡片 -->
-          <div id="contentDiv" style="margin-top: 4vh; height: 100%; width: 80%; display: flex; flex-wrap: wrap; justify-content: center; row-gap: 40px; column-gap: 30px; margin-left: auto; margin-right: auto;">
+          <div id="contentDiv"
+            style="margin-top: 4vh; height: 100%; width: 80%; display: flex; flex-wrap: wrap; justify-content: center; row-gap: 40px; column-gap: 30px; margin-left: auto; margin-right: auto;">
             <template v-for="(func, index) in functions" :key="index">
-              <div  v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open')" class="menu-btn" style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;"
+              <div
+                v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open') && !(func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn')"
+                class="menu-btn" style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;"
                 @click="handleFunctionClick(func)">
                 {{ func.meta.title }}
-            </div>
+              </div>
             </template>
           </div>
 
           <!-- 开门按钮-->
-          <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;" v-if="systemStore.systemSettings?.homepageOpenButton">
+          <div id="high-value-cabinet-door" class="fixed bottom-8 right-8 z-10" style="bottom: 3vh;"
+            v-if="systemStore.systemSettings?.homepageOpenButton">
             <!-- 开门按钮容器 -->
             <div class="flex flex-col gap-2">
               <!-- 开关门状态模拟按钮 - 移到上方，变小 -->
-              <n-card v-if="isCardVisible(7) && isSimulateDoorButtonVisible"
+              <n-card v-if="isCardVisible(8) && isSimulateDoorButtonVisible"
                 hoverable @click="handleSimulateDoorStatus" class="simulate-door-small"
                 style="background: rgba(255, 165, 0, 0.8); border: none; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
                 <template #cover>
@@ -340,18 +345,18 @@
               </n-card>
 
               <!-- 原开门按钮 -->
-              <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
-              <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
-                style="background: transparent; border: none; box-shadow: none;">
-                <template #cover>
-                  <div class="p-4 text-center">
-                    <!-- 开门按钮图片，填充整个卡片 -->
-                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
-                  </div>
-                </template>
-              </n-card>
+                <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
+                <n-card v-if="isCardVisible(7)" hoverable @click="handleFunctionClick(functions[7])" class="door"
+                  style="background: transparent; border: none; box-shadow: none;">
+                  <template #cover>
+                    <div class="p-4 text-center">
+                      <!-- 开门按钮图片，填充整个卡片 -->
+                      <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover;" />
+                    </div>
+                  </template>
+                </n-card>
             </div>
-          </div>
+            </div>
         </div>
       </template>
 
@@ -541,6 +546,8 @@ onMounted(async () => {
 
   await systemStore.initSystemSettings();
   document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
+
+
 
   // 获取货柜列表
   deviceStore.fetchDevices();
@@ -757,7 +764,7 @@ const startUnifiedTimer = () => {
   unifiedTimer = setInterval(() => {
     console.log('定时器触发，调用接口');
     callApiByScene();
-  },  10 * 60 *1000); // 10分钟
+  }, 10 * 60 * 1000); // 10分钟
 };
 
 // 停止统一定时器
@@ -857,7 +864,8 @@ const isCardVisible = (index: number) => {
     4: ['库管员'].includes(currentUserRole.value), // 入库退库
     5: false, // 系统设置（默认隐藏）
     6: ['库管员'].includes(currentUserRole.value), // 货柜设置
-    7: ['库管员', '医生/护士'].includes(currentUserRole.value) // 开门
+    7: ['库管员', '医生/护士'].includes(currentUserRole.value), // 开门
+    8: ['库管员', '医生/护士'].includes(currentUserRole.value) // 开门模拟盘点
   };
   return cardPermissions[index as keyof typeof cardPermissions] ?? false;
 };
@@ -1089,19 +1097,24 @@ const handleRecordClick = (index: number) => {
 }
 
 .scrollbar-custom::-webkit-scrollbar-track {
-  background: rgba(3, 25, 57, 0.3); /* 背景渐变深色部分半透明 */
+  background: rgba(3, 25, 57, 0.3);
+  /* 背景渐变深色部分半透明 */
   border-radius: 3px;
 }
 
 .scrollbar-custom::-webkit-scrollbar-thumb {
-  background-color: rgba(100, 120, 140, 0.5); /* 蓝灰色半透明滑块 */
+  background-color: rgba(100, 120, 140, 0.5);
+  /* 蓝灰色半透明滑块 */
   border-radius: 3px;
-  border: 1px solid rgba(2, 18, 42, 0.8); /* 边框与背景融合 */
+  border: 1px solid rgba(2, 18, 42, 0.8);
+  /* 边框与背景融合 */
 }
 
 .scrollbar-custom::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(120, 140, 160, 0.7); /* 悬停时略微提亮 */
+  background-color: rgba(120, 140, 160, 0.7);
+  /* 悬停时略微提亮 */
 }
+
 /* 修改子菜单字体大小 */
 :deep(.n-tabs-tab__label) {
   font-size: 20px;
