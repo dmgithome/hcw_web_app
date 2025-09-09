@@ -209,16 +209,15 @@ const handleScannerInput = async () => {
   }
 
   // 监测耗材是否已经在formData中存在
-  // 修改位置：替换原有的重复检查逻辑
+  // 检查重复扫码逻辑
   const existingIndex = formData.value.items.findIndex(
     (item: { rfid: any; }) => item.rfid === scannerInput.value
   );
   if (existingIndex > -1) {
-    // 移除原位置元素并添加到数组开头
     const [existingItem] = formData.value.items.splice(existingIndex, 1);
     formData.value.items.unshift(existingItem);
     message.success('该耗材已存在，无需重复添加！');
-    scannerInput.value = ''; // 清空输入框
+    scannerInput.value = '';
     return;
   }
 
@@ -227,38 +226,72 @@ const handleScannerInput = async () => {
   scannerInput.value = ''; // 清空输入框以便下次扫码
 
   try {
-    // 调用扫码API
+    // 1. 优先调用getConsumeOrReturnConsumablesByBarcodeApi查询耗材信息
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
       dataList: [currentBarcode]
     });
 
-    if (data) {
-      // 处理返回的数据
-      // 将扫码结果添加到表格数据中
-      if (data.takeList && data.takeList.length > 0) {
-
-        formData.value.cabinetID = data.takeList[0].cabinetID;
-        formData.value.cabinetName = data.takeList[0].cabinetName;
-        formData.value.items.unshift({
-          code: data.takeList?.[0]?.code,
-          name: data.takeList?.[0]?.name,
-          spec: data.takeList?.[0]?.spec,
-          manufacturer: data.takeList?.[0]?.manufacturer,
-          brand: data.takeList?.[0]?.brand,
-          rfid: currentBarcode,
-          batch: data.takeList?.[0]?.batch,
-          cabinetID: data.takeList?.[0]?.cabinetID,
-          cabinet: { name: data.takeList?.[0]?.cabinetName }
-        });
-        message.success('耗材添加成功');
-      } else {
-
-        // 确保cabinetID有默认值
-        const defaultCabinetID = deviceStore.getMainCabinet.id || 0;
-        const defaultCabinetName = deviceStore.getMainCabinet.name || '';
-
-        formData.value.cabinetID = data.takeList?.[0]?.cabinetID || defaultCabinetID;
-        formData.value.cabinetName = data.takeList?.[0]?.cabinetName || defaultCabinetName;
+    if (data?.takeList && data.takeList.length > 0) {
+      // 1.1 成功获取耗材信息
+      formData.value.cabinetID = data.takeList[0].cabinetID;
+      formData.value.cabinetName = data.takeList[0].cabinetName;
+      formData.value.items.unshift({
+        code: data.takeList[0].code,
+        name: data.takeList[0].name,
+        spec: data.takeList[0].spec,
+        manufacturer: data.takeList[0].manufacturer,
+        brand: data.takeList[0].brand,
+        rfid: currentBarcode,
+        batch: data.takeList[0].batch,
+        cabinetID: data.takeList[0].cabinetID,
+        cabinet: { name: data.takeList[0].cabinetName }
+      });
+      message.success('耗材添加成功');
+    } else {
+      // 确保cabinetID有默认值
+      const defaultCabinetID = deviceStore.getMainCabinet.id || 0;
+      const defaultCabinetName = deviceStore.getMainCabinet.name || '';
+      
+      // 修复空值检查错误：先检查data是否存在
+      const takeList = data?.takeList || [];
+      formData.value.cabinetID = takeList[0]?.cabinetID || defaultCabinetID;
+      formData.value.cabinetName = takeList[0]?.cabinetName || defaultCabinetName;
+      // 2. 第一个接口未查询到数据，调用queryStock处理耗材包
+      try {
+        let { data: stockData } = await queryStock(currentBarcode) as { data: { items: any[] } };
+        if (stockData && stockData.items && stockData.items.length > 0) {
+          // 2.1 处理耗材包数据
+          const newItems = stockData.items.map(item => ({
+            code: item.code || '',
+            name: item.name || '',
+            spec: item.spec || '',
+            manufacturer: item.manufacturer || '',
+            brand: item.brand || '',
+            rfid: item.rfid || currentBarcode,
+            batch: item.batch || '',
+            cabinetID: formData.value.cabinetID || 0,
+            cabinet: { name: formData.value.cabinetName || '' }
+          }));
+          formData.value.items.unshift(...newItems);
+          message.success(`成功添加${newItems.length}个耗材`);
+        } else {
+          // 2.2 耗材包接口无数据，添加单个rfid
+          formData.value.items.unshift({
+            code: '',
+            name: '',
+            spec: '',
+            manufacturer: '',
+            brand: '',
+            rfid: currentBarcode,
+            batch: '',
+            cabinetID: formData.value.cabinetID || 0,
+            cabinet: { name: formData.value.cabinetName || '' }
+          });
+        }
+      } catch (error) {
+        // 2.3 耗材包接口调用失败，仍添加rfid
+        console.error('查询耗材包失败:', error);
+        message.error('查询耗材包失败，但已记录RFID');
         formData.value.items.unshift({
           code: '',
           name: '',
@@ -276,6 +309,18 @@ const handleScannerInput = async () => {
   } catch (error) {
     console.error('扫码查询失败:', error);
     message.error('扫码查询失败，请重试');
+    // 3. 第一个接口调用失败，添加rfid
+    formData.value.items.unshift({
+      code: '',
+      name: '',
+      spec: '',
+      manufacturer: '',
+      brand: '',
+      rfid: currentBarcode,
+      batch: '',
+      cabinetID: formData.value.cabinetID || 0,
+      cabinet: { name: formData.value.cabinetName || '' }
+    });
   } finally {
     scannerInput.value = '';
   }
@@ -454,6 +499,7 @@ watch(visible, async (isVisible) => {
 
   }
 });
+
 
 </script>
 

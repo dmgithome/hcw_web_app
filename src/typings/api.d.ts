@@ -388,9 +388,90 @@ declare namespace SystemManagement {
 		SpdException = "spdException",
 	}
 
+	//获取登录登出日志搜索参数
+	export interface LoginLogoutLogSearchParams  {
+    /**
+     * 登录货柜
+     */
+    cabinetID: number | null;
+    /**
+     * 日期段，格式：[2025-08-01,2025-08-30]
+     */
+    date: string[] | null;
+    /**
+     * 当前页
+     */
+    page: number;
+    /**
+     * 分页大小
+     */
+    pagesize: number;
+    /**
+     * 结果
+     */
+    result: null | string;
+    /**
+     * 类型，类型，是登录还是登出，输入 :"login","logout"
+     */
+    type: null | string;
+    /**
+     * 用户ID
+     */
+    userID: number | null;
+    /**
+     *
+     * 方式，方式（账号、指纹、人脸、NFC、手动退出、自动退出），请指定方式："account","fingerprint","face","nfc","manualogout","autologout"
+     */
+    way: null | string;
 }
 
 
+	//获取登录登出日志
+	export interface LoginLogoutLogResponse {
+		data: LoginLogoutLogItem[];
+		next: number;
+		page: number;
+		pagecnt: number;
+		pagesize: number;
+		prev: number;
+		total: number;
+	}
+	//登录登出日志项
+	export interface LoginLogoutLogItem {
+		createdAt: string;
+		id: number;
+		result: string;
+		type: string;
+		updatedAt: string | null;
+		user: {
+			name: string;
+		};
+		userID: number;
+		way: string;
+	}
+
+	//添加登录登出日志
+	export interface AddLoginLogoutLogParams {
+    /**
+     * 操作结果，成功，失败:密码错误、账号错误、人脸识别失败等
+     */
+    result: string;
+    /**
+     * 操作类型，操作类型，是登录还是登出，输入 :"login","logout"
+     */
+    type: string;
+    /**
+     * 用户ID，用户ID
+     */
+    userID: number;
+    /**
+     *
+     * 操作方式，操作方式（账号、指纹、人脸、NFC、手动退出、自动退出），请指定方式："account","fingerprint","face","nfc","manualogout","autologout"
+     */
+    way: string;
+}
+
+}
 //库柜设置
 
 declare namespace CabinetManagement {

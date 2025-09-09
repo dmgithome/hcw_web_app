@@ -28,6 +28,7 @@ import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
 import InterfaceManagement from '@/views/system/interface/index.vue';
 import ErrorRecord from '@/views/system/error/index.vue';
+import SystemLog from '@/views/system/log/index.vue';
 import OperationMode from '~/src/views/surgery/operation/OperationMaterial.vue';
 import OperationTake from '~/src/views/surgery/surgerytake/index.vue';
 import OperationReturn from '~/src/views/surgery/surgeryreturn/index.vue';
@@ -54,25 +55,25 @@ export const functions = [
             title: '库存查询',
             icon: PieChartOutlined,
             component: 'InventoryIndex',
-            permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+            permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
         },
         children: [
             {
                 name: 'inventory_subcode', meta: {
                     title: '按耗材子编码展示', component: SubcodeQuery,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'inventory_batch', meta: {
                     title: '按批号展示', component: BatchQuery,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'inventory_unique', meta: {
                     title: '按唯一码展示', component: UniqueQuery,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             }
         ]
@@ -84,56 +85,56 @@ export const functions = [
             title: '记录查询',
             icon: FileSearchOutlined,
             component: 'RecordIndex',
-            permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+            permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
         },
         children: [
             {
                 name: 'record_take', meta: {
                     title: '取用记录', component: TakeRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'record_return', meta: {
                     title: '归还记录', component: ReturnRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'record_put', meta: {
                     title: '上架入库记录', component: PutRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'record_returnStock', meta: {
                     title: '退库记录', component: ReturnStockRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'record_overtakeHandle', meta: {
                     title: '越权处理记录', component: overtakeHandleRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'record_callInventoryErrorHandle', meta: {
                     title: '盘点异常处理记录', component: callInventoryErrorHandleRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             { name: 'record_takeOrReturnConfirm', meta: { title: '取用归还确认记录', component: takeOrReturnConfirm } },
             {
                 name: 'record_apply', meta: {
                     title: '申领记录', component: ApplyRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'record_trace', meta: {
                     title: '唯一码追溯', component: TraceRecord,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
         ]
@@ -144,7 +145,7 @@ export const functions = [
             title: '科室申领',
             icon: ShoppingOutlined,
             component: ApplyIndex,
-            permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+            permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
         }
     },
     // 第二行
@@ -155,31 +156,31 @@ export const functions = [
             title: '预警',
             icon: AlertFilled,
             component: 'AlertIndex',
-            permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+            permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
         },
         children: [
             {
                 name: 'alert_inventory', meta: {
                     title: '库存预警', component: InventoryAlert,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'alert_expiry', meta: {
                     title: '效期预警', component: ExpiryAlert,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'alert_overtake', meta: {
                     title: '越权取用预警', component: OvertakeAlert,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
                 name: 'alert_take', meta: {
                     title: '取用未归还预警', component: TakeAlert,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             },
             {
@@ -187,7 +188,7 @@ export const functions = [
                 meta: {
                     title: '',
                     component: DisabledAlert,
-                    permissions: ['admin', '管理员', '运维人员', '库管员', '护士']
+                    permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
                 }
             }
         ]
@@ -245,6 +246,12 @@ export const functions = [
                     title: '异常记录查询', component: ErrorRecord,
                     permissions: ['admin', '管理员', '运维人员']
                 }
+            },
+            {
+                name: 'system_log', meta: {
+                    title: '操作日志', component: SystemLog,
+                    permissions: ['admin', '管理员', '运维人员']
+                }
             }
         ]
     },
@@ -286,7 +293,7 @@ export const functions = [
             title: '开门',
             icon: UnlockFilled,
             component: 'OpenIndex',
-            permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+            permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
         }
     },
     // 手术模式模块
@@ -296,25 +303,25 @@ export const functions = [
             title: '手术模式',
             icon: DesktopOutlined,
             component: 'OperationModeIndex',
-            permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+            permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
         },
         children: [
             {
                 name: 'operation_take', meta: {
                     title: '耗材取用', component: OperationTake,
-                    permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
                 }
             },
             {
                 name: 'operation_mode', meta: {
                     title: '手术模式', component: OperationMode,
-                    permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
                 }
             },
             {
                 name: 'operation_return', meta: {
                     title: '耗材归还', component: OperationReturn,
-                    permissions: ['admin', '管理员', '运维人员', "库管员", "护士"]
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
                 }
             },
         ]

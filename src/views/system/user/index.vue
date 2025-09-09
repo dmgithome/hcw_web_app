@@ -226,6 +226,7 @@ const tableData = ref<UserInfoItem[]>([]);
 // 修改后的数据加载方法
 const loadUserData = async () => {
     try {
+       
         const response = await fetchUserInfoList({
             name: queryParams.value.name || undefined,
             dictionaryManagementPermission: queryParams.value.dictionaryManagementPermission || undefined,
@@ -324,7 +325,7 @@ async function handleDelete(row: any) {
 
 function handleSearch() {
     console.log('查询参数:', queryParams.value);
-
+    queryParams.value.page = 1;
     loadUserData(); // 直接调用现有的数据加载方法
 }
 

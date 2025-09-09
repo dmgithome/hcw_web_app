@@ -61,6 +61,7 @@ import { fetchLocalConsumableDictionaryList } from '@/service/api/dictionary'
 import { paginateSize } from '@/settings/table-paginate';
 import { NButton, NTag, useMessage, useDialog } from 'naive-ui'
 import { addStockWarningConsumable } from '@/service/api/parameter'
+import { createTableHeader } from '~/src/composables/table-header';
 
 const visible = ref(false)
 const selectedKeys = ref<string[]>([])
@@ -82,15 +83,15 @@ function createColumns(): DataTableColumns<ConsumableItem> {
             type: 'selection',
             fixed: 'left',
         },
-        { title: '耗材子编码', key: 'subCode' },
-        { title: '耗材名称', key: 'name' },
-        { title: '规格型号', key: 'specifiacation' },
-        { title: '生产厂家', key: 'manufacturer' },
-        { title: '品牌', key: 'brand' },
-        { title: '单位', key: 'unit' },
-        { title: '销售包装规格', key: 'sellPkgSpec' },
-        { title: '销售包装含量', key: 'sellPkgUnitNum' },
-        { title: '销售包装单位', key: 'sellPkgUnit' }
+        { title: () => createTableHeader('耗材子编码'), key: 'subCode' },
+        { title: () => createTableHeader('耗材名称'), key: 'name' },
+        { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
+        { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+        { title: () => createTableHeader('品牌'), key: 'brand' },
+        { title: () => createTableHeader('单位'), key: 'unit' },
+        { title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' }, 
+        { title: () => createTableHeader('销售包装含量'), key: 'sellPkgUnitNum' },
+        { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' }
     ]
 }
 

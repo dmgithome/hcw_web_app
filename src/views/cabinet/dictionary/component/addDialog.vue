@@ -37,8 +37,18 @@
             </n-form>
 
             <!-- 数据表格 -->
+            <div class="mb-2 flex justify-start">
+                <n-button 
+                    type="primary"
+                    @click="handleBatchAdd"
+                    :disabled="selectedRows.length === 0"
+                    style="margin-left: 8px"
+                >
+                    批量添加
+                </n-button>
+            </div>
             <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id"
-                @update:checked-row-keys="handleCheck" :style="{ height: `45vh` }"
+                @update:checked-row-keys="handleCheck" :style="{ height: `40vh` }"
                 flex-height />
             <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
                 :current-page="pagination.currentPage" @page-change="handlePageChange" />
@@ -135,6 +145,10 @@ const handlePageChange = async (newPage: number) => {
 
 // 表格列定义
 const columns: DataTableColumns<any> = [
+    {
+            type: 'selection',
+            fixed: 'left',
+        },
     { title: () => createTableHeader('耗材子编码'), key: 'subCode' },
     { title: () => createTableHeader('耗材名称'), key: 'name' },
     { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
@@ -161,6 +175,29 @@ const columns: DataTableColumns<any> = [
 
 const handleCheck = (keys: (string | number)[], rows: any[]) => {
     selectedRows.value = rows
+}
+
+// 新增批量添加处理函数
+const handleBatchAdd = async () => {
+    if (selectedRows.value.length === 0) return;
+
+    try {
+        const successRows: any[] = [];
+        for (const row of selectedRows.value) {
+            const { error } = await addLocalConsumableDictionaryList({ ...row });
+            if (!error) {
+                successRows.push(row);
+            }
+        }
+        emit('confirm', successRows);
+        if (successRows.length > 0) {
+            window.$message?.success(`成功添加 ${successRows.length} 条耗材`);
+        }
+        selectedRows.value = [];
+    } catch (error) {
+        console.error('批量添加失败:', error);
+        window.$message?.error('批量添加失败，请重试');
+    }
 }
 
 // 新增选中处理函数

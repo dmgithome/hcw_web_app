@@ -1,60 +1,62 @@
 <template>
-	<dark-mode-container class="global-header" :inverted="theme.header.inverted">
-		<n-layout-header
-			bordered
-			class="px-4 flex items-center"
-			style="height: 100%;background: linear-gradient(135deg, #02122A 0%, #031939 100%) !important;border-color: #1a2b44;"
-		>
-			<div class="flex-1 flex items-center gap-4">
-				<hover-container 
-					class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
-					:inverted="theme.header.inverted"
-				>
-					<div class="relative w-full h-full flex items-center">
-						<img 
-							src="/highvalue/userbackground.png" 
-							class="absolute inset-0 w-full h-full object-cover"
-						/>
-						<div class="flex items-center relative z-10">
-							<img src="/highvalue/account(x1).png" class="w-9 h-9" />
-							<n-text class="text-base mx-2 text-white" style="font-size: 16px!important">{{ userName }}</n-text>
-						</div>
-					</div>
-				</hover-container>
-				<n-button 
-					v-if="auth.userInfo?.userName" 
-					text @click="handleLogout" 
-					class="p-0"
-				>
-					<div class="relative">
-						<img src="/highvalue/exit.png" class="w-18 h-9" alt="退出登录" />
-						<span class="absolute inset-0 flex items-center justify-center text-white" style="font-size: 14px">退出登录</span>
-					</div>
-				</n-button>
-				<n-button 
-					v-else 
-					text @click="handleLogin" 
-					class="p-0"
-				>
-					<div class="relative">
-						<img src="/highvalue/login_x1.png" class="w-22 h-10 mt-1" style="margin-left:-13px" alt="登录" />
-						<span class="absolute inset-0 flex items-center justify-center text-white" style="font-size: 14px;margin-left:-23px">登录</span>
-					</div>
-				</n-button>
-			</div>
-			
-			<h1
-				class="font-bold bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent flex-1 text-center"
-				style="font-size: 28px"
-			>
-				{{ systemName }}
-			</h1>
-			
-			<div class="flex-1 flex justify-end">
-				<n-text class="text-gray-300 text-white" style="font-size: 18px">{{ currentTime }}</n-text>
-			</div>
-		</n-layout-header>
-	</dark-mode-container>
+  <dark-mode-container class="global-header" :inverted="theme.header.inverted">
+    <n-layout-header
+      bordered
+      class="px-4 flex items-center"
+      :style="headerStyle"
+    >
+      <div class="flex-1 flex items-center gap-4">
+        <hover-container 
+          class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
+          :inverted="theme.header.inverted"
+        >
+          <div class="relative w-full h-full flex items-center">
+            <img v-if="!isDoorhomeRoute" 
+              src="/highvalue/userbackground.png" 
+              class="absolute inset-0 w-full h-full object-cover"
+            />
+            <div class="flex items-center relative z-10">
+              <img src="/highvalue/account(x1).png" class="w-9 h-9" />
+              <n-text :class="textClass" class="text-base mx-2" style="font-size: 16px!important">{{ userName }}</n-text>
+            </div>
+          </div>
+        </hover-container>
+        <n-button 
+          v-if="auth.userInfo?.userName"
+          text @click="handleLogout"
+          class="p-0"
+        >
+          <div class="relative">
+            <!-- 路由为doorhome时移除退出图片 -->
+            <img v-if="!isDoorhomeRoute" src="/highvalue/exit.png" class="w-18 h-9" alt="退出登录" />
+           <span :class="textClass" class="absolute inset-0 flex items-center justify-center" style="font-size: 14px">退出登录</span>
+          </div>
+        </n-button>
+        <n-button 
+          v-else 
+          text @click="handleLogin"
+          class="p-0"
+        >
+          <div class="relative">
+            <img v-if="!isDoorhomeRoute" src="/highvalue/login_x1.png" class="w-22 h-10 mt-1" style="margin-left:-13px" alt="登录" />
+            <span :class="textClass" class="absolute inset-0 flex items-center justify-center" style="font-size: 14px;margin-left:-23px">登录</span>
+          </div>
+        </n-button>
+      </div>
+      
+      <h1
+        :class="titleClass"
+        class="font-bold flex-1 text-center"
+        style="font-size: 28px"
+      >
+        {{ systemName }}
+      </h1>
+      
+      <div class="flex-1 flex justify-end">
+        <n-text :class="textClass" style="font-size: 18px">{{ currentTime }}</n-text>
+      </div>
+    </n-layout-header>
+  </dark-mode-container>
 </template>
 
 <script setup lang="ts">
@@ -65,11 +67,22 @@ import dayjs from "dayjs";
 // import type { DropdownOption } from "naive-ui";
 import { useIconRender } from "@/composables";
 import { useRouter } from "vue-router";
+// 添加路由引入
+import { useRoute } from 'vue-router';
 
 const router = useRouter();
+// 添加当前路由对象
+const route = useRoute();
 
 const systemStore = useSystemStore();
-const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
+// 修改systemName计算属性，根据当前路由动态显示标题
+const systemName = computed(() => {
+  // 判断当前路由是否为doorhome
+  if (route.path === '/doorhome') {
+    return '耗材屋管理系统';
+  }
+  return systemStore.systemSettings?.systemName || '智能柜管理系统';
+});
 
 const theme = useThemeStore();
 const auth = useAuthStore();
@@ -142,10 +155,10 @@ function handleLogout() {
       await systemStore.initSystemSettings();
       
       if (systemStore.systemSettings?.systemExitLoginDisplayPage === 'loginpage') {
-        auth.resetAuthStore();
+        auth.resetAuthStore({ redirectToLogin: true }, "manualogout");
         isLoggedIn.value = false;
       } else {
-        auth.resetAuthStore({ redirectToLogin: false });
+        auth.resetAuthStore({ redirectToLogin: false }, "manualogout");
         isLoggedIn.value = false;
       }
     },
@@ -164,6 +177,24 @@ function handleLogin() {
   // 跳转到登录页面的逻辑
   router.push('/login');
 }
+// 添加路由判断计算属性
+const isDoorhomeRoute = computed(() => route.path === '/doorhome');
+
+// 动态header样式
+const headerStyle = computed(() => ({
+  height: '100%',
+  background: isDoorhomeRoute.value ? 'white' : 'linear-gradient(135deg, #02122A 0%, #031939 100%)',
+  borderColor: isDoorhomeRoute.value ? '#e5e7eb' : '#1a2b44'
+}));
+
+// 文本颜色class
+const textClass = computed(() => isDoorhomeRoute.value ? 'text-black' : 'text-white');
+
+// 标题样式class
+const titleClass = computed(() => isDoorhomeRoute.value
+  ? 'text-black' 
+  : 'bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent'
+);
 </script>
 
 <style scoped>
@@ -180,5 +211,20 @@ function handleLogin() {
 .toolbar {
 	overflow: hidden;
 	white-space: nowrap;
+}
+
+/* 添加primary按钮样式 */
+.primary-btn {
+  border: none !important;
+  padding: 8px 16px;
+  background-color: var(--primary-color) !important;
+  color: white !important;
+}
+
+/* 移除原有边框样式 */
+:deep(.n-button) {
+  &.primary-btn {
+    border-color: transparent !important;
+  }
 }
 </style>
