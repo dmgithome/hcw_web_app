@@ -640,6 +640,7 @@ const subMenus = computed(() => {
     // const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
     let { onShelfInboundMethod, outboundMethod } = systemStore.businessSettings || {};
     let { fullInventoryMode } = systemStore.systemSettings || {};
+    let { inventoryCountingMethod } = systemStore.systemSettings || {};
     const managementMap = {
       'management_none': onShelfInboundMethod === 'noOrder' ? "management_none" : '',
       'management_single': onShelfInboundMethod === 'hasOrder' ? 'management_single' : '',
@@ -647,6 +648,8 @@ const subMenus = computed(() => {
       'management_return': outboundMethod === 'noOrder' ? 'management_return' : '',
       'management_inventory': fullInventoryMode === 'RFID' ? 'management_inventory' : '',
       'management_scanner_inventory': fullInventoryMode === 'scanner' ? 'management_scanner_inventory' : '',
+      'management_readerOrder': inventoryCountingMethod === 'RFIDReader' ? 'management_readerOrder' : '',
+      'management_readerOrderReturn': inventoryCountingMethod === 'RFIDReader' ? 'management_readerOrderReturn' : '',
 
     };
 
@@ -655,10 +658,10 @@ const subMenus = computed(() => {
 
       if (!flagName && flagName !== '') return true;
 
-      return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return' | 'management_inventory' | 'management_scanner_inventory'];
+      return managementMap[flagName as unknown as 'management_none' | 'management_single' | 'management_hasOrderReturn' | 'management_return' | 'management_inventory' | 'management_scanner_inventory' | 'management_readerOrder' | 'management_readerOrderReturn'];
     }) || [];
     if (currentComponent.value) {
-      if (['management_none', 'management_single', 'management_hasOrderReturn', 'management_return', 'management_inventory', 'management_scanner_inventory'].includes(currentComponent.value.name)) {
+      if (['management_none', 'management_single', 'management_hasOrderReturn', 'management_return', 'management_inventory', 'management_scanner_inventory', 'management_readerOrder', 'management_readerOrderReturn'].includes(currentComponent.value.name)) {
         activeTab.value = currentComponent.value.name;
       } else {
         activeTab.value = subMenus[0]?.name || '';
