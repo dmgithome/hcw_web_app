@@ -32,6 +32,11 @@ import SystemLog from '@/views/system/log/index.vue';
 import OperationMode from '~/src/views/surgery/operation/OperationMaterial.vue';
 import OperationTake from '~/src/views/surgery/surgerytake/index.vue';
 import OperationReturn from '~/src/views/surgery/surgeryreturn/index.vue';
+import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
+import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
+import readerPutManagement from '~/src/views/management/readerOrder/index.vue';
+import readerReturnManagement from '@/views/management/readerOrderReturn/index.vue';
+import ReaderInventoryCount from '~/src/views/Inventorycount/reader/index.vue';
 
 import DisabledAlert from "@/views/_builtin/blank-page/index.vue"
 import {
@@ -208,6 +213,8 @@ export const functions = [
             { name: 'management_none', meta: { title: '无单入库', component: NonePutManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
             { name: 'management_return', meta: { title: '无单退库', component: ReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
             { name: 'management_hasOrderReturn', meta: { title: '有单退库', component: hasOrderReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
+            { name: 'management_readerOrder', meta: { title: '有单读码入库', component: readerPutManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
+            { name: 'management_readerOrderReturn', meta: { title: '有单读码退库', component: readerReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
             { name: 'management_inventory', meta: { title: 'RFID库存盘点', component: InventoryManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } },
             { name: 'management_scanner_inventory', meta: { title: '扫码库存盘点', component: ScannerInventoryManagement, permissions: ['admin', '管理员', '运维人员', '库管员',] } }
 
@@ -322,6 +329,48 @@ export const functions = [
                 name: 'operation_return', meta: {
                     title: '耗材归还', component: OperationReturn,
                     permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
+                }
+            },
+        ]
+    },
+    // 取还页模块
+    {
+        name: 'take_return_page',
+        meta: {
+            title: '取用归还',
+            icon: DesktopOutlined,
+            component: 'TakeReturnPageIndex',
+            permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
+        },
+        children: [
+            {
+                name: 'take_return_page_take', meta: {
+                    title: '读码取用', component: TakeReturnPageTake,
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
+                }
+            },
+            {
+                name: 'take_return_page_return', meta: {
+                    title: '读码归还', component: TakeReturnPageReturn,
+                    permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
+                }
+            },
+        ]
+    },
+    //库存盘点
+    {
+        name: 'inventory_count', 
+        meta: {
+            title: '库存盘点',
+            icon: DesktopOutlined,
+            component: 'TakeReturnPageIndex',
+            permissions: ['admin', '管理员', '运维人员', "库管员"]
+        },
+        children: [
+            {
+                name: 'inventory_count_reader', meta: {
+                    title: '读码盘点', component: ReaderInventoryCount,
+                    permissions: ['admin', '管理员', '运维人员', "库管员"]
                 }
             },
         ]

@@ -110,8 +110,13 @@
           <!-- 底部菜单栏 -->
           <div v-if="headerRef?.isLoggedIn" class="bottom-menu">
             <template v-for="(func, index) in functions" :key="index">
-              <button v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'lowValueCabinet' && func.name === 'operation_mode') && !(func.name === 'open' && !systemStore.systemSettings?.homepageOpenButton)" class="menu-btn"
-                @click="handleFunctionClick(func)">
+              <button
+                v-if="
+                  func.meta.permissions.includes(currentUserRole) &&
+                  !(currentScene === 'lowValueCabinet' && ['take_return_page', 'inventory_count'].includes(func.name)) &&
+                  !(func.name === 'open' && !systemStore.systemSettings?.homepageOpenButton)
+                "
+                class="menu-btn" @click="handleFunctionClick(func)">
                 {{ func.meta.title }}
               </button>
             </template>
@@ -120,8 +125,12 @@
         </div>
       </div>
 
-      <template v-else-if="currentScene === 'highValueCabinet'" id="high-value-cabinet">
-        <div id="high-value-cabinet-content1" class="" style="margin-top: -6rem; margin-bottom: 1vh;">
+<template v-else-if="currentScene === 'highValueCabinet'" id="high-value-cabinet">
+  <div :class="{ 'doctor-nurse': isDoctorNurse }">
+        <!-- 第一行：三个功能卡片 -->
+        <div id="high-value-cabinet-content1"
+     class="flex flex-wrap justify-center"
+     :style="{ marginTop: isDoctorNurse ? '4rem' : '-6rem', marginBottom: '1vh' }">
 
           <n-card hoverable @click="handleFunctionClick(functions[0])" class="small justify-center"
             style="background: transparent; border: none; box-shadow: none; position: relative;"
@@ -180,7 +189,9 @@
         <!-- margin-bottom: 1vh: 与第三行之间的间距为视窗高度的1% -->
         <!-- 这样可以确保在不同屏幕尺寸下保持一致的视觉比例 -->
         <!-- gap-4: 固定间距4个单位（1rem） -->
-        <div id="high-value-cabinet-content2" class="flex flex-wrap justify-center">
+        <div id="high-value-cabinet-content2"
+     class="flex flex-wrap justify-center"
+     :style="{ marginTop: isDoctorNurse ? '2rem' : '0' }">
           <!-- 预警卡片 -->
           <!-- w-[42vw]: 宽度为视窗宽度的42%，横跨较大区域 -->
           <!-- h-[11vh]: 高度为视窗高度的11%，相对较矮的横条形状 -->
@@ -308,6 +319,8 @@
             </n-card>
           </div>
         </div>
+
+  </div>
       </template>
 
       <!-- 耗材屋首页 -->
@@ -319,7 +332,11 @@
             style="margin-top: 4vh; height: 100%; width: 80%; display: flex; flex-wrap: wrap; justify-content: center; row-gap: 40px; column-gap: 30px; margin-left: auto; margin-right: auto;">
             <template v-for="(func, index) in functions" :key="index">
               <div
-                v-if="func.meta.permissions.includes(currentUserRole) && !(currentScene === 'consumableHouse' && func.name === 'open') && !(func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn')"
+                v-if="func.meta.permissions.includes(currentUserRole) &&
+                 !(currentScene === 'consumableHouse' && func.name === 'open') && 
+                 !(func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn') &&
+                  !(func.name === 'inventory_count' && systemStore.systemSettings?.fullInventoryMode !== 'Reader') && 
+                  !(func.name === 'take_return_page' && systemStore.systemSettings?.takeReturnPage !== 'ReadertakeReturn')"
                 class="menu-btn" style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;"
                 @click="handleFunctionClick(func)">
                 {{ func.meta.title }}
@@ -796,6 +813,13 @@ const loadingVisible = computed({
 const currentRFIDCount = computed(() => inventoryStore.currentRFIDCount)
 const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
 const currentUserId = computed(() => authStore.userInfo.userId);
+const isDoctorNurse = computed(() => {
+      // 增加调试输出
+      console.log('Current user role:', authStore.userInfo?.userRole);
+      const role = authStore.userInfo?.userRole.toLowerCase();
+      // 确保roles是数组且包含正确角色值
+      return role === '医生/护士';
+    });
 
 
 watch(showDrawer, (newVal: any) => {
