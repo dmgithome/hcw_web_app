@@ -1,6 +1,6 @@
 <template>
   <div class="table-container mt-4 relative">
-    
+
     <div class="center-title">
       <div class="stock-in">
         <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important;margin-top: -16px;">耗材取用</h1>
@@ -26,6 +26,7 @@ import { debounce } from 'lodash';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import openOrder from "~/src/components/common/open-order.vue";
 import { speakText } from '~/src/utils';
+import { TranscodingUtils } from '~/src/utils/transcoding';
 
 const props = defineProps({
   selectedMaterial: {
@@ -116,7 +117,7 @@ const debouncedProcess = debounce(async (MAC) => {
         !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid)
       );
       returnData.value.push(..._rs);
-    }else if(data?.takeList && data.takeList.length === 0){
+    } else if (data?.takeList && data.takeList.length === 0) {
       message.warning("没有找到对应的耗材信息，请检查！")
       // speakText("本次无退库耗材，请检查！")
     }
@@ -152,8 +153,7 @@ function handletMqttMessage() {
       console.log("收到库存盘点开始消息：", rawEPC);
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
-        .replace(/0{2}$/, '') // 去除前后导零
-        .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+
 
       if (EPCList.value.includes(EPC)) {
         return
@@ -164,16 +164,25 @@ function handletMqttMessage() {
       // if (!showModal.value && EPCList.value.length > 0) {
       //   showModal.value = true;
       // }
-      // 将信息保存到inStockCabinet
-      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
-        inventoryData.value[MAC].RFID.push(EPC);
+
+      // 需要调用 TranscodingUtils中的asciiToString 方法，进行转码
+      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
+     
+      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
+        if (EPC == "" || EPC == null) {
+          return
+        }
+        inventoryData.value[MAC].RFID.push(decodedEPC);
       }
       else {
         // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
         if (!inventoryData.value[MAC]) {
+          if (EPC == "" || EPC == null) {
+            return
+          }
           inventoryData.value[MAC] = {
             MAC,
-            RFID: [EPC],
+            RFID: [decodedEPC],
             isStopInventory: false,
           };
         }

@@ -139,6 +139,7 @@ import { ManagementSingle } from '@/typings/stock.d';
 import WarningDialog from './components/warningDialog.vue'; // 新增导入
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import dayjs from 'dayjs';
+import { TranscodingUtils } from '~/src/utils/transcoding';
 
 interface OrderInboundData {
   orderNumber: number;
@@ -356,8 +357,7 @@ function subscribeMQTT() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
 
     let EPC = payload.EPC.replace(/\s+/g, '')  // 去除所有空格
-      .replace(/0{2}$/, '') // 去除最后导零
-      .padStart(18, '0');
+  
 
     if (EPC && !EPCList.value.includes(EPC)) {
       EPCList.value.push(EPC);
@@ -365,7 +365,8 @@ function subscribeMQTT() {
       // if (!showModal.value && EPCList.value.length > 0) {
       //   showModal.value = true;
       // }
-      handleTagData({ ...payload, EPC }); // 改为调用封装后的方法
+      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
+      handleTagData({ ...payload, EPC:decodedEPC }); // 改为调用封装后的方法
     }
   });
 

@@ -25,6 +25,7 @@ import { debounce } from 'lodash';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import openOrder from "~/src/components/common/open-order.vue";
 import { speakText } from '~/src/utils';
+import { TranscodingUtils } from '~/src/utils/transcoding';
 
 const props = defineProps({
   selectedMaterial: {
@@ -151,28 +152,25 @@ function handletMqttMessage() {
       console.log("收到库存盘点开始消息：", rawEPC);
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
-        .replace(/0{2}$/, '') // 去除前后导零
-        .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
-
+      
       if (EPCList.value.includes(EPC)) {
         return
       }
       EPCList.value.push(EPC)
       currentCount.value++
-
-      // if (!showModal.value && EPCList.value.length > 0) {
-      //   showModal.value = true;
-      // }
-      // 将信息保存到inStockCabinet
-      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
-        inventoryData.value[MAC].RFID.push(EPC);
+      // 需要判断当前盘点方式是超高频还是高频
+  
+      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
+      
+      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
+        inventoryData.value[MAC].RFID.push(decodedEPC);
       }
       else {
         // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
         if (!inventoryData.value[MAC]) {
           inventoryData.value[MAC] = {
             MAC,
-            RFID: [EPC],
+            RFID: [decodedEPC],
             isStopInventory: false,
           };
         }

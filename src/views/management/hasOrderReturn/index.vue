@@ -82,6 +82,7 @@ import { computed } from 'vue';
 import { ManagementOutbound } from "~/src/typings/stock";
 import { useInventoryStore } from '@/store/modules/inventory';
 import { createTableHeader } from '@/composables/table-header';
+import { TranscodingUtils } from "~/src/utils/transcoding";
 
 const inventoryStore = useInventoryStore();
 const showLoading = ref(false);
@@ -615,8 +616,7 @@ function handleMqttMessage() {
       // 处理EPC数据格式
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
-        .replace(/0{2}$/, '') // 去除前后导零
-        .padStart(18, '0'); // 补充前导零到16位长度
+      
 
       // 避免重复添加同一个EPC
       if (EPCList.value.includes(EPC)) {
@@ -626,19 +626,22 @@ function handleMqttMessage() {
       EPCList.value.push(EPC)
       currentCount.value++
       // 将RFID信息保存到对应货柜的数据中
-      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
-        inventoryData.value[MAC].RFID.push(EPC);
+      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
+
+      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
+        inventoryData.value[MAC].RFID.push(decodedEPC);
       }
       else {
         // 如果该货柜的数据不存在，初始化一个
         if (!inventoryData.value[MAC]) {
           inventoryData.value[MAC] = {
             MAC,
-            RFID: [EPC],
+            RFID: [decodedEPC],
             isStopInventory: false,
           };
         }
       }
+
     }
   })
 

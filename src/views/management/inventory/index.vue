@@ -58,6 +58,7 @@ import { ManagementInventory } from '@/typings/stock.d';
 import { batchInventoryAPI, stockCheckApi, highFrequencyInventoryAPI } from '@/service/api';
 import { debounce } from 'lodash-es';
 import { createTableHeader } from '@/composables/table-header';
+import { TranscodingUtils } from '~/src/utils/transcoding';
 
 const deviceStore = useDeviceStore();
 const authStore = useAuthStore();
@@ -234,29 +235,32 @@ onMounted(() => {
   // 监听盘点消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
     let { EPC, IP } = payload;
+    console.log("收到库存盘点开始消息：", EPC,IP);
     try {
       EPC = EPC.replace(/\s+/g, '')
-        .replace(/0{2}$/, '')
-        .padStart(18, '0');
 
       if (EPC) {
         console.log("EPC:", EPC);
         // 检查IP地址是否存在
         if (IP) {
           // 如果IP地址已存在，更新对应的rfidList
+          const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ? TranscodingUtils.asciiToString(EPC) : EPC;
+
           if (cabinetRFIDMap.value[IP]) {
-            if (!cabinetRFIDMap.value[IP].rfidList.includes(EPC)) {
-              cabinetRFIDMap.value[IP].rfidList.push(EPC);
+            if (!cabinetRFIDMap.value[IP].rfidList.includes(decodedEPC)) {
+              cabinetRFIDMap.value[IP].rfidList.push(decodedEPC);
             }
           } else {
             // 从deviceStore获取货柜信息（假设有对应方法）
             const cabinetInfo = deviceStore.getDeviceBymac(IP);
+            console.log("标签:cabinetInfo:", cabinetInfo);
             if (cabinetInfo?.id && cabinetInfo?.name) {  // 添加空值检查
               cabinetRFIDMap.value[IP] = {
                 cabinetID: cabinetInfo.id,
                 cabinetName: cabinetInfo.name,
-                rfidList: [EPC]
+                rfidList: [decodedEPC]
               };
+
             } else {
               console.error(`未找到IP为${IP}的货柜信息`);  // 改为console.error避免阻塞流程
               return;  // 新增return防止后续操作

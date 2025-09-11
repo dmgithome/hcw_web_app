@@ -46,6 +46,7 @@ import { generateMockConsumables } from './utils';
 import { speakText } from '~/src/utils';
 import { createTableHeader } from '@/composables/table-header';
 import dayjs from 'dayjs';
+import { TranscodingUtils } from '~/src/utils/transcoding';
 
 type TableDataItem = {
   batch: string;
@@ -281,14 +282,14 @@ function handletMqttMessage() {
   // 在这里处理接收到的 MQTT 消息
   // 监听盘点结果消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
+    console.log('收到盘点结果消息:', payload);
     if (systemStore.inventoryType === 'inbound') {
       const { EPC: rawEPC, IP: MAC } = payload;
       console.log('EPC:', rawEPC);
       // 新增数据处理逻辑
       const EPC = rawEPC
         .replace(/\s+/g, '') // 去除所有空格
-        .replace(/0{2}$/, '') // 去除前后导零
-        .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+     
       // 注意！！！临时移除
       // if (EPC.startsWith('E')) {
       //   console.error('检测到异常标签:', EPC);
@@ -300,16 +301,18 @@ function handletMqttMessage() {
       }
       EPCList.value.push(EPC);
       // 将信息保存到inStockCabinet
+      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
+
       if (inStockCabinet.value && inStockCabinet.value[MAC]) {
-        if (!inStockCabinet.value[MAC].RFID.includes(EPC)) {
-          inStockCabinet.value[MAC].RFID.push(EPC);
+        if (!inStockCabinet.value[MAC].RFID.includes(decodedEPC)) {
+          inStockCabinet.value[MAC].RFID.push(decodedEPC);
         }
       } else {
         // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
         if (!inStockCabinet.value[MAC]) {
           inStockCabinet.value[MAC] = {
             MAC,
-            RFID: [EPC],
+            RFID: [decodedEPC],
             isStopInventory: false
           };
         }

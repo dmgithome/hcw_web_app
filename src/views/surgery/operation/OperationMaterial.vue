@@ -18,8 +18,9 @@
       <Step1SelectOperation v-show="currentStep === 0" @next="(data) => handleNextStep(1, data)" />
       <Step2TakeMaterials v-show="currentStep === 1" :data="selectedOperation" @next="() => handleNextStep(2)"
         @back="() => handlePrevStep(0)" />
-      <Step3ConfirmMaterials v-show="currentStep === 2" :data="selectedOperation" :takeList="takeList" :returnList="returnList"
-        @back="() => handlePrevStep(1)" @complete="handleComplete" @resetSteps="handleResetSteps" />
+      <Step3ConfirmMaterials v-show="currentStep === 2" :data="selectedOperation" :takeList="takeList"
+        :returnList="returnList" @back="() => handlePrevStep(1)" @complete="handleComplete"
+        @resetSteps="handleResetSteps" />
     </div>
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
 
@@ -40,6 +41,7 @@ import { debounce } from 'lodash';
 import { consumeOrReturnConsumablesApi } from '~/src/service'
 // 添加Consumable类型导入
 import type { ManagementTakeOrReturn } from '~/src/typings/stock'
+import { TranscodingUtils } from '~/src/utils/transcoding'
 
 const currentStep = ref(0)
 const stepStatus = ref<'process' | 'finish' | 'error'>('process')
@@ -150,7 +152,7 @@ const debouncedProcess = debounce(async (MAC) => {
       //   !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid)
       // );
       // returnData.value.push(..._rs);
-      
+
       takeList.value = data.takeList;  // 添加这行代码
       message.success(`成功获取${data.takeList.length}条取用耗材信息`);
     }
@@ -158,7 +160,7 @@ const debouncedProcess = debounce(async (MAC) => {
       returnList.value = data.returnList;  // 添加这行代码
       message.success(`成功获取${data.returnList.length}条归还耗材信息`);
     }
-    else if(data?.takeList && data.takeList.length === 0){
+    else if (data?.takeList && data.takeList.length === 0) {
       message.warning("没有找到对应的耗材信息，请检查！")
       // speakText("本次无退库耗材，请检查！")
     }
@@ -186,8 +188,7 @@ const subscribeMqttEvents = () => {
       console.log("收到库存盘点开始消息：", rawEPC);
       const EPC = rawEPC
         .replace(/\s+/g, '')  // 去除所有空格
-        .replace(/0{2}$/, '') // 去除前后导零
-        .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
+    
 
       if (EPCList.value.includes(EPC)) {
         return
@@ -195,23 +196,22 @@ const subscribeMqttEvents = () => {
       EPCList.value.push(EPC)
       currentCount.value++
 
-      // if (!showModal.value && EPCList.value.length > 0) {
-      //   showModal.value = true;
-      // }
-      // 将信息保存到inStockCabinet
-      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
-        inventoryData.value[MAC].RFID.push(EPC);
+      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ? TranscodingUtils.asciiToString(EPC) : EPC;
+
+      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
+        inventoryData.value[MAC].RFID.push(decodedEPC);
       }
       else {
         // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
         if (!inventoryData.value[MAC]) {
           inventoryData.value[MAC] = {
             MAC,
-            RFID: [EPC],
+            RFID: [decodedEPC],
             isStopInventory: false,
           };
         }
       }
+
     }
 
 
