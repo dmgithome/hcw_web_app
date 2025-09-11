@@ -106,7 +106,8 @@ const interfaceNameOptions = [
   { label: '提交有单入库', value: '提交有单入库' },
   { label: '提交有单退库', value: '提交有单退库' },
   { label: '获取手术与患者信息列表', value: '获取手术与患者信息列表' },
-  { label: '提交盘点数据异常反馈', value: '提交盘点数据异常反馈' }
+  { label: '提交盘点数据异常反馈', value: '提交盘点数据异常反馈' },
+  { label: '提交手术取用归还记录', value: '提交手术取用归还记录' },
 ]
 
 

@@ -167,6 +167,7 @@ const fetchSurgeryData = async () => {
         surgeryCode: item.surgeryCode,
         surgeryName: item.surgeryName,
         patientName: item.patientName,
+        patientId: item.patientId,
         patientGender: item.patientGender,
         surgeryTime: item.surgeryTime,
         comment: item.comment || '无'

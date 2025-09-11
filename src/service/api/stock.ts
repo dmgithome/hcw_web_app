@@ -56,6 +56,13 @@ export const createTakeAndReturnLogApi = async (params: {
      closeDoorTime: any;
      takeList: any;
      returnList: any;
+     mode?:"normal"|"surgery",
+     surgeryInfo?:{
+          surgeryId: string,
+          surgeryCode: string,
+          pentientId:string,
+          patientName: string,
+     }
 }) => {
      const data = await request.post("/api/stock/createTakeAndReturnLog", params);
      return data;

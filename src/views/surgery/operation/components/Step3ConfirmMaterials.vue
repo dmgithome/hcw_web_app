@@ -359,13 +359,19 @@ onUnmounted(() => {
 
 // 更新接口定义
 export interface CreateTakeAndReturnLogParams {
-  surgeryId: string
   takeList: ManagementTakeOrReturn.Consumable[]
   returnList: ManagementTakeOrReturn.Consumable[]
   cabinetID: number
   userID: number
   openDoorTime: string
-  closeDoorTime: string
+  closeDoorTime: string,
+  mode: "surgery" | "normal",
+  surgeryInfo: {
+    surgeryId: string
+    surgeryCode: string
+    pentientId: string 
+    patientName: string
+  }
 }
 
 const handleConfirm = async () => {
@@ -391,9 +397,16 @@ const handleConfirm = async () => {
   const openDoorTime = inventoryStore.inventoryInfo[macAddress]?.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss')
   const closeDoorTime = inventoryStore.inventoryInfo[macAddress]?.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss')
 
+  console.log('手术信息', props.data)
   // 准备接口参数
   const params: CreateTakeAndReturnLogParams = {
-    surgeryId: props.data.id,
+    surgeryInfo:{
+      surgeryId: props.data.id,
+      surgeryCode: props.data.surgeryCode,
+      pentientId: props.data.patientId,
+      patientName: props.data.patientName,
+    },
+    mode:"surgery",
     takeList: props.takeList,
     returnList: props.returnList,
     cabinetID,
@@ -404,12 +417,12 @@ const handleConfirm = async () => {
 
   try {
     loading.value = true
-    const { error } = await createTakeAndReturnLogApi(params)
+    const { error ,message:msg} = await createTakeAndReturnLogApi(params)
     if (error) {
       message.error(`创建记录失败: ${error.msg || '未知错误'}`)
       return
     }
-    message.success('创建取用归还记录成功')
+    message.success(msg+"")
     emit('complete')
     // 新增：触发重置事件
     // emit('resetSteps')
