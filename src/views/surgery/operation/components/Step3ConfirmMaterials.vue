@@ -61,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h, watch } from 'vue'
+import { ref, computed, h, watch, onMounted, onUnmounted } from 'vue'
 import { 
   NButton,
   NCard,
@@ -301,7 +301,6 @@ const detailColumns: DataTableColumns<DetailMaterialRow> = [
   { title: '生产厂家', key: 'factory', align: 'center' },
   { title: '品牌', key: 'brand', align: 'center' },
   { title: '规格型号', key: 'spec', align: 'center' },
-   { title: '批号', key: 'batch', align: 'center' },
   { title: '失效日期', key: 'expiryDate', align: 'center' },
   { title: '生产日期', key: 'productionDate', align: 'center' }
 ]
@@ -327,9 +326,36 @@ const handleDetail = (row: GroupedMaterial) => {
 const emit = defineEmits(['back', 'complete', 'resetSteps'])
 
 
-
 const message = useMessage()
 const loading = ref(false)
+// 新增：自动提交定时器
+const autoSubmitTimer = ref<NodeJS.Timeout | null>(null)
+
+// 监听数据加载完成后启动定时器
+watch([() => props.takeList, () => props.returnList], ([newTakeList, newReturnList]) => {
+// 当取用列表或归还列表有数据时开始计时
+if ((newTakeList.length > 0 || newReturnList.length > 0) && !autoSubmitTimer.value) {
+autoSubmitTimer.value = setTimeout(() => {
+if (!loading.value) {
+message.warning('30秒内未操作，自动提交取用归还记录')
+handleConfirm()
+}
+}, 30000)
+}
+}, { immediate: true })
+
+// 组件挂载时仅初始化，不启动定时器
+onMounted(() => {
+// 清空定时器变量
+autoSubmitTimer.value = null
+})
+
+// 组件卸载时清除定时器
+onUnmounted(() => {
+  if (autoSubmitTimer.value) {
+    clearTimeout(autoSubmitTimer.value)
+  }
+})
 
 // 更新接口定义
 export interface CreateTakeAndReturnLogParams {
@@ -343,6 +369,11 @@ export interface CreateTakeAndReturnLogParams {
 }
 
 const handleConfirm = async () => {
+   // 清除自动提交定时器
+  if (autoSubmitTimer.value) {
+    clearTimeout(autoSubmitTimer.value)
+    autoSubmitTimer.value = null
+  }
   // 获取必要的store
   const authStore = useAuthStore()
   const deviceStore = useDeviceStore()
@@ -381,7 +412,7 @@ const handleConfirm = async () => {
     message.success('创建取用归还记录成功')
     emit('complete')
     // 新增：触发重置事件
-    emit('resetSteps')
+    // emit('resetSteps')
   } catch (e) {
     message.error(`创建记录异常: ${e instanceof Error ? e.message : '未知异常'}`)
   } finally {

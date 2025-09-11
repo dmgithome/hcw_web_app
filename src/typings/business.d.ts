@@ -6,7 +6,7 @@ declare namespace Auth {
 	 * - admin: 管理员
 	 * - user: 用户
 	 */
-	type RoleType = "super" | "admin" | "user";
+	type RoleType = "super" | "admin" | "user" | "医生/护士";
 
 	/** 用户信息 */
 	interface UserInfo {

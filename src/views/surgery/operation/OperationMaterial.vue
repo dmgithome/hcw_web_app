@@ -108,6 +108,15 @@ const handleComplete = () => {
   }
   stepStatus.value = 'finish'
   console.log('所有步骤已完成')
+  // 添加步骤重置逻辑
+  setTimeout(() => {
+    currentStep.value = 0
+    completedSteps.value = []
+    stepStatus.value = 'process'
+    selectedOperation.value = null
+    takeList.value = []
+    returnList.value = []
+  }, 1500)
 }
 const handleResetSteps = () => {
   // 清空列表数据
@@ -160,10 +169,13 @@ const debouncedProcess = debounce(async (MAC) => {
       returnList.value = data.returnList;  // 添加这行代码
       message.success(`成功获取${data.returnList.length}条归还耗材信息`);
     }
+
     else if (data?.takeList && data.takeList.length === 0) {
       message.warning("没有找到对应的耗材信息，请检查！")
       // speakText("本次无退库耗材，请检查！")
     }
+    // API返回数据后自动跳转到第三步
+    handleNextStep(2);
   } catch (e) {
     console.error("处理失败:", e);
     message.error("获取耗材信息失败，请重试");

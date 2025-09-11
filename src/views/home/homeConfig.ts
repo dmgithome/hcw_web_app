@@ -30,7 +30,6 @@ import InterfaceManagement from '@/views/system/interface/index.vue';
 import ErrorRecord from '@/views/system/error/index.vue';
 import SystemLog from '@/views/system/log/index.vue';
 import OperationMode from '~/src/views/surgery/operation/OperationMaterial.vue';
-import OperationTake from '~/src/views/surgery/surgerytake/index.vue';
 import OperationReturn from '~/src/views/surgery/surgeryreturn/index.vue';
 import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
 import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
@@ -314,20 +313,14 @@ export const functions = [
         },
         children: [
             {
-                name: 'operation_take', meta: {
-                    title: '耗材取用', component: OperationTake,
-                    permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
-                }
-            },
-            {
                 name: 'operation_mode', meta: {
-                    title: '手术模式', component: OperationMode,
+                    title: '手术模式取用', component: OperationMode,
                     permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
                 }
             },
             {
                 name: 'operation_return', meta: {
-                    title: '耗材归还', component: OperationReturn,
+                    title: '手术模式归还', component: OperationReturn,
                     permissions: ['admin', '管理员', '运维人员', "库管员", "医生/护士"]
                 }
             },

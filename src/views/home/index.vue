@@ -286,6 +286,42 @@
           </n-card>
         </div>
 
+        <!-- 医生护士可见的：手术耗材取用和手术耗材归还 -->
+        <div id="high-value-cabinet-content4" class="" style="margin-top: -3vh;"
+         v-if="authStore.userInfo?.userRole === '医生/护士'">
+          <!-- 手术耗材取用 -->
+          <n-card v-if="isCardVisible(9)" hoverable @click="handleFunctionClick(functions[8]?.children?.[0] ?? {})"
+            class="medium justify-center"
+            style="background: transparent; border: none; box-shadow: none; position: relative;">
+            <template #cover>
+              <div class="p-4 text-center" style="position: relative; height: 100%;">
+                <img src="/highvalue/management(x1).png" alt="手术耗材取用"
+                  style="width: 100%; height: 100%; object-fit: cover;" />
+                <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
+                <h3 class="text-center text-lg font-medium text-white font-bold"
+                  style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                  {{ functions[8]?.children?.[0]?.meta?.title }}
+                </h3>
+              </div>
+            </template>
+          </n-card>
+          <!-- 手术耗材归还 -->
+          <n-card v-if="isCardVisible(9)" hoverable @click="handleFunctionClick(functions[8]?.children?.[1] ?? {})"
+            class="medium justify-center"
+            style="background: transparent; border: none; box-shadow: none; position: relative;">
+            <template #cover>
+              <div class="p-4 text-center" style="position: relative; height: 100%;">
+                <img src="/highvalue/system(x1).png" alt="手术耗材归还" style="width: 100%; height: 100%; object-fit: cover;" />
+                <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
+                <h3 class="text-center text-lg font-medium text-white font-bold"
+                  style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); margin: 0; width: 100%; z-index: 10;">
+                  {{ functions[8]?.children?.[1]?.meta?.title }}
+                </h3>
+              </div>
+            </template>
+          </n-card>
+        </div>
+
         <!-- 开门模块：固定定位在页面右下角 -->
         <!-- fixed: 固定定位，相对于浏览器视窗定位 -->
         <!-- bottom-8: 距离底部8个单位（2rem） -->
@@ -892,7 +928,8 @@ const isCardVisible = (index: number) => {
     5: false, // 系统设置（默认隐藏）
     6: ['库管员'].includes(currentUserRole.value), // 货柜设置
     7: ['库管员', '医生/护士'].includes(currentUserRole.value), // 开门
-    8: ['库管员', '医生/护士'].includes(currentUserRole.value) // 开门模拟盘点
+    8: ['库管员', '医生/护士'].includes(currentUserRole.value), // 开门模拟盘点
+    9: ['医生/护士'].includes(currentUserRole.value), // 手术模块
   };
   return cardPermissions[index as keyof typeof cardPermissions] ?? false;
 };
@@ -1174,6 +1211,13 @@ const handleRecordClick = (index: number) => {
   justify-content: center;
   align-items: center;
 }
+#high-value-cabinet-content4 {
+  display: flex;
+  /* flex-wrap: wrap;
+  gap: min(1vw, 20px); */
+  justify-content: center;
+  align-items: center;
+}
 
 /* 0-400px 超小屏 */
 @media (max-width: 449px) {
@@ -1183,6 +1227,14 @@ const handleRecordClick = (index: number) => {
 
   #high-value-cabinet-content1,
   #high-value-cabinet-content3 {
+    display: flex;
+    /* flex-wrap: wrap;
+  gap: min(1vw, 20px); */
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  #high-value-cabinet-content4 {
     display: flex;
     /* flex-wrap: wrap;
   gap: min(1vw, 20px); */
@@ -1300,6 +1352,7 @@ const handleRecordClick = (index: number) => {
     }
 
     #high-value-cabinet-content3,
+    #high-value-cabinet-content4,
     #high-value-cabinet-content1,
     #high-value-cabinet-content2 {
       margin-bottom: 2vh !important;
@@ -1317,6 +1370,7 @@ const handleRecordClick = (index: number) => {
     }
 
     #high-value-cabinet-content3,
+    #high-value-cabinet-content4,
     #high-value-cabinet-content1,
     #high-value-cabinet-content2 {
       margin-bottom: 3vh !important;
@@ -1376,6 +1430,7 @@ const handleRecordClick = (index: number) => {
     }
 
     #high-value-cabinet-content3,
+    #high-value-cabinet-content4,
     #high-value-cabinet-content1,
     #high-value-cabinet-content2 {
       margin-bottom: 2vh !important;
@@ -1393,6 +1448,7 @@ const handleRecordClick = (index: number) => {
     }
 
     #high-value-cabinet-content3,
+    #high-value-cabinet-content4,
     #high-value-cabinet-content1,
     #high-value-cabinet-content2 {
       margin-bottom: 3vh !important;
@@ -1417,6 +1473,7 @@ const handleRecordClick = (index: number) => {
   }
 
   #high-value-cabinet-content3,
+  #high-value-cabinet-content4,
   #high-value-cabinet-content1,
   #high-value-cabinet-content2 {
     margin-bottom: 3vh !important;
