@@ -4,6 +4,7 @@ export const views: Record<
   PageRoute.LastDegreeRouteKey,
   RouteComponent | (() => Promise<{ default: RouteComponent }>)
 > = {
+  Inventorycount_reader: () => import('./Inventorycount/reader/index.vue'),
   403: () => import('./_builtin/403/index.vue'),
   404: () => import('./_builtin/404/index.vue'),
   500: () => import('./_builtin/500/index.vue'),
@@ -27,6 +28,7 @@ export const views: Record<
   cabinet_setting: () => import('./cabinet/setting/index.vue'),
   dashboard_analysis: () => import('./dashboard/analysis/index.vue'),
   dashboard_workbench: () => import('./dashboard/workbench/index.vue'),
+  doorhome: () => import('./doorhome/index.vue'),
   home: () => import('./home/index.vue'),
   home_takeConfirm: () => import('./home/takeConfirm/index.vue'),
   inventory_batch: () => import('./inventory/batch/index.vue'),
@@ -36,6 +38,8 @@ export const views: Record<
   management_hasOrderReturn: () => import('./management/hasOrderReturn/index.vue'),
   management_inventory: () => import('./management/inventory/index.vue'),
   management_none: () => import('./management/none/index.vue'),
+  management_readerOrder: () => import('./management/readerOrder/index.vue'),
+  management_readerOrderReturn: () => import('./management/readerOrderReturn/index.vue'),
   management_return: () => import('./management/return/index.vue'),
   management_single: () => import('./management/single/index.vue'),
   record_apply: () => import('./record/apply/index.vue'),
@@ -48,9 +52,11 @@ export const views: Record<
   record_takeOrReturnConfirm: () => import('./record/takeOrReturnConfirm/index.vue'),
   record_trace: () => import('./record/trace/index.vue'),
   surgery_surgeryreturn: () => import('./surgery/surgeryreturn/index.vue'),
-  surgery_surgerytake: () => import('./surgery/surgerytake/index.vue'),
   system_error: () => import('./system/error/index.vue'),
   system_interface: () => import('./system/interface/index.vue'),
+  system_log: () => import('./system/log/index.vue'),
   system_setting: () => import('./system/setting/index.vue'),
-  system_user: () => import('./system/user/index.vue')
+  system_user: () => import('./system/user/index.vue'),
+  takeandreturn_readerreturn: () => import('./takeandreturn/readerreturn/index.vue'),
+  takeandreturn_readertake: () => import('./takeandreturn/readertake/index.vue')
 };

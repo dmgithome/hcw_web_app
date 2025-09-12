@@ -16,6 +16,8 @@ declare namespace PageRoute {
    * @translate 页面路由
    */
   type RouteKey =
+    | 'Inventorycount'
+    | 'Inventorycount_reader'
     | '403'
     | '404'
     | '500'
@@ -40,6 +42,7 @@ declare namespace PageRoute {
     | 'dashboard'
     | 'dashboard_analysis'
     | 'dashboard_workbench'
+    | 'doorhome'
     | 'home'
     | 'home_takeConfirm'
     | 'inventory'
@@ -51,6 +54,8 @@ declare namespace PageRoute {
     | 'management_hasOrderReturn'
     | 'management_inventory'
     | 'management_none'
+    | 'management_readerOrder'
+    | 'management_readerOrderReturn'
     | 'management_return'
     | 'management_single'
     | 'record'
@@ -65,12 +70,15 @@ declare namespace PageRoute {
     | 'record_trace'
     | 'surgery'
     | 'surgery_surgeryreturn'
-    | 'surgery_surgerytake'
     | 'system'
     | 'system_error'
     | 'system_interface'
+    | 'system_log'
     | 'system_setting'
-    | 'system_user';
+    | 'system_user'
+    | 'takeandreturn'
+    | 'takeandreturn_readerreturn'
+    | 'takeandreturn_readertake';
 
   /**
    * last degree route key, which has the page file
@@ -78,6 +86,7 @@ declare namespace PageRoute {
    */
   type LastDegreeRouteKey = Extract<
     RouteKey,
+    | 'Inventorycount_reader'
     | '403'
     | '404'
     | '500'
@@ -99,6 +108,7 @@ declare namespace PageRoute {
     | 'cabinet_setting'
     | 'dashboard_analysis'
     | 'dashboard_workbench'
+    | 'doorhome'
     | 'home'
     | 'home_takeConfirm'
     | 'inventory_batch'
@@ -108,6 +118,8 @@ declare namespace PageRoute {
     | 'management_hasOrderReturn'
     | 'management_inventory'
     | 'management_none'
+    | 'management_readerOrder'
+    | 'management_readerOrderReturn'
     | 'management_return'
     | 'management_single'
     | 'record_apply'
@@ -120,10 +132,12 @@ declare namespace PageRoute {
     | 'record_takeOrReturnConfirm'
     | 'record_trace'
     | 'surgery_surgeryreturn'
-    | 'surgery_surgerytake'
     | 'system_error'
     | 'system_interface'
+    | 'system_log'
     | 'system_setting'
     | 'system_user'
+    | 'takeandreturn_readerreturn'
+    | 'takeandreturn_readertake'
   >;
 }

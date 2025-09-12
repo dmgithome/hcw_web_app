@@ -7,6 +7,7 @@ import { setupAssets } from "./plugins";
 import { setupStore, useAppStore, useAuthStore } from "./store";
 import { setupI18n } from "./locales";
 import { useMqttStore } from '@/store/mqtt';
+import { useInventoryStore } from "./store/modules/inventory";
 
 
 async function setupApp() {
@@ -46,6 +47,28 @@ async function setupApp() {
 	const baseUrl = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 	const mqttConfig = await fetch(baseUrl + 'mqtt.json').then(res => res.json());
 	mqttStore.initialize(mqttConfig);
+	
+	// 将MQTT store暴露到window对象，用于异常恢复
+	(window as any).mqttStore = mqttStore;
+	
+	// 初始化库存处理器并暴露相关组件
+	const { atomicCounter, InventoryStateManager, messageQueues } = await import('./mqtt').then(m => {
+		const handlers = m.initInventoryHandlers();
+		return {
+			atomicCounter: handlers.atomicCounter,
+			InventoryStateManager: handlers.InventoryStateManager,
+			messageQueues: handlers.messageQueues
+		};
+	});
+	
+	// 暴露MQTT相关组件到window对象
+	(window as any).atomicCounter = atomicCounter;
+	(window as any).InventoryStateManager = InventoryStateManager;
+	(window as any).messageQueues = messageQueues;
+	
+	// 启动异常恢复机制
+	const inventoryStore = useInventoryStore();
+	inventoryStore.startAutoRecovery();
 }
 
 setupApp();
