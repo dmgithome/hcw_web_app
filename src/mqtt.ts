@@ -641,8 +641,20 @@ export function initInventoryHandlers() {
 
   // 处理盘点完成
   const handleInventoryCompleted = async (MAC: string) => {
+    console.log(`开始处理盘点完成 - MAC: ${MAC}`);
+    
     // 等待消息队列处理完成
     await waitForQueueCompletion(MAC);
+
+    // 数据一致性验证
+    const validation = validateDataConsistency(MAC);
+    if (!validation.isValid) {
+      console.error(`MAC ${MAC} 数据一致性验证失败:`, validation.errors);
+      if (message && typeof message.error === 'function') {
+        message.error(`数据验证失败，盘点结果可能不完整`);
+      }
+      // 即使验证失败，也继续处理，但记录警告
+    }
 
     // 获取盘点到的标签数量
     const tagCount = inventoryStore.inStockCabinet[MAC]?.RFID?.length || 0;
@@ -680,6 +692,51 @@ export function initInventoryHandlers() {
     }
   };
 
+  // 数据一致性验证函数
+  const validateDataConsistency = (MAC: string) => {
+    const errors: string[] = [];
+    const cabinet = inventoryStore.inStockCabinet[MAC];
+    
+    if (!cabinet) {
+      errors.push(`未找到MAC ${MAC} 的柜子数据`);
+      return { isValid: false, errors };
+    }
+
+    // 检查Set和数组同步
+    if (cabinet._rfidSet && cabinet._rfidSet.size !== cabinet.RFID.length) {
+      errors.push(`Set和数组不同步: Set大小=${cabinet._rfidSet.size}, 数组长度=${cabinet.RFID.length}`);
+    }
+
+    // 检查重复的RFID标签
+    const uniqueRFIDs = new Set(cabinet.RFID);
+    if (uniqueRFIDs.size !== cabinet.RFID.length) {
+      errors.push(`存在重复的RFID标签: 唯一数量=${uniqueRFIDs.size}, 总数量=${cabinet.RFID.length}`);
+    }
+
+    // 检查计数器一致性
+    const mqttCount = atomicCounter.get(MAC);
+    const rfidCount = cabinet.RFID.length;
+    if (Math.abs(mqttCount - rfidCount) > 10) { // 允许一定的误差范围
+      errors.push(`MQTT消息计数与RFID标签数量差异过大: MQTT=${mqttCount}, RFID=${rfidCount}`);
+    }
+
+    // 检查消息队列是否真的清空
+    const remainingMessages = messageQueues.value[MAC]?.length || 0;
+    if (remainingMessages > 0) {
+      errors.push(`消息队列未完全清空: 剩余${remainingMessages}条消息`);
+    }
+
+    // 检查待处理的批量更新
+    if (batchUpdates.currentRFIDCount > 0) {
+      errors.push(`仍有待处理的批量更新: ${batchUpdates.currentRFIDCount}`);
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  };
+
   // 处理盘点停止
   const handleInventoryStopped = async (MAC: string) => {
     console.log(`盘点被停止: ${MAC}`);
@@ -701,45 +758,119 @@ export function initInventoryHandlers() {
 
   // 等待消息队列处理完成
   const waitForQueueCompletion = async (MAC: string) => {
-    const maxWaitTime = 5000; // 最大等待时间5秒
     const startTime = Date.now();
+    let lastQueueLength = messageQueues.value[MAC]?.length || 0;
+    let stagnantCount = 0;
+    const maxStagnantChecks = 50; // 5秒无进展后超时 (50 * 100ms)
 
-    while (messageQueues.value[MAC]?.length > 0 && processingFlags.value[MAC] && Date.now() - startTime < maxWaitTime) {
+    console.log(`开始等待MAC ${MAC} 的消息队列处理完成，初始队列长度: ${lastQueueLength}`);
+
+    while (true) {
+      const currentQueueLength = messageQueues.value[MAC]?.length || 0;
+      const isProcessing = processingFlags.value[MAC];
+      const hasPendingBatchUpdates = batchUpdates.currentRFIDCount > 0;
+      const cabinet = inventoryStore.inStockCabinet[MAC];
+      const setArraySync = cabinet ? (cabinet._rfidSet?.size || 0) === cabinet.RFID.length : true;
+      
+      // 检查是否所有条件都满足
+      const queueEmpty = currentQueueLength === 0;
+      const notProcessing = !isProcessing;
+      const noPendingUpdates = !hasPendingBatchUpdates;
+      const dataConsistent = setArraySync;
+      
+      console.log(`MAC ${MAC} 队列状态 - 长度: ${currentQueueLength}, 处理中: ${isProcessing}, 待处理更新: ${hasPendingBatchUpdates}, 数据同步: ${setArraySync}`);
+
+      if (queueEmpty && notProcessing && noPendingUpdates && dataConsistent) {
+        console.log(`MAC ${MAC} 的消息队列已完全处理完成，数据同步正常`);
+        break;
+      }
+
+      // 检查队列长度是否有变化
+      if (currentQueueLength === lastQueueLength && !hasPendingBatchUpdates) {
+        stagnantCount++;
+        if (stagnantCount >= maxStagnantChecks) {
+          console.error(`MAC ${MAC} 的消息队列处理停滞 ${maxStagnantChecks * 100}ms，强制终止。剩余消息: ${currentQueueLength}, 待处理更新: ${hasPendingBatchUpdates}, 数据同步: ${setArraySync}`);
+          break;
+        }
+      } else {
+        stagnantCount = 0;
+        lastQueueLength = currentQueueLength;
+      }
+
       await new Promise(resolve => setTimeout(resolve, 100));
     }
 
-    // 如果超时了还有未处理的消息，记录警告
-    if (messageQueues.value[MAC]?.length > 0) {
-      console.warn(`MAC ${MAC} 的消息队列在盘点结束时未完全处理，剩余 ${messageQueues.value[MAC].length} 条消息`);
+    const finalQueueLength = messageQueues.value[MAC]?.length || 0;
+    const finalCabinet = inventoryStore.inStockCabinet[MAC];
+    const finalSyncStatus = finalCabinet ? (finalCabinet._rfidSet?.size || 0) === finalCabinet.RFID.length : true;
+    
+    if (finalQueueLength > 0 || batchUpdates.currentRFIDCount > 0 || !finalSyncStatus) {
+      console.error(`MAC ${MAC} 的消息队列在盘点结束时仍有未处理的项目 - 剩余消息: ${finalQueueLength}, 待处理更新: ${batchUpdates.currentRFIDCount}, 数据同步: ${finalSyncStatus}`);
     }
   };
 
   // 清空盘点数据
   const clearInventoryData = async (MAC: string) => {
-    // 清空消息队列
-    messageQueues.value[MAC] = [];
-    processingFlags.value[MAC] = false;
+    console.log(`开始清空MAC ${MAC} 的盘点数据`);
+    
+    try {
+      // 强制清空消息队列
+      messageQueues.value[MAC] = [];
+      processingFlags.value[MAC] = false;
 
-    // 清空盘点数据
-    if (inventoryStore.inStockCabinet[MAC]) {
-      inventoryStore.inStockCabinet[MAC].RFID = [];
-      inventoryStore.inStockCabinet[MAC]._rfidSet?.clear(); // 清空内部Set
-      delete inventoryStore.inStockCabinet[MAC]._rfidSet; // 删除引用
-      inventoryStore.currentRFIDCount = 0;
-    }
+      // 清空待处理的批量更新
+      batchUpdates.currentRFIDCount = 0;
 
-    if (inventoryStore.inventoryInfo[MAC]) {
-      inventoryStore.inventoryInfo[MAC].isProcessing = false;
-    }
+      // 清空盘点数据
+      if (inventoryStore.inStockCabinet[MAC]) {
+        const cabinet = inventoryStore.inStockCabinet[MAC];
+        console.log(`清空前MAC ${MAC} 的RFID数据: 数组长度=${cabinet.RFID.length}, Set大小=${cabinet._rfidSet?.size || 0}`);
+        
+        cabinet.RFID = [];
+        if (cabinet._rfidSet) {
+          cabinet._rfidSet.clear();
+          delete cabinet._rfidSet; // 删除引用
+        }
+        inventoryStore.currentRFIDCount = 0;
+      }
 
-    // 清空原子化计数器
-    atomicCounter.clear(MAC);
-    mqttTagMessageCount.value[MAC] = 0;
-    conditionalCache.delete(MAC); // 清空条件缓存
+      if (inventoryStore.inventoryInfo[MAC]) {
+        inventoryStore.inventoryInfo[MAC].isProcessing = false;
+      }
 
-    // 关闭加载动画
-    if (inventoryStore.loadingVisible) {
-      inventoryStore.loadingVisible = false;
+      // 清空原子化计数器
+      atomicCounter.clear(MAC);
+      mqttTagMessageCount.value[MAC] = 0;
+      conditionalCache.delete(MAC); // 清空条件缓存
+
+      // 清空批量更新计时器
+      if (batchUpdateTimers.value[MAC]) {
+        clearTimeout(batchUpdateTimers.value[MAC]);
+        delete batchUpdateTimers.value[MAC];
+      }
+      if (batchCountUpdates.value[MAC]) {
+        delete batchCountUpdates.value[MAC];
+      }
+
+      console.log(`MAC ${MAC} 的盘点数据已清空`);
+    } catch (error) {
+      console.error(`清空MAC ${MAC} 的盘点数据时发生错误:`, error);
+      // 即使发生错误，也要尽力清理关键数据
+      try {
+        messageQueues.value[MAC] = [];
+        processingFlags.value[MAC] = false;
+        if (inventoryStore.inStockCabinet[MAC]) {
+          inventoryStore.inStockCabinet[MAC].RFID = [];
+        }
+        atomicCounter.clear(MAC);
+      } catch (cleanupError) {
+        console.error(`清理MAC ${MAC} 时发生二次错误:`, cleanupError);
+      }
+    } finally {
+      // 确保加载动画关闭
+      if (inventoryStore.loadingVisible) {
+        inventoryStore.loadingVisible = false;
+      }
     }
   };
 
