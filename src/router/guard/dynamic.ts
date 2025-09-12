@@ -17,12 +17,24 @@ export async function createDynamicRouteGuard(
 	let sysExitLoginDisplayPage="loginpage";
 
 	// 获取系统设置systemSettings
-	if(!systemStore.systemSettings || systemStore.systemSettings.systemExitLoginDisplayPage) {
+	if(!systemStore.systemSettings || !systemStore.systemSettings.systemExitLoginDisplayPage) {
 		await systemStore.initSystemSettings();
 	}
-	if(systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage&& systemStore.systemSettings.systemExitLoginDisplayPage==="homepage") {
-		sysExitLoginDisplayPage = systemStore.systemSettings.systemExitLoginDisplayPage
-		isLogin=true;
+	
+	// 修复系统设置检查逻辑，避免覆盖isLogin状态
+	if(systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage") {
+		sysExitLoginDisplayPage = systemStore.systemSettings.systemExitLoginDisplayPage;
+		// 只有在系统设置为homepage时才强制设为已登录
+		isLogin = true;
+	}
+	
+	// 检查是否是刚刚退出登录的情况
+	const justLoggedOut = localStorage.getItem('justLoggedOut') === 'true';
+	if (justLoggedOut && to.name === routeName("login")) {
+		// 清除标记，允许这次登录页加载
+		localStorage.removeItem('justLoggedOut');
+		next();
+		return false;
 	}
 	
 	// 初始化权限路由
