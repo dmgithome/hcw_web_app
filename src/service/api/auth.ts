@@ -1,5 +1,5 @@
-import { ApiAuth, ApiRoute } from "~/src/typings/api";
-import { mockRequest, request } from "../request";
+import type { ApiAuth, ApiRoute } from '~/src/typings/api';
+import { mockRequest, request } from '../request';
 
 /**
  * 获取验证码
@@ -7,7 +7,7 @@ import { mockRequest, request } from "../request";
  * @returns - 返回boolean值表示是否发送成功
  */
 export function fetchSmsCode(phone: string) {
-	return mockRequest.post<boolean>("/getSmsCode", { phone });
+  return mockRequest.post<boolean>('/getSmsCode', { phone });
 }
 
 /**
@@ -16,16 +16,13 @@ export function fetchSmsCode(phone: string) {
  * @param img - 密码
  */
 export function fetchLoginByFace(faceServiceUrl: string, faceImg: string) {
-	const rep = request.post<ApiAuth.Token>(
-		"/api/face-detection/soy-login-by-image",
-		{
-			baseUrl: faceServiceUrl,
-			img: faceImg,
-		},
-	);
+  const rep = request.post<ApiAuth.Token>('/api/face-detection/soy-login-by-image', {
+    baseUrl: faceServiceUrl,
+    img: faceImg
+  });
 
-	// console.log("request.post<ApiAuth.Token>('/api/face-detection/soy-login-by-image返回：",rep);
-	return rep;
+  // console.log("request.post<ApiAuth.Token>('/api/face-detection/soy-login-by-image返回：",rep);
+  return rep;
 }
 /**
  * 登录
@@ -33,15 +30,15 @@ export function fetchLoginByFace(faceServiceUrl: string, faceImg: string) {
  * @param password - 密码
  */
 export function fetchLogin(userName: string, password: string) {
-	const rep = request.post<ApiAuth.Token>("/api/v1/amis/login", {
-		userName,
-		password,
-	});
-	return rep;
+  const rep = request.post<ApiAuth.Token>('/api/v1/amis/login', {
+    userName,
+    password
+  });
+  return rep;
 }
 /** 获取用户信息 */
 export function fetchUserInfo() {
-	return request.get<ApiAuth.UserInfo>("/api/hv3/login/userinfo");
+  return request.get<ApiAuth.UserInfo>('/api/hv3/login/userinfo');
 }
 
 /**
@@ -50,9 +47,9 @@ export function fetchUserInfo() {
  * @description 后端根据用户id查询到对应的角色类型，并将路由筛选出对应角色的路由数据返回前端
  */
 export function fetchUserRoutes(userId: string) {
-	return request.post<ApiRoute.Route>("/api/v1/admin/user/menu_admin", {
-		userId,
-	});
+  return request.post<ApiRoute.Route>('/api/v1/admin/user/menu_admin', {
+    userId
+  });
 }
 
 /**
@@ -60,7 +57,7 @@ export function fetchUserRoutes(userId: string) {
  * @param refreshToken
  */
 export function fetchUpdateToken(refreshToken: string) {
-	return mockRequest.post<ApiAuth.Token>("/updateToken", { refreshToken });
+  return mockRequest.post<ApiAuth.Token>('/updateToken', { refreshToken });
 }
 
 // export function faceLogin(image: string) {
@@ -71,36 +68,36 @@ export function fetchUpdateToken(refreshToken: string) {
  * @param params - 指静脉
  */
 export function fingerLogin(params: { userFID: number }) {
-	return request.post<ApiAuth.Token>("/api/vein/loginByVein", params);
+  return request.post<ApiAuth.Token>('/api/vein/loginByVein', params);
 }
 
 // nfc登录
-export function nfcLogin(params: { IP: string, cardNumber: string }) {
-	return request.post<ApiAuth.Token>("/api/nfc/loginByNFC", params);
+export function nfcLogin(params: { IP: string; cardNumber: string }) {
+  return request.post<ApiAuth.Token>('/api/nfc/loginByNFC', params);
 }
 
 // nfc 注册
-export function nfcRegister(params: { id?: number, cardNumber: string, userId: number, }) {
-	return request.post("/api/nfc/registerNFC", params);
+export function nfcRegister(params: { id?: number; cardNumber: string; userId: number }) {
+  return request.post('/api/nfc/registerNFC', params);
 }
 
 // nfc 注销
 // @param targetUserId 用户id
-export function nfcLogout(params: { targetUserId: number, }) {
-	return request.delete("/api/nfc/unbindNFC?targetUserId=" + params.targetUserId);
+export function nfcLogout(params: { targetUserId: number }) {
+  return request.delete(`/api/nfc/unbindNFC?targetUserId=${params.targetUserId}`);
 }
 
 // 人脸登录
-export function faceLogin(params: { image: string, }) {
-	return request.post<ApiAuth.Token>("/api/face/faceLogin", params);
+export function faceLogin(params: { image: string }) {
+  return request.post<ApiAuth.Token>('/api/face/faceLogin', params);
 }
 
 // 判断是否是当天第一个登录的人
 export function isFirstLogin() {
-	return request.get<{isFirstLogin:boolean}>("/api/user/isFirstLogin");
+  return request.get<{ isFirstLogin: boolean }>('/api/user/isFirstLogin');
 }
 
 // /api/user/setLastLoginDate 设置登录最时间
 export function setLastLoginDate() {
-	return request.get("/api/user/setLastLoginDate");
+  return request.get('/api/user/setLastLoginDate');
 }

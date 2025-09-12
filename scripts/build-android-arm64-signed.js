@@ -22,10 +22,10 @@ function log(message, color = 'reset') {
 function execCommand(command, options = {}) {
   log(`执行命令: ${command}`, 'cyan');
   try {
-    const result = execSync(command, { 
-      stdio: 'inherit', 
+    const result = execSync(command, {
+      stdio: 'inherit',
       encoding: 'utf8',
-      ...options 
+      ...options
     });
     return result;
   } catch (error) {
@@ -38,35 +38,35 @@ function main() {
   const args = process.argv.slice(2);
   const isDebug = args.includes('--debug');
   const autoSign = args.includes('--sign');
-  
+
   log('开始构建 Android ARM64 APK...', 'green');
-  
+
   // 步骤 1: 构建前端资源
   log('步骤 1: 构建前端资源...', 'yellow');
   execCommand('npm run build:android');
-  
+
   // 步骤 2: 构建 Android APK
   log('步骤 2: 构建 Android APK...', 'yellow');
-  const buildCommand = isDebug 
+  const buildCommand = isDebug
     ? 'npx tauri android build --target aarch64 --debug'
     : 'npx tauri android build --target aarch64';
-  
+
   execCommand(buildCommand);
-  
+
   // 步骤 3: 检查 APK 文件是否存在
   const apkDir = 'src-tauri/gen/android/app/build/outputs/apk';
   const releaseDir = isDebug ? `${apkDir}/universal/debug` : `${apkDir}/universal/release`;
   const unsignedApk = isDebug
     ? `${releaseDir}/app-universal-debug.apk`
     : `${releaseDir}/app-universal-release-unsigned.apk`;
-  
+
   if (!fs.existsSync(unsignedApk)) {
     log(`APK 文件不存在: ${unsignedApk}`, 'red');
     process.exit(1);
   }
-  
+
   log(`APK 构建成功: ${unsignedApk}`, 'green');
-  
+
   // 步骤 4: 签名 APK
   if (autoSign) {
     log('步骤 4: 签名 APK...', 'yellow');
@@ -98,9 +98,9 @@ function main() {
       log('请使用 npm run sign-apk 命令手动签名', 'yellow');
     }
   }
-  
+
   log('构建完成!', 'green');
-  
+
   if (isDebug) {
     log(`调试 APK 位置: ${unsignedApk}`, 'cyan');
   } else if (autoSign) {

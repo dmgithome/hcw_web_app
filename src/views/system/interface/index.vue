@@ -1,12 +1,12 @@
 <template>
-  <div class="system-setting p-4" >
+  <div class="system-setting p-4">
     <!-- 标题部分 -->
     <n-card>
       <div class="flex items-center">
         <n-icon class="mr-1" size="23">
           <Settings />
         </n-icon>
-        <h1 class="text-xl font-semibold" style="font-size: 24px !important;">接口管理</h1>
+        <h1 class="text-xl font-semibold" style="font-size: 24px !important">接口管理</h1>
       </div>
     </n-card>
     <!-- 设置表单 -->
@@ -16,7 +16,7 @@
       </div>
       <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData" />
     </n-card>
-    <edit-interface ref="editInterfaceRef" @submit="handleSubmit" v-model:show="showEditModal" />
+    <edit-interface ref="editInterfaceRef" v-model:show="showEditModal" @submit="handleSubmit" />
     <!-- 添加分页组件 -->
     <!-- <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
       :current-page="pagination.currentPage" @page-change="handlePageChange" /> -->
@@ -24,8 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { createTableHeader } from '@/composables/table-header';
-import { ref, watch, h } from "vue";
+import { ref, watch, h, onMounted } from 'vue';
 import {
   NIcon,
   NForm,
@@ -36,12 +35,14 @@ import {
   NButton,
   NText,
   NInput,
-  NDataTable
-} from 'naive-ui'
-import { Settings } from '@vicons/ionicons5'
+  NDataTable,
+  useDialog
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { Settings } from '@vicons/ionicons5';
+import { createTableHeader } from '@/composables/table-header';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
-import type { DataTableColumns } from 'naive-ui'
 // 修改导入语句
 import {
   fetchInterfaceManagementList,
@@ -50,13 +51,10 @@ import {
 } from '@/service/api/system';
 // 当模块没有默认导出时，使用命名导入
 // 若模块没有导出命名成员 'EditInterface'，尝试默认导入
+import { isArray } from '~/src/utils';
+import type { SystemManagement } from '~/src/typings/api';
 import EditInterface from './component/editinterface.vue';
-import { useDialog} from 'naive-ui';
 // 在onMounted中添加初始化加载
-import { onMounted } from 'vue';
-import { isArray } from "~/src/utils";
-import { SystemManagement } from '~/src/typings/api';
-
 
 // 定义行选择配置
 const checkedRowKeys = ref<string[]>([]);
@@ -82,7 +80,6 @@ const pagination = ref({
 const dialog = useDialog();
 // 表格列定义
 const handleToggleStatus = async (row: InterfaceItem) => {
-
   try {
     // 修改这里：使用已定义的dialog实例而不是重新创建
     dialog.warning({
@@ -91,14 +88,14 @@ const handleToggleStatus = async (row: InterfaceItem) => {
       positiveText: '确认',
       negativeText: '取消',
       onPositiveClick: async () => {
-        let { data, error } = await startOrStopInterfaceManagementList({
+        const { data, error } = await startOrStopInterfaceManagementList({
           id: row.id,
           status: row.status === 'enable' ? 'stop' : 'enable'
         });
         if (error) {
-          return
+          return;
         }
-        // 添加本地状态更新逻辑 
+        // 添加本地状态更新逻辑
         loadData();
         window.$message?.success(`${data}`);
       }
@@ -121,20 +118,18 @@ const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList
       title: () => createTableHeader('接口类型'),
       key: 'type'
     },
-    { title: () => createTableHeader('接口中文名称'),
-     key: 'interfaceChineseName' },
-    { title: () => createTableHeader('接口名称'),
-     key: 'interfaceName' },
-    { title: () => createTableHeader('值'),
-     key: 'value' },
+    { title: () => createTableHeader('接口中文名称'), key: 'interfaceChineseName' },
+    { title: () => createTableHeader('接口名称'), key: 'interfaceName' },
+    { title: () => createTableHeader('值'), key: 'value' },
     {
       title: () => createTableHeader('接口状态'),
       key: 'status',
       render: (row: InterfaceItem) => {
-        if (row.status === 'stop') {  // 修改判断条件为stop
+        if (row.status === 'stop') {
+          // 修改判断条件为stop
           return h('span', { style: 'color: red;' }, '停用');
         }
-        return h('span', { style: 'color: #18a058;' }, '启用');  // 新增启用状态显示
+        return h('span', { style: 'color: #18a058;' }, '启用'); // 新增启用状态显示
       }
     },
     {
@@ -142,24 +137,40 @@ const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList
       key: 'action',
       render: (row: InterfaceItem) => {
         return h('div', { class: 'flex gap-2' }, [
-          h(NButton, {
-            size: 'medium',
-            type: 'primary',
-            onClick: () => handleEditSingle(row)
-          }, { default: () => '编辑' }),
+          h(
+            NButton,
+            {
+              size: 'medium',
+              type: 'primary',
+              onClick: () => handleEditSingle(row)
+            },
+            { default: () => '编辑' }
+          ),
 
-          row.id !== 1 ? h(NButton, {
-            size: 'medium',
-            type: 'error',
-            onClick: () => handleDeleteSingle(row.id)
-          }, { default: () => '删除' }) : null,
+          row.id !== 1
+            ? h(
+                NButton,
+                {
+                  size: 'medium',
+                  type: 'error',
+                  onClick: () => handleDeleteSingle(row.id)
+                },
+                { default: () => '删除' }
+              )
+            : null,
 
           // 保留原有状态切换按钮
-          row.id !== 1 ? h(NButton as any, {
-            type: row.status === 'enable' ? 'error' : 'success',
-            onClick: () => handleToggleStatus(row)
-          }, { default: () => row.status === 'enable' ? '停用' : '启用' }) : null
-        ])
+          row.id !== 1
+            ? h(
+                NButton as any,
+                {
+                  type: row.status === 'enable' ? 'error' : 'success',
+                  onClick: () => handleToggleStatus(row)
+                },
+                { default: () => (row.status === 'enable' ? '停用' : '启用') }
+              )
+            : null
+        ]);
       }
     }
   ];
@@ -168,14 +179,11 @@ const createColumns = (): DataTableColumns<SystemManagement.getInterfaceInfoList
 
 // 新增单个编辑处理方法
 const handleEditSingle = (row: InterfaceItem) => {
-  checkedRowKeys.value = [row.id.toString()]
+  checkedRowKeys.value = [row.id.toString()];
   editInterfaceRef.value?.open(row);
 };
 
-
-
-
-// 修改后的单个删除处理方法 
+// 修改后的单个删除处理方法
 const handleDeleteSingle = async (id: number) => {
   dialog.warning({
     title: '删除确认',
@@ -185,12 +193,11 @@ const handleDeleteSingle = async (id: number) => {
     onPositiveClick: async () => {
       try {
         // 原代码中 id.toString() 会将数字转为字符串，导致类型不匹配，直接使用 id 即可
-        let { data, error } = await deleteInterfaceManagementList({ IDlist: [id] });
+        const { data, error } = await deleteInterfaceManagementList({ IDlist: [id] });
         if (error) {
-          ;
           return;
         }
-        window.$message?.success(data + "");
+        window.$message?.success(`${data}`);
         loadData(); // 刷新数据
       } catch (error) {
         console.error('删除失败:', error);
@@ -223,8 +230,6 @@ const loadData = async () => {
   }
 };
 
-
-
 onMounted(() => {
   loadData();
 });
@@ -235,14 +240,13 @@ const handlePageChange = (newPage: number) => {
   loadData();
 };
 
-
 const editInterfaceRef = ref<InstanceType<typeof EditInterface>>();
 
 const handleAdd = () => {
   editInterfaceRef.value?.open();
 };
 
-const showEditModal = ref(false) // 确保状态变量存在
+const showEditModal = ref(false); // 确保状态变量存在
 
 // 修改后的handleSubmit回调
 const handleSubmit = (formData: any) => {
@@ -254,15 +258,17 @@ const handleSubmit = (formData: any) => {
     }
   } else {
     // 新增数据（保留原有逻辑）
-    tableData.value = [...tableData.value, {
-      id: Date.now(),
-      ...formData
-    }]
+    tableData.value = [
+      ...tableData.value,
+      {
+        id: Date.now(),
+        ...formData
+      }
+    ];
   }
   // 刷新数据（根据实际接口返回数据决定是否保留）
   loadData();
-}
-
+};
 
 // 修改弹窗组件引用
 </script>

@@ -30,7 +30,7 @@ function getFileSize(filePath) {
 
 function listDirectory(dirPath, maxDepth = 2, currentDepth = 0) {
   if (!fs.existsSync(dirPath) || currentDepth >= maxDepth) return [];
-  
+
   const items = [];
   try {
     const entries = fs.readdirSync(dirPath);
@@ -54,10 +54,10 @@ function listDirectory(dirPath, maxDepth = 2, currentDepth = 0) {
 function main() {
   log('🔍 Tauri Localhost Plugin 诊断工具', 'cyan');
   log('=' * 50, 'cyan');
-  
+
   // 1. 检查基本文件结构
   log('\n📋 1. 检查项目结构...', 'yellow');
-  
+
   const criticalFiles = [
     'src-tauri/src/lib.rs',
     'src-tauri/Cargo.toml',
@@ -65,13 +65,16 @@ function main() {
     'dist/index.html',
     'package.json'
   ];
-  
+
   for (const file of criticalFiles) {
     const exists = checkFileExists(file);
     const size = exists ? getFileSize(file) : 0;
-    log(`  ${exists ? '✅' : '❌'} ${file} ${exists ? `(${(size/1024).toFixed(1)}KB)` : '(不存在)'}`, exists ? 'green' : 'red');
+    log(
+      `  ${exists ? '✅' : '❌'} ${file} ${exists ? `(${(size / 1024).toFixed(1)}KB)` : '(不存在)'}`,
+      exists ? 'green' : 'red'
+    );
   }
-  
+
   // 2. 检查dist目录内容
   log('\n📁 2. 检查dist目录内容...', 'yellow');
   if (checkFileExists('dist')) {
@@ -88,7 +91,7 @@ function main() {
   } else {
     log('  ❌ dist目录不存在', 'red');
   }
-  
+
   // 3. 检查Cargo.toml中的依赖
   log('\n📦 3. 检查Rust依赖...', 'yellow');
   if (checkFileExists('src-tauri/Cargo.toml')) {
@@ -96,10 +99,10 @@ function main() {
       const cargoContent = fs.readFileSync('src-tauri/Cargo.toml', 'utf8');
       const hasLocalhost = cargoContent.includes('tauri-plugin-localhost');
       const hasLog = cargoContent.includes('tauri-plugin-log');
-      
+
       log(`  ${hasLocalhost ? '✅' : '❌'} tauri-plugin-localhost`, hasLocalhost ? 'green' : 'red');
       log(`  ${hasLog ? '✅' : '❌'} tauri-plugin-log`, hasLog ? 'green' : 'red');
-      
+
       // 提取版本信息
       const localhostMatch = cargoContent.match(/tauri-plugin-localhost\s*=\s*{[^}]*}/);
       if (localhostMatch) {
@@ -109,7 +112,7 @@ function main() {
       log(`  ❌ 读取Cargo.toml失败: ${error.message}`, 'red');
     }
   }
-  
+
   // 4. 检查lib.rs配置
   log('\n🦀 4. 检查Rust代码配置...', 'yellow');
   if (checkFileExists('src-tauri/src/lib.rs')) {
@@ -118,11 +121,11 @@ function main() {
       const hasPlugin = libContent.includes('tauri_plugin_localhost');
       const hasPort = libContent.includes('3200');
       const hasBuilder = libContent.includes('.plugin(tauri_plugin_localhost::Builder::new');
-      
+
       log(`  ${hasPlugin ? '✅' : '❌'} 导入localhost插件`, hasPlugin ? 'green' : 'red');
       log(`  ${hasPort ? '✅' : '❌'} 配置端口3200`, hasPort ? 'green' : 'red');
       log(`  ${hasBuilder ? '✅' : '❌'} 正确初始化插件`, hasBuilder ? 'green' : 'red');
-      
+
       // 检查URL配置
       const urlMatch = libContent.match(/let url = format!\("([^"]+)"/);
       if (urlMatch) {
@@ -132,18 +135,18 @@ function main() {
       log(`  ❌ 读取lib.rs失败: ${error.message}`, 'red');
     }
   }
-  
+
   // 5. 检查tauri.conf.json配置
   log('\n⚙️  5. 检查Tauri配置...', 'yellow');
   if (checkFileExists('src-tauri/tauri.conf.json')) {
     try {
       const configContent = fs.readFileSync('src-tauri/tauri.conf.json', 'utf8');
       const config = JSON.parse(configContent);
-      
+
       log(`  ✅ frontendDist: ${config.build?.frontendDist || '未设置'}`, 'green');
       log(`  ✅ devUrl: ${config.build?.devUrl || '未设置'}`, 'green');
       log(`  ✅ beforeBuildCommand: ${config.build?.beforeBuildCommand || '未设置'}`, 'green');
-      
+
       // 检查安全配置
       if (config.app?.security?.csp === null) {
         log(`  ✅ CSP已禁用 (适合localhost插件)`, 'green');
@@ -154,37 +157,40 @@ function main() {
       log(`  ❌ 解析tauri.conf.json失败: ${error.message}`, 'red');
     }
   }
-  
+
   // 6. 检查最近的APK
   log('\n📱 6. 检查最近构建的APK...', 'yellow');
   const apkPaths = [
     'src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk',
     'src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk'
   ];
-  
+
   for (const apkPath of apkPaths) {
     if (checkFileExists(apkPath)) {
       const size = getFileSize(apkPath);
       const stat = fs.statSync(apkPath);
-      log(`  ✅ ${path.basename(apkPath)} (${(size/1024/1024).toFixed(1)}MB, ${stat.mtime.toLocaleString()})`, 'green');
+      log(
+        `  ✅ ${path.basename(apkPath)} (${(size / 1024 / 1024).toFixed(1)}MB, ${stat.mtime.toLocaleString()})`,
+        'green'
+      );
     } else {
       log(`  ❌ ${path.basename(apkPath)} (不存在)`, 'red');
     }
   }
-  
+
   // 7. 建议和解决方案
   log('\n💡 7. 建议和解决方案...', 'yellow');
-  
+
   if (!checkFileExists('dist/index.html')) {
     log('  🔧 运行前端构建: npm run build:android', 'cyan');
   }
-  
+
   log('  🔧 尝试以下解决方案:', 'cyan');
   log('    1. 清理并重新构建: npm run build:android:arm64:debug', 'cyan');
   log('    2. 检查插件版本兼容性', 'cyan');
   log('    3. 查看APK日志: adb logcat | grep -i "localhost\\|tauri\\|webview"', 'cyan');
   log('    4. 测试简单HTML页面', 'cyan');
-  
+
   log('\n✨ 诊断完成!', 'green');
 }
 

@@ -3,33 +3,31 @@ type ServiceEnv = Record<ServiceEnvType, ServiceEnvConfig>;
 
 /** 不同请求服务的环境配置 */
 const serviceEnv: ServiceEnv = {
-	dev: {
-		url: "http://localhost:5099",
-	},
-	test: {
-		url: "http://localhost:8080",
-	},
-	prod: {
-		url: "/",
-	},
-	android: {
-		url: "http://127.0.0.1:5099",
-	},
+  dev: {
+    url: 'http://192.168.1.147:5099'
+  },
+  test: {
+    url: 'http://localhost:8080'
+  },
+  prod: {
+    url: '/'
+  },
+  android: {
+    url: 'http://127.0.0.1:5099'
+  }
 };
 
 /**
  * 获取当前环境模式下的请求服务的配置
  * @param env 环境
  */
-export function getServiceEnvConfig(
-	env: ImportMetaEnv,
-): ServiceEnvConfigWithProxyPattern {
-	const { VITE_SERVICE_ENV = "dev" } = env;
+export function getServiceEnvConfig(env: ImportMetaEnv): ServiceEnvConfigWithProxyPattern {
+  const { VITE_SERVICE_ENV = 'dev' } = env;
 
-	const config = serviceEnv[VITE_SERVICE_ENV];
+  const config = serviceEnv[VITE_SERVICE_ENV];
 
-	return {
-		...config,
-		proxyPattern: "/proxy-pattern",
-	};
+  return {
+    ...config,
+    proxyPattern: '/proxy-pattern'
+  };
 }

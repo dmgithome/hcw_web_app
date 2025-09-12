@@ -6,24 +6,40 @@
         <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">确认类型</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.confirmType" :options="ConfirmTypeOptions" placeholder="请选择"
-              style="width: 180px;" clearable />
+            <label class="mr-2" style="width: 5rem">确认类型</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.confirmType"
+              :options="ConfirmTypeOptions"
+              placeholder="请选择"
+              style="width: 180px"
+              clearable
+            />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">确认人</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择" style="width: 180px;"
-              clearable />
+            <label class="mr-2" style="width: 5rem">确认人</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.userID"
+              :options="userOptions"
+              placeholder="请选择"
+              style="width: 180px"
+              clearable
+            />
           </div>
-
 
           <div class="flex items-center">
             <!-- 处理日期标签和日期选择器容器 -->
             <div class="flex items-center">
               <label class="mr-2" style="width: 5rem">确认日期</label>
               <!-- 修改 type 为 daterange -->
-              <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate" style="width: 265px;" />
+              <n-date-picker
+                v-model:value="searchParams.date"
+                type="daterange"
+                placeholder="请选择日期范围"
+                :disabled-date="disableFutureDate"
+                style="width: 265px"
+              />
             </div>
             <!-- 今日和昨日按钮容器 -->
             <div class="flex items-center ml-4">
@@ -47,13 +63,17 @@
     <div class="mt-4">
       <n-data-table :columns="columns" :data="tableData" />
     </div>
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <!-- 添加对话框组件 -->
-    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
+    <HandleDialog v-model:visible="dialogVisible" :row-data="currentRow" />
 
     <!-- 说明查看对话框 -->
-    <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px;">
+    <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px">
       <n-textarea v-model:value="currentDescription" :rows="8" readonly placeholder="暂无说明内容" />
     </n-modal>
   </div>
@@ -62,17 +82,17 @@
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
 import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
-import TablePaginate from '@/components/common/table-paginate.vue';
-import { paginateSize } from '@/settings/table-paginate';
-import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
+import { paginateSize } from '@/settings/table-paginate';
+import TablePaginate from '@/components/common/table-paginate.vue';
 import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { createTableHeader } from '@/composables/table-header';
+import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
-  confirmType: string | null;  // 改为string类型以兼容n-select组件
+  confirmType: string | null; // 改为string类型以兼容n-select组件
   userID: number | undefined;
   date: [number, number] | null;
 }
@@ -81,14 +101,13 @@ interface SearchParams {
 const searchParams = ref<SearchParams>({
   confirmType: null,
   userID: undefined,
-  date: null,
+  date: null
 });
-
 
 // 确认类型选项
 const ConfirmTypeOptions = ref([
-  { label: "有异议", value: "true" },  // 使用字符串"true"表示有异议
-  { label: "确认无误", value: "false" },   // 使用字符串"false"表示确认无误
+  { label: '有异议', value: 'true' }, // 使用字符串"true"表示有异议
+  { label: '确认无误', value: 'false' } // 使用字符串"false"表示确认无误
   // 可根据实际情况添加更多选项
 ]);
 
@@ -106,7 +125,7 @@ const fetchUserOptions = async () => {
   } catch (error) {
     console.error('获取用户数据失败:', error);
   }
-}
+};
 
 // 删除货柜选项，因为取用归还确认记录不需要货柜筛选
 
@@ -115,8 +134,6 @@ onMounted(async () => {
   await fetchUserOptions();
   search();
 });
-
-
 
 // 分页配置
 const pagination = ref({
@@ -132,20 +149,20 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-  { title: () => createTableHeader('取用日期'), key: "takeDate" },
-  { title: () => createTableHeader('取用数量'), key: "takeNum" },
-  { title: () => createTableHeader('确认时间'), key: "confirmDate" },
+  { title: () => createTableHeader('取用日期'), key: 'takeDate' },
+  { title: () => createTableHeader('取用数量'), key: 'takeNum' },
+  { title: () => createTableHeader('确认时间'), key: 'confirmDate' },
   {
     title: () => createTableHeader('确认类型'),
-    key: "confirmType",
+    key: 'confirmType',
     // 自定义渲染函数，将确认类型字符串值转换为中文显示
     render: (row: { confirmType: string }) => {
       const statusMap = {
-        'true': '有异议', // "true"表示有异议
-        'false': '确认无误', // "false"表示确认无误
-      } as const;  // 添加类型断言确保类型安全
-      return h("span", statusMap[row.confirmType as 'true' | 'false']); // 返回对应的中文显示
-    },
+        true: '有异议', // "true"表示有异议
+        false: '确认无误' // "false"表示确认无误
+      } as const; // 添加类型断言确保类型安全
+      return h('span', statusMap[row.confirmType as 'true' | 'false']); // 返回对应的中文显示
+    }
   },
   // {
   //   title: "说明",
@@ -162,7 +179,7 @@ const columns = ref([
   //     );
   //   }
   // },
-  { title: () => createTableHeader('确认人'), key: "user.name" },
+  { title: () => createTableHeader('确认人'), key: 'user.name' },
 
   {
     title: () => createTableHeader('操作'),
@@ -177,11 +194,7 @@ const columns = ref([
         '详情'
       );
     }
-  },
-
-
-
-
+  }
 ]);
 
 // 表格数据
@@ -203,7 +216,6 @@ interface TakeOrReturnConfirmRecordItem {
   };
 }
 
-
 // 类型转换工具函数
 // 设计说明：为了兼容前端UI组件(n-select)和后端API的不同数据类型要求
 // 前端UI使用字符串类型以兼容n-select组件的Value类型
@@ -215,8 +227,8 @@ interface TakeOrReturnConfirmRecordItem {
  * @returns boolean类型值或null
  */
 const convertStringToBoolean = (value: string | null): boolean | null => {
-  if (value === "true") return true;
-  if (value === "false") return false;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
   return null;
 };
 
@@ -234,9 +246,14 @@ const search = async () => {
   try {
     const response = await fetchTakeOrReturnConfirmRecordList({
       userID: searchParams.value.userID,
-      confirmStatus:"confirmed",
+      confirmStatus: 'confirmed',
       confirmType: convertStringToBoolean(searchParams.value.confirmType),
-      date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : null,
+      date: searchParams.value.date
+        ? [
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+          ]
+        : null,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize
     });
@@ -255,8 +272,7 @@ const search = async () => {
       confirmType: convertBooleanToString(item.confirmType) // 将后端返回的boolean转换为字符串
     }));
     pagination.value.totalItems = response.data.total;
-  }
-  catch (error) {
+  } catch (error) {
     console.error('获取取用归还确认记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
@@ -268,11 +284,10 @@ const resetSearch = () => {
   searchParams.value = {
     confirmType: null,
     userID: undefined,
-    date: null,
+    date: null
   };
   search();
 };
-
 
 // 设置日期范围为今日
 const setTodayRange = () => {
@@ -306,8 +321,9 @@ interface DetailData {
 
 // 定义当前行数据的响应值类型
 // 修改类型定义，使用交叉类型结合TakeOrReturnConfirmRecordItem和DetailData
-const currentRow = ref<TakeOrReturnConfirmRecordItem & Partial<DetailData>>({} as TakeOrReturnConfirmRecordItem & Partial<DetailData>);
-
+const currentRow = ref<TakeOrReturnConfirmRecordItem & Partial<DetailData>>(
+  {} as TakeOrReturnConfirmRecordItem & Partial<DetailData>
+);
 
 // 处理详情点击
 // 简化handleDetail函数，直接传递行数据
@@ -320,7 +336,9 @@ const handleDetail = (row: TakeOrReturnConfirmRecordItem) => {
 // 处理查看说明点击
 const handleViewDescription = (row: TakeOrReturnConfirmRecordItem) => {
   // 设置当前说明内容，如果没有说明则显示模拟内容
-  currentDescription.value = row.description || '这是一个模拟的校正说明内容。用户在此次操作中进行了相关的确认和校正，具体包括物品的核对、数量的确认以及相关异议的处理。本次操作已按照标准流程执行完毕。';
+  currentDescription.value =
+    row.description ||
+    '这是一个模拟的校正说明内容。用户在此次操作中进行了相关的确认和校正，具体包括物品的核对、数量的确认以及相关异议的处理。本次操作已按照标准流程执行完毕。';
   descriptionDialogVisible.value = true;
 };
 // 添加刷新表格的方法
@@ -328,7 +346,6 @@ const refreshTable = () => {
   console.log('执行表格刷新逻辑');
   search();
 };
-
 </script>
 
 <style scoped>

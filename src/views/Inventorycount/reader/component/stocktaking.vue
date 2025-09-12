@@ -1,6 +1,6 @@
 <template>
-  <div style="width: 98%;height: 45rem; margin: 0 auto;" @keydown.enter.prevent>
-    <div class="flex items-center" style="margin-bottom:1rem;">
+  <div style="width: 98%; height: 45rem; margin: 0 auto" @keydown.enter.prevent>
+    <div class="flex items-center" style="margin-bottom: 1rem">
       <!-- <div class="flex items-center mr-4" style="margin-bottom: auto">
         <label class="mr-2" style="width: 5rem">盘点货柜</label>
         <n-select v-model:value="rowData.cabinetID" :options="cabinetOptions" placeholder="请选择" style="width: 180px;" />
@@ -8,37 +8,53 @@
       <!-- <n-button type="info" @click="fillMockData">填充测试数据</n-button> -->
       <!-- 扫码模式下的扫码输入框 -->
       <!-- <div v-if="isScannerMode" class="mb-4" style="margin-left: auto;"> -->
-      <div class="flex items-center gap-4" style="margin-left: auto;" >
+      <div class="flex items-center gap-4" style="margin-left: auto">
         <span style="font-size: 18px">扫码输入:</span>
         <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
-        <n-input ref="scannerInputRef" v-model:value.trim="scannerInput" placeholder="请输入院内码" clearable :maxlength="18"
-          style="width: 300px;" @keyup.enter="handleScannerInput"
-          @focus="handleInputFocus" @blur="handleInputBlur" />
-        <n-button type="primary" @click="handleScannerInput" :disabled="!scannerInput">添加</n-button>
+        <n-input
+          ref="scannerInputRef"
+          v-model:value.trim="scannerInput"
+          placeholder="请输入院内码"
+          clearable
+          :maxlength="18"
+          style="width: 300px"
+          @keyup.enter="handleScannerInput"
+          @focus="handleInputFocus"
+          @blur="handleInputBlur"
+        />
+        <n-button type="primary" :disabled="!scannerInput" @click="handleScannerInput">添加</n-button>
       </div>
       <!-- </div> -->
     </div>
 
-
-    <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table"
-      style="width:100%" />
-
+    <n-data-table
+      :columns="columns"
+      :data="formData.items"
+      :max-height="415"
+      class="fixed-header-table"
+      style="width: 100%"
+    />
 
     <div class="flex justify-end mt-4 space-x-3">
-      <n-button type="primary" @click="handleConfirmReturn" :disabled="formData.items.length <= 0">扫码结束</n-button>
+      <n-button type="primary" :disabled="formData.items.length <= 0" @click="handleConfirmReturn">扫码结束</n-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 // 导入所需的组件和API
-import { ref, watch, toRefs, h, computed, onMounted, onUnmounted, nextTick } from "vue";
-import { ShoppingOutlined } from '@vicons/antd';
+import { ref, watch, toRefs, h, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { useMessage, NButton } from 'naive-ui'; // 导入消息组件和按钮组件
-import { fetchCabinetSelectData, getConsumeOrReturnConsumablesByBarcodeApi, queryStock, stockCheckApi } from '~/src/service'; // 导入API函数
+import { ShoppingOutlined } from '@vicons/antd';
 import { useAuthStore, useDeviceStore, useSystemStore } from '@/store'; // 导入store
 import type { ManagementOutbound } from '@/typings/stock'; // 导入类型定义
 import { createTableHeader } from '@/composables/table-header';
+import {
+  fetchCabinetSelectData,
+  getConsumeOrReturnConsumablesByBarcodeApi,
+  queryStock,
+  stockCheckApi
+} from '~/src/service'; // 导入API函数
 
 // 初始化消息组件
 const message = useMessage();
@@ -65,7 +81,7 @@ const userName = computed(() => authStore.userInfo?.userName);
 const isScannerMode = ref(false);
 const scannerInput = ref('');
 const scannerInputRef = ref<HTMLInputElement>();
-const scanBuffer = ref('');  // 扫码缓冲区
+const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
 
@@ -85,8 +101,8 @@ interface FormData {
       name: string;
     };
   }>;
-  cabinetID?: number;  // 新增
-  cabinetName?: string;  // 新增
+  cabinetID?: number; // 新增
+  cabinetName?: string; // 新增
 }
 
 // 定义props接口
@@ -118,11 +134,11 @@ const { visible, rowData } = toRefs(props);
 // 定义emit事件
 // 注意：每个事件都需要明确声明其参数类型
 const emit = defineEmits<{
-  (e: "update:visible", value: boolean): void;
-  (e: "submit", payload: FormData): void;
-  (e: "cancel"): void;
-  (e: "confirm", data: any): void;  // 添加confirm事件类型定义
-  (e: "refresh"): void;
+  (e: 'update:visible', value: boolean): void;
+  (e: 'submit', payload: FormData): void;
+  (e: 'cancel'): void;
+  (e: 'confirm', data: any): void; // 添加confirm事件类型定义
+  (e: 'refresh'): void;
 }>();
 
 // 初始化表格数据
@@ -130,10 +146,9 @@ const formData = ref<FormData>({
   items: [] // 确保items初始化为数组
 });
 
-
 const checkScannerMode = () => {
-  isScannerMode.value = true
-  //systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
+  isScannerMode.value = true;
+  // systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
 };
 
 // 全局扫码监听方法
@@ -210,9 +225,7 @@ const handleScannerInput = async () => {
 
   // 监测耗材是否已经在formData中存在
   // 检查重复扫码逻辑
-  const existingIndex = formData.value.items.findIndex(
-    (item: { rfid: any; }) => item.rfid === scannerInput.value
-  );
+  const existingIndex = formData.value.items.findIndex((item: { rfid: any }) => item.rfid === scannerInput.value);
   if (existingIndex > -1) {
     const [existingItem] = formData.value.items.splice(existingIndex, 1);
     formData.value.items.unshift(existingItem);
@@ -251,14 +264,14 @@ const handleScannerInput = async () => {
       // 确保cabinetID有默认值
       const defaultCabinetID = deviceStore.getMainCabinet.id || 0;
       const defaultCabinetName = deviceStore.getMainCabinet.name || '';
-      
+
       // 修复空值检查错误：先检查data是否存在
       const takeList = data?.takeList || [];
       formData.value.cabinetID = takeList[0]?.cabinetID || defaultCabinetID;
       formData.value.cabinetName = takeList[0]?.cabinetName || defaultCabinetName;
       // 2. 第一个接口未查询到数据，调用queryStock处理耗材包
       try {
-        let { data: stockData } = await queryStock(currentBarcode) as { data: { items: any[] } };
+        const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: any[] } };
         if (stockData && stockData.items && stockData.items.length > 0) {
           // 2.1 处理耗材包数据
           const newItems = stockData.items.map(item => ({
@@ -301,8 +314,8 @@ const handleScannerInput = async () => {
           rfid: currentBarcode,
           batch: '',
           cabinetID: defaultCabinetID || 0,
-          cabinet: { name: "" }
-        })
+          cabinet: { name: '' }
+        });
         // message.error('未找到匹配的耗材信息');
       }
     }
@@ -376,14 +389,12 @@ const handleConfirmReturn = async () => {
       return;
     }
 
-
     // 调用API提交盘点数据
     const response = await stockCheckApi({
       cabinetID: formData.value.cabinetID || 0,
       cabinetName: formData.value.cabinetName || '',
       rfidList: formData.value.items.map(item => item.rfid)
     });
-
 
     if (response && response.data) {
       message.success('盘点数据提交成功');
@@ -405,7 +416,6 @@ const handleConfirmReturn = async () => {
   }
 };
 
-
 // 组件挂载时初始化
 /**
  * 确保系统设置已加载，并检查当前的盘点模式
@@ -413,8 +423,7 @@ const handleConfirmReturn = async () => {
  */
 onMounted(async () => {
   // 确保系统设置已加载
-  console.log('系统设置加载状态:', systemStore.systemSettings?.
-    inventoryCountingMethod);
+  console.log('系统设置加载状态:', systemStore.systemSettings?.inventoryCountingMethod);
   if (!systemStore.systemSettings) {
     console.log('系统设置未加载，正在初始化...', systemStore.systemSettings);
 
@@ -452,21 +461,24 @@ onUnmounted(() => {
 });
 
 // 监听弹窗显示状态
-watch(() => props.visible, (newVisible) => {
-  // 根据弹窗显示状态和扫码模式控制全局键盘监听
-  if (isScannerMode.value) {
-    if (newVisible) {
-      // 弹窗显示时添加全局键盘监听
-      document.addEventListener('keydown', handleGlobalKeydown);
-    } else {
-      // 弹窗隐藏时移除全局键盘监听
-      document.removeEventListener('keydown', handleGlobalKeydown);
+watch(
+  () => props.visible,
+  newVisible => {
+    // 根据弹窗显示状态和扫码模式控制全局键盘监听
+    if (isScannerMode.value) {
+      if (newVisible) {
+        // 弹窗显示时添加全局键盘监听
+        document.addEventListener('keydown', handleGlobalKeydown);
+      } else {
+        // 弹窗隐藏时移除全局键盘监听
+        document.removeEventListener('keydown', handleGlobalKeydown);
+      }
     }
   }
-});
+);
 
 // 监听props变化，当对话框打开时根据模式初始化数据
-watch(visible, async (isVisible) => {
+watch(visible, async isVisible => {
   if (isVisible) {
     // 确保系统设置已加载
     if (!systemStore.systemSettings) {
@@ -482,7 +494,6 @@ watch(visible, async (isVisible) => {
       formData.value.items = [];
       scannedBarcodes.value = [];
       scannerInput.value = ''; // 清空扫码输入框
-
     } else {
       // RFID模式：清空表格数据，等待父组件传递MQTT数据
       formData.value.items = [];
@@ -496,11 +507,8 @@ watch(visible, async (isVisible) => {
       scannedBarcodes.value = [];
       scannerInput.value = ''; // 清空扫码输入框
     }
-
   }
 });
-
-
 </script>
 
 <style>

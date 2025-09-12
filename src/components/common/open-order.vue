@@ -1,27 +1,20 @@
 <template>
-  <n-card 
-    hoverable 
-    @click="handleClick"
-    style="width: 8rem;"
-    :style="cardStyle"
-    v-if="visible"
-  >
+  <n-card v-if="visible" hoverable style="width: 8rem" :style="cardStyle" @click="handleClick">
     <template #cover>
       <div class="text-center">
-        <img src="/highvalue/door.png" alt="开门" class="full-size-image" style="width:68%" />
+        <img src="/highvalue/door.png" alt="开门" class="full-size-image" style="width: 68%" />
       </div>
     </template>
   </n-card>
 </template>
 
 <script setup lang="ts">
-import { NCard } from 'naive-ui'
-import { useDeviceStore } from '@/store'
-import { openDoor } from '@/service/api/door'
-import { useMessage } from 'naive-ui'
+import { NCard, useMessage } from 'naive-ui';
+import { useDeviceStore } from '@/store';
+import { openDoor } from '@/service/api/door';
 
-const message = useMessage()
-const deviceStore = useDeviceStore()
+const message = useMessage();
+const deviceStore = useDeviceStore();
 
 const props = defineProps({
   visible: {
@@ -36,27 +29,27 @@ const props = defineProps({
       boxShadow: 'none'
     })
   }
-})
+});
 
-const emit = defineEmits(['click'])
+const emit = defineEmits(['click']);
 
 const handleClick = async () => {
-//   emit('click')
-  
-  const onlineDevices = deviceStore.devices.filter(device => 
-    device.status === "online"
-  );
+  //   emit('click')
+
+  const onlineDevices = deviceStore.devices.filter(device => device.status === 'online');
 
   if (onlineDevices.length === 0) {
     message.warning('货柜组中暂无货柜设备在线或货柜组中未添加设备...');
     return;
   }
 
-  const results = await Promise.all(onlineDevices.map(device =>
-    openDoor(device.ipAddress)
-      .then(() => ({ success: true, device }))
-      .catch(() => ({ success: false, device }))
-  ));
+  const results = await Promise.all(
+    onlineDevices.map(device =>
+      openDoor(device.ipAddress)
+        .then(() => ({ success: true, device }))
+        .catch(() => ({ success: false, device }))
+    )
+  );
 
   const successCount = results.filter(r => r.success).length;
   const errorCount = results.length - successCount;
@@ -66,7 +59,7 @@ const handleClick = async () => {
   } else {
     message.error(`成功${successCount}个，失败${errorCount}个设备开门指令`);
   }
-}
+};
 </script>
 
 <style scoped>

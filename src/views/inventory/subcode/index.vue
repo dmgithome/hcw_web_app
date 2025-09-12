@@ -7,8 +7,14 @@
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 6rem">耗材子编码</label>
-            <n-input ref="firstInputRef" v-model:value="searchParams.code" placeholder="请输入耗材子编码" style="width: 180px"
-              @focus="handleFirstInputFocus" @blur="handleFirstInputBlur" />
+            <n-input
+              ref="firstInputRef"
+              v-model:value="searchParams.code"
+              placeholder="请输入耗材子编码"
+              style="width: 180px"
+              @focus="handleFirstInputFocus"
+              @blur="handleFirstInputBlur"
+            />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材名称</label>
@@ -16,8 +22,13 @@
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 8rem">失效日期范围</label>
-            <n-select v-model:value="searchParams.expiryDateRange" :options="dateRangeOptions" placeholder="请选择日期范围"
-              @update:value="handleDateRangeChange" style="width: 180px" />
+            <n-select
+              v-model:value="searchParams.expiryDateRange"
+              :options="dateRangeOptions"
+              placeholder="请选择日期范围"
+              style="width: 180px"
+              @update:value="handleDateRangeChange"
+            />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">规格型号</label>
@@ -29,16 +40,19 @@
             <n-input v-model:value="searchParams.manufacturer" placeholder="请输入生产厂家" style="width: 180px" />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width:6rem">品牌</label>
+            <label class="mr-2" style="width: 6rem">品牌</label>
             <n-input v-model:value="searchParams.brand" placeholder="请输入品牌" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">耗材状态</label>
-            <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择耗材状态"
-              @update:value="handletypeChange" style="width: 180px" />
+            <n-select
+              v-model:value="searchParams.type"
+              :options="typeOptions"
+              placeholder="请选择耗材状态"
+              style="width: 180px"
+              @update:value="handletypeChange"
+            />
           </div>
-
-
         </div>
         <div class="flex justify-end mt-18">
           <n-button type="primary" @click="search">查询</n-button>
@@ -49,25 +63,29 @@
     <!-- 表格区域 -->
     <n-data-table :columns="columns" :data="inventoryList" @update:sorter="handleSorterChange" />
   </div>
-  <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize" :current-page="pagination.currentPage"
-    @page-change="handlePageChange" />
+  <TablePaginate
+    :total="pagination.totalItems"
+    :page-size="pagination.pageSize"
+    :current-page="pagination.currentPage"
+    @page-change="handlePageChange"
+  />
 </template>
 
 <script setup lang="tsx">
 import { ref, h, onMounted, nextTick } from 'vue';
-import { createTableHeader } from '@/composables/table-header';
+import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
-import { paginateSize } from '@/settings/table-paginate';
-import { fetchInventoryList } from '@/service/api/inventory'
-import type { DataTableColumns } from 'naive-ui'
 import { SortOrder } from 'naive-ui/es/data-table/src/interface';
+import { createTableHeader } from '@/composables/table-header';
+import { paginateSize } from '@/settings/table-paginate';
+import { fetchInventoryList } from '@/service/api/inventory';
 
 // 第一个输入框的引用
-const firstInputRef = ref()
+const firstInputRef = ref();
 // 标记是否是首次自动聚焦
-const isFirstAutoFocus = ref(true)
+const isFirstAutoFocus = ref(true);
 // 标记是否正在处理自动聚焦
-const isHandlingAutoFocus = ref(false)
+const isHandlingAutoFocus = ref(false);
 
 // 耗材状态选项
 const typeOptions = [
@@ -113,92 +131,85 @@ const searchParams = ref({
   page: pagination.value.currentPage,
   pagesize: pagination.value.pageSize,
   searchType: 'code',
-  orderbyName: ["code"],
+  orderbyName: ['code'],
   orderbyDirection: [0]
 });
-
-
 
 const handlePageChange = (newPage: number) => {
   pagination.value.currentPage = newPage;
   searchParams.value.page = newPage; // 添加这行同步参数
   searchParams.value.pagesize = pagination.value.pageSize; // 保持pagesize同步
-  search()
+  search();
 };
 // 修改表格列配置声明方式（移除函数包裹）
-const columns: DataTableColumns<InventoryManagement.InventoryTableColumn>
-  = [
-    {
-      title: () => createTableHeader('序号'),
-      key: 'index',
-      render: (_, index) => index + 1
+const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
+  {
+    title: () => createTableHeader('序号'),
+    key: 'index',
+    render: (_, index) => index + 1
+  },
+  {
+    title: () => createTableHeader('货柜名称'),
+    key: 'cabinet.name',
+    render: row => row.cabinet?.name || '-'
+  },
+  {
+    title: () => createTableHeader('耗材子编码'),
+    key: 'code',
+    sortOrder: () => {
+      const index = searchParams.value.orderbyName.indexOf('code');
+      return index > -1 ? (searchParams.value.orderbyDirection[index] === 0 ? 'ascend' : 'descend') : false;
     },
-    {
-      title: () => createTableHeader('货柜名称'),
-      key: 'cabinet.name',
-      render: (row) => row.cabinet?.name || '-'
-
-    },
-    {
-      title: () => createTableHeader('耗材子编码'),
-      key: 'code',
-      sortOrder: () => {
-        const index = searchParams.value.orderbyName.indexOf('code')
-        return index > -1 
-          ? (searchParams.value.orderbyDirection[index] === 0 ? 'ascend' : 'descend')
-          : false 
-      } ,
-      sorter: true,
-      render(row) {
-        return <span>{row.code}</span>
-      }
-    },
-    {
-      title: () => createTableHeader('耗材名称'),
-      key: 'name'
-    },
-    {
-      title: () => createTableHeader('规格型号'),
-      key: 'spec'
-    },
-    {
-      title: () => createTableHeader('生产厂家'),
-      key: 'manufacturer'
-    },
-    {
-      title: () => createTableHeader('品牌'),
-      key: 'brand'
-    },
-    {
-      title: () => createTableHeader('数量'),
-      key: 'number'
-    },
-
-    {
-      title: () => createTableHeader('耗材状态'),
-      key: 'type',
-      render: (row: any) => {
-        let style = 'display: inline-block; padding: 4px 8px; color: white;';
-        // 修改为使用 row.type
-        switch (row.type) {
-          case 'spd系统停用':
-            style += 'background-color: red;';
-            break;
-          case '效期预警':
-            style += 'background-color: #FFCC00;';
-            break;
-          case '正常':
-            style += 'background-color: green;';
-            break;
-        }
-        return h('div', { style }, row.type);
-      }
+    sorter: true,
+    render(row) {
+      return <span>{row.code}</span>;
     }
-  ];
+  },
+  {
+    title: () => createTableHeader('耗材名称'),
+    key: 'name'
+  },
+  {
+    title: () => createTableHeader('规格型号'),
+    key: 'spec'
+  },
+  {
+    title: () => createTableHeader('生产厂家'),
+    key: 'manufacturer'
+  },
+  {
+    title: () => createTableHeader('品牌'),
+    key: 'brand'
+  },
+  {
+    title: () => createTableHeader('数量'),
+    key: 'number'
+  },
+
+  {
+    title: () => createTableHeader('耗材状态'),
+    key: 'type',
+    render: (row: any) => {
+      let style = 'display: inline-block; padding: 4px 8px; color: white;';
+      // 修改为使用 row.type
+      switch (row.type) {
+        case 'spd系统停用':
+          style += 'background-color: red;';
+          break;
+        case '效期预警':
+          style += 'background-color: #FFCC00;';
+          break;
+        case '正常':
+          style += 'background-color: green;';
+          break;
+      }
+      return h('div', { style }, row.type);
+    }
+  }
+];
 
 // 修改搜索方法，调用 fetchInventoryList API
 const search = async () => {
-
   try {
     const result = await fetchInventoryList(searchParams.value);
     pagination.value.totalItems = result.data!.total;
@@ -212,38 +223,37 @@ const search = async () => {
 // 修改加载数据方法
 const loadData = async () => {
   try {
-
-    const { data } = await fetchInventoryList(searchParams.value)
+    const { data } = await fetchInventoryList(searchParams.value);
     if (!data) {
-      return
+      return;
     }
-    inventoryList.value = data.items
-    pagination.value.totalItems = data.total
+    inventoryList.value = data.items;
+    pagination.value.totalItems = data.total;
   } catch (error) {
     // 错误处理
   }
-}
+};
 
-const handleSorterChange = ({ columnKey, order }: { columnKey: string, order: 'ascend' | 'descend' | false }) => {
+const handleSorterChange = ({ columnKey, order }: { columnKey: string; order: 'ascend' | 'descend' | false }) => {
   console.log('排序字段：', columnKey, '排序方向：', order);
-  
+
   if (order) {
     // 清空旧的排序参数
-    searchParams.value.orderbyName = []
-    searchParams.value.orderbyDirection = []
-    
-    searchParams.value.orderbyName.push(columnKey)
-    searchParams.value.orderbyDirection.push(order === 'ascend' ? 0 : 1)
+    searchParams.value.orderbyName = [];
+    searchParams.value.orderbyDirection = [];
+
+    searchParams.value.orderbyName.push(columnKey);
+    searchParams.value.orderbyDirection.push(order === 'ascend' ? 0 : 1);
   } else {
     // 仅移除当前列的排序参数
-    const index = searchParams.value.orderbyName.indexOf(columnKey)
+    const index = searchParams.value.orderbyName.indexOf(columnKey);
     if (index > -1) {
-      searchParams.value.orderbyName.splice(index, 1)
-      searchParams.value.orderbyDirection.splice(index, 1)
+      searchParams.value.orderbyName.splice(index, 1);
+      searchParams.value.orderbyDirection.splice(index, 1);
     }
   }
-  loadData()
-}
+  loadData();
+};
 
 // 处理耗材状态选择变化
 const handletypeChange = (value: any) => {
@@ -277,25 +287,25 @@ const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);
 const handleFirstInputFocus = () => {
   // 如果是首次自动聚焦，则阻止软键盘弹出
   if (isFirstAutoFocus.value && !isHandlingAutoFocus.value) {
-    isHandlingAutoFocus.value = true
+    isHandlingAutoFocus.value = true;
     // 立即失去焦点，防止软键盘弹出
     nextTick(() => {
       if (firstInputRef.value && firstInputRef.value.blur) {
-        firstInputRef.value.blur()
+        firstInputRef.value.blur();
       }
-      isFirstAutoFocus.value = false
-      isHandlingAutoFocus.value = false
-    })
+      isFirstAutoFocus.value = false;
+      isHandlingAutoFocus.value = false;
+    });
   }
-}
+};
 
 // 处理第一个输入框失去焦点事件
 const handleFirstInputBlur = () => {
   // 重置处理状态
   if (isHandlingAutoFocus.value) {
-    isHandlingAutoFocus.value = false
+    isHandlingAutoFocus.value = false;
   }
-}
+};
 
 // 在组件挂载时调用 search 方法
 onMounted(() => {

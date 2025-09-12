@@ -1,6 +1,6 @@
 <template>
   <!-- 模板部分保持不变 -->
-  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: fit-content;">
+  <n-modal :show="visible" preset="card" closable style="width: fit-content" @update:show="handleCancel">
     <template #header>
       <div class="flex justify-between items-center w-full">
         <h2 class="text-xl font-bold">查看明细</h2>
@@ -11,8 +11,12 @@
       <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="pagedData" />
     </n-card>
     <!-- 添加分页组件 -->
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <!-- 将按钮移到弹窗右下角 -->
     <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
       <!-- 修改按钮文本为返回 -->
@@ -20,26 +24,34 @@
     </div>
   </n-modal>
   <!-- 添加 lack 组件 -->
-  <lack :visible="lackVisible" @update:visible="lackVisible = $event" :rowData="selectedRowData"
-    :cabinetName="props.rowData.cabinetName" @submit="(payload) => handleSubmit(payload)" />
+  <lack
+    :visible="lackVisible"
+    :row-data="selectedRowData"
+    :cabinet-name="props.rowData.cabinetName"
+    @update:visible="lackVisible = $event"
+    @submit="payload => handleSubmit(payload)"
+  />
   <!-- 添加 excess 组件 -->
-  <excess :visible="excessVisible" @update:visible="excessVisible = $event" :rowData="selectedRowData"
-    :cabinetName="props.rowData.cabinetName" @submit="(payload) => handleSubmit(payload)" />
+  <excess
+    :visible="excessVisible"
+    :row-data="selectedRowData"
+    :cabinet-name="props.rowData.cabinetName"
+    @update:visible="excessVisible = $event"
+    @submit="payload => handleSubmit(payload)"
+  />
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, computed } from "vue"; // 添加 computed 导入
+import { ref, watch, h, computed } from 'vue'; // 添加 computed 导入
+import type { DataTableColumns } from 'naive-ui';
+import { NButton, useMessage } from 'naive-ui';
+import { method } from 'lodash-es';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
-import type { DataTableColumns } from 'naive-ui'
-import { NButton, useMessage } from 'naive-ui';
-import lack from "./lack.vue";
-import excess from "./excess.vue";
-import { ManagementInventory } from "@/typings/stock.d";
-import { method } from "lodash-es";
+import { ManagementInventory } from '@/typings/stock.d';
 import { createTableHeader } from '@/composables/table-header';
-
-
+import lack from './lack.vue';
+import excess from './excess.vue';
 
 interface FormData {
   user: string;
@@ -65,11 +77,11 @@ const props = defineProps<{
   rowData: ManagementInventory.InventoryResult; // 使用本地定义的类型
 }>();
 const emit = defineEmits<{
-  (e: "update:visible", value: boolean): void;
-  (e: "submit", payload: ManagementInventory.InventoryResult): void; // 使用完整类型
-  (e: "cancel"): void;
-  (e: "confirm", selected: ConsumablesItem[]): void;
-  (e:'update:rowData',rowData:ManagementInventory.InventoryResult):void;
+  (e: 'update:visible', value: boolean): void;
+  (e: 'submit', payload: ManagementInventory.InventoryResult): void; // 使用完整类型
+  (e: 'cancel'): void;
+  (e: 'confirm', selected: ConsumablesItem[]): void;
+  (e: 'update:rowData', rowData: ManagementInventory.InventoryResult): void;
 }>();
 
 // 表格字段定义
@@ -140,10 +152,14 @@ const createColumns = (): DataTableColumns<ManagementInventory.DetailDatum> => {
         const buttons = [];
         if (row.checkStatus === 'missingData' || row.checkStatus === 'overData') {
           buttons.push(
-            h(NButton, {
-              type: 'primary',
-              onClick: () => handleInventoryCorrection(row)
-            }, { default: () => '校正库存' })
+            h(
+              NButton,
+              {
+                type: 'primary',
+                onClick: () => handleInventoryCorrection(row)
+              },
+              { default: () => '校正库存' }
+            )
           );
         }
         return h('div', { class: 'flex gap-2' }, buttons);
@@ -154,24 +170,23 @@ const createColumns = (): DataTableColumns<ManagementInventory.DetailDatum> => {
 
 // 分页配置
 const pagination = ref({
-  totalItems: 0,  // 初始化为0，通过watch设置
+  totalItems: 0, // 初始化为0，通过watch设置
   pageSize: paginateSize,
   currentPage: 1
-})
+});
 
 watch(
   () => props.rowData,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       // 重置分页到第一页
-      pagination.value.currentPage = 1
+      pagination.value.currentPage = 1;
       // 更新总条目数
-      pagination.value.totalItems = newVal.detailData?.length || 0
+      pagination.value.totalItems = newVal.detailData?.length || 0;
     }
   },
   { immediate: true }
-)
-
+);
 
 // 计算当前页数据
 const pagedData = computed(() => {
@@ -185,29 +200,26 @@ const handlePageChange = (newPage: number) => {
   pagination.value.currentPage = newPage;
 };
 
-
 const handleCancel = () => {
   emit('update:visible', false);
   emit('cancel');
   emit('update:rowData', props.rowData);
 };
 // 定义提交申领单方法
-const handleSubmit = (payload: { method: string, rfid: string, type: string }) => {
+const handleSubmit = (payload: { method: string; rfid: string; type: string }) => {
   // 查找匹配的耗材记录
-  const targetIndex = props.rowData.detailData?.findIndex(
-    item => item.rfid === payload.rfid
-  );
+  const targetIndex = props.rowData.detailData?.findIndex(item => item.rfid === payload.rfid);
 
   if (targetIndex !== undefined && targetIndex >= 0) {
     // 创建新数组保持响应性
     const newData = [...props.rowData.detailData];
 
-    // 根据状态更新详情数据  超量-取用 
-    if (payload.method === "disappear") {
+    // 根据状态更新详情数据  超量-取用
+    if (payload.method === 'disappear') {
       props.rowData.realStockNum -= 1;
       // 正确过滤并更新数据 在props.rowData.detailData 中移除对应的记录
       props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
-    } else if (payload.method === "modify") {
+    } else if (payload.method === 'modify') {
       // 超量 - 修正记录
       props.rowData.stockNum += 1;
       newData[targetIndex] = {
@@ -215,7 +227,7 @@ const handleSubmit = (payload: { method: string, rfid: string, type: string }) =
         checkStatus: ManagementInventory.CheckStatus.Normal
       };
       props.rowData.detailData = newData;
-    }else if(payload.method === "putback"){
+    } else if (payload.method === 'putback') {
       // 放回
       props.rowData.realStockNum += 1;
       newData[targetIndex] = {
@@ -223,20 +235,17 @@ const handleSubmit = (payload: { method: string, rfid: string, type: string }) =
         checkStatus: ManagementInventory.CheckStatus.Normal
       };
       props.rowData.detailData = newData;
-
-    }else if(payload.method === "delete"){
+    } else if (payload.method === 'delete') {
       props.rowData.stockNum -= 1;
       props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
     }
 
     // 判断当前盘点数量和实际库存数量是否一致
     if (props.rowData.stockNum === props.rowData.realStockNum) {
-      props.rowData.validateResult = "normal" as ManagementInventory.ValidateResult;
+      props.rowData.validateResult = 'normal' as ManagementInventory.ValidateResult;
     }
-
   }
 };
-
 </script>
 
 <style>

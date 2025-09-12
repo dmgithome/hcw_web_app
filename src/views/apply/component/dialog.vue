@@ -1,5 +1,11 @@
 <template>
-  <n-modal :show="visible" @update:show="handleCancel" preset="card" closable style="width: 85%;height: 50rem; margin: 0 auto;">
+  <n-modal
+    :show="visible"
+    preset="card"
+    closable
+    style="width: 85%; height: 50rem; margin: 0 auto"
+    @update:show="handleCancel"
+  >
     <template #header>
       <div class="flex justify-between items-center w-full">
         <h2 class="text-xl font-bold">添加其他耗材</h2>
@@ -12,23 +18,23 @@
       <div class="grid grid-cols-5 gap-2 mb-4">
         <div class="flex items-center">
           <span class="mr-2" style="width: 6rem">耗材子编码:</span>
-          <n-input v-model:value="searchParams.code" placeholder="耗材子编码" style="width: 180px;" />
+          <n-input v-model:value="searchParams.code" placeholder="耗材子编码" style="width: 180px" />
         </div>
         <div class="flex items-center">
           <span class="mr-2" style="width: 5rem">耗材名称:</span>
-          <n-input v-model:value="searchParams.name" placeholder="耗材名称" style="width: 180px;" />
+          <n-input v-model:value="searchParams.name" placeholder="耗材名称" style="width: 180px" />
         </div>
         <div class="flex items-center">
           <span class="mr-2" style="width: 5rem">规格型号:</span>
-          <n-input v-model:value="searchParams.spec" placeholder="规格型号" style="width: 180px;" />
+          <n-input v-model:value="searchParams.spec" placeholder="规格型号" style="width: 180px" />
         </div>
         <div class="flex items-center">
           <span class="mr-2" style="width: 5rem">生产厂家:</span>
-          <n-input v-model:value="searchParams.manufacturer" placeholder="生产厂家" style="width: 180px;" />
+          <n-input v-model:value="searchParams.manufacturer" placeholder="生产厂家" style="width: 180px" />
         </div>
         <div class="flex items-center">
           <span class="mr-2" style="width: 2.5rem">品牌:</span>
-          <n-input v-model:value="searchParams.brand" placeholder="品牌" style="width: 180px;" />
+          <n-input v-model:value="searchParams.brand" placeholder="品牌" style="width: 180px" />
         </div>
       </div>
       <!-- 将查询和重置按钮移动到表格上方并右对齐 -->
@@ -37,16 +43,27 @@
         <n-button type="primary" style="margin-left: 10px" @click="search">查询</n-button>
       </div>
       <!-- 表格容器设置固定高度和滚动，确保表格区域高度固定 -->
-      <div style="flex: 1; overflow: auto; min-height: 180px;">
-        <n-data-table :columns="columns" :row-key="row => String(row.id)" :checked-row-keys="checkedRowKeys"
-          :data="tableData" @update:checked-row-keys="handleCheck" :default-checked-row-keys="checkedRowKeys"
-          :single-line="false" :row-props="rowProps"
-          :max-height="382" />
+      <div style="flex: 1; overflow: auto; min-height: 180px">
+        <n-data-table
+          :columns="columns"
+          :row-key="row => String(row.id)"
+          :checked-row-keys="checkedRowKeys"
+          :data="tableData"
+          :default-checked-row-keys="checkedRowKeys"
+          :single-line="false"
+          :row-props="rowProps"
+          :max-height="382"
+          @update:checked-row-keys="handleCheck"
+        />
       </div>
     </n-card>
     <!-- 添加分页组件 -->
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <!-- 添加居中的确定按钮 -->
     <div class="flex justify-center">
       <n-button type="primary" @click="handleConfirm">确定</n-button>
@@ -56,13 +73,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, onMounted } from "vue";
+import { ref, watch, h, onMounted } from 'vue';
+import type { DataTableColumns } from 'naive-ui';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
-import type { DataTableColumns } from 'naive-ui'
 import { fetchLocalConsumableDictionaryList, Type } from '@/service/api/dictionary';
 import { createTableHeader } from '@/composables/table-header';
-
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -71,7 +87,6 @@ interface SearchParams {
   spec: string | null;
   manufacturer: string | null;
   brand: string | null;
-
 }
 
 // 初始化搜索参数
@@ -80,17 +95,15 @@ const searchParams = ref<SearchParams>({
   name: null,
   spec: null,
   manufacturer: null,
-  brand: null,
+  brand: null
 });
 // 在组件挂载时调用search方法
 onMounted(async () => {
-
   // 初始化选中状态
   checkedRowKeys.value = [];
   selectedRows.value = [];
   // 加载数据
   await search();
-
 });
 
 interface FormData {
@@ -119,10 +132,10 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "update:visible", value: boolean): void;
-  (e: "submit", payload: FormData): void;
-  (e: "cancel"): void;
-  (e: "confirm", selected: ConsumablesItem[]): void; // 新增事件
+  (e: 'update:visible', value: boolean): void;
+  (e: 'submit', payload: FormData): void;
+  (e: 'cancel'): void;
+  (e: 'confirm', selected: ConsumablesItem[]): void; // 新增事件
 }>();
 
 const formData = ref<FormData>({
@@ -134,51 +147,38 @@ const formData = ref<FormData>({
   items: []
 });
 
-
-
 // 定义行选择配置
 // checkedRowKeys 用于存储选中行的 id，这样即使翻页后，也能通过 id 找到之前选中的行
 const checkedRowKeys = ref<string[]>([]);
 
 // 调试选中状态
 const debugSelection = () => {
-
   // 检查当前页面中的选中行
-  const currentPageSelected = tableData.value.filter(item =>
-    checkedRowKeys.value.includes(String(item.id))
-  );
+  const currentPageSelected = tableData.value.filter(item => checkedRowKeys.value.includes(String(item.id)));
 
   // 检查其他页面中的选中行
-  const otherPagesSelected = selectedRows.value.filter(item =>
-    !tableData.value.some(row => String(row.id) === String(item.id))
+  const otherPagesSelected = selectedRows.value.filter(
+    item => !tableData.value.some(row => String(row.id) === String(item.id))
   );
-
 };
-
 
 // 处理选中行
 // 当用户选中或取消选中表格行时，这个函数会被调用
 // 它会更新 checkedRowKeys 和 selectedRows，确保即使翻页后，选中状态也不会丢失
 const handleCheck = (keys: (string | number)[]) => {
-
   // 将所有键转换为字符串类型，确保类型一致性
   checkedRowKeys.value = keys.map(key => String(key));
 
-
   // 更新当前页面的选中行数据
-  const currentPageSelected = tableData.value.filter(item =>
-    checkedRowKeys.value.includes(String(item.id))
-  );
-
+  const currentPageSelected = tableData.value.filter(item => checkedRowKeys.value.includes(String(item.id)));
 
   // 保留其他页面已选中但当前页面不存在的数据
-  const otherPagesSelected = selectedRows.value.filter(item =>
-    !tableData.value.some(row => String(row.id) === String(item.id))
+  const otherPagesSelected = selectedRows.value.filter(
+    item => !tableData.value.some(row => String(row.id) === String(item.id))
   );
 
   // 合并当前页面和其他页面的选中数据
   selectedRows.value = [...otherPagesSelected, ...currentPageSelected];
-
 };
 
 // 表格字段定义
@@ -199,40 +199,36 @@ type ConsumablesItem = {
   sellPkgSpec?: string; // 销售包装规格
   sellPkgUnit?: string; // 销售包装单位
   sellPkgUnitNum: number; // 销售包装数量
-}
+};
 
 // 表格列定义
 
-const columns = ref<DataTableColumns<ConsumablesItem>>([{
-  type: 'selection',
-  multiple: true,
-  disabled: (row) => false, // 所有行都可选
-  options: ['none', 'all']
-},
-{ title: () => createTableHeader('耗材子编码'), key: 'subCode' },
-{ title: () => createTableHeader('耗材名称'), key: 'name' },
-{ title: () => createTableHeader('规格型号'), key: 'specifiacation' },
-{ title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
-{ title: () => createTableHeader('品牌'), key: 'brand' },
-{ title: () => createTableHeader('单位'), key: 'unit' },
-{ title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' },
-{ title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' },
-{ title: () => createTableHeader('销售包装数量'), key: 'sellPkgUnitNum' },
+const columns = ref<DataTableColumns<ConsumablesItem>>([
+  {
+    type: 'selection',
+    multiple: true,
+    disabled: row => false, // 所有行都可选
+    options: ['none', 'all']
+  },
+  { title: () => createTableHeader('耗材子编码'), key: 'subCode' },
+  { title: () => createTableHeader('耗材名称'), key: 'name' },
+  { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
+  { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+  { title: () => createTableHeader('品牌'), key: 'brand' },
+  { title: () => createTableHeader('单位'), key: 'unit' },
+  { title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' },
+  { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' },
+  { title: () => createTableHeader('销售包装数量'), key: 'sellPkgUnitNum' }
 ]);
-
 
 // 表格数据
 const tableData = ref<any[]>([]);
-
-
-
-
 
 // 定义查询方法
 const search = async () => {
   try {
     const response = await fetchLocalConsumableDictionaryList({
-      //左侧的变量名需要和api.d.ts中定义的一样
+      // 左侧的变量名需要和api.d.ts中定义的一样
       code: searchParams.value.code,
       name: searchParams.value.name,
       spec: searchParams.value.spec,
@@ -276,10 +272,8 @@ const search = async () => {
 
     // 新增：对比父组件表格数据，自动选中已存在的耗材子编码
     if (props.parentTableData && props.parentTableData.length > 0) {
-
       // 获取父组件中已存在的耗材子编码列表
       const parentSubCodes = props.parentTableData.map(item => item.subCode || item.code).filter(Boolean);
-
 
       // 遍历当前页面的表格数据，检查是否存在于父组件中
       tableData.value.forEach(item => {
@@ -289,7 +283,6 @@ const search = async () => {
 
           // 如果该项目的耗材子编码在父组件中存在，且当前未被选中，则自动选中
           if (!checkedRowKeys.value.includes(itemId)) {
-
             checkedRowKeys.value.push(itemId);
 
             // 同时添加到 selectedRows 中
@@ -299,13 +292,8 @@ const search = async () => {
           }
         }
       });
-
-
     }
-
-
-  }
-  catch (error) {
+  } catch (error) {
     console.error('获取取用记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
@@ -339,7 +327,7 @@ const handleConfirm = () => {
         unit: item.unit,
         stock: item.stock || 0, // 默认库存为0
         sellPkgUnitNum: item.sellPkgUnitNum || 1, // 默认销售包装数量为1
-        applyQuantity: 1 * item.sellPkgUnitNum || 1// 默认申领数量为1
+        applyQuantity: Number(item.sellPkgUnitNum) || 1 // 默认申领数量为1
       };
 
       return formattedItem;
@@ -354,7 +342,6 @@ const handleConfirm = () => {
   selectedRows.value = [];
 };
 
-
 // 定义重置方法
 const handleReset = () => {
   searchParams.value = {
@@ -362,7 +349,7 @@ const handleReset = () => {
     name: null,
     spec: null,
     manufacturer: null,
-    brand: null,
+    brand: null
   };
   // 这里可以添加实际的重置逻辑
 };
@@ -386,9 +373,6 @@ const handlePageChange = (newPage: number) => {
   // 因为我们在 handleCheck 中保留了所有页面的选中状态
 };
 
-
-
-
 // 定义行属性函数，用于设置表格行的样式
 // 移除onClick事件，避免与表格内置选中机制冲突
 // 表格的选中状态完全由 :checked-row-keys 和 @update:checked-row-keys 管理
@@ -404,24 +388,23 @@ const rowProps = (row: ConsumablesItem) => {
 
 // 监听对话框可见性变化
 // 当对话框关闭时，清空选中状态
-watch(() => props.visible, (newVisible) => {
-  if (newVisible) {
-
-    // 对话框打开时，重新加载数据
-    search();
-  } else {
-
-    // 对话框关闭时，清空选中状态
-    checkedRowKeys.value = [];
-    selectedRows.value = [];
+watch(
+  () => props.visible,
+  newVisible => {
+    if (newVisible) {
+      // 对话框打开时，重新加载数据
+      search();
+    } else {
+      // 对话框关闭时，清空选中状态
+      checkedRowKeys.value = [];
+      selectedRows.value = [];
+    }
   }
-});
-
+);
 
 // 处理取消按钮点击
 // 当用户点击取消按钮或关闭对话框时，这个函数会被调用
 const handleCancel = () => {
-
   emit('update:visible', false);
   emit('cancel');
   // 清空选中状态
@@ -443,10 +426,8 @@ const handleCancel = () => {
 .dialog-table-card {
   /* 确保n-card有固定的最小高度，防止表格数据变化影响整体布局 */
   min-height: 340px;
-  /* 使用flex布局使表格容器能够自适应填充剩余空间 */  
+  /* 使用flex布局使表格容器能够自适应填充剩余空间 */
   display: flex;
   flex-direction: column;
 }
-
-
 </style>

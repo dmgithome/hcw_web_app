@@ -16,8 +16,8 @@ const rl = readline.createInterface({
 
 // 提示用户输入的函数
 function askQuestion(question) {
-  return new Promise((resolve) => {
-    rl.question(question, (answer) => {
+  return new Promise(resolve => {
+    rl.question(question, answer => {
       resolve(answer);
     });
   });
@@ -52,7 +52,7 @@ function showHelp() {
 
 async function main() {
   const args = process.argv.slice(2);
-  
+
   // 检查是否需要显示帮助
   if (args.includes('--help') || args.includes('-h')) {
     showHelp();
@@ -66,7 +66,7 @@ async function main() {
     // 如果没有提供提交信息，则交互式输入
     if (!commitMessage) {
       commitMessage = await askQuestion('📝 请输入提交信息: ');
-      
+
       if (!commitMessage.trim()) {
         console.log('❌ 提交信息不能为空');
         rl.close();
@@ -89,7 +89,6 @@ async function main() {
 
     console.log('\n✅ 快速提交完成!');
     console.log('💡 提示: 建议在推送前运行 "pnpm typecheck" 检查类型');
-
   } catch (error) {
     console.error('❌ 提交失败:', error.message);
     process.exit(1);

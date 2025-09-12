@@ -125,7 +125,7 @@ const settingChecks = [
 ];
 
 let passedChecks = 0;
-let totalChecks = checks.length + settingChecks.length;
+const totalChecks = checks.length + settingChecks.length;
 
 console.log('📋 首页功能检查结果:\n');
 

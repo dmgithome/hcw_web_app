@@ -1,20 +1,15 @@
-import axios from "axios";
-import type {
-	AxiosResponse,
-	AxiosError,
-	AxiosInstance,
-	AxiosRequestConfig,
-} from "axios";
-import { REFRESH_TOKEN_CODE } from "@/config";
+import axios from 'axios';
+import type { AxiosResponse, AxiosError, AxiosInstance, AxiosRequestConfig } from 'axios';
+import { REFRESH_TOKEN_CODE } from '@/config';
 import {
-	handleAxiosError,
-	handleBackendError,
-	handleResponseError,
-	handleServiceResult,
-	transformRequestData,
-} from "@/utils";
-import { clearAuthStorage, getToken } from "@/store/modules/auth/helpers";
-import { handleRefreshToken } from "./helpers";
+  handleAxiosError,
+  handleBackendError,
+  handleResponseError,
+  handleServiceResult,
+  transformRequestData
+} from '@/utils';
+import { clearAuthStorage, getToken } from '@/store/modules/auth/helpers';
+import { handleRefreshToken } from './helpers';
 
 // @ts-ignore
 // const amisLib = amisRequire('amis');
@@ -26,137 +21,128 @@ type RefreshRequestQueue = (config: AxiosRequestConfig) => void;
  * @author Soybean<honghuangdc@gmail.com>
  */
 export default class CustomAxiosInstance {
-	instance: AxiosInstance;
+  instance: AxiosInstance;
 
-	backendConfig: Service.BackendResultConfig;
+  backendConfig: Service.BackendResultConfig;
 
-	isRefreshing: boolean;
+  isRefreshing: boolean;
 
-	retryQueues: RefreshRequestQueue[];
+  retryQueues: RefreshRequestQueue[];
 
-	/**
-	 *
-	 * @param axiosConfig - axios配置
-	 * @param backendConfig - 后端返回的数据配置
-	 */
-	constructor(
-		axiosConfig: AxiosRequestConfig,
-		backendConfig: Service.BackendResultConfig = {
-			codeKey: "status",
-			dataKey: "data",
-			msgKey: "message",
-			successCode: 200,
-		},
-	) {
-		this.backendConfig = backendConfig;
-		this.instance = axios.create(axiosConfig);
-		this.setInterceptor();
-		this.isRefreshing = false;
-		this.retryQueues = [];
-		// 超时时间 10分钟
-		this.instance.defaults.timeout = 1000 * 60 * 10;
+  /**
+   *
+   * @param axiosConfig - axios配置
+   * @param backendConfig - 后端返回的数据配置
+   */
+  constructor(
+    axiosConfig: AxiosRequestConfig,
+    backendConfig: Service.BackendResultConfig = {
+      codeKey: 'status',
+      dataKey: 'data',
+      msgKey: 'message',
+      successCode: 200
+    }
+  ) {
+    this.backendConfig = backendConfig;
+    this.instance = axios.create(axiosConfig);
+    this.setInterceptor();
+    this.isRefreshing = false;
+    this.retryQueues = [];
+    // 超时时间 10分钟
+    this.instance.defaults.timeout = 1000 * 60 * 10;
+  }
 
-	}
+  /** 设置请求拦截器 */
+  setInterceptor() {
+    this.instance.interceptors.request.use(
+      async config => {
+        const handleConfig = { ...config };
+        if (handleConfig.headers) {
+          // 数据转换
+          const contentType = handleConfig.headers['Content-Type'] as UnionKey.ContentType;
+          handleConfig.data = await transformRequestData(handleConfig.data, contentType);
+          // 设置token
+          handleConfig.headers.Authorization = `Bearer ${getToken() || ''}`;
+        }
+        return handleConfig;
+      },
+      (axiosError: AxiosError) => {
+        const error = handleAxiosError(axiosError);
+        return handleServiceResult(error, null);
+      }
+    );
+    this.instance.interceptors.response.use(
+      (async response => {
+        const { status, config } = response;
+        if (status === 200 || status < 300 || status === 304) {
+          let payload = response.data;
+          if (
+            !(
+              typeof response.data === 'object' &&
+              response.data !== null &&
+              'data' in response.data &&
+              'message' in response.data &&
+              'status' in response.data
+            )
+          ) {
+            payload = {
+              status: !response.data.code ? 0 : response.data.code,
+              msg: response.data.message ? response.data.message : '处理成功',
+              data: response.data
+            };
+            response.data = payload;
+          }
 
-	/** 设置请求拦截器 */
-	setInterceptor() {
-		this.instance.interceptors.request.use(
-			async (config) => {
-				const handleConfig = { ...config };
-				if (handleConfig.headers) {
-					// 数据转换
-					const contentType = handleConfig.headers[
-						"Content-Type"
-					] as UnionKey.ContentType;
-					handleConfig.data = await transformRequestData(
-						handleConfig.data,
-						contentType,
-					);
-					// 设置token
-					handleConfig.headers.Authorization = `Bearer ${getToken() || ""}`;
-				}
-				return handleConfig;
-			},
-			(axiosError: AxiosError) => {
-				const error = handleAxiosError(axiosError);
-				return handleServiceResult(error, null);
-			},
-		);
-		this.instance.interceptors.response.use(
-			(async (response) => {
-				const { status, config } = response;
-				if (status === 200 || status < 300 || status === 304) {
-					let payload = response.data;
-					if (
-						!(
-							typeof response.data === "object" &&
-							response.data !== null &&
-							"data" in response.data &&
-							"message" in response.data &&
-							"status" in response.data
-						)
-					) {
-						payload = {
-							status: !response.data.code ? 0 : response.data.code,
-							msg: response.data.message ? response.data.message : "处理成功",
-							data: response.data,
-						};
-						response.data = payload;
-					}
+          const backend = response.data;
+          const { codeKey, successCode } = this.backendConfig;
 
-					const backend = response.data;
-					const { codeKey, successCode } = this.backendConfig;
-					
-					if (backend[codeKey] === successCode) {
-						if (backend?.msg && backend?.doNotDisplayToast === 0) {
-							console.log("使用到amis库");
+          if (backend[codeKey] === successCode) {
+            if (backend?.msg && backend?.doNotDisplayToast === 0) {
+              console.log('使用到amis库');
 
-							// amisLib.toast.success(backend.msg);
-						}
-						// return handleServiceResult(null, backend);
-						return backend;
-						// return handleServiceResult(null, backend[dataKey]);
-					}
-					// token失效
-					if (backend?.code === 403) {
-						clearAuthStorage();
-						window.location.reload();
-					}
-					// token失效, 刷新token
-					if (REFRESH_TOKEN_CODE.includes(backend[codeKey])) {
-						// 原始请求
-						const originRequest = new Promise((resolve) => {
-							this.retryQueues.push((refreshConfig: AxiosRequestConfig) => {
-								config.headers.Authorization =
-									refreshConfig.headers?.Authorization;
-								resolve(this.instance.request(config));
-							});
-						});
+              // amisLib.toast.success(backend.msg);
+            }
+            // return handleServiceResult(null, backend);
+            return backend;
+            // return handleServiceResult(null, backend[dataKey]);
+          }
+          // token失效
+          if (backend?.code === 403) {
+            clearAuthStorage();
+            window.location.reload();
+          }
+          // token失效, 刷新token
+          if (REFRESH_TOKEN_CODE.includes(backend[codeKey])) {
+            // 原始请求
+            const originRequest = new Promise(resolve => {
+              this.retryQueues.push((refreshConfig: AxiosRequestConfig) => {
+                config.headers.Authorization = refreshConfig.headers?.Authorization;
+                resolve(this.instance.request(config));
+              });
+            });
 
-						if (!this.isRefreshing) {
-							this.isRefreshing = true;
-							const refreshConfig = await handleRefreshToken(response.config);
-							if (refreshConfig) {
-								this.retryQueues.map((cb) => cb(refreshConfig));
-							}
-							this.retryQueues = [];
-							this.isRefreshing = false;
-						}
-						return originRequest;
-					}
+            if (!this.isRefreshing) {
+              this.isRefreshing = true;
+              const refreshConfig = await handleRefreshToken(response.config);
+              if (refreshConfig) {
+                this.retryQueues.map(cb => cb(refreshConfig));
+              }
+              this.retryQueues = [];
+              this.isRefreshing = false;
+            }
+            return originRequest;
+          }
 
-					const error = handleBackendError(backend, this.backendConfig);
-					return handleServiceResult(error, null);
-				}
-				const error = handleResponseError(response);
-				return handleServiceResult(error, null);
-			}) as (
-				response: AxiosResponse<any, any>,
-			) => Promise<AxiosResponse<any, any>>,
-			(axiosError: AxiosError) => {
-				const error = handleAxiosError(axiosError);
-				return handleServiceResult(error, null);
-			},
-		);
-	}
+          const error = handleBackendError(backend, this.backendConfig);
+          return handleServiceResult(error, null);
+        }
+        const error = handleResponseError(response);
+        return handleServiceResult(error, null);
+      }) as (response: AxiosResponse<any, any>) => Promise<AxiosResponse<any, any>>,
+      (axiosError: AxiosError) => {
+        const error = handleAxiosError(axiosError);
+        return handleServiceResult(error, null);
+      }
+    );
+  }
 }

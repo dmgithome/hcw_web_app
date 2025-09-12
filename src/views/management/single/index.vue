@@ -3,21 +3,33 @@
     <h1 class="text-xl font-bold mb-4">上架入库</h1>
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-sm text-gray-400 flex-1">
-        上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{Object.values(inboundData).reduce((total,
-          item) => total + item.list.length, 0) || 0}}个
+        上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{
+          Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
+        }}个
       </h2>
       <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
       <div class="flex gap-2" style="width: 40%">
-        <n-input v-if="showScannerInput" ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码"
-          clearable class="flex-1" @keyup.enter="handleSearch" @focus="handleInputFocus" @blur="handleInputBlur" />
+        <n-input
+          v-if="showScannerInput"
+          ref="inputRef"
+          v-model:value.trim="searchBarcode"
+          placeholder="请输入院内码或条形码"
+          clearable
+          class="flex-1"
+          @keyup.enter="handleSearch"
+          @focus="handleInputFocus"
+          @blur="handleInputBlur"
+        />
         <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
         <!--  -->
-        <n-button 
-          type="primary" 
-          @click="handleUpdate" 
-          @keydown.enter.prevent
+        <n-button
+          type="primary"
           :style="!showScannerInput ? { marginLeft: '25vw' } : {}"
-        >同步更新</n-button>
+          @click="handleUpdate"
+          @keydown.enter.prevent
+        >
+          同步更新
+        </n-button>
       </div>
     </div>
 
@@ -28,12 +40,14 @@
     </div>
 
     <!-- 设置固定高度的容器，让左右两边都有相同的高度约束 -->
-    <div class="flex  h-full">
+    <div class="flex h-full">
       <!-- 左边：待上架订单名称列表 -->
       <!-- 修改此处宽度类 -->
       <div class="w-1/5 p-4 rounded border border-gray-300 dark:border-gray-700 overflow-y-auto h-full">
         <ul>
-          <li v-for="(order, index) in orders" :key="index"
+          <li
+            v-for="(order, index) in orders"
+            :key="index"
             class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer border-b border-gray-300 dark:border-gray-600"
             style="
               font-size: 16px;
@@ -43,19 +57,26 @@
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
-            " @click="handleSelectedOrder(order)">
+            "
+            @click="handleSelectedOrder(order)"
+          >
             {{ order.orderNo }}
           </li>
         </ul>
       </div>
       <!-- 右边：待上架订单具体详情 -->
       <!-- 修改此处宽度类，添加固定高度约束 -->
-      <div class="w-4/5  rounded border border-gray-300 dark:border-gray-700 p-4 flex flex-col justify-between h-full">
+      <div class="w-4/5 rounded border border-gray-300 dark:border-gray-700 p-4 flex flex-col justify-between h-full">
         <!-- 内容区域，设置flex-1让其占据剩余空间 -->
         <div class="flex-1 overflow-y-auto">
           <n-collapse v-model:expanded-names="activeOrder" accordion>
-            <n-collapse-item v-for="(order, orderIndex) in orders" :key="orderIndex" :title="order.orderNo"
-              :name="order.orderNo" :title-style="{ fontSize: '18px' }">
+            <n-collapse-item
+              v-for="(order, orderIndex) in orders"
+              :key="orderIndex"
+              :title="order.orderNo"
+              :name="order.orderNo"
+              :title-style="{ fontSize: '18px' }"
+            >
               <template #header-extra>
                 <div class="flex flex-col items-end">
                   <span class="text-gray-500 text-xs">已上架 / 待上架总数量</span>
@@ -64,8 +85,12 @@
               </template>
 
               <n-collapse v-model:value="activeItem" accordion>
-                <n-collapse-item v-for="(child, childIndex) in order.children" :key="childIndex" :title="child.name"
-                  :name="childIndex">
+                <n-collapse-item
+                  v-for="(child, childIndex) in order.children"
+                  :key="childIndex"
+                  :title="child.name"
+                  :name="childIndex"
+                >
                   <template #header>
                     {{ child.name }}
                   </template>
@@ -82,11 +107,22 @@
                         <span class="text-blue-600">{{ item.isShelfed === true ? item.number : '' }}</span>
                       </template>
                       <div class="grid grid-cols-4 gap-4 p-2">
-                        <div><strong>名称:</strong> {{ item.name }}</div>
-                        <div><strong>批号:</strong> {{ item.batch }}</div>
-                        <div><strong>生产日期:</strong> {{ item.productionDate }}</div>
-                        <div><strong>失效日期:</strong> {{ item.expiryDate }}</div>
-
+                        <div>
+                          <strong>名称:</strong>
+                          {{ item.name }}
+                        </div>
+                        <div>
+                          <strong>批号:</strong>
+                          {{ item.batch }}
+                        </div>
+                        <div>
+                          <strong>生产日期:</strong>
+                          {{ item.productionDate }}
+                        </div>
+                        <div>
+                          <strong>失效日期:</strong>
+                          {{ item.expiryDate }}
+                        </div>
                       </div>
                     </n-collapse-item>
                   </n-collapse>
@@ -96,7 +132,7 @@
           </n-collapse>
         </div>
         <!-- 修改此处样式，让按钮居中并位于底部 -->
-        <div class="mt-3 flex justify-center items-center h-3 ">
+        <div class="mt-3 flex justify-center items-center h-3">
           <n-button type="primary" @click="confirmShelving">确认上架</n-button>
         </div>
       </div>
@@ -131,21 +167,25 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { NButton, useMessage, NSpin } from 'naive-ui';
-import { getConsumeOrReturnConsumablesByBarcodeApi, getWarehousingOrderApi, hasOrderInboundApi, queryStock } from "@/service/api";
-import type { ApiWarehousingOrder } from "@/typings/stock"; // 新增类型导入
-import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
-import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { ManagementSingle } from '@/typings/stock.d';
-import WarningDialog from './components/warningDialog.vue'; // 新增导入
-import InventoryLoading from '@/components/common/inventory-loading.vue';
 import dayjs from 'dayjs';
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
+import {
+  getConsumeOrReturnConsumablesByBarcodeApi,
+  getWarehousingOrderApi,
+  hasOrderInboundApi,
+  queryStock
+} from '@/service/api';
+import type { ApiWarehousingOrder } from '@/typings/stock'; // 新增类型导入
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import type { ManagementSingle } from '@/typings/stock.d';
+import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { TranscodingUtils } from '~/src/utils/transcoding';
+import WarningDialog from './components/warningDialog.vue'; // 新增导入
 
 interface OrderInboundData {
   orderNumber: number;
   list: ManagementSingle.Consumable[];
 }
-
 
 const deviceStore = useDeviceStore();
 const authStore = useAuthStore();
@@ -165,7 +205,7 @@ const inboundData = ref<Record<string, OrderInboundData>>({});
 const cabinetList = ref(deviceStore.getDevicesObj); // 新增货柜列表
 const rfidMap = ref(new Map());
 // 异常标签
-const errorTags = ref<{ RFID: string, CabinetName: string }[]>([]);
+const errorTags = ref<{ RFID: string; CabinetName: string }[]>([]);
 const showModal = ref(false);
 const currentCount = ref(0);
 // 新增加载状态变量
@@ -178,17 +218,16 @@ const isQueryingStock = ref(false);
 const lastWarningTime = ref(0);
 const isDuplicateScan = ref(false); // 添加重复扫描标志
 // 修改类型定义
-const activeOrder = ref<string[]>();  // 严格使用字符串类型匹配订单号
-const activeItem = ref<number>();   // 使用数字类型匹配子项索引
+const activeOrder = ref<string[]>(); // 严格使用字符串类型匹配订单号
+const activeItem = ref<number>(); // 使用数字类型匹配子项索引
 const selectedOrder = ref<ApiWarehousingOrder.Datum>(); // 选中的订单
 const showScannerInput = computed(() => {
   return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
 });
-const searchBarcode = ref('')
-const scanBuffer = ref('');  // 扫码缓冲区
+const searchBarcode = ref('');
+const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const inputRef = ref<HTMLInputElement>();
-
 
 function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
   selectedOrder.value = order;
@@ -212,7 +251,7 @@ async function confirmShelving() {
       }
       return isValid;
     });
-    console.log('validEntries', validEntries, inboundData.value, pendingOrders)
+    console.log('validEntries', validEntries, inboundData.value, pendingOrders);
 
     if (validEntries.length === 0) {
       message.error('待上架单中耗材未全部入库，该单据的耗材暂时不能入库上架');
@@ -226,9 +265,13 @@ async function confirmShelving() {
 
     const allItems = validEntries.flatMap(([_, data]) => data.list);
 
-    const { data, error, message: msg } = await hasOrderInboundApi({
+    const {
+      data,
+      error,
+      message: msg
+    } = await hasOrderInboundApi({
       userID: Number(authStore.userInfo.userId),
-      type: "hasOrder",
+      type: 'hasOrder',
       timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
       items: allItems
     });
@@ -245,7 +288,7 @@ async function confirmShelving() {
         });
       }
 
-      message.success(msg + '');
+      message.success(`${msg}`);
       // 仅清空已提交的数据
       validEntries.forEach(([orderNo]) => {
         delete inboundData.value[orderNo];
@@ -258,7 +301,7 @@ async function confirmShelving() {
       EPCList.value = [];
     }
 
-    await fetchOrders("Get");
+    await fetchOrders('Get');
   } finally {
     // 确保无论成功失败都关闭弹窗
     isSubmitting.value = false;
@@ -270,24 +313,26 @@ function handleErrorConfirm() {
 }
 
 // 获取待上架订单数据
-async function fetchOrders(type?: "Get" | "Update") {
+async function fetchOrders(type?: 'Get' | 'Update') {
   isFetchingOrders.value = true; // 开始加载
   try {
-    const { data, error } = await getWarehousingOrderApi(type || "Get");
+    const { data, error } = await getWarehousingOrderApi(type || 'Get');
     // 确保数据结构正确
     if (error) {
-      console.log(error)
+      console.log(error);
       orders.value = [];
-      return
+      return;
     }
     // 将数据处理逻辑移至try块内部
     orders.value = data || [];
     // 创建RFID到耗材的映射加速查找
-    rfidMap.value = new Map(orders.value!.flatMap((order: ApiWarehousingOrder.Datum) =>
-      order.children.flatMap((child: ApiWarehousingOrder.DatumChild) =>
-        child.children.map(item => [item.rfid, { order, child, item }])
+    rfidMap.value = new Map(
+      orders.value!.flatMap((order: ApiWarehousingOrder.Datum) =>
+        order.children.flatMap((child: ApiWarehousingOrder.DatumChild) =>
+          child.children.map(item => [item.rfid, { order, child, item }])
+        )
       )
-    ));
+    );
   } finally {
     isFetchingOrders.value = false; // 无论成功失败都关闭加载
   }
@@ -340,7 +385,6 @@ function handleTagData(tagData: any) {
     inboundData.value[order.orderNo].list.push(consumable);
   } else {
     errorTags.value.push({ RFID: tagData.EPC, CabinetName: cabinetList.value[tagData.IP]?.name });
-
   }
 
   // 更新货柜计数
@@ -348,16 +392,13 @@ function handleTagData(tagData: any) {
     cabinet.value.cabinetlist.push(tagData.IP);
     cabinet.value.number++;
   }
-
 }
 
 // 订阅MQTT消息
 function subscribeMQTT() {
   // 订阅主题
-  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload) => {
-
-    let EPC = payload.EPC.replace(/\s+/g, '')  // 去除所有空格
-  
+  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, payload => {
+    const EPC = payload.EPC.replace(/\s+/g, ''); // 去除所有空格
 
     if (EPC && !EPCList.value.includes(EPC)) {
       EPCList.value.push(EPC);
@@ -365,17 +406,20 @@ function subscribeMQTT() {
       // if (!showModal.value && EPCList.value.length > 0) {
       //   showModal.value = true;
       // }
-      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
-      handleTagData({ ...payload, EPC:decodedEPC }); // 改为调用封装后的方法
+      const decodedEPC =
+        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
+          ? TranscodingUtils.asciiToString(EPC)
+          : EPC;
+      handleTagData({ ...payload, EPC: decodedEPC }); // 改为调用封装后的方法
     }
   });
 
   // 停止盘点
   // // 监听停止盘点消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, async (payload) => {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, async payload => {
     // 增加存在性检查
-    const { ReaderId: MAC, IsStopped = "" } = payload;
-    if (IsStopped !== "" && IsStopped === false) {
+    const { ReaderId: MAC, IsStopped = '' } = payload;
+    if (IsStopped !== '' && IsStopped === false) {
       showModal.value = false;
       currentCount.value = 0;
     } else if (IsStopped === true) {
@@ -389,8 +433,7 @@ function subscribeMQTT() {
       showModal.value = true;
       currentCount.value = 0;
     }
-
-  })
+  });
 }
 
 // 新增：模拟queryStock接口的方法
@@ -398,7 +441,6 @@ function subscribeMQTT() {
 
 //   // 查找匹配的RFID数据
 //   const matched = rfidMap.value.get(barcode);
-
 
 //   if (!matched) {
 //     console.log('return matched', matched);
@@ -492,7 +534,7 @@ async function handleSearch() {
   let consumablePackage: Array<any> | null = null;
   // 新增自动清空逻辑
   const currentBarcode = searchBarcode.value;
-  let consumablePackagefidList = [] // 耗材包中的数组
+  let consumablePackagefidList = []; // 耗材包中的数组
   searchBarcode.value = ''; // 清空输入框以便下次扫码
 
   // 先判断这个标签是都再待上架单里
@@ -509,9 +551,9 @@ async function handleSearch() {
 
     isQueryingStock.value = true;
     try {
-      let { data: stockData } = await queryStock(currentBarcode) as { data: { items: { data: any[] } } };
+      const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: { data: any[] } } };
       // await mockQueryStock(currentBarcode) as unknown as { data: { items: { data: any[] } } };
-      // 
+      //
       console.log('stockData', stockData);
       if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
         // 耗材包数据
@@ -519,8 +561,8 @@ async function handleSearch() {
         // 并将数组对象中rfid提取出来
         consumablePackagefidList = consumablePackage.map(item => item.rfid);
       } else {
-        message.error('该标签不在待上架单里，无法入库！')
-        return
+        message.error('该标签不在待上架单里，无法入库！');
+        return;
       }
     } finally {
       isQueryingStock.value = false;
@@ -528,19 +570,16 @@ async function handleSearch() {
   }
 
   const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-    dataList: consumablePackage ? [currentBarcode] : consumablePackagefidList,
+    dataList: consumablePackage ? [currentBarcode] : consumablePackagefidList
   });
 
   if (data) {
     if (data.takeList.length > 0) {
-      message.warning(`下述耗材已在其他货柜入库，无需再次入库:${data.takeList.forEach(item => item.rfid)}`)
-      return
-    }
-    else if (data.returnList.length > 0) {
-      message.warning('该耗材已在其他货柜出库，无需再次入库！')
-      return
+      message.warning(`下述耗材已在其他货柜入库，无需再次入库:${data.takeList.forEach(item => item.rfid)}`);
+    } else if (data.returnList.length > 0) {
+      message.warning('该耗材已在其他货柜出库，无需再次入库！');
     } else if (data.errorData.length > 0) {
-      message.warning('耗材异常！')
+      message.warning('耗材异常！');
     } else {
       // 新增耗材包逻辑
       if (consumablePackage) {
@@ -556,9 +595,9 @@ async function handleSearch() {
           }
           const matched = rfidMap.value.get(item.rfid);
           if (matched) {
-            const isAdd = searchRfidInOrders(matched, item.rfid)
+            const isAdd = searchRfidInOrders(matched, item.rfid);
             if (isAdd) {
-              successCount++
+              successCount++;
             }
           } else {
             // 收集失败信息，不直接弹出提示
@@ -576,14 +615,13 @@ async function handleSearch() {
         }
       } else {
         // 单个耗材
-        searchRfidInOrders(matched, currentBarcode)
+        searchRfidInOrders(matched, currentBarcode);
         // 添加条件判断，仅当非重复扫描时显示成功提示
         if (!isDuplicateScan.value) {
-          message.success('已成功添加该耗材')
+          message.success('已成功添加该耗材');
         }
         isDuplicateScan.value = false; // 重置标志
       }
-
     }
 
     function searchRfidInOrders(matched: any, rfid: string) {
@@ -592,7 +630,7 @@ async function handleSearch() {
         const now = Date.now();
         // 检查是否在1秒内已显示过警告
         if (now - lastWarningTime.value > 1000) {
-          message.warning('该耗材已添加，无需再次入库！')
+          message.warning('该耗材已添加，无需再次入库！');
           lastWarningTime.value = now;
           isDuplicateScan.value = true; // 设置重复扫描标志
         }
@@ -604,11 +642,11 @@ async function handleSearch() {
       item.isShelfed = true;
 
       // 获取主柜货架IP地址，获取货柜组第一个
-      const cabinetID = deviceStore.getMainCabinet?.id || Object.values(deviceStore.getDevicesObj)[0]?.id || 0  //cabinetList.value[tagData.IP]?.id;
+      const cabinetID = deviceStore.getMainCabinet?.id || Object.values(deviceStore.getDevicesObj)[0]?.id || 0; // cabinetList.value[tagData.IP]?.id;
 
       // 构造入库数据
       const consumable: ManagementSingle.Consumable = {
-        rfid: rfid,
+        rfid,
         cabinetID,
         name: item.name,
         batch: item.batch,
@@ -637,7 +675,6 @@ async function handleSearch() {
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
-
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
@@ -671,31 +708,27 @@ const handleInputBlur = () => {
   }
 };
 
-
 onMounted(async () => {
-  systemStore.updateInventoryType("inbound")
+  systemStore.updateInventoryType('inbound');
   // 清空数据
   inboundData.value = {};
   cabinet.value.number = 0;
   cabinet.value.cabinetlist = [];
   orders.value = [];
   EPCList.value = [];
-  await fetchOrders("Get")
+  await fetchOrders('Get');
   // showModal.value = false;
   if (showScannerInput.value) {
     // 扫码
     window.addEventListener('keydown', handleGlobalKeydown);
-    handleInputBlur()
-
+    handleInputBlur();
   } else {
-    subscribeMQTT()
+    subscribeMQTT();
   }
-
-
 });
 
 function handleUpdate() {
-  fetchOrders("Update")
+  fetchOrders('Update');
 }
 
 onUnmounted(() => {
@@ -704,9 +737,9 @@ onUnmounted(() => {
   } else {
     mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   }
-  systemStore.updateInventoryType("other");
+  systemStore.updateInventoryType('other');
   inboundData.value = {};
-})
+});
 </script>
 
 <style scoped>

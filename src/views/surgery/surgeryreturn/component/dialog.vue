@@ -1,6 +1,5 @@
 <template>
-  <div style="width:99%;margin: 0 auto;">
-   
+  <div style="width: 99%; margin: 0 auto">
     <!-- 扫码模式下的扫码输入框 -->
     <!-- <div v-if="showScannerInput" class="mb-4">
       <div>
@@ -13,43 +12,55 @@
         </div>
       </div>
     </div> -->
-    <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData"
-      :checked-row-keys="checkedRowKeys" @update:checked-row-keys="handleCheck" />
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <n-data-table
+      :columns="createColumns()"
+      :row-key="row => String(row.id)"
+      :data="paginatedData"
+      :checked-row-keys="checkedRowKeys"
+      @update:checked-row-keys="handleCheck"
+    />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
       <!-- <n-button @click="handleCancel">取消</n-button> -->
       <n-button :disabled="tableData.length <= 0" type="primary" @click="handleSubmit">确定归还</n-button>
     </div>
-    <open-order class="fixed top-20 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
-      style="transition-duration: 4s" />
+    <open-order
+      class="fixed top-20 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
+      style="transition-duration: 4s"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, onMounted, onUnmounted, nextTick, computed } from "vue";
+import { ref, watch, h, onMounted, onUnmounted, nextTick, computed } from 'vue';
+import type { DataTableColumns } from 'naive-ui';
+import { useMessage } from 'naive-ui';
+import dayjs from 'dayjs';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
-import { DataTableColumns, useMessage } from 'naive-ui'
-import { useAuthStore, useDeviceStore, useSystemStore,useInventoryStore } from "~/src/store";
-import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from "~/src/service";
-import dayjs from "dayjs";
 import { createTableHeader } from '@/composables/table-header';
+import { useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
+import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 
-const message = useMessage()
-const authStore = useAuthStore()
-const deviceStore = useDeviceStore()
-const systemStore = useSystemStore()
-const inventoryStore = useInventoryStore()
+const message = useMessage();
+const authStore = useAuthStore();
+const deviceStore = useDeviceStore();
+const systemStore = useSystemStore();
+const inventoryStore = useInventoryStore();
 
-const showOpenOrder = ref(false)
+const showOpenOrder = ref(false);
 // 定时器类型定义
-const timer = ref<ReturnType<typeof setTimeout> | null>(null)
+const timer = ref<ReturnType<typeof setTimeout> | null>(null);
 // 退库原因选项
 const reasonOptions = ref([
-  { label: "近效期", value: "nearExpiry" },
-  { label: "已过期", value: "expired" },
-  { label: "其他", value: "other" }
+  { label: '近效期', value: 'nearExpiry' },
+  { label: '已过期', value: 'expired' },
+  { label: '其他', value: 'other' }
 ]);
 
 // 扫码模式相关变量
@@ -67,12 +78,13 @@ const showScannerInput = computed(() => {
 });
 const searchBarcode = ref('');
 const inputRef = ref<HTMLInputElement>();
-const scanBuffer = ref('');  // 扫码缓冲区
+const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
-const loading = ref(false)
+const loading = ref(false);
 // 定义查询参数
-const searchParams = ref({// 修改为新的查询参数
+const searchParams = ref({
+  // 修改为新的查询参数
   returnPerson: authStore.userInfo.userName,
   returnNumber: '',
   reason: 'nearExpiry'
@@ -80,7 +92,6 @@ const searchParams = ref({// 修改为新的查询参数
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
-
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
@@ -160,14 +171,14 @@ const handleSearch = async () => {
 
       // 处理正常的退库数据
       if (takeList && takeList.length > 0) {
-        const newItems = takeList.map((item: any) => ({
-          ...item,
-          cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
-          number: 1, // 设置退库数量默认值为1
-          returnQuantity: 1
-        })).filter(newItem =>
-          !tableData.value.some(existingItem => existingItem.rfid === newItem.rfid)
-        );
+        const newItems = takeList
+          .map((item: any) => ({
+            ...item,
+            cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
+            number: 1, // 设置退库数量默认值为1
+            returnQuantity: 1
+          }))
+          .filter(newItem => !tableData.value.some(existingItem => existingItem.rfid === newItem.rfid));
 
         if (newItems.length > 0) {
           tableData.value.unshift(...newItems);
@@ -183,7 +194,7 @@ const handleSearch = async () => {
           pagination.value.currentPage = 1;
           message.success(`成功添加 ${newItems.length} 个耗材`);
         } else {
-          message.warning('该耗材已存在，无需重复添加！')
+          message.warning('该耗材已存在，无需重复添加！');
         }
       }
       // 处理异常数据提醒
@@ -197,7 +208,12 @@ const handleSearch = async () => {
         message.warning(`发现 ${returnList.length} 个归还未归还耗材`);
       }
       // 如果没有任何有效数据
-      if ((!takeList || takeList.length === 0) && (!returnList || returnList.length === 0) && (!errorData || errorData.length === 0) && (!notInStockData || notInStockData.length === 0)) {
+      if (
+        (!takeList || takeList.length === 0) &&
+        (!returnList || returnList.length === 0) &&
+        (!errorData || errorData.length === 0) &&
+        (!notInStockData || notInStockData.length === 0)
+      ) {
         message.error('未找到对应的耗材信息');
       }
     }
@@ -206,22 +222,28 @@ const handleSearch = async () => {
   }
 };
 
-
 const props = defineProps<{
   visible: boolean;
   rowData: {
-    id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacturer: string, cabinetName?: string; expiryStatus?: string;
-  }[]
+    id: number;
+    rfid: string;
+    number: number;
+    cabinetID: number;
+    name: string;
+    code: string;
+    brand: string;
+    spec: string;
+    manufacturer: string;
+    cabinetName?: string;
+    expiryStatus?: string;
+  }[];
 }>();
-
-
 
 const emit = defineEmits<{
-  (e: "update:visible", value: boolean): void;
-  (e: "cancel"): void;
-  (e: "confirm"): void; // 新增事件
+  (e: 'update:visible', value: boolean): void;
+  (e: 'cancel'): void;
+  (e: 'confirm'): void; // 新增事件
 }>();
-
 
 // 定义行选择配置
 const checkedRowKeys = ref<string[]>([]);
@@ -277,28 +299,23 @@ onMounted(async () => {
     searchBarcode.value = ''; // 清空扫码输入框
     checkedRowKeys.value = []; // 清空选中状态
     document.addEventListener('keydown', handleGlobalKeydown);
-
   }
   if (props.rowData[0]?.expiryStatus) {
     searchParams.value.reason = props.rowData[0]?.expiryStatus;
   }
 
-  tableData.value = props.rowData.filter((item, index, self) =>
-    index === self.findIndex(t =>
-      t.id === item.id &&
-      t.rfid === item.rfid
-    )
-  ).map(item => ({
-    ...item,
-    cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
-  }));
+  tableData.value = props.rowData
+    .filter((item, index, self) => index === self.findIndex(t => t.id === item.id && t.rfid === item.rfid))
+    .map(item => ({
+      ...item,
+      cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
+    }));
   checkedRowKeys.value = tableData.value.map(item => String(item.id)); // 保持全量选中
 
   // 添加分页初始化
   pagination.value.totalItems = tableData.value.length;
   pagination.value.currentPage = 1;
 });
-
 
 // 处理表格行选择变化
 // 由于row-key返回string类型，这里的keys应该都是string类型
@@ -307,19 +324,20 @@ const handleCheck = (keys: (string | number)[]) => {
   checkedRowKeys.value = keys.map(key => String(key));
 };
 // 添加模拟数据
-const tableData = ref<{
-  id: number,
-  rfid: string,
-  number: number,
-  cabinetID: number,
-  name: string,
-  code: string,
-  brand: string,
-  spec: string,
-  manufacturer: string,
-  cabinetName: string  // 新增缺失的cabinetName属性
-}[]>([
-
+const tableData = ref<
+  {
+    id: number;
+    rfid: string;
+    number: number;
+    cabinetID: number;
+    name: string;
+    code: string;
+    brand: string;
+    spec: string;
+    manufacturer: string;
+    cabinetName: string; // 新增缺失的cabinetName属性
+  }[]
+>([
   // 可以根据需要添加更多模拟数据
 ]);
 
@@ -348,32 +366,28 @@ const handlePageChange = (newPage: number) => {
   pagination.value.totalItems = [...new Set(tableData.value)].length;
 };
 
-
 onUnmounted(() => {
   // 组件卸载时移除全局键盘监听（如果存在）
   if (showScannerInput.value) {
     document.removeEventListener('keydown', handleGlobalKeydown);
   }
-
 });
 
+// 获取当前用户信息
+const userID = Number(authStore.userInfo?.userId);
 
-    // 获取当前用户信息
-    const userID = Number(authStore.userInfo?.userId);
+// 获取当前设备信息
+const mainCabinet = deviceStore.getMainCabinet;
+const cabinetID = Number(mainCabinet?.id || 0);
 
-    // 获取当前设备信息
-    const mainCabinet = deviceStore.getMainCabinet;
-    const cabinetID = Number(mainCabinet?.id || 0);
-
-    // 获取开门和关门时间
-    const macAddress = mainCabinet?.macAddress || '';
-    const openDoorTime = inventoryStore.inventoryInfo[macAddress]?.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss');
-    const closeDoorTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
+// 获取开门和关门时间
+const macAddress = mainCabinet?.macAddress || '';
+const openDoorTime = inventoryStore.inventoryInfo[macAddress]?.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss');
+const closeDoorTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
 // 定义提交归还归还记录方法
 const handleSubmit = async () => {
   try {
-
     const params = {
       surgeryId: '', // 需要获取手术ID
       takeList: [], // 归还列表
@@ -390,58 +404,65 @@ const handleSubmit = async () => {
       openDoorTime,
       closeDoorTime
     };
-     loading.value = true
+    loading.value = true;
     const { error } = await createTakeAndReturnLogApi(params);
     if (error) {
-      message.error(`创建记录失败: ${error|| ' 未知错误'}`)
-      return
+      message.error(`创建记录失败: ${error || ' 未知错误'}`);
+      return;
     }
-      message.success("创建归还归还记录成功");
-      // 清空数据和关闭弹窗
-      tableData.value = [];
-      checkedRowKeys.value = [];
+    message.success('创建归还归还记录成功');
+    // 清空数据和关闭弹窗
+    tableData.value = [];
+    checkedRowKeys.value = [];
 
-      // 清空扫码相关数据
-      // if (showScannerInput.value) {
-      //   scannedBarcodes.value = [];
-      //   searchBarcode.value = ''; 
-      // }
+    // 清空扫码相关数据
+    // if (showScannerInput.value) {
+    //   scannedBarcodes.value = [];
+    //   searchBarcode.value = '';
+    // }
 
-      emit('update:visible', false);
-      emit('confirm'); // 添加这行，通知父组件清空数据
-    
+    emit('update:visible', false);
+    emit('confirm'); // 添加这行，通知父组件清空数据
   } catch (error) {
     message.error('退库单提交失败');
     console.error('API Error:', error);
-  }finally {
-    loading.value = false
+  } finally {
+    loading.value = false;
   }
-}
+};
 
-watch(() => props.rowData, (newVal) => {
-  if (newVal) {
-    // 初始化表格数据
-    tableData.value = props.rowData.map(item => ({
-      ...item,
-      cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
-      number: 1, // 设置退库数量默认值为1
-      returnQuantity: item.number || 1
-    }));
-    nextTick(() => {
-      checkedRowKeys.value = tableData.value.map(item => String(item.id));
-    });
+watch(
+  () => props.rowData,
+  newVal => {
+    if (newVal) {
+      // 初始化表格数据
+      tableData.value = props.rowData.map(item => ({
+        ...item,
+        cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
+        number: 1, // 设置退库数量默认值为1
+        returnQuantity: item.number || 1
+      }));
+      nextTick(() => {
+        checkedRowKeys.value = tableData.value.map(item => String(item.id));
+      });
 
-    // 初始化表单数据
-    searchParams.value = {
-      returnPerson: authStore.userInfo.userName,
-      returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-      reason: '',
-    };
+      // 初始化表单数据
+      searchParams.value = {
+        returnPerson: authStore.userInfo.userName,
+        returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
+        reason: ''
+      };
 
-    pagination.value.totalItems = tableData.value.length;
-    pagination.value.currentPage = 1;
-  }
-}, { deep: true, immediate: true })
+      pagination.value.totalItems = tableData.value.length;
+      pagination.value.currentPage = 1;
+    }
+  },
+  { deep: true, immediate: true }
+);
+</script>
+
+<script lang="ts">
+export { default as Dialog } from './dialog.vue';
 </script>
 
 <style>
@@ -453,7 +474,3 @@ watch(() => props.rowData, (newVal) => {
   z-index: 1000 !important;
 }
 </style>
-
-<script lang="ts">
-export { default as Dialog } from './dialog.vue';
-</script>

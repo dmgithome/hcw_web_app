@@ -34,7 +34,7 @@ function getLocalIP() {
 
 function main() {
   const localIP = getLocalIP();
-  
+
   log('启动远程调试开发服务器...', 'green');
   log(`本机IP地址: ${localIP}`, 'cyan');
   log(`开发服务器将在以下地址启动:`, 'yellow');
@@ -43,10 +43,10 @@ function main() {
   log('', 'reset');
   log('确保防火墙允许端口3200的入站连接！', 'yellow');
   log('', 'reset');
-  
+
   // 启动开发服务器
   try {
-    execSync('npm run dev', { 
+    execSync('npm run dev', {
       stdio: 'inherit',
       env: {
         ...process.env,

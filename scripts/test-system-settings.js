@@ -59,7 +59,8 @@ const checks = [
   },
   {
     name: '设置页面表单数据包含homepageSimulateDoorButton',
-    test: () => settingPageContent.includes('homepageSimulateDoorButton:') && settingPageContent.includes('localStorage.getItem'),
+    test: () =>
+      settingPageContent.includes('homepageSimulateDoorButton:') && settingPageContent.includes('localStorage.getItem'),
     file: 'setting/index.vue'
   },
   {
@@ -79,7 +80,8 @@ const checks = [
   },
   {
     name: '首页使用localStorage控制模拟按钮显示',
-    test: () => homePageContent.includes('isSimulateDoorButtonVisible') && homePageContent.includes('localStorage.getItem'),
+    test: () =>
+      homePageContent.includes('isSimulateDoorButtonVisible') && homePageContent.includes('localStorage.getItem'),
     file: 'home/index.vue'
   },
   {
@@ -117,16 +119,16 @@ const checks = [
 ];
 
 let passedChecks = 0;
-let totalChecks = checks.length;
+const totalChecks = checks.length;
 
 checks.forEach((check, index) => {
   const passed = check.test();
   const status = passed ? '✅' : '❌';
   const number = (index + 1).toString().padStart(2, '0');
-  
+
   console.log(`${status} ${number}. ${check.name}`);
   console.log(`    文件: ${check.file}`);
-  
+
   if (passed) {
     passedChecks++;
   } else {
@@ -149,7 +151,7 @@ if (passedChecks === totalChecks) {
   console.log('4. 选择"显示"');
   console.log('5. 点击"保存"按钮');
   console.log('6. 返回首页查看模拟按钮');
-  
+
   console.log('\n🔧 如果仍然无法保存，可能的原因:');
   console.log('- 后端API不支持新字段');
   console.log('- 数据库表结构未更新');

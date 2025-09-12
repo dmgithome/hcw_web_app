@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="">
-      <h2 class="text-xl font-bold" style="font-size: 24px !important;">读码库存盘点</h2>
+      <h2 class="text-xl font-bold" style="font-size: 24px !important">读码库存盘点</h2>
     </div>
     <!-- 使用 flex 布局 -->
     <div class="flex-4 p-4">
@@ -9,10 +9,19 @@
         <n-button type="primary" @click="handleStocktaking">开始读码盘点</n-button>
       </div>
       <!-- 将Dialog组件移至根级别，确保模态框正确显示 -->
-      <StocktakingDialog v-if="!showResultTable" :rowData="currentRow" @confirm="handleDialogConfirm" @update:visible="val => dialogVisible = val" />
+      <StocktakingDialog
+        v-if="!showResultTable"
+        :row-data="currentRow"
+        @confirm="handleDialogConfirm"
+        @update:visible="val => (dialogVisible = val)"
+      />
 
-      <Dialog v-model:visible="dialogVisible" :rowData="currentRow" @submit="handleDialogSubmit" 
-      @update:rowData="handleRowDataUpdate"/>
+      <Dialog
+        v-model:visible="dialogVisible"
+        :row-data="currentRow"
+        @submit="handleDialogSubmit"
+        @update:rowData="handleRowDataUpdate"
+      />
     </div>
     <div v-if="showResultTable" class="w-full px-4">
       <div class="-ml-4 mr-0">
@@ -20,35 +29,33 @@
       </div>
     </div>
   </div>
-
 </template>
 
 <script setup lang="ts">
 import { ref, h, onMounted, onUnmounted, computed } from 'vue';
 import { NDataTable, NButton, useMessage } from 'naive-ui';
 // 引入对话框组件
-import Dialog from '../reader/component/dialog.vue';
-import StocktakingDialog from '../reader/component/stocktaking.vue';
-
+import { debounce } from 'lodash-es';
 import { useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { ManagementInventory } from '@/typings/stock.d';
 import { batchInventoryAPI, stockCheckApi } from '@/service/api';
-import { debounce } from 'lodash-es';
 import { createTableHeader } from '@/composables/table-header';
+import StocktakingDialog from '../reader/component/stocktaking.vue';
+import Dialog from '../reader/component/dialog.vue';
 
 const deviceStore = useDeviceStore();
 const authStore = useAuthStore();
 const systemStore = useSystemStore();
 const message = useMessage();
 const duration = computed(() => {
-  return systemStore.systemSettings?.inventoryCountingTime || 5
+  return systemStore.systemSettings?.inventoryCountingTime || 5;
 });
 
 // 定义对话框显示状态
 const dialogVisible = ref(false);
 const stocktakingDialogVisible = ref(false); // 新增控制StocktakingDialog显示的变量
 
-//库存盘点
+// 库存盘点
 const handleStocktaking = () => {
   console.log('handleStocktaking called');
   // dialogVisible.value = true;
@@ -68,7 +75,6 @@ const currentRow = ref<ManagementInventory.InventoryResult>({
 // 添加事件处理函数
 const handleDialogSubmit = (validatedData: ManagementInventory.InventoryResult) => {
   // 通过ID查找对应记录
-
 };
 // 处理查看明细点击事件
 const handleDetail = (row: ManagementInventory.InventoryResult) => {
@@ -79,14 +85,19 @@ const handleDetail = (row: ManagementInventory.InventoryResult) => {
 // 表格列配置
 const columns = ref([
   { title: () => createTableHeader('货柜名称'), key: 'cabinetName' },
-  { title: () => createTableHeader('库存数量'), key: 'stockNum',
-  render: (row: ManagementInventory.InventoryResult) => h('span', row.stockNum)
-  },
-  { title: () => createTableHeader('实盘数量'), key: 'realStockNum',
-  render: (row: ManagementInventory.InventoryResult) => h('span', row.realStockNum)
-   },
   {
-    title: () => createTableHeader('校验结果'), key: 'validateResult', 
+    title: () => createTableHeader('库存数量'),
+    key: 'stockNum',
+    render: (row: ManagementInventory.InventoryResult) => h('span', row.stockNum)
+  },
+  {
+    title: () => createTableHeader('实盘数量'),
+    key: 'realStockNum',
+    render: (row: ManagementInventory.InventoryResult) => h('span', row.realStockNum)
+  },
+  {
+    title: () => createTableHeader('校验结果'),
+    key: 'validateResult',
     render: (row: ManagementInventory.InventoryResult) => {
       const color = row.validateResult === ManagementInventory.ValidateResult.Normal ? 'green' : 'orange';
       const text = row.validateResult === ManagementInventory.ValidateResult.Normal ? '正常' : '异常';
@@ -94,29 +105,39 @@ const columns = ref([
     }
   },
   {
-    title: () => createTableHeader('差异明细'), key: 'detailData', render: (row: ManagementInventory.InventoryResult) => {
-      return h('span', {
-        onClick: () => handleDetail(row),
-        style: { color: 'green', textDecoration: 'underline', cursor: 'pointer' }
-      }, `查看 ${row.detailData.length} 条明细`);
+    title: () => createTableHeader('差异明细'),
+    key: 'detailData',
+    render: (row: ManagementInventory.InventoryResult) => {
+      return h(
+        'span',
+        {
+          onClick: () => handleDetail(row),
+          style: { color: 'green', textDecoration: 'underline', cursor: 'pointer' }
+        },
+        `查看 ${row.detailData.length} 条明细`
+      );
     }
   },
   {
-  title: () => createTableHeader('操作'),
-  key: 'actions', 
-  render: (row: any) => {
-    return h(NButton, {
-      type: 'primary', 
-      onClick: (e) => {
-        e.stopPropagation();
-        showResultTable.value = false; // 隐藏结果表格
-        // dialogVisible.value = true; // 显示盘点对话框
-        currentRow.value = row; // 设置当前行数据
-        message.info(`正在重新盘点 ${row.cabinetName}`);
-      }
-    }, '重新读码盘点');
+    title: () => createTableHeader('操作'),
+    key: 'actions',
+    render: (row: any) => {
+      return h(
+        NButton,
+        {
+          type: 'primary',
+          onClick: e => {
+            e.stopPropagation();
+            showResultTable.value = false; // 隐藏结果表格
+            // dialogVisible.value = true; // 显示盘点对话框
+            currentRow.value = row; // 设置当前行数据
+            message.info(`正在重新盘点 ${row.cabinetName}`);
+          }
+        },
+        '重新读码盘点'
+      );
+    }
   }
-}
 ]);
 
 // 表格数据示例
@@ -124,23 +145,20 @@ const tableData = ref<ManagementInventory.InventoryResult[]>([]);
 
 // 模拟货柜在线情况数据
 
-
 onMounted(() => {
-  systemStore.updateInventoryType("validate");
-})
+  systemStore.updateInventoryType('validate');
+});
 
 onUnmounted(() => {
-  systemStore.updateInventoryType("other");
-})
+  systemStore.updateInventoryType('other');
+});
 
 // 添加确认事件处理函数
 const showResultTable = ref(false);
 
 const handleDialogConfirm = (inventoryResult: ManagementInventory.InventoryResult) => {
   // 查找表格中是否已有该货柜数据
-  const existingIndex = tableData.value.findIndex(
-    item => item.cabinetName === inventoryResult.cabinetName
-  );
+  const existingIndex = tableData.value.findIndex(item => item.cabinetName === inventoryResult.cabinetName);
 
   if (existingIndex > -1) {
     // 更新现有数据
@@ -156,9 +174,7 @@ const handleDialogConfirm = (inventoryResult: ManagementInventory.InventoryResul
 
 // 添加处理函数
 const handleRowDataUpdate = (updatedData: ManagementInventory.InventoryResult) => {
-  const index = tableData.value.findIndex(
-    item => item.cabinetName === updatedData.cabinetName
-  );
+  const index = tableData.value.findIndex(item => item.cabinetName === updatedData.cabinetName);
   if (index !== -1) {
     tableData.value.splice(index, 1, updatedData);
   }

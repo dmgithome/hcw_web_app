@@ -1,118 +1,141 @@
-import { ApiWarehousingOrder, ManagementSingle, ManagementInventory, ManagementTakeOrReturn, ManagementOutbound } from "~/src/typings/stock";
-import { request } from "../request";
-import { adapter } from "@/utils";
-import { adapterOfHasOrderReturn } from "./stock.adapter";
+import { adapter } from '@/utils';
+import type {
+  ApiWarehousingOrder,
+  ManagementSingle,
+  ManagementInventory,
+  ManagementTakeOrReturn,
+  ManagementOutbound
+} from '~/src/typings/stock';
+import { request } from '../request';
+import { adapterOfHasOrderReturn } from './stock.adapter';
 
 // 获取所有待入库上架列表
-export const getWarehousingOrderApi = async (type: "Get" | "Update") => {
-     const data = await request.get<Array<ApiWarehousingOrder.Datum>>("/api/stock/getWarehousingOrder?type=" + type);
-     return data;
-
-}
+export const getWarehousingOrderApi = async (type: 'Get' | 'Update') => {
+  const data = await request.get<Array<ApiWarehousingOrder.Datum>>(`/api/stock/getWarehousingOrder?type=${type}`);
+  return data;
+};
 
 // 有单上架入库api接口
-export const hasOrderInboundApi = async (params: { "userID": number, "type": string, timestamp: string, "items": ManagementSingle.Consumable[] }) => {
-     const data = await request.post<string>("/api/stock/hasOrderInbound", params);
-     return data;
-}
+export const hasOrderInboundApi = async (params: {
+  userID: number;
+  type: string;
+  timestamp: string;
+  items: ManagementSingle.Consumable[];
+}) => {
+  const data = await request.post<string>('/api/stock/hasOrderInbound', params);
+  return data;
+};
 
 // 根据货柜ID校验该柜库存
 export async function stockCheckApi(params: ManagementInventory.InventoryApiParams) {
-     // 由于 request.post 返回的是 Promise，需要使用 await 来获取实际结果
-     return await request.post<ManagementInventory.InventoryResult>("/api/stock/stockCheck", params);
-
+  // 由于 request.post 返回的是 Promise，需要使用 await 来获取实际结果
+  return await request.post<ManagementInventory.InventoryResult>('/api/stock/stockCheck', params);
 }
 
 // 根据货柜IP调用盘点接口
 export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
-     const data = await request.post("/api/inventory/batchInventory", params);
-     return data;
-}
+  const data = await request.post('/api/inventory/batchInventory', params);
+  return data;
+};
 
 // 根据耗材ID处理校正库存盘点结果
-export const handleInventoryApi = async (params: { userID: number,timestamp:string, rfid: string, type: string, remark?: string, cabinetID: number, inventoryTime: string, errorType: string }) => {
-     const data = await request.post("/api/stock/handleInventoryCorrection", params);
-     return data;
-}
-
+export const handleInventoryApi = async (params: {
+  userID: number;
+  timestamp: string;
+  rfid: string;
+  type: string;
+  remark?: string;
+  cabinetID: number;
+  inventoryTime: string;
+  errorType: string;
+}) => {
+  const data = await request.post('/api/stock/handleInventoryCorrection', params);
+  return data;
+};
 
 // 获取取用归还耗材信息接口（盘点）
-export const consumeOrReturnConsumablesApi = async (params: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams) => {
-     const data = await request.post<ManagementTakeOrReturn.TakeAndReturnResponse>("/api/stock/consumeOrReturnConsumables", params);
-     return data;
-}
+export const consumeOrReturnConsumablesApi = async (
+  params: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams
+) => {
+  const data = await request.post<ManagementTakeOrReturn.TakeAndReturnResponse>(
+    '/api/stock/consumeOrReturnConsumables',
+    params
+  );
+  return data;
+};
 
 // 获取取用归还耗材信息接口（扫码）
 export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataList: Array<string> }) => {
-     return await request.post<ManagementTakeOrReturn.scanTakeAndReturnResponse>("/api/stock/getConsumeOrReturnConsumablesByBarcode", params);
-}
+  return await request.post<ManagementTakeOrReturn.scanTakeAndReturnResponse>(
+    '/api/stock/getConsumeOrReturnConsumablesByBarcode',
+    params
+  );
+};
 
 // 创建取用归还日志接口
 export const createTakeAndReturnLogApi = async (params: {
-     cabinetID: number;
-     userID: number;
-     userName?: any;
-     openDoorTime: any;
-     closeDoorTime: any;
-     takeList: any;
-     returnList: any;
-     mode?:"normal"|"surgery",
-     surgeryInfo?:{
-          surgeryId: string,
-          surgeryCode: string,
-          pentientId:string,
-          patientName: string,
-     }
+  cabinetID: number;
+  userID: number;
+  userName?: any;
+  openDoorTime: any;
+  closeDoorTime: any;
+  takeList: any;
+  returnList: any;
+  mode?: 'normal' | 'surgery';
+  surgeryInfo?: {
+    surgeryId: string;
+    surgeryCode: string;
+    pentientId: string;
+    patientName: string;
+  };
 }) => {
-     const data = await request.post("/api/stock/createTakeAndReturnLog", params);
-     return data;
-}
+  const data = await request.post('/api/stock/createTakeAndReturnLog', params);
+  return data;
+};
 
-//根据院内码获取耗材信息（spd 接口）
+// 根据院内码获取耗材信息（spd 接口）
 export const queryStock = async (rfids: string) => {
-     const data = await request.post("/api/spd/queryStock", { rfids });
-     return data;
-}
+  const data = await request.post('/api/spd/queryStock', { rfids });
+  return data;
+};
 
 // 无单上架入库api接口
 export type NoOrderInboundParams = {
-     userID: number;
-     type: string;
-     items: Array<{
-          cabinetID: number;
-          codeList: string[];
-     }>;
+  userID: number;
+  type: string;
+  items: Array<{
+    cabinetID: number;
+    codeList: string[];
+  }>;
 };
 
 // 无单退库接口参数类型定义
 export type NoOrderReturnParams = {
-     userID: number;
-     type: string;
-     reason: string;
-     list:
-     {
-          id: number, // 库存ID
-          rfid: string, // 耗材唯一码,
-          number: string,
-          cabinetID: number
-     }[];
-
-}
+  userID: number;
+  type: string;
+  reason: string;
+  list: {
+    id: number; // 库存ID
+    rfid: string; // 耗材唯一码,
+    number: string;
+    cabinetID: number;
+  }[];
+};
 
 // 创建退库单 - 无单退库
 export const createReturnOrderApi = async (params: NoOrderReturnParams) => {
-     const data = await request.post<string>("/api/stock/createReturnOrder", params);
-     return data;
-}
+  const data = await request.post<string>('/api/stock/createReturnOrder', params);
+  return data;
+};
 
 // 获取退库单信息接口
 export const getHasOrderReturnDetailApi = async (params: { orderNo?: string }) => {
-     const data = await request.get<ManagementOutbound.hasOrderReturnDetailResponse>("/api/stock/getReturnStockOrder");
-     return adapterOfHasOrderReturn(data);
-}
+  const data = await request.get<ManagementOutbound.hasOrderReturnDetailResponse>('/api/stock/getReturnStockOrder');
+  return adapterOfHasOrderReturn(data);
+};
 
 // 提交有单退库
 export const submitHasOrderReturnApi = async (params: ManagementOutbound.HasOrderReturnParams) => {
-     const data = await request.post<string>("/api/stock/hasOrderOutbound", params);
-     return data;
-}
+  const data = await request.post<string>('/api/stock/hasOrderOutbound', params);
+  return data;
+};

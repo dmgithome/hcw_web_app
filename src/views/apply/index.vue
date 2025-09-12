@@ -3,18 +3,31 @@
     <!-- 添加标题和图标 -->
     <div class="flex items-center mb-4">
       <n-icon :component="ShoppingOutlined" class="text-2xl text-blue-600 mr-2" />
-      <h2 class="text-xl font-bold" style="font-size: 24px;">新建申领单</h2>
+      <h2 class="text-xl font-bold" style="font-size: 24px">新建申领单</h2>
     </div>
     <!-- 表格区域 -->
     <div class="table-container mt-4 relative">
       <!-- 添加提示文字 -->
-      <div class="mb-4" style="font-size: 20px;">申领耗材种类：{{ consumablesSummary.totalTypes }}种，总申领数： {{ consumablesSummary.totalQuantity }}</div>
+      <div class="mb-4" style="font-size: 20px">
+        申领耗材种类：{{ consumablesSummary.totalTypes }}种，总申领数： {{ consumablesSummary.totalQuantity }}
+      </div>
       <!-- 将按钮移至表格右上方 -->
       <div class="button-container absolute top-0 right-0">
         <n-button type="primary" @click="addOutOfStockMaterial">添加缺货耗材</n-button>
-        <n-button type="primary" style="margin-left: 10px;" @click="addOtherMaterial">添加其他耗材</n-button>
-        <a href="javascript:void(0)" class="text-link" @click="jumpApplicationRecord"
-          style="margin-left: 10px; color: #2080f0; text-decoration: underline; --n-color-hover: #4098fc; --n-text-color-hover: #4098fc;font-size: 18px;">
+        <n-button type="primary" style="margin-left: 10px" @click="addOtherMaterial">添加其他耗材</n-button>
+        <a
+          href="javascript:void(0)"
+          class="text-link"
+          style="
+            margin-left: 10px;
+            color: #2080f0;
+            text-decoration: underline;
+            --n-color-hover: #4098fc;
+            --n-text-color-hover: #4098fc;
+            font-size: 18px;
+          "
+          @click="jumpApplicationRecord"
+        >
           申领记录
         </a>
       </div>
@@ -30,28 +43,33 @@
     <!-- 添加清空和提交按钮 -->
     <div class="button-container mt-4 flex justify-end">
       <n-button @click="clearApplication">清空申领单</n-button>
-      <n-button type="primary" style="margin-left: 10px;" @click="submitApplication">提交申领单</n-button>
+      <n-button type="primary" style="margin-left: 10px" @click="submitApplication">提交申领单</n-button>
     </div>
     <!-- 添加对话框组件 -->
-    <Dialog :visible="dialogVisible" :rowData="selectedRowData" :parentTableData="tableData"
-      @update:visible="dialogVisible = $event" @cancel="dialogVisible = false" @confirm="handleAddConsumables" />
+    <Dialog
+      :visible="dialogVisible"
+      :row-data="selectedRowData"
+      :parent-table-data="tableData"
+      @update:visible="dialogVisible = $event"
+      @cancel="dialogVisible = false"
+      @confirm="handleAddConsumables"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, h, onMounted, computed, watch, onUnmounted } from 'vue';
-import { NButton, NDataTable, NIcon } from 'naive-ui';
+import { NButton, NDataTable, NIcon, NInputNumber } from 'naive-ui';
 import { ShoppingOutlined } from '@vicons/antd'; // 导入图标
 // 分页相关导入 - 已注释掉
 // import TablePaginate from '@/components/common/table-paginate.vue';
 // import { paginateSize } from '@/settings/table-paginate';
-import Dialog from './component/dialog.vue'; // 导入对话框组件
-import { NInputNumber } from 'naive-ui';
-import { fetchInventoryConsumables, createApplyOrder } from '@/service/api/apply';
-import { useAuthStore } from '@/store';
-import { createTableHeader } from '@/composables/table-header';
-// 引入 dayjs 库
 import dayjs from 'dayjs';
+import { useAuthStore } from '@/store';
+import { fetchInventoryConsumables, createApplyOrder } from '@/service/api/apply';
+import { createTableHeader } from '@/composables/table-header';
+import Dialog from './component/dialog.vue'; // 导入对话框组件
+// 引入 dayjs 库
 
 // 添加props接收数据
 const props = defineProps({
@@ -59,7 +77,7 @@ const props = defineProps({
     type: Object,
     default: () => ({})
   }
-})
+});
 
 const authStore = useAuthStore();
 // 定义对话框显示状态
@@ -93,10 +111,10 @@ const columns = ref([
   {
     title: () => createTableHeader('申领数量'),
     key: 'applyQuantity',
-    render: (row) => {
+    render: row => {
       return h(NInputNumber, {
         value: row.applyQuantity,
-        'onUpdate:value': (value) => {
+        'onUpdate:value': value => {
           const unit = row.sellPkgUnitNum || 1;
           // 四舍五入到最小单位的整数倍
           const validValue = value ? Math.max(1, Math.round(value / unit) * unit) : 1;
@@ -118,13 +136,13 @@ const columns = ref([
       return h(
         NButton,
         {
-          type: "primary",
-          onClick: () => handleApplyStock(row),
+          type: 'primary',
+          onClick: () => handleApplyStock(row)
         },
-        "移除",
+        '移除'
       );
-    },
-  },
+    }
+  }
 ]);
 // 表格数据
 const tableData = ref<any[]>([]);
@@ -134,37 +152,40 @@ const consumablesSummary = ref({
   totalQuantity: 0
 });
 
-
 const userId = computed(() => authStore.userInfo?.userId);
 
-watch(() => props.selectedMaterial, (newVal: any) => {
-  if (newVal) {
-    //  判断newVal 是否是数组
-    if (Array.isArray(newVal)) {
-      newVal.forEach((item: any) => {
-        addMaterialToTable(item)
-      })
-    } else {
-      addMaterialToTable(newVal)
+watch(
+  () => props.selectedMaterial,
+  (newVal: any) => {
+    if (newVal) {
+      //  判断newVal 是否是数组
+      if (Array.isArray(newVal)) {
+        newVal.forEach((item: any) => {
+          addMaterialToTable(item);
+        });
+      } else {
+        addMaterialToTable(newVal);
+      }
     }
+  },
+  {
+    immediate: true
   }
-}, {
-  immediate: true,
-})
+);
 
 function addMaterialToTable(material: any) {
-  const exists = tableData.value.some(item => item.code === material.code)
+  const exists = tableData.value.some(item => item.code === material.code);
   if (!exists) {
     tableData.value.push({
       ...material,
       applyQuantity: material.applyQuantity || 1 // 默认申领数量为1
-    })
-    updateConsumablesSummary()
+    });
+    updateConsumablesSummary();
   }
 }
 
 function jumpApplicationRecord() {
-  emit('apply-stock', { type: "record_apply", isRecordValue: 7 })
+  emit('apply-stock', { type: 'record_apply', isRecordValue: 7 });
 }
 
 // 初始化统计信息
@@ -173,29 +194,25 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-
-  emit('clear-stock')
-})
+  emit('clear-stock');
+});
 
 // 添加缺货耗材方法
 const addOutOfStockMaterial = async () => {
   try {
     const response = await fetchInventoryConsumables();
-    console.log("response:", response);
-
+    console.log('response:', response);
 
     // 修正：按照成功案例，应该访问 response.data.items
     if (response && response.data && Array.isArray(response.data)) {
-
       if (response.data.length === 0) {
-        window.$message?.warning('暂无缺货耗材')
-        return
+        window.$message?.warning('暂无缺货耗材');
+        return;
       }
       // 使用handleAddConsumables处理数据，合并重复项
       handleAddConsumables(response.data);
     } else {
-
-      window.$message?.info('暂无缺货耗材')
+      window.$message?.info('暂无缺货耗材');
     }
   } catch (error) {
     console.error('获取货柜数据失败:', error);
@@ -215,8 +232,7 @@ function updateConsumablesSummary() {
   // 更新页面上的统计信息
   consumablesSummary.value.totalTypes = totalTypes;
   consumablesSummary.value.totalQuantity = totalQuantity;
-
-};
+}
 
 // 清空申领单方法
 const clearApplication = () => {
@@ -229,9 +245,7 @@ const clearApplication = () => {
 function handleApplyStock(row: Record<string, any>) {
   // 过滤掉当前行的数据，使用正确的字段名进行比较
   // 根据表格列配置，耗材子编码字段显示为'code'，但数据中可能是'subCode'或'code'
-  tableData.value = tableData.value.filter(item =>
-    (item.subCode || item.code) !== (row.subCode || row.code)
-  );
+  tableData.value = tableData.value.filter(item => (item.subCode || item.code) !== (row.subCode || row.code));
   // 更新统计信息
   updateConsumablesSummary();
 }
@@ -287,16 +301,16 @@ const handleAddConsumables = (selected: any[]) => {
   // 对每个选中的耗材进行处理
   selected.forEach(newItem => {
     // 查找表格中是否已存在相同的耗材
-    const existingItemIndex = tableData.value.findIndex(item =>
-      item.subCode === newItem.subCode &&
-      item.name === newItem.name &&
-      item.spec === newItem.spec &&
-      item.unit === newItem.unit
+    const existingItemIndex = tableData.value.findIndex(
+      item =>
+        item.subCode === newItem.subCode &&
+        item.name === newItem.name &&
+        item.spec === newItem.spec &&
+        item.unit === newItem.unit
     );
 
     // 如果找到相同的耗材，则跳过不添加（避免重复添加和累加申领数量）
     if (existingItemIndex !== -1) {
-
       // 不进行任何操作，直接跳过
     } else {
       // 如果不存在相同的耗材，则直接添加新行
@@ -314,7 +328,6 @@ const handleAddConsumables = (selected: any[]) => {
   updateConsumablesSummary();
 };
 const emit = defineEmits(['clear-stock', 'goToRecordQuery', 'apply-stock']);
-
 </script>
 
 <style scoped>

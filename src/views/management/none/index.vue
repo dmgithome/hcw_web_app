@@ -3,26 +3,37 @@
     <!-- 添加上架入库图标、文字和无单入库标题 -->
     <div class="center-title">
       <div class="stock-in">
-        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important;">上架入库</h1>
+        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important">上架入库</h1>
       </div>
     </div>
     <!-- 添加显示数量的文字 -->
     <div class="mt-2 mb-2 flex justify-between items-center">
-      <div class="text-gray-400" style="font-size: 20px !important;">
+      <div class="text-gray-400" style="font-size: 20px !important">
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
-      <div class="flex gap-2" style="width: 50%" v-if="showScannerInput">
-        <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable class="flex-1"
-          @keyup.enter="handleSearch" @focus="handleInputFocus"
-          @blur="handleInputBlur" />
+      <div v-if="showScannerInput" class="flex gap-2" style="width: 50%">
+        <n-input
+          ref="inputRef"
+          v-model:value.trim="searchBarcode"
+          placeholder="请输入院内码或条形码"
+          clearable
+          class="flex-1"
+          @keyup.enter="handleSearch"
+          @focus="handleInputFocus"
+          @blur="handleInputBlur"
+        />
         <n-button type="primary" @click="handleSearch">添加</n-button>
       </div>
     </div>
     <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
     <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
     <!-- 添加分页组件 -->
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <div class="flex justify-center mt-4">
       <n-button type="primary" @click="handleConfirm">确定上架</n-button>
     </div>
@@ -34,19 +45,23 @@
 <script setup lang="ts">
 import { ref, computed, h, onMounted, onUnmounted, watch } from 'vue';
 import { NDataTable, NButton, useMessage } from 'naive-ui';
+import { debounce } from 'lodash';
+import dayjs from 'dayjs';
+import { useMqttStore, useSystemStore, useDeviceStore, useAuthStore } from '@/store';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
-import { useMqttStore } from '@/store';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi, hasOrderInboundApi, queryStock } from '~/src/service/api';
-import { useSystemStore, useDeviceStore, useAuthStore } from '~/src/store';
-import { debounce } from 'lodash';
-import openOrder from '~/src/components/common/open-order.vue';
-import { generateMockConsumables } from './utils';
-import { speakText } from '~/src/utils';
 import { createTableHeader } from '@/composables/table-header';
-import dayjs from 'dayjs';
+import {
+  consumeOrReturnConsumablesApi,
+  getConsumeOrReturnConsumablesByBarcodeApi,
+  hasOrderInboundApi,
+  queryStock
+} from '~/src/service/api';
+import openOrder from '~/src/components/common/open-order.vue';
+import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
+import { generateMockConsumables } from './utils';
 
 type TableDataItem = {
   batch: string;
@@ -80,19 +95,17 @@ const showModal = ref<boolean>(false); // 加载状态
 const currentCount = ref<number>(0);
 // 表格数据，这里使用模拟数据
 const tableData = ref<Array<TableDataItem>>([]);
-const searchBarcode = ref('')
-const scanBuffer = ref('');  // 扫码缓冲区
+const searchBarcode = ref('');
+const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const inputRef = ref<HTMLInputElement>(); // 添加输入框引用
 const showScannerInput = computed(() => {
   return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
 });
 
-
-
 // 定义取消方法
 const handleCancel = (row: any) => {
-  const index = tableData.value.findIndex((item: { rfid: any; }) => item.rfid === row.rfid);
+  const index = tableData.value.findIndex((item: { rfid: any }) => item.rfid === row.rfid);
   if (index > -1) {
     tableData.value.splice(index, 1);
     updatePaginationTotal(); // 更新分页总数
@@ -105,7 +118,7 @@ const columns = [
   {
     title: () => createTableHeader('序号'),
     key: 'index',
-    render: (row: any, index: number) => index + 1,
+    render: (row: any, index: number) => index + 1
   },
   {
     title: () => createTableHeader('耗材子编码'),
@@ -287,9 +300,8 @@ function handletMqttMessage() {
       const { EPC: rawEPC, IP: MAC } = payload;
       console.log('EPC:', rawEPC);
       // 新增数据处理逻辑
-      const EPC = rawEPC
-        .replace(/\s+/g, '') // 去除所有空格
-     
+      const EPC = rawEPC.replace(/\s+/g, ''); // 去除所有空格
+
       // 注意！！！临时移除
       // if (EPC.startsWith('E')) {
       //   console.error('检测到异常标签:', EPC);
@@ -301,7 +313,10 @@ function handletMqttMessage() {
       }
       EPCList.value.push(EPC);
       // 将信息保存到inStockCabinet
-      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
+      const decodedEPC =
+        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
+          ? TranscodingUtils.asciiToString(EPC)
+          : EPC;
 
       if (inStockCabinet.value && inStockCabinet.value[MAC]) {
         if (!inStockCabinet.value[MAC].RFID.includes(decodedEPC)) {

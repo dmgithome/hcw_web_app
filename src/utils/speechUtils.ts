@@ -13,28 +13,31 @@ export const speakText = (text: string, rate = 1): Promise<void> => {
         (window as any).AndroidInterface.speak(text, rate);
         resolve();
       } catch (e) {
-        reject(new Error("安卓原生TTS调用失败"));
+        reject(new Error('安卓原生TTS调用失败'));
       }
     }
     // 浏览器环境使用Web Speech API
-    else if ("speechSynthesis" in window) {
+    else if ('speechSynthesis' in window) {
       const synth = window.speechSynthesis;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = rate;
-      
+
       // 处理移动端自动播放限制
       if (/Android|webOS/i.test(navigator.userAgent)) {
-        document.addEventListener('click', function handler() {
-          synth.speak(utterance);
-          document.removeEventListener('click', handler);
-        }, { once: true });
+        document.addEventListener(
+          'click',
+          function handler() {
+            synth.speak(utterance);
+            document.removeEventListener('click', handler);
+          },
+          { once: true }
+        );
       } else {
         synth.speak(utterance);
       }
 
       utterance.onend = () => resolve();
-      utterance.onerror = (e) => reject(e);
-      
+      utterance.onerror = e => reject(e);
     } else {
       // 备用方案：调用第三方TTS服务生成音频
       generateTTSAudio(text).then(playAudioFile).then(resolve).catch(reject);
@@ -55,10 +58,10 @@ const generateTTSAudio = async (text: string): Promise<string> => {
 
 // 播放音频文件
 export const playAudioFile = (audioUrl: string) => {
-	const audio = new Audio(audioUrl);
-	audio.play().catch((error) => {
-		console.error("播放音频时出错:", error);
-	});
+  const audio = new Audio(audioUrl);
+  audio.play().catch(error => {
+    console.error('播放音频时出错:', error);
+  });
 };
 
 /** 使用例子

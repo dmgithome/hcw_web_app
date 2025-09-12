@@ -1,7 +1,11 @@
 <template>
-  <n-modal v-model:show="showModal" @update:show="(value) => $emit('update:show', value)">
-    <n-card style="width: 600px" :title="isEditMode ? '编辑接口' : '新增接口'" :header-style="{ padding: '20px 24px' ,fontSize: '20px'}"
-      :content-style="{ padding: '0 24px 20px' }">
+  <n-modal v-model:show="showModal" @update:show="value => $emit('update:show', value)">
+    <n-card
+      style="width: 600px"
+      :title="isEditMode ? '编辑接口' : '新增接口'"
+      :header-style="{ padding: '20px 24px', fontSize: '20px' }"
+      :content-style="{ padding: '0 24px 20px' }"
+    >
       <n-form :model="formData" label-placement="left" label-width="120">
         <!-- 基础配置 -->
         <n-divider class="!mb-6">基础配置</n-divider>
@@ -10,13 +14,15 @@
         </n-form-item>
 
         <n-form-item label="接口中文名称" required style="white-space: nowrap">
-          <n-input 
-            v-model:value="formData.interfaceChineseName" 
-          />
+          <n-input v-model:value="formData.interfaceChineseName" />
         </n-form-item>
 
         <n-form-item label="接口名称" required>
-          <n-select v-model:value="formData.interfaceName" :options="interfaceNameOptions" placeholder="请选择接口名称" />
+          <n-select
+            v-model:value="formData.interfaceName"
+            :options="interfaceNameOptions"
+            placeholder="请选择接口名称"
+          />
         </n-form-item>
 
         <n-form-item label="接口值" required>
@@ -46,16 +52,16 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { addInterfaceManagementList, editInterfaceManagementList } from '@/service/api/system'; // 更新API引用
 import { useMessage } from 'naive-ui';
+import { addInterfaceManagementList, editInterfaceManagementList } from '@/service/api/system'; // 更新API引用
 
 const props = defineProps<{
-  currentData?: any
-}>()
+  currentData?: any;
+}>();
 
-const showModal = ref(false)
-const isEditMode = ref(false)
-const message = useMessage()
+const showModal = ref(false);
+const isEditMode = ref(false);
+const message = useMessage();
 
 // 表单数据
 const formData = ref<{
@@ -64,15 +70,14 @@ const formData = ref<{
   interfaceName: string;
   value: string;
   status: string;
-  id?: number; //id 字段
+  id?: number; // id 字段
 }>({
   type: '',
   interfaceChineseName: '',
   interfaceName: '',
   value: '',
-  status: 'enable',
-
-})
+  status: 'enable'
+});
 
 // 模拟选项数据
 const typeOptions = [
@@ -80,13 +85,13 @@ const typeOptions = [
   { label: '账号', value: 'account' },
   { label: '密码', value: 'password' },
   { label: 'SPD地址', value: 'spdAddress' }
-]
+];
 
 const statusOptions = [
   { label: '启用', value: 'enable' },
   { label: '停用', value: 'stop' }
-]
-//接口名称选项数据
+];
+// 接口名称选项数据
 const interfaceNameOptions = [
   { label: 'spd地址', value: 'spd地址' },
   { label: '所有仓库', value: '所有仓库' },
@@ -107,9 +112,8 @@ const interfaceNameOptions = [
   { label: '提交有单退库', value: '提交有单退库' },
   { label: '获取手术与患者信息列表', value: '获取手术与患者信息列表' },
   { label: '提交盘点数据异常反馈', value: '提交盘点数据异常反馈' },
-  { label: '提交手术取用归还记录', value: '提交手术取用归还记录' },
-]
-
+  { label: '提交手术取用归还记录', value: '提交手术取用归还记录' }
+];
 
 const resetForm = () => {
   formData.value = {
@@ -117,10 +121,9 @@ const resetForm = () => {
     interfaceChineseName: '',
     interfaceName: '',
     value: '',
-    status: '',
-
-  }
-}
+    status: ''
+  };
+};
 
 // 修改提交处理函数
 const handleSubmit = async () => {
@@ -142,17 +145,19 @@ const handleSubmit = async () => {
 
   try {
     if (isEditMode.value) {
-      let { data, error } = await editInterfaceManagementList({list: [{...formData.value, id: formData.value.id!}]});
+      const { data, error } = await editInterfaceManagementList({
+        list: [{ ...formData.value, id: formData.value.id! }]
+      });
       if (error) {
-        return
+        return;
       }
-      message.success(data+"");
+      message.success(`${data}`);
     } else {
-      let { data, error } = await addInterfaceManagementList(formData.value);
+      const { data, error } = await addInterfaceManagementList(formData.value);
       if (error) {
-        return
+        return;
       }
-      message.success(data+"")
+      message.success(`${data}`);
     }
     emit('submit', formData.value);
     emit('update:show', false);
@@ -167,26 +172,24 @@ const handleSubmit = async () => {
 // 修复open方法中的类型转换
 function open(rowData?: any) {
   if (rowData) {
-    
-    isEditMode.value = true
+    isEditMode.value = true;
     formData.value = {
       ...rowData
-    }
+    };
   } else {
-    isEditMode.value = false
-    resetForm()
+    isEditMode.value = false;
+    resetForm();
   }
-  emit('update:show', true) // 新增emit触发父组件状态更新
+  emit('update:show', true); // 新增emit触发父组件状态更新
 }
 
 function close() {
-  isEditMode.value = false
-  showModal.value = false
-  resetForm()
-  emit('update:show', false)  // 新增emit触发父组件状态更新
+  isEditMode.value = false;
+  showModal.value = false;
+  resetForm();
+  emit('update:show', false); // 新增emit触发父组件状态更新
 }
 
-
-const emit = defineEmits(['submit', 'update:show'])
-defineExpose({ open, close })
+const emit = defineEmits(['submit', 'update:show']);
+defineExpose({ open, close });
 </script>

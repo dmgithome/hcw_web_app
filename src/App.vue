@@ -1,6 +1,11 @@
 <template>
-  <n-config-provider :theme="theme.naiveTheme" :theme-overrides="theme.naiveThemeOverrides" :locale="zhCN"
-    :date-locale="dateZhCN" class="h-full">
+  <n-config-provider
+    :theme="theme.naiveTheme"
+    :theme-overrides="theme.naiveThemeOverrides"
+    :locale="zhCN"
+    :date-locale="dateZhCN"
+    class="h-full"
+  >
     <naive-provider>
       <router-view />
     </naive-provider>
@@ -8,18 +13,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, onBeforeUnmount } from "vue";
-import { dateZhCN, zhCN, enUS, dateEnUS } from "naive-ui";
-import { fetchSettings } from "@/service";
-import { subscribeStore, useAppStore, useThemeStore, useVeinStore } from "@/store";
-import { useGlobalEvents } from "@/composables";
-import { settings } from "@/utils";
+import { ref, onMounted, onUnmounted, onBeforeUnmount } from 'vue';
+import { dateZhCN, zhCN, enUS, dateEnUS } from 'naive-ui';
+import { fetchSettings } from '@/service';
+import {
+  subscribeStore,
+  useAppStore,
+  useThemeStore,
+  useVeinStore,
+  useMqttStore,
+  useAuthStore,
+  useDeviceStore,
+  useSystemStore
+} from '@/store';
+import { useGlobalEvents } from '@/composables';
+import { settings } from '@/utils';
 // import { registerCustomComponent } from '@/views/amis/CustomComponent';
-import { setLocale } from "@/locales";
-import { getToken } from "@/store/modules/auth/helpers";
-import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
-
-import { checkInterval } from "./mqtt"
+import { setLocale } from '@/locales';
+import { getToken } from '@/store/modules/auth/helpers';
+import { checkInterval } from './mqtt';
 
 const dateLocale = ref(dateZhCN);
 const theme = useThemeStore();
@@ -38,7 +50,7 @@ deviceStore.fetchDevices();
 
 // //调用初始化系统设置方法
 systemStore.initSystemSettings();
-systemStore.initBusinessSettings()
+systemStore.initBusinessSettings();
 // 获取设置
 // if (getToken()) {
 //   fetchSettings().then((res: any) => {
@@ -68,7 +80,6 @@ systemStore.initBusinessSettings()
 // // 注册自定义组件
 // registerCustomComponent();
 
-
 const lastActivityTime = ref(Date.now());
 let inactivityTimer: NodeJS.Timeout | null = null;
 let backgroundTimer: NodeJS.Timeout | null = null;
@@ -79,7 +90,7 @@ const checkBackgroundTime = () => {
   if (document.hidden) {
     const elapsed = Math.floor((Date.now() - hiddenStartTime) / 1000);
     const remaining = (systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800) - elapsed;
-    
+
     if (remaining <= 0) {
       auth.resetAuthStore();
     } else {
@@ -92,7 +103,7 @@ const checkBackgroundTime = () => {
 const resetActivityTimer = () => {
   lastActivityTime.value = Date.now();
   if (inactivityTimer) clearTimeout(inactivityTimer);
-  
+
   // 更新隐藏状态时间戳
   if (document.hidden) {
     hiddenStartTime = Date.now();
@@ -124,24 +135,24 @@ const handleVisibilityChange = () => {
 
 onMounted(async () => {
   // 调用接口
-  console.log("开始检测设备状态");
+  console.log('开始检测设备状态');
   veinStore.initDevices();
   veinStore.startDetection();
   // 监听用户活动
   window.addEventListener('mousemove', resetActivityTimer);
   window.addEventListener('keydown', resetActivityTimer);
   window.addEventListener('click', resetActivityTimer);
-  
+
   // 添加移动端触摸事件监听
   window.addEventListener('touchstart', resetActivityTimer, { passive: true });
   window.addEventListener('touchend', resetActivityTimer, { passive: true });
-  
+
   // 添加页面可见性检测
   document.addEventListener('visibilitychange', resetActivityTimer);
 
   // 修改可见性检测事件监听
   document.addEventListener('visibilitychange', handleVisibilityChange);
-  
+
   // 初始化时检测当前可见状态
   if (document.hidden) {
     hiddenStartTime = Date.now();
@@ -156,7 +167,6 @@ onMounted(async () => {
 //   // 重置设备状态
 //   deviceStore.resetDeviceState();
 // })
-
 
 onUnmounted(() => {
   window.removeEventListener('mousemove', resetActivityTimer);
@@ -174,7 +184,6 @@ onUnmounted(() => {
     backgroundTimer = null;
   }
   document.removeEventListener('visibilitychange', handleVisibilityChange);
-
 });
 </script>
 

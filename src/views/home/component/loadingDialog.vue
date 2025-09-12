@@ -1,6 +1,11 @@
 <template>
-  <n-modal :show="visible" class="custom-modal" @update:show="$emit('update:visible', $event)" :auto-focus="false"
-    :aria-label="'盘点加载中'">
+  <n-modal
+    :show="visible"
+    class="custom-modal"
+    :auto-focus="false"
+    :aria-label="'盘点加载中'"
+    @update:show="$emit('update:visible', $event)"
+  >
     <n-card style="width: 400px" title="实时盘点中" :bordered="false" size="small" role="dialog">
       <div class="flex flex-col items-center gap-4 p-4">
         <n-spin size="large" :stroke-width="14" class="text-blue-600" />
@@ -28,7 +33,9 @@ defineEmits(['update:visible']); // 新增事件声明
 <style scoped>
 /* Remove the position:absolute hidden element */
 .custom-modal {
-  animation: fadeIn 0.3s ease, slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation:
+    fadeIn 0.3s ease,
+    slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes fadeIn {
@@ -52,7 +59,9 @@ defineEmits(['update:visible']); // 新增事件声明
 }
 
 .n-card {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .n-card:hover {

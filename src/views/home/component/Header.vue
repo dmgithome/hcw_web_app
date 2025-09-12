@@ -1,57 +1,55 @@
 <template>
   <dark-mode-container class="global-header" :inverted="theme.header.inverted">
-    <n-layout-header
-      bordered
-      class="px-4 flex items-center"
-      :style="headerStyle"
-    >
+    <n-layout-header bordered class="px-4 flex items-center" :style="headerStyle">
       <div class="flex-1 flex items-center gap-4">
-        <hover-container 
-          class="px-12px hover:bg-opacity-20 hover:bg-gray-500" 
-          :inverted="theme.header.inverted"
-        >
+        <hover-container class="px-12px hover:bg-opacity-20 hover:bg-gray-500" :inverted="theme.header.inverted">
           <div class="relative w-full h-full flex items-center">
-            <img v-if="!isDoorhomeRoute" 
-              src="/highvalue/userbackground.png" 
+            <img
+              v-if="!isDoorhomeRoute"
+              src="/highvalue/userbackground.png"
               class="absolute inset-0 w-full h-full object-cover"
             />
             <div class="flex items-center relative z-10">
               <img src="/highvalue/account(x1).png" class="w-9 h-9" />
-              <n-text :class="textClass" class="text-base mx-2" style="font-size: 16px!important">{{ userName }}</n-text>
+              <n-text :class="textClass" class="text-base mx-2" style="font-size: 16px !important">
+                {{ userName }}
+              </n-text>
             </div>
           </div>
         </hover-container>
-        <n-button 
-          v-if="auth.userInfo?.userName"
-          text @click="handleLogout"
-          class="p-0"
-        >
+        <n-button v-if="auth.userInfo?.userName" text class="p-0" @click="handleLogout">
           <div class="relative">
             <!-- 路由为doorhome时移除退出图片 -->
             <img v-if="!isDoorhomeRoute" src="/highvalue/exit.png" class="w-18 h-9" alt="退出登录" />
-           <span :class="textClass" class="absolute inset-0 flex items-center justify-center" style="font-size: 14px">退出登录</span>
+            <span :class="textClass" class="absolute inset-0 flex items-center justify-center" style="font-size: 14px">
+              退出登录
+            </span>
           </div>
         </n-button>
-        <n-button 
-          v-else 
-          text @click="handleLogin"
-          class="p-0"
-        >
+        <n-button v-else text class="p-0" @click="handleLogin">
           <div class="relative">
-            <img v-if="!isDoorhomeRoute" src="/highvalue/login_x1.png" class="w-22 h-10 mt-1" style="margin-left:-13px" alt="登录" />
-            <span :class="textClass" class="absolute inset-0 flex items-center justify-center" style="font-size: 14px;margin-left:-23px">登录</span>
+            <img
+              v-if="!isDoorhomeRoute"
+              src="/highvalue/login_x1.png"
+              class="w-22 h-10 mt-1"
+              style="margin-left: -13px"
+              alt="登录"
+            />
+            <span
+              :class="textClass"
+              class="absolute inset-0 flex items-center justify-center"
+              style="font-size: 14px; margin-left: -23px"
+            >
+              登录
+            </span>
           </div>
         </n-button>
       </div>
-      
-      <h1
-        :class="titleClass"
-        class="font-bold flex-1 text-center"
-        style="font-size: 28px"
-      >
+
+      <h1 :class="titleClass" class="font-bold flex-1 text-center" style="font-size: 28px">
         {{ systemName }}
       </h1>
-      
+
       <div class="flex-1 flex justify-end">
         <n-text :class="textClass" style="font-size: 18px">{{ currentTime }}</n-text>
       </div>
@@ -60,15 +58,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed } from "vue";
-import DarkModeContainer from "@/components/common/dark-mode-container.vue";
-import { useThemeStore, useAuthStore,useSystemStore } from "@/store";
-import dayjs from "dayjs";
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import dayjs from 'dayjs';
+import { useThemeStore, useAuthStore, useSystemStore } from '@/store';
 // import type { DropdownOption } from "naive-ui";
-import { useIconRender } from "@/composables";
-import { useRouter } from "vue-router";
+import { useIconRender } from '@/composables';
 // 添加路由引入
-import { useRoute } from 'vue-router';
+import DarkModeContainer from '@/components/common/dark-mode-container.vue';
 
 const router = useRouter();
 // 添加当前路由对象
@@ -88,25 +85,24 @@ const theme = useThemeStore();
 const auth = useAuthStore();
 const { iconRender } = useIconRender();
 
-const currentTime = ref("");
-const userRole = ref("管理员");
+const currentTime = ref('');
+const userRole = ref('管理员');
 // 修改这一行，从 auth store 中获取用户信息
 const userName = computed(() => {
   return auth.userInfo?.userName || '未登录';
 });
 
-
 let timer: number | undefined;
 onMounted(() => {
-	timer = window.setInterval(() => {
-		currentTime.value = dayjs().format("YYYY-MM-DD HH:mm:ss");
-	}, 1000);
+  timer = window.setInterval(() => {
+    currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
+  }, 1000);
 });
 
 onBeforeUnmount(() => {
-	if (timer) {
-		window.clearInterval(timer);
-	}
+  if (timer) {
+    window.clearInterval(timer);
+  }
 });
 
 // const options: DropdownOption[] = [
@@ -121,23 +117,23 @@ onBeforeUnmount(() => {
 // 	},
 // ];
 
-type DropdownKey = "user-center";
+type DropdownKey = 'user-center';
 
 function handleDropdown(optionKey: string) {
-	const key = optionKey as DropdownKey;
-	switch (key) {
-		case "user-center":
-			window.$dialog?.info({
-				title: "用户中心",
-				content: "这是用户中心的内容",
-			});
-			break;
-		default:
-			break;
-	}
+  const key = optionKey as DropdownKey;
+  switch (key) {
+    case 'user-center':
+      window.$dialog?.info({
+        title: '用户中心',
+        content: '这是用户中心的内容'
+      });
+      break;
+    default:
+      break;
+  }
 }
 // 在script setup部分添加
-const isLoggedIn = computed(() => !!auth.userInfo?.userName);
+const isLoggedIn = computed(() => Boolean(auth.userInfo?.userName));
 
 defineExpose({
   isLoggedIn
@@ -146,22 +142,22 @@ defineExpose({
 // 修改handleLogout函数
 function handleLogout() {
   window.$dialog?.info({
-    title: "提示",
-    content: "您确定要退出登录吗？",
-    positiveText: "确定",
-    negativeText: "取消",
+    title: '提示',
+    content: '您确定要退出登录吗？',
+    positiveText: '确定',
+    negativeText: '取消',
     onPositiveClick: async () => {
-    //   const systemStore = useSystemStore();
+      //   const systemStore = useSystemStore();
       await systemStore.initSystemSettings();
-      
+
       if (systemStore.systemSettings?.systemExitLoginDisplayPage === 'loginpage') {
-        auth.resetAuthStore({ redirectToLogin: true }, "manualogout");
+        auth.resetAuthStore({ redirectToLogin: true }, 'manualogout');
         isLoggedIn.value = false;
       } else {
-        auth.resetAuthStore({ redirectToLogin: false }, "manualogout");
+        auth.resetAuthStore({ redirectToLogin: false }, 'manualogout');
         isLoggedIn.value = false;
       }
-    },
+    }
   });
 }
 
@@ -188,29 +184,28 @@ const headerStyle = computed(() => ({
 }));
 
 // 文本颜色class
-const textClass = computed(() => isDoorhomeRoute.value ? 'text-black' : 'text-white');
+const textClass = computed(() => (isDoorhomeRoute.value ? 'text-black' : 'text-white'));
 
 // 标题样式class
-const titleClass = computed(() => isDoorhomeRoute.value
-  ? 'text-black' 
-  : 'bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent'
+const titleClass = computed(() =>
+  isDoorhomeRoute.value ? 'text-black' : 'bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent'
 );
 </script>
 
 <style scoped>
 .global-header {
-	--header-height: 60px;
-	height: var(--header-height);
-	background: rgb(var(--primary-color));
+  --header-height: 60px;
+  height: var(--header-height);
+  background: rgb(var(--primary-color));
 }
 
 .global-header {
-	box-shadow: 0 1px 2px rgb(0 21 41 / 8%);
+  box-shadow: 0 1px 2px rgb(0 21 41 / 8%);
 }
 
 .toolbar {
-	overflow: hidden;
-	white-space: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 /* 添加primary按钮样式 */

@@ -1,64 +1,48 @@
 <template>
-  <n-card class="operation-step" style="width: 100%;">
+  <n-card class="operation-step" style="width: 100%">
     <div class="search-bar">
+      <n-input v-model:value="surgeryName" placeholder="手术名称" style="width: 240px; margin-right: 12px" />
       <n-input
-        v-model:value="surgeryName"
-        placeholder="手术名称"
-        style="width: 240px; margin-right: 12px;"
-      />
-      <n-input
+        ref="patientNameInput"
         v-model:value="patientName"
         placeholder="患者名称"
-        style="width: 240px; margin-right: 12px;"
-        ref="patientNameInput"  
+        style="width: 240px; margin-right: 12px"
       />
       <n-button type="primary" @click="handleQuery">查询</n-button>
-      <n-button
-        style="margin-left: 8px;"
-        @click="handleReset"
-      >重置</n-button>
+      <n-button style="margin-left: 8px" @click="handleReset">重置</n-button>
     </div>
 
-    <n-data-table
-      :columns="operationColumns"
-      :data="tableData"
-      :bordered="true"
-      style="margin-top: 24px;"
-    />
+    <n-data-table :columns="operationColumns" :data="tableData" :bordered="true" style="margin-top: 24px" />
 
     <div class="pagination-bar">
-
       <TablePaginate
         :total="total"
-        :pageSize="pageSize"
-        :currentPage="page"
+        :page-size="pageSize"
+        :current-page="page"
+        style="width: 100%"
         @page-change="handlePageChange"
-        style="width: 100%;"  
       />
-
     </div>
-
   </n-card>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { h } from 'vue'
-import { NButton, useMessage } from 'naive-ui'
-import type { DataTableColumns } from 'naive-ui'
+import { ref, computed, onMounted, h } from 'vue';
+import { NButton, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 // 导入TablePaginate组件
+import { useDeviceStore } from '@/store';
 import TablePaginate from '@/components/common/table-paginate.vue';
 // 导入API接口
 import { getSurgeryAndPatientList } from '@/service/api/surgery';
 // 导入开门相关依赖
-import { useDeviceStore } from '@/store';
 import { openDoor } from '@/service/api/door';
 
-const message = useMessage()
-const deviceStore = useDeviceStore()
+const message = useMessage();
+const deviceStore = useDeviceStore();
 // 定义API返回数据类型
 interface SurgeryRow {
-   surgeryId: number;
+  surgeryId: number;
   surgeryName: string;
   surgeryTime: string;
   surgeryCode: string;
@@ -67,7 +51,6 @@ interface SurgeryRow {
   patientName: string;
   patientGender: string;
 }
-
 
 // interface OperationRow {
 //   no: number
@@ -79,15 +62,15 @@ interface SurgeryRow {
 //   comment: string
 // }
 
-const surgeryName = ref('')
-const patientName = ref('')
+const surgeryName = ref('');
+const patientName = ref('');
 
-const page = ref(1)
-const pageSize = ref(10)
+const page = ref(1);
+const pageSize = ref(10);
 // 清空模拟数据
-const tableData = ref<SurgeryRow[]>([])
+const tableData = ref<SurgeryRow[]>([]);
 // 添加总条数状态
-const total = ref(0)
+const total = ref(0);
 
 const operationColumns: DataTableColumns<SurgeryRow> = [
   {
@@ -127,22 +110,22 @@ const operationColumns: DataTableColumns<SurgeryRow> = [
     align: 'center'
   },
   {
-  title: '操作',
-  key: 'actions',
-  align: 'center',
-  render(row: SurgeryRow) {
-    return h(
-      NButton,
-      {
-        type: 'primary',
-        size: 'small',
-        onClick: () => handleNextStep(row)
-      },
-      { default: () => '下一步' }
-    )
+    title: '操作',
+    key: 'actions',
+    align: 'center',
+    render(row: SurgeryRow) {
+      return h(
+        NButton,
+        {
+          type: 'primary',
+          size: 'small',
+          onClick: () => handleNextStep(row)
+        },
+        { default: () => '下一步' }
+      );
+    }
   }
-}
-]
+];
 
 // 删除模拟数据
 // const total = computed(() => tableData.value.length)
@@ -152,7 +135,6 @@ const operationColumns: DataTableColumns<SurgeryRow> = [
 onMounted(() => {
   fetchSurgeryData();
 });
-
 
 // 添加原始数据存储状态
 const originalData = ref<SurgeryRow[]>([]);
@@ -184,18 +166,18 @@ const fetchSurgeryData = async () => {
 };
 
 // 添加患者名称输入框的ref
-const patientNameInput = ref<HTMLInputElement | null>(null)
+const patientNameInput = ref<HTMLInputElement | null>(null);
 
 // 更新查询方法
 const handleQuery = () => {
-  console.log('查询条件：', surgeryName.value, patientName.value)
+  console.log('查询条件：', surgeryName.value, patientName.value);
   // 筛选本地数据
   const filteredData = originalData.value.filter(item => {
-    const matchesSurgeryName = surgeryName.value 
-      ? item.surgeryName.toLowerCase().includes(surgeryName.value.toLowerCase()) 
+    const matchesSurgeryName = surgeryName.value
+      ? item.surgeryName.toLowerCase().includes(surgeryName.value.toLowerCase())
       : true;
-    const matchesPatientName = patientName.value 
-      ? item.patientName.toLowerCase().includes(patientName.value.toLowerCase()) 
+    const matchesPatientName = patientName.value
+      ? item.patientName.toLowerCase().includes(patientName.value.toLowerCase())
       : true;
     return matchesSurgeryName && matchesPatientName;
   });
@@ -212,39 +194,39 @@ const handleQuery = () => {
       patientNameInput.value?.focus();
     }, 0);
   }
-}
+};
 
 // 更新重置方法
 const handleReset = () => {
-  surgeryName.value = ''
-  patientName.value = ''
+  surgeryName.value = '';
+  patientName.value = '';
   // 恢复原始数据
   tableData.value = [...originalData.value];
   total.value = originalData.value.length;
   page.value = 1; // 重置到第一页
-}
+};
 
 // 保持handlePageChange方法不变
 const handlePageChange = (newPage: number) => {
-  page.value = newPage
-}
+  page.value = newPage;
+};
 
 const emit = defineEmits<{
-  (e: 'next', data: SurgeryRow): void
-}>()
+  (e: 'next', data: SurgeryRow): void;
+}>();
 
 const handleNextStep = async (row: SurgeryRow) => {
   // 先发出next事件，跳转到step2
   emit('next', row);
-  
+
   // 然后执行开门操作
   await openDoors();
-}
+};
 
 // 开门操作函数
 const openDoors = async () => {
-  const onlineDevices = deviceStore.devices.filter(device => 
-  true
+  const onlineDevices = deviceStore.devices.filter(
+    device => true
     // device.status === "online"
   );
 
@@ -253,11 +235,13 @@ const openDoors = async () => {
   //   return;
   // }
 
-  const results = await Promise.all(onlineDevices.map(device =>
-    openDoor(device.ipAddress)
-      .then(() => ({ success: true, device }))
-      .catch(() => ({ success: false, device }))
-  ));
+  const results = await Promise.all(
+    onlineDevices.map(device =>
+      openDoor(device.ipAddress)
+        .then(() => ({ success: true, device }))
+        .catch(() => ({ success: false, device }))
+    )
+  );
 
   const successCount = results.filter(r => r.success).length;
   const errorCount = results.length - successCount;
@@ -267,7 +251,7 @@ const openDoors = async () => {
   } else {
     message.error(`成功${successCount}个，失败${errorCount}个设备开门指令`);
   }
-}
+};
 </script>
 
 <style scoped>

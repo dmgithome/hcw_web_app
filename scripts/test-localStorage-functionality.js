@@ -63,7 +63,8 @@ const checks = [
   {
     name: '设置页面保存到localStorage',
     test: () => {
-      const pattern = /localStorage\.setItem\('homepageSimulateDoorButton'.*formData\.value\.homepageSimulateDoorButton/;
+      const pattern =
+        /localStorage\.setItem\('homepageSimulateDoorButton'.*formData\.value\.homepageSimulateDoorButton/;
       return pattern.test(settingPageContent);
     },
     file: 'setting/index.vue',
@@ -135,17 +136,17 @@ const checks = [
 ];
 
 let passedChecks = 0;
-let totalChecks = checks.length;
+const totalChecks = checks.length;
 
 checks.forEach((check, index) => {
   const passed = check.test();
   const status = passed ? '✅' : '❌';
   const number = (index + 1).toString().padStart(2, '0');
-  
+
   console.log(`${status} ${number}. ${check.name}`);
   console.log(`    文件: ${check.file}`);
   console.log(`    说明: ${check.description}`);
-  
+
   if (passed) {
     passedChecks++;
   } else {
@@ -168,7 +169,7 @@ if (passedChecks === totalChecks) {
   console.log('4. 选择"显示"');
   console.log('5. 点击"保存"按钮（设置立即保存到localStorage）');
   console.log('6. 返回首页查看模拟按钮（无需刷新）');
-  
+
   console.log('\n🔧 localStorage调试命令:');
   console.log('// 在浏览器控制台执行');
   console.log('// 显示模拟按钮');
@@ -179,7 +180,7 @@ if (passedChecks === totalChecks) {
   console.log('');
   console.log('// 查看当前设置');
   console.log('console.log(localStorage.getItem("homepageSimulateDoorButton"))');
-  
+
   console.log('\n✨ 主要优势:');
   console.log('- ⚡ 设置立即生效，无网络延迟');
   console.log('- 🔄 多标签页自动同步');
@@ -188,7 +189,7 @@ if (passedChecks === totalChecks) {
   console.log('- 📱 离线状态下正常工作');
 } else {
   console.log('⚠️  部分检查未通过，请检查代码实现。');
-  
+
   console.log('\n🔍 可能的问题:');
   console.log('- localStorage读取/保存逻辑不正确');
   console.log('- 事件监听器设置有误');

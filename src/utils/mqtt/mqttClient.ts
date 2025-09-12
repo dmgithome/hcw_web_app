@@ -1,16 +1,17 @@
-import mqtt, { MqttClient } from 'mqtt'
-import { EventEmitter } from 'events';  // 新增导入
+import { EventEmitter } from 'events'; // 新增导入
+import type { MqttClient } from 'mqtt';
+import mqtt from 'mqtt';
 import { initMqttConnection } from '~/src/mqtt';
 
 interface MQTTConfig {
-  host: string
-  port?: number
-  path: string,
-  username?: string
-  password?: string
-  clientId?: string
-  reconnectInterval?: number
-  maxReconnectAttempts?: number
+  host: string;
+  port?: number;
+  path: string;
+  username?: string;
+  password?: string;
+  clientId?: string;
+  reconnectInterval?: number;
+  maxReconnectAttempts?: number;
 }
 
 // 在类声明中添加事件接口
@@ -19,10 +20,14 @@ declare interface MQTTClient {
 }
 
 class MQTTClient {
-  private client: MqttClient | null = null
-  private topics = new Map<string, (payload: any, topic: string) => void>() // 添加topic参数
-  private reconnectAttempts = 0
-  private config: MQTTConfig
+  private client: MqttClient | null = null;
+
+  private topics = new Map<string, (payload: any, topic: string) => void>(); // 添加topic参数
+
+  private reconnectAttempts = 0;
+
+  private config: MQTTConfig;
+
   private emitter = new EventEmitter();
 
   constructor(config: MQTTConfig) {
@@ -31,7 +36,7 @@ class MQTTClient {
       reconnectInterval: 5000,
       maxReconnectAttempts: 5,
       ...config
-    }
+    };
   }
 
   // 连接服务
@@ -48,38 +53,38 @@ class MQTTClient {
       keepalive: 30,
       reconnectPeriod: 5000,
       connectTimeout: 30000
-    })
+    });
 
     // 连接成功
     this.client.on('connect', () => {
-      this.reconnectAttempts = 0
-      console.log('MQTT Connected')
+      this.reconnectAttempts = 0;
+      console.log('MQTT Connected');
 
       // 自动订阅已注册主题
       this.topics.forEach((callback, topic) => {
-        this.client?.subscribe(topic)
-      })
+        this.client?.subscribe(topic);
+      });
 
       // 立即添加全局连接监听
       initMqttConnection();
-    })
+    });
 
     // 消息处理
     this.client.on('message', (topic, payload) => {
-      this.handleMessage(topic, payload)
-    })
+      this.handleMessage(topic, payload);
+    });
 
     // 连接断开
     this.client.on('close', () => {
-      console.log('MQTT Disconnected')
-      this.handleReconnect()
-    })
+      console.log('MQTT Disconnected');
+      this.handleReconnect();
+    });
 
     // 错误处理
-    this.client.on('error', (err) => {
-      console.error('MQTT Error:', err)
-      this.handleReconnect()
-    })
+    this.client.on('error', err => {
+      console.error('MQTT Error:', err);
+      this.handleReconnect();
+    });
   }
 
   // 添加事件监听方法
@@ -91,39 +96,39 @@ class MQTTClient {
     this.emitter.on('close', callback);
   }
 
-
   // 订阅主题
   // 订阅主题时添加qos配置
-  subscribe(topic: string, callback: (payload: any, topic: string) => void) { // 修改参数定义
-    this.topics.set(topic, callback)
+  subscribe(topic: string, callback: (payload: any, topic: string) => void) {
+    // 修改参数定义
+    this.topics.set(topic, callback);
     if (this.client?.connected) {
-      console.log("订阅主题:", topic);
-      this.client.subscribe(topic, { qos: 1 })
+      console.log('订阅主题:', topic);
+      this.client.subscribe(topic, { qos: 1 });
     }
   }
 
   // 取消订阅
   unsubscribe(topic: string) {
-    this.topics.delete(topic)
+    this.topics.delete(topic);
     if (this.client?.connected) {
-      this.client.unsubscribe(topic)
+      this.client.unsubscribe(topic);
     }
   }
 
   // 断开连接
   disconnect() {
-    this.client?.end(true)
+    this.client?.end(true);
   }
 
   // 自动重连逻辑
   private handleReconnect() {
     if (this.reconnectAttempts < this.config.maxReconnectAttempts!) {
-      this.reconnectAttempts++
-      console.log(`Reconnecting in ${this.config.reconnectInterval}ms...`)
+      this.reconnectAttempts++;
+      console.log(`Reconnecting in ${this.config.reconnectInterval}ms...`);
 
       setTimeout(() => {
-        this.connect()
-      }, this.config.reconnectInterval)
+        this.connect();
+      }, this.config.reconnectInterval);
     }
   }
 
@@ -133,13 +138,13 @@ class MQTTClient {
       this.topics.forEach((callback, subscribedTopic) => {
         if (this.matchTopic(topic, subscribedTopic)) {
           try {
-            const data = JSON.parse(payload.toString())
-            callback(data, topic);  // 添加topic参数传递
+            const data = JSON.parse(payload.toString());
+            callback(data, topic); // 添加topic参数传递
           } catch (e) {
-            console.error('Message parse error:', e)
+            console.error('Message parse error:', e);
           }
         }
-      })
+      });
     } catch (e) {
       console.error('消息处理流程异常:', e);
     }
@@ -170,7 +175,7 @@ class MQTTClient {
       return;
     }
     const payload = JSON.stringify(message);
-    this.client.publish(topic, payload, { qos: 1 }, (err) => {
+    this.client.publish(topic, payload, { qos: 1 }, err => {
       if (err) {
         console.error('Publish error:', err);
       }
@@ -178,4 +183,4 @@ class MQTTClient {
   }
 }
 
-export default MQTTClient
+export default MQTTClient;

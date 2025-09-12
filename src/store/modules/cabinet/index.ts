@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia';
+import dayjs from 'dayjs';
 import { addErrorLogApi, fetchDevicesApi } from '@/service/api'; // 假设已存在设备接口
 import { consumeOrReturnConsumablesApi } from '@/service/api'; // 假设已存在设备接口
 import { updateCabinetInfoByID } from '~/src/service/api/deptcabinetgroup';
 import { useVeinStore } from '../vein';
-import dayjs from 'dayjs';
 
 // 由于不能将命名空间“CabinetManagement”用作值，这里假设 CabinettParams 是一个全局可用的类型，直接引用该类型名
 
@@ -14,14 +14,13 @@ interface ApiDevice extends CabinetManagement.CabinetParams {
 }
 
 interface CabinetLoginInfo {
-  MAC: string; //货柜MAC地址
-  userID: number; //用户ID
-  loginTime: string; //登录时间
-  openDoorTime: string; //开门时间
-  closeDoorTime: string; //关门时间
+  MAC: string; // 货柜MAC地址
+  userID: number; // 用户ID
+  loginTime: string; // 登录时间
+  openDoorTime: string; // 开门时间
+  closeDoorTime: string; // 关门时间
   // 耗材列表
   RFID: string[]; // RFID 卡号列表
-
 }
 
 export const useDeviceStore = defineStore('device', {
@@ -29,13 +28,13 @@ export const useDeviceStore = defineStore('device', {
     devices: [] as ApiDevice[],
     devicesObj: {} as Record<string, ApiDevice>,
     // 货柜登录信息列表
-    cabinetLoginInfo: {} as Record<string, CabinetLoginInfo>, //key是MAC 地址
+    cabinetLoginInfo: {} as Record<string, CabinetLoginInfo>, // key是MAC 地址
     // 记录那些柜子出发生物/账号登录验证
-    heartbeatDevices: {} as Record<string, ApiDevice>, // 心跳设备存储
+    heartbeatDevices: {} as Record<string, ApiDevice> // 心跳设备存储
   }),
 
   actions: {
-        // 添加重置设备状态方法
+    // 添加重置设备状态方法
     // resetDeviceState() {
     //   this.devices = [];
     //   this.devicesObj = {};
@@ -48,25 +47,24 @@ export const useDeviceStore = defineStore('device', {
         const { data } = await fetchDevicesApi(1);
         if (data?.length === 0) {
           window.$message?.info('暂无设备信息');
-          return
+          return;
         }
         console.log('获取设备信息列表成功:', data);
 
         this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
           ...d,
           offlineCount: 0,
-          lastHeartbeat: Date.now(), // 初始化为当前时间
+          lastHeartbeat: Date.now() // 初始化为当前时间
         }));
 
         this.convertArrayToObject(); // 转换数组为对象
-
 
         // 初始化指静脉设备列表，但不自动启动检测
         const veinStore = useVeinStore();
         veinStore.stopDetection();
         veinStore.initDevices();
       } catch (error) {
-        window.$message?.error('获取设备信息失败:' + error);
+        window.$message?.error(`获取设备信息失败:${error}`);
       }
     },
 
@@ -89,9 +87,9 @@ export const useDeviceStore = defineStore('device', {
           if (newStatus === 'offline') {
             await addErrorLogApi({
               cabinetID: this.devices[index].id,
-              reason: "设备离线",
-              status: "400",
-              type: "hardwareCommunicationException",
+              reason: '设备离线',
+              status: '400',
+              type: 'hardwareCommunicationException',
               position: this.devices[index].name,
               datetime: dayjs().format('YYYY-MM-DD HH:mm:ss')
             });
@@ -112,14 +110,16 @@ export const useDeviceStore = defineStore('device', {
       };
 
       this.convertArrayToObject();
-    }
-    ,
+    },
     // 将数组转换为对象，macAddress作为键
     convertArrayToObject() {
-      this.devicesObj = this.devices.reduce((obj, device) => {
-        obj[device.macAddress] = device;
-        return obj;
-      }, {} as Record<string, ApiDevice>);
+      this.devicesObj = this.devices.reduce(
+        (obj, device) => {
+          obj[device.macAddress] = device;
+          return obj;
+        },
+        {} as Record<string, ApiDevice>
+      );
     },
     updateHeartbeatDevice(payload: { IpAddress: string; MacAddress: string }) {
       const deviceKey = `${payload.IpAddress}-${payload.MacAddress}`;
@@ -139,46 +139,43 @@ export const useDeviceStore = defineStore('device', {
 
   getters: {
     // 获取心跳设备列表
-    getHeartbeatDevices: (state) => state.heartbeatDevices,
+    getHeartbeatDevices: state => state.heartbeatDevices,
     // 新增主柜获取方法
-    getMainCabinet: (state) => {
-      let _device = state.devices.find(device => device.type === "main");
+    getMainCabinet: state => {
+      const _device = state.devices.find(device => device.type === 'main');
       return {
         ipAddress: _device?.ipAddress,
         macAddress: _device?.macAddress,
         name: _device?.name,
         type: _device?.type,
-        id: _device?.id,
-      }
+        id: _device?.id
+      };
     },
-    getDeviceBymac: (state) => (mac: string) => {
+    getDeviceBymac: state => (mac: string) => {
       const device = state.devices.find(d => d.macAddress === mac);
       return {
         ...device
       };
     },
     // 根据ID获取货柜名称
-    getDeviceById: (state) => (id: number) => {
+    getDeviceById: state => (id: number) => {
       const device = state.devices.find(d => d.id === id);
       return {
         ...device
       };
     },
     // 新增根据名称获取货柜的方法
-    getDeviceByName: (state) => (name: string) => {
+    getDeviceByName: state => (name: string) => {
       const device = state.devices.find(d => d.name === name);
       return device ? device.id : null;
     },
     // 获取对象devicesObj
-    getDevicesObj: (state) => {
+    getDevicesObj: state => {
       return state.devicesObj;
     },
-    // 
-    getCabinetLoginInfo: (state) => (mac: string) => {
+    //
+    getCabinetLoginInfo: state => (mac: string) => {
       return state.cabinetLoginInfo[mac];
     }
-  },
-
+  }
 });
-
-

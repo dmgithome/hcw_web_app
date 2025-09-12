@@ -9,35 +9,35 @@
  * @returns 处理后的数据
  */
 export function adapterOfFetchOutboundRecordList(response: any) {
-    // 处理嵌套的响应结构
-    const actualData = response?.data?.data || response?.data || response;
-    //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
-    // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
-    if (!actualData) {
-      return { items: [], page: 0, total: 0, pagesize: 10 };
-    }
-  //如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
-    const { items, page, pagesize, total } = actualData;
-  //解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
-    if (!items || !Array.isArray(items)) {
-      return { items: [], page, total: 0, pagesize };
-    }
-  //检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
-    const processedItems = items.map((item, index) => {
-      return {
-        index: index + 1,
-        key: item.id?.toString() || String(index), // 添加可选链和备选方案
-        ...item,
-      };
-    });
+  // 处理嵌套的响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
+  if (!actualData) {
+    return { items: [], page: 0, total: 0, pagesize: 10 };
+  }
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  const { items, page, pagesize, total } = actualData;
+  // 解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+  if (!items || !Array.isArray(items)) {
+    return { items: [], page, total: 0, pagesize };
+  }
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  const processedItems = items.map((item, index) => {
+    return {
+      index: index + 1,
+      key: item.id?.toString() || String(index), // 添加可选链和备选方案
+      ...item
+    };
+  });
   /*
   用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
 - ...item : 保留原有的所有字段
 */
-    return { items: processedItems, page, total, pagesize };
-  }
+  return { items: processedItems, page, total, pagesize };
+}
 
 /**
  * 取用记录详情适配器函数
@@ -59,7 +59,7 @@ export function adapterOfFetchOutboundRecordDetail(response: any) {
     return {
       index: index + 1, // 索引从1开始
       key: item.id?.toString?.() || String(index), // 兼容id不存在的情况
-      ...item, // 保留原有属性
+      ...item // 保留原有属性
     };
   });
   return { items: processedItems, total: processedItems.length };
@@ -71,35 +71,35 @@ export function adapterOfFetchOutboundRecordDetail(response: any) {
  * @returns 处理后的数据
  */
 export function adapterOfFetchInboundRecordList(response: any) {
-    // 处理嵌套的响应结构
-    const actualData = response?.data?.data || response?.data || response;
-    //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
-    // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
-    if (!actualData) {
-      return { items: [], page: 0, total: 0, pagesize: 10 };
-    }
-  //如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
-    const { items, page, pagesize, total } = actualData;
-  //解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
-    if (!items || !Array.isArray(items)) {
-      return { items: [], page, total: 0, pagesize };
-    }
-  //检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
-    const processedItems = items.map((item, index) => {
-      return {
-        index: index + 1,
-        key: item.id?.toString() || String(index), // 添加可选链和备选方案
-        ...item,
-      };
-    });
+  // 处理嵌套的响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
+  if (!actualData) {
+    return { items: [], page: 0, total: 0, pagesize: 10 };
+  }
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  const { items, page, pagesize, total } = actualData;
+  // 解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+  if (!items || !Array.isArray(items)) {
+    return { items: [], page, total: 0, pagesize };
+  }
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  const processedItems = items.map((item, index) => {
+    return {
+      index: index + 1,
+      key: item.id?.toString() || String(index), // 添加可选链和备选方案
+      ...item
+    };
+  });
   /*
   用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
 - ...item : 保留原有的所有字段
 */
-    return { items: processedItems, page, total, pagesize };
-  }
+  return { items: processedItems, page, total, pagesize };
+}
 
 /**
  * 归还记录详情适配器函数
@@ -121,7 +121,7 @@ export function adapterOfFetchInboundRecordDetail(response: any) {
     return {
       index: index + 1, // 索引从1开始
       key: item.id?.toString?.() || String(index), // 兼容id不存在的情况
-      ...item, // 保留原有属性
+      ...item // 保留原有属性
     };
   });
   return { items: processedItems, total: processedItems.length };
@@ -133,35 +133,35 @@ export function adapterOfFetchInboundRecordDetail(response: any) {
  * @returns 处理后的数据
  */
 export function adapterOfFetchInboundOrReturnOrderRecordList(response: any) {
-    // 处理嵌套的响应结构
-    const actualData = response?.data?.data || response?.data || response;
-    //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
-    // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
-    if (!actualData) {
-      return { items: [], page: 0, total: 0, pagesize: 10 };
-    }
-  //如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
-    const { items, page, pagesize, total } = actualData;
-  //解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
-    if (!items || !Array.isArray(items)) {
-      return { items: [], page, total: 0, pagesize };
-    }
-  //检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
-    const processedItems = items.map((item, index) => {
-      return {
-        index: index + 1,
-        key: item.id?.toString() || String(index), // 添加可选链和备选方案
-        ...item,
-      };
-    });
+  // 处理嵌套的响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
+  if (!actualData) {
+    return { items: [], page: 0, total: 0, pagesize: 10 };
+  }
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  const { items, page, pagesize, total } = actualData;
+  // 解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+  if (!items || !Array.isArray(items)) {
+    return { items: [], page, total: 0, pagesize };
+  }
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  const processedItems = items.map((item, index) => {
+    return {
+      index: index + 1,
+      key: item.id?.toString() || String(index), // 添加可选链和备选方案
+      ...item
+    };
+  });
   /*
   用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
 - ...item : 保留原有的所有字段
 */
-    return { items: processedItems, page, total, pagesize };
-  }
+  return { items: processedItems, page, total, pagesize };
+}
 
 /**
  * 入库/退库记录详情适配器函数
@@ -183,7 +183,7 @@ export function adapterOfFetchInboundOrReturnOrderRecordDetail(response: any) {
     return {
       index: index + 1, // 索引从1开始
       key: item.id?.toString?.() || String(index), // 兼容id不存在的情况
-      ...item, // 保留原有属性
+      ...item // 保留原有属性
     };
   });
   return { items: processedItems, total: processedItems.length };
@@ -195,35 +195,35 @@ export function adapterOfFetchInboundOrReturnOrderRecordDetail(response: any) {
  * @returns 处理后的数据
  */
 export function adapterOfFetchApplicationOrderRecordList(response: any) {
-    // 处理嵌套的响应结构
-    const actualData = response?.data?.data || response?.data || response;
-    //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
-    // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
-    if (!actualData) {
-      return { items: [], page: 0, total: 0, pagesize: 10 };
-    }
-  //如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
-    const { items, page, pagesize, total } = actualData;
-  //解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
-    if (!items || !Array.isArray(items)) {
-      return { items: [], page, total: 0, pagesize };
-    }
-  //检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
-    const processedItems = items.map((item, index) => {
-      return {
-        index: index + 1,
-        key: item.id?.toString() || String(index), // 添加可选链和备选方案
-        ...item,
-      };
-    });
+  // 处理嵌套的响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
+  if (!actualData) {
+    return { items: [], page: 0, total: 0, pagesize: 10 };
+  }
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  const { items, page, pagesize, total } = actualData;
+  // 解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+  if (!items || !Array.isArray(items)) {
+    return { items: [], page, total: 0, pagesize };
+  }
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  const processedItems = items.map((item, index) => {
+    return {
+      index: index + 1,
+      key: item.id?.toString() || String(index), // 添加可选链和备选方案
+      ...item
+    };
+  });
   /*
   用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
 - ...item : 保留原有的所有字段
 */
-    return { items: processedItems, page, total, pagesize };
-  }
+  return { items: processedItems, page, total, pagesize };
+}
 
 /**
  * 申领单记录详情适配器函数
@@ -245,7 +245,7 @@ export function adapterOfFetchApplicationOrderRecordDetail(response: any) {
     return {
       index: index + 1, // 索引从1开始
       key: item.id?.toString?.() || String(index), // 兼容id不存在的情况
-      ...item, // 保留原有属性
+      ...item // 保留原有属性
     };
   });
   return { items: processedItems, total: processedItems.length };
@@ -257,35 +257,35 @@ export function adapterOfFetchApplicationOrderRecordDetail(response: any) {
  * @returns 处理后的数据
  */
 export function adapterOfFetchSearchByrfidList(response: any) {
-    // 处理嵌套的响应结构
-    const actualData = response?.data?.data || response?.data || response;
-    //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
-    // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
-    if (!actualData) {
-      return { items: [] };
-    }
-  //如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
-    const { items, code, name, spec, manufacturer, brand, unit, rfid, batch } = actualData;
-  //解构赋值，把 actualData 里的 items , name, spec, manufacturer, brand, unit, rfid, batch 字段分别取出来，方便后续使用
-    if (!items || !Array.isArray(items)) {
-      return { items: [], code, name, spec, manufacturer, brand, unit, rfid, batch };
-    }
-  //检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
-    const processedItems = items.map((item, index) => {
-      return {
-        index: index + 1,
-        key: item.id?.toString() || String(index), // 添加可选链和备选方案
-        ...item,
-      };
-    });
+  // 处理嵌套的响应结构
+  const actualData = response?.data?.data || response?.data || response;
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
+  if (!actualData) {
+    return { items: [] };
+  }
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  const { items, code, name, spec, manufacturer, brand, unit, rfid, batch } = actualData;
+  // 解构赋值，把 actualData 里的 items , name, spec, manufacturer, brand, unit, rfid, batch 字段分别取出来，方便后续使用
+  if (!items || !Array.isArray(items)) {
+    return { items: [], code, name, spec, manufacturer, brand, unit, rfid, batch };
+  }
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  const processedItems = items.map((item, index) => {
+    return {
+      index: index + 1,
+      key: item.id?.toString() || String(index), // 添加可选链和备选方案
+      ...item
+    };
+  });
   /*
   用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
 - ...item : 保留原有的所有字段
 */
-    return { items: processedItems, code, name, spec, manufacturer, brand, unit, rfid, batch };
-  }
+  return { items: processedItems, code, name, spec, manufacturer, brand, unit, rfid, batch };
+}
 
 /**
  * 越权预警处理记录列表适配器函数
@@ -295,26 +295,26 @@ export function adapterOfFetchSearchByrfidList(response: any) {
 export function adapterOfFetchovertakeHandleRecordList(response: any) {
   // 处理嵌套的响应结构
   const actualData = response?.data?.data || response?.data || response;
-  //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
   // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
   if (!actualData) {
     return { items: [], page: 0, total: 0, pagesize: 10 };
   }
-//如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
   const { items, page, pagesize, total } = actualData;
-//解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+  // 解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
   if (!items || !Array.isArray(items)) {
     return { items: [], page, total: 0, pagesize };
   }
-//检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
   const processedItems = items.map((item, index) => {
     return {
       index: index + 1,
       key: item.id?.toString() || String(index), // 添加可选链和备选方案
-      ...item,
+      ...item
     };
   });
-/*
+  /*
 用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
@@ -322,7 +322,6 @@ export function adapterOfFetchovertakeHandleRecordList(response: any) {
 */
   return { items: processedItems, page, total, pagesize };
 }
-
 
 /**
  * 盘点异常处理记录列表适配器函数
@@ -332,26 +331,26 @@ export function adapterOfFetchovertakeHandleRecordList(response: any) {
 export function adapterOfFetchCallInventoryErrorHandleRecordList(response: any) {
   // 处理嵌套的响应结构
   const actualData = response?.data?.data || response?.data || response;
-  //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
   // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
   if (!actualData) {
     return { items: [], page: 0, total: 0, pagesize: 10 };
   }
-//如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
   const { items, page, pagesize, total } = actualData;
-//解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+  // 解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
   if (!items || !Array.isArray(items)) {
     return { items: [], page, total: 0, pagesize };
   }
-//检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
   const processedItems = items.map((item, index) => {
     return {
       index: index + 1,
       key: item.id?.toString() || String(index), // 添加可选链和备选方案
-      ...item,
+      ...item
     };
   });
-/*
+  /*
 用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
@@ -368,26 +367,26 @@ export function adapterOfFetchCallInventoryErrorHandleRecordList(response: any) 
 export function adapterOfFetchTakeOrReturnConfirmRecordList(response: any) {
   // 处理嵌套的响应结构
   const actualData = response?.data?.data || response?.data || response;
-  //兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
+  // 兼容不同层级的后端响应结构 。有些接口返回的数据可能嵌套在 response.data.data ，
   // 有些可能在 response.data ，还有的直接在 response 。用 || 依次取第一个存在的。
   if (!actualData) {
     return { items: [], page: 0, total: 0, pagesize: 10 };
   }
-//如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
+  // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
   const { items, page, pagesize, total } = actualData;
-//解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
+  // 解构赋值，把 actualData 里的 items 、 page 、 pagesize 、 total 四个字段分别取出来，方便后续使用
   if (!items || !Array.isArray(items)) {
     return { items: [], page, total: 0, pagesize };
   }
-//检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
+  // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
   const processedItems = items.map((item, index) => {
     return {
       index: index + 1,
       key: item.id?.toString() || String(index), // 添加可选链和备选方案
-      ...item,
+      ...item
     };
   });
-/*
+  /*
 用 map 遍历每一条数据，给每条数据加上两个字段：
 - index : 当前项的序号（从1开始，方便表格展示）
 - key : 用于前端渲染的唯一标识，这里用 id 转字符串
@@ -395,7 +394,6 @@ export function adapterOfFetchTakeOrReturnConfirmRecordList(response: any) {
 */
   return { items: processedItems, page, total, pagesize };
 }
-
 
 /**
  * 取用归还确认记录详情适配器函数
@@ -417,12 +415,11 @@ export function adapterOfFetchTakeOrReturnConfirmRecordDetail(response: any) {
     return {
       index: index + 1, // 索引从1开始
       key: item.id?.toString?.() || String(index), // 兼容id不存在的情况
-      ...item, // 保留原有属性
+      ...item // 保留原有属性
     };
   });
   return { items: processedItems };
 }
-
 
 /**
  * 根据时间获取当日所有取用归还操作记录列表适配器函数
@@ -438,20 +435,20 @@ export function adapterOfFetchPreviousDateTakeAndReturnList(response: any) {
     return { items: [], page: 0, total: 0, pagesize: 10, id: null, takeNum: null, returnNum: null };
   }
   // 如果没有拿到有效数据（比如接口异常或结构不符），直接返回一个空的分页结构，避免后续代码报错。
-  
+
   const { items, page, pagesize, total, id, takeNum, returnNum } = actualData;
   // 解构赋值，把 actualData 里的 items、page、pagesize、total、id 字段分别取出来，方便后续使用
-  
+
   if (!items || !Array.isArray(items)) {
     return { items: [], page, total: 0, pagesize, id };
   }
   // 检查 items 是否存在且为数组。如果不是，说明数据异常，返回空数组和分页信息，防止页面报错。
-  
+
   const processedItems = items.map((item, index) => {
     return {
       index: index + 1, // 当前项的序号（从1开始，方便表格展示）
       key: item.code?.toString() || String(index), // 用于前端渲染的唯一标识，这里用 code 转字符串
-      ...item, // 保留原有的所有字段
+      ...item // 保留原有的所有字段
     };
   });
   /*
@@ -460,7 +457,6 @@ export function adapterOfFetchPreviousDateTakeAndReturnList(response: any) {
   - key: 用于前端渲染的唯一标识，这里用 code 转字符串作为唯一标识
   - ...item: 保留原有的所有字段
   */
-  
+
   return { items: processedItems, page, total, pagesize, id, takeNum, returnNum };
 }
-

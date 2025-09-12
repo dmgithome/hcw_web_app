@@ -2,51 +2,70 @@
   <div class="table-container mt-4 relative">
     <div class="center-title">
       <div class="stock-in">
-        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important;margin-top: -16px;">耗材归还</h1>
+        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important; margin-top: -16px">耗材归还</h1>
       </div>
     </div>
     <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
-    <Dialog :visible="showDialog" :rowData="returnData" @update:visible="showDialog = $event"
-      @confirm="handleConfirm" />
+    <Dialog
+      :visible="showDialog"
+      :row-data="returnData"
+      @update:visible="showDialog = $event"
+      @confirm="handleConfirm"
+    />
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
-
   </div>
-
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
-import { Dialog } from "./component/dialog.vue";
-import { useMessage } from 'naive-ui'
-import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
-import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import { useMessage } from 'naive-ui';
 import { debounce } from 'lodash';
+import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
-import openOrder from "~/src/components/common/open-order.vue";
+import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
+import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import openOrder from '~/src/components/common/open-order.vue';
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
+import { Dialog } from './component/dialog.vue';
 
 const props = defineProps({
   selectedMaterial: {
     type: Object,
     default: () => ({})
   }
-})
+});
 
-
-const deviceStore = useDeviceStore()
-const message = useMessage()
-const systemStore = useSystemStore()
-const mqttStore = useMqttStore()
-const EPCList = ref<string[]>([])
-const inventoryData = ref<Record<string, {
-  MAC: string; //货柜MAC地址
-  RFID: string[]; // RFID 卡号列表
-  isStopInventory: boolean; //是否已经停止盘点
-}>>({}); //key-userID： 货柜MAC地址-userID
-const showDialog = ref<boolean>(false)
-const returnData = ref<{ id: number, rfid: string, number: number, cabinetID: number, name: string, code: string, brand: string, spec: string, manufacturer: string, expiryStatus?: string }[]>([]);
+const deviceStore = useDeviceStore();
+const message = useMessage();
+const systemStore = useSystemStore();
+const mqttStore = useMqttStore();
+const EPCList = ref<string[]>([]);
+const inventoryData = ref<
+  Record<
+    string,
+    {
+      MAC: string; // 货柜MAC地址
+      RFID: string[]; // RFID 卡号列表
+      isStopInventory: boolean; // 是否已经停止盘点
+    }
+  >
+>({}); // key-userID： 货柜MAC地址-userID
+const showDialog = ref<boolean>(false);
+const returnData = ref<
+  {
+    id: number;
+    rfid: string;
+    number: number;
+    cabinetID: number;
+    name: string;
+    code: string;
+    brand: string;
+    spec: string;
+    manufacturer: string;
+    expiryStatus?: string;
+  }[]
+>([]);
 
 const showModal = ref(false);
 const currentCount = ref(0);
@@ -55,7 +74,7 @@ const exposedData = {
   handleUpdateShow(show: boolean) {
     // message.success(`${show}`)
   }
-}
+};
 
 // 扫码模式相关变量
 const scanBuffer = ref('');
@@ -82,7 +101,7 @@ const handleStartReturn = () => {
   }
 };
 
-const debouncedProcess = debounce(async (MAC) => {
+const debouncedProcess = debounce(async MAC => {
   try {
     // inventoryData.value[MAC].isStopInventory = true;
     const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
@@ -94,34 +113,34 @@ const debouncedProcess = debounce(async (MAC) => {
 
     const { data } = await consumeOrReturnConsumablesApi({
       cabinetID,
-      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : [],
+      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : []
     });
 
     if (data?.returnList && data.returnList.length > 0) {
-      const _rs = data.returnList.map((item: any) => {
-        return {
-          rfid: item.rfid,
-          id: item.id,
-          number: 1,
-          name: item.name,
-          code: item.code,
-          spec: item.spec,
-          batch: item.batch,
-          manufacturer: item.manufacturer,
-          unit: item.unit,
-          brand: item.brand,
-          cabinetID: deviceStore.getDeviceBymac(MAC).id!
-        }
-      }).filter(newItem =>
-        !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid)
-      );
+      const _rs = data.returnList
+        .map((item: any) => {
+          return {
+            rfid: item.rfid,
+            id: item.id,
+            number: 1,
+            name: item.name,
+            code: item.code,
+            spec: item.spec,
+            batch: item.batch,
+            manufacturer: item.manufacturer,
+            unit: item.unit,
+            brand: item.brand,
+            cabinetID: deviceStore.getDeviceBymac(MAC).id!
+          };
+        })
+        .filter(newItem => !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid));
       returnData.value.push(..._rs);
-    }else if(data?.takeList && data.takeList.length === 0){
-      message.warning("没有找到对应的耗材信息，请检查！")
+    } else if (data?.takeList && data.takeList.length === 0) {
+      message.warning('没有找到对应的耗材信息，请检查！');
       // speakText("本次无退库耗材，请检查！")
     }
   } catch (e) {
-    console.error("处理失败:", e);
+    console.error('处理失败:', e);
   } finally {
     // inventoryData.value[MAC].isStopInventory = false;
     showModal.value = false;
@@ -149,45 +168,45 @@ function handletMqttMessage() {
     if (systemStore.inventoryType === 'surgeryMode') {
       const { EPC: rawEPC, IP: MAC } = payload;
       // 新增数据处理逻辑
-      console.log("收到库存盘点开始消息：", rawEPC);
-      const EPC = rawEPC
-        .replace(/\s+/g, '')  // 去除所有空格
-      
+      console.log('收到库存盘点开始消息：', rawEPC);
+      const EPC = rawEPC.replace(/\s+/g, ''); // 去除所有空格
+
       if (EPCList.value.includes(EPC)) {
-        return
+        return;
       }
-      EPCList.value.push(EPC)
-      currentCount.value++
+      EPCList.value.push(EPC);
+      currentCount.value++;
       // 需要判断当前盘点方式是超高频还是高频
-  
-      const decodedEPC = systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'?TranscodingUtils.asciiToString(EPC): EPC;
-      
+
+      const decodedEPC =
+        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
+          ? TranscodingUtils.asciiToString(EPC)
+          : EPC;
+
       if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
         inventoryData.value[MAC].RFID.push(decodedEPC);
-      }
-      else {
+      } else {
         // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
         if (!inventoryData.value[MAC]) {
           inventoryData.value[MAC] = {
             MAC,
             RFID: [decodedEPC],
-            isStopInventory: false,
+            isStopInventory: false
           };
         }
       }
     }
-
-  })
+  });
 
   // 订阅库存盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, (payload) => {
-    const { ReaderId: MAC, IsStopped = "" } = payload;
-    if (IsStopped !== "" && IsStopped === false) {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, payload => {
+    const { ReaderId: MAC, IsStopped = '' } = payload;
+    if (IsStopped !== '' && IsStopped === false) {
       if (!inventoryData.value[MAC]) {
         inventoryData.value[MAC] = {
           MAC,
           RFID: [],
-          isStopInventory: false,
+          isStopInventory: false
         };
       }
       debouncedProcess(MAC); // 直接调用外层防抖函数
@@ -195,18 +214,13 @@ function handletMqttMessage() {
       message.warning(`盘点被中断，有可能是因为柜门被打开！`);
       showModal.value = false;
       currentCount.value = 0;
-    }
-    else {
-      message.info("盘点开始...")
+    } else {
+      message.info('盘点开始...');
       showModal.value = true;
       currentCount.value = 0;
     }
-
-  })
-
+  });
 }
-
-
 
 // 添加confirm事件处理函数
 const handleConfirm = () => {
@@ -217,45 +231,47 @@ const handleConfirm = () => {
   scanBuffer.value = ''; // 清空扫码缓冲区
 };
 
-watch(() => props.selectedMaterial, (newVal: any) => {
+watch(
+  () => props.selectedMaterial,
+  (newVal: any) => {
+    if (newVal && newVal.rfid) {
+      // 等待500ms后再执行
+      setTimeout(() => {
+        handleStartReturn();
+      });
 
-  if (newVal && newVal.rfid) {
-    // 等待500ms后再执行
-    setTimeout(() => {
-      handleStartReturn()
-    })
+      console.log('接收到选中的耗材信息：', newVal);
 
-    console.log("接收到选中的耗材信息：", newVal);
-
-    // 改用响应式数组更新
-    returnData.value = [
-      ...returnData.value,
-      {
-        id: newVal.id,
-        rfid: newVal.rfid,
-        number: newVal.number,
-        cabinetID: newVal.cabinet.id || 0,
-        name: newVal.name,
-        code: newVal.code,
-        brand: newVal.brand,
-        spec: newVal.spec,
-        manufacturer: newVal.manufacturer,
-        expiryStatus: newVal.expiryStatus
-      }
-    ]
+      // 改用响应式数组更新
+      returnData.value = [
+        ...returnData.value,
+        {
+          id: newVal.id,
+          rfid: newVal.rfid,
+          number: newVal.number,
+          cabinetID: newVal.cabinet.id || 0,
+          name: newVal.name,
+          code: newVal.code,
+          brand: newVal.brand,
+          spec: newVal.spec,
+          manufacturer: newVal.manufacturer,
+          expiryStatus: newVal.expiryStatus
+        }
+      ];
+    }
+  },
+  {
+    immediate: true
   }
-}, {
-  immediate: true,
-})
-
+);
 
 onMounted(async () => {
   // returnData.value = []
-  systemStore.updateInventoryType("surgeryMode");
+  systemStore.updateInventoryType('surgeryMode');
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
-  console.log("systemStore.systemSettings", systemStore.systemSettings)
+  console.log('systemStore.systemSettings', systemStore.systemSettings);
 
   // 根据盘点方式设置不同的监听
   if (systemStore.systemSettings?.inventoryCountingMethod !== 'scanner') {
@@ -265,15 +281,14 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  systemStore.updateInventoryType("other");
+  systemStore.updateInventoryType('other');
   // 注释：移除扫码模式的全局键盘监听移除逻辑，现在在弹窗组件中处理
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_END);
   emit('clear-stock');
-})
+});
 
 const emit = defineEmits(['clear-stock']);
-
 </script>
 
 <style scoped></style>

@@ -1,17 +1,15 @@
 <template>
-  <n-modal 
-    :show="modelValue" 
-    @update:show="$emit('update:modelValue', $event)"
-    preset="dialog" 
-    title="" 
+  <n-modal
+    :show="modelValue"
+    preset="dialog"
+    title=""
     :show-icon="false"
+    @update:show="$emit('update:modelValue', $event)"
   >
     <div class="loading-content">
       <n-spin size="large" :stroke="'#409eff'" :rotate="true" />
       <div class="loading-text">
-        <n-gradient-text type="info" :size="18">
-          已扫描到 {{ currentCount }} 件耗材...
-        </n-gradient-text>
+        <n-gradient-text type="info" :size="18">已扫描到 {{ currentCount }} 件耗材...</n-gradient-text>
         <div class="progress-bar"></div>
       </div>
     </div>
@@ -56,15 +54,16 @@ defineEmits(['update:modelValue']);
   left: -50%;
   width: 200%;
   height: 100%;
-  background: linear-gradient(90deg,
-      transparent 0%,
-      #409eff 50%,
-      transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #409eff 50%, transparent 100%);
   animation: progress 2s linear infinite;
 }
 
 @keyframes progress {
-  0% { left: -50%; }
-  100% { left: 50%; }
+  0% {
+    left: -50%;
+  }
+  100% {
+    left: 50%;
+  }
 }
 </style>

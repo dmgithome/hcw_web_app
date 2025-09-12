@@ -1,12 +1,11 @@
-import { nanoid } from "nanoid/non-secure";
-import { request, requestAmis } from "../request";
+import { nanoid } from 'nanoid/non-secure';
+import { request, requestAmis } from '../request';
 
 /**
  * 初始化页面结构
  * @param path
  */
-export const initPageSchema = (path: string) =>
-	requestAmis.get<{ data?: any }>(path);
+export const initPageSchema = (path: string) => requestAmis.get<{ data?: any }>(path);
 
 /**
  * amis请求
@@ -17,32 +16,28 @@ export const initPageSchema = (path: string) =>
  */
 // @ts-ignore
 export const amisRequest = (url, method, data, config) =>
-	// @ts-ignore
-	requestAmis[method](url, data, config);
+  // @ts-ignore
+  requestAmis[method](url, data, config);
 
 /**
  * 获取设置
  */
 export const fetchSettings = () => {
-	//return request.post("/api/v1/amis/setting");
-	return Promise.resolve({
-		
-	})
-}
+  // return request.post("/api/v1/amis/setting");
+  return Promise.resolve({});
+};
 
 export const getAppInfoApi = () => {
-	const sid = nanoid() + new Date().valueOf();
-	const lang = window.navigator.language.toLowerCase();
-	const time = new Date().toLocaleString().replaceAll("/", "-");
-	return request.post("/api/__yao/app/setting", { sid, lang, time });
+  const sid = nanoid() + new Date().valueOf();
+  const lang = window.navigator.language.toLowerCase();
+  const time = new Date().toLocaleString().replaceAll('/', '-');
+  return request.post('/api/__yao/app/setting', { sid, lang, time });
 };
 
 /**
  * 保存设置
  * @param data 格式：{key1: value1, key2: value2, ...}
  */
-export const saveSettings = (data: any) =>
-{
-	//return request.post("/api/v1/amis/setting", data);
-	return 
-}
+export const saveSettings = (data: any) => {
+  // return request.post("/api/v1/amis/setting", data);
+};

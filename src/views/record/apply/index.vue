@@ -6,32 +6,51 @@
         <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
         <div class="grid grid-cols-4 gap-4">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">申领人</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <label class="mr-2" style="width: 5rem">申领人</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.userID"
+              :options="userOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">申领类型</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <label class="mr-2" style="width: 5rem">申领类型</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.type"
+              :options="typeOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">申领结果</label>
-            <n-select v-model:value="searchParams.result" :options="reasonOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <n-select
+              v-model:value="searchParams.result"
+              :options="reasonOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">申领单号</label>
             <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px;" />
+            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <!-- 申领日期标签和日期选择器容器 -->
             <div class="flex items-center">
               <label class="mr-2" style="width: 5rem">申领日期</label>
               <!-- 修改 type 为 daterange -->
-              <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate" style="width: 265px;" />
+              <n-date-picker
+                v-model:value="searchParams.date"
+                type="daterange"
+                placeholder="请选择日期范围"
+                :disabled-date="disableFutureDate"
+                style="width: 265px"
+              />
             </div>
             <!-- 今日和昨日按钮容器 -->
             <div class="flex items-center ml-4">
@@ -55,24 +74,29 @@
     <div class="mt-4">
       <n-data-table :columns="columns" :data="tableData" />
     </div>
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <!-- 添加对话框组件 -->
-    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" @handleReapply="handleReapply" />
+    <HandleDialog v-model:visible="dialogVisible" :row-data="currentRow" @handleReapply="handleReapply" />
   </div>
 </template>
 
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
 import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
-import TablePaginate from '@/components/common/table-paginate.vue';
-import { paginateSize } from '@/settings/table-paginate';
-import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
-import { fetchApplicationOrderRecordList, Type, Result } from '@/service/api/record';
+import { paginateSize } from '@/settings/table-paginate';
+import TablePaginate from '@/components/common/table-paginate.vue';
+import type { Type, Result } from '@/service/api/record';
+import { fetchApplicationOrderRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
-import { SystemManagement } from '~/src/typings/api';
 import { createTableHeader } from '@/composables/table-header';
+import type { SystemManagement } from '~/src/typings/api';
+import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -89,9 +113,8 @@ const searchParams = ref<SearchParams>({
   type: null,
   result: null,
   orderNo: null,
-  date: null,
+  date: null
 });
-
 
 // 申领人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
@@ -106,8 +129,7 @@ const fetchUserOptions = async () => {
   } catch (error) {
     console.error('获取用户数据失败:', error);
   }
-}
-
+};
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
@@ -117,16 +139,15 @@ onMounted(async () => {
 
 // 申领类型选项
 const typeOptions = ref([
-  { label: "手动申领", value: "manual" },
-  { label: "自动申领", value: "auto" },
+  { label: '手动申领', value: 'manual' },
+  { label: '自动申领', value: 'auto' }
   // 可根据实际情况添加更多选项
 ]);
 
 // 申领结果选项
 const reasonOptions = ref([
-  { label: "成功", value: "true" },
-  { label: "失败", value: "false" },
-
+  { label: '成功', value: 'true' },
+  { label: '失败', value: 'false' }
 ]);
 
 // 分页配置
@@ -216,16 +237,18 @@ interface ApplicationRecordItem {
   type: string;
   result: string;
 }
-//定义搜索方法
+// 定义搜索方法
 const search = async () => {
   try {
     const response = await fetchApplicationOrderRecordList({
       userID: searchParams.value.userID,
       orderNo: searchParams.value.orderNo,
-      date: searchParams.value.date ? [
-        dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
-        dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
-      ] : undefined,
+      date: searchParams.value.date
+        ? [
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+          ]
+        : undefined,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
       type: searchParams.value.type as Type, // 使用类型断言将string转换为Type枚举
@@ -243,8 +266,7 @@ const search = async () => {
 
     tableData.value = response.data.items;
     pagination.value.totalItems = response.data.total;
-  }
-  catch (error) {
+  } catch (error) {
     console.error('获取归还记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
@@ -258,11 +280,10 @@ const resetSearch = () => {
     type: null,
     result: null,
     orderNo: null,
-    date: null,
+    date: null
   };
   search();
 };
-
 
 // 设置日期范围为今日
 const setTodayRange = () => {
@@ -294,7 +315,6 @@ interface DetailData {
 // 修改类型定义，使用交叉类型结合InboundRecordItem和DetailData
 const currentRow = ref<ApplicationRecordItem & Partial<DetailData>>({} as ApplicationRecordItem & Partial<DetailData>);
 
-
 // 处理详情点击
 // 简化handleDetail函数，直接传递行数据
 const handleDetail = (row: ApplicationRecordItem) => {
@@ -310,12 +330,11 @@ const refreshTable = () => {
 // 重新申领方法
 const handleReapply = (value: any) => {
   // 关闭dialog
-  emit('apply-stock', { type: "apply", material: value })
+  emit('apply-stock', { type: 'apply', material: value });
   dialogVisible.value = false;
-}
+};
 
 const emit = defineEmits(['apply-stock']);
-
 </script>
 
 <style scoped>

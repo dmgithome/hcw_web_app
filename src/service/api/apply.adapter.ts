@@ -10,11 +10,11 @@
  */
 export function adapterOfFetchInventoryConsumables(response: any) {
   console.log('适配器收到的原始响应数据:', response);
-  
+
   // 处理嵌套的响应结构
   const actualData = response?.data?.data || response?.data || response;
   console.log('提取的actualData:', actualData);
-      
+
   if (!actualData) {
     console.log('没有获取到有效数据，返回空数组');
     return { items: [] };
@@ -27,23 +27,22 @@ export function adapterOfFetchInventoryConsumables(response: any) {
   } else {
     items = actualData.items;
   }
-  
+
   console.log('从actualData中提取的items:', items);
-  
+
   if (!items || !Array.isArray(items)) {
     console.log('items不存在或不是数组，返回空数组');
     return { items: [] };
   }
-  
+
   const processedItems = items.map((item, index) => {
     return {
       index: index + 1,
       key: item.code?.toString() || String(index), // 使用code作为key
-      ...item,
+      ...item
     };
   });
-  
+
   console.log('适配器处理后的数据:', { items: processedItems });
   return { items: processedItems };
 }
-

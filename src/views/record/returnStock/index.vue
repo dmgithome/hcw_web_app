@@ -6,38 +6,61 @@
         <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">退库人</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.userID" :options="userOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <label class="mr-2" style="width: 5rem">退库人</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.userID"
+              :options="userOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">退库货柜</label>
             <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <n-select
+              v-model:value="searchParams.cabinetID"
+              :options="cabinetOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">退库类型</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.type" :options="typeOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <label class="mr-2" style="width: 5rem">退库类型</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.type"
+              :options="typeOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">退库原因</label>
-            <n-select v-model:value="searchParams.returnReason" :options="reasonOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <n-select
+              v-model:value="searchParams.returnReason"
+              :options="reasonOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">退库单号</label>
             <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px;" />
+            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px" />
           </div>
           <div class="flex items-center">
             <!-- 退库日期标签和日期选择器容器 -->
             <div class="flex items-center">
               <label class="mr-2" style="width: 5rem">退库日期</label>
               <!-- 修改 type 为 daterange -->
-              <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate" style="width: 265px;" />
+              <n-date-picker
+                v-model:value="searchParams.date"
+                type="daterange"
+                placeholder="请选择日期范围"
+                :disabled-date="disableFutureDate"
+                style="width: 265px"
+              />
             </div>
             <!-- 今日和昨日按钮容器 -->
             <div class="flex items-center ml-4">
@@ -61,25 +84,29 @@
     <div class="mt-4">
       <n-data-table :columns="columns" :data="tableData" />
     </div>
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <!-- 添加对话框组件 -->
-    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
+    <HandleDialog v-model:visible="dialogVisible" :row-data="currentRow" />
   </div>
 </template>
 
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
 import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
-import TablePaginate from '@/components/common/table-paginate.vue';
-import { paginateSize } from '@/settings/table-paginate';
-import HandleDialog from "./component/dialog.vue";
 import dayjs from 'dayjs';
+import { paginateSize } from '@/settings/table-paginate';
+import TablePaginate from '@/components/common/table-paginate.vue';
 import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
-import { SystemManagement } from '~/src/typings/api';
 import { createTableHeader } from '@/composables/table-header';
+import type { SystemManagement } from '~/src/typings/api';
+import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -87,9 +114,9 @@ interface SearchParams {
   cabinetID: number | null;
   orderNo: string | null;
   returnReason: string | null;
-  operationType: "return";
+  operationType: 'return';
   date: [number, number] | null;
-  type: string | null; //单据类型
+  type: string | null; // 单据类型
 }
 
 // 搜索参数
@@ -98,11 +125,10 @@ const searchParams = ref<SearchParams>({
   cabinetID: null,
   orderNo: null,
   returnReason: null,
-  operationType: "return",
+  operationType: 'return',
   date: null,
-  type: null,
+  type: null
 });
-
 
 // 退库人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
@@ -118,8 +144,8 @@ const fetchUserOptions = async () => {
   } catch (error) {
     console.error('获取用户数据失败:', error);
   }
-}
-//退库货柜选项
+};
+// 退库货柜选项
 const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
 
 // 定义获取货柜选项方法
@@ -133,7 +159,7 @@ const fetchCabinetOptions = async () => {
   } catch (error) {
     console.error('获取货柜数据失败:', error);
   }
-}
+};
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
@@ -144,15 +170,15 @@ onMounted(async () => {
 
 // 退库类型选项
 const typeOptions = ref([
-{ label: "有单退库", value: "hasOrder" },
-  { label: "无单退库", value: "noOrder" },
+  { label: '有单退库', value: 'hasOrder' },
+  { label: '无单退库', value: 'noOrder' }
   // 可根据实际情况添加更多选项
 ]);
 // 退库原因选项
 const reasonOptions = ref([
-  { label: "近效期", value: "nearExpiry" },
-  { label: "已过期", value: "expired" },
-  { label: "其他", value: "other" }
+  { label: '近效期', value: 'nearExpiry' },
+  { label: '已过期', value: 'expired' },
+  { label: '其他', value: 'other' }
 ]);
 
 // 分页配置
@@ -191,7 +217,7 @@ const columns = ref([
   {
     title: () => createTableHeader('退库类型'),
     key: 'orderType',
-    render: (row) => {
+    render: row => {
       // 根据orderType的值显示对应的文本
       return row.orderType === 'hasOrder' ? '有单退库' : '无单退库';
     }
@@ -203,11 +229,11 @@ const columns = ref([
   {
     title: () => createTableHeader('退库原因'),
     key: 'reason',
-    render: (row) => {
+    render: row => {
       const reasonMap = {
-        'nearExpiry': '近效期',
-        'expired': '已过期',
-        'other': '其他'
+        nearExpiry: '近效期',
+        expired: '已过期',
+        other: '其他'
       };
       const reasonKey = row.reason as keyof typeof reasonMap;
       return reasonMap[reasonKey] || '其他';
@@ -253,8 +279,7 @@ interface InboundOrReturnOrderRecordItem {
   outboundNum: number;
 }
 
-
-//定义搜索方法
+// 定义搜索方法
 const search = async () => {
   console.log('搜索参数:', searchParams.value);
   try {
@@ -264,7 +289,12 @@ const search = async () => {
       orderNo: searchParams.value.orderNo,
       returnReason: searchParams.value.returnReason,
       // 修改这里：确保date始终是一个数组，即使searchParams.value.date为null也提供空数组
-      date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : null,
+      date: searchParams.value.date
+        ? [
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+          ]
+        : null,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize,
       operationType: OperationType.Return,
@@ -283,8 +313,7 @@ const search = async () => {
 
     tableData.value = response.data.items;
     pagination.value.totalItems = response.data.total;
-  }
-  catch (error) {
+  } catch (error) {
     console.error('获取退库记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
@@ -298,13 +327,12 @@ const resetSearch = () => {
     cabinetID: null,
     orderNo: null,
     returnReason: null,
-    operationType: "return",
+    operationType: 'return',
     date: null,
     type: null
   };
   search();
 };
-
 
 // 设置日期范围为今日
 const setTodayRange = () => {
@@ -334,7 +362,9 @@ interface DetailData {
 
 // 定义当前行数据的响应值类型
 // 修改类型定义，使用交叉类型结合InboundOrReturnOrderRecordItem和DetailData
-const currentRow = ref<InboundOrReturnOrderRecordItem & Partial<DetailData>>({} as InboundOrReturnOrderRecordItem & Partial<DetailData>);
+const currentRow = ref<InboundOrReturnOrderRecordItem & Partial<DetailData>>(
+  {} as InboundOrReturnOrderRecordItem & Partial<DetailData>
+);
 
 // 处理详情点击
 // 简化handleDetail函数，直接传递行数据
@@ -347,7 +377,6 @@ const handleDetail = (row: InboundOrReturnOrderRecordItem) => {
 const refreshTable = () => {
   search(); // 假设search方法用于重新加载数据
 };
-
 </script>
 
 <style scoped>

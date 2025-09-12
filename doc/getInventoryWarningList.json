@@ -117,11 +117,7 @@
                                 "type": "string",
                                 "title": "申领状态",
                                 "description": "unapplied-缺货未申领；applied-缺货已申领；normal - 库存正常",
-                                "enum": [
-                                  "applied",
-                                  "unapplied",
-                                  "normal"
-                                ],
+                                "enum": ["applied", "unapplied", "normal"],
                                 "nullable": true
                               },
                               "number": {
@@ -145,22 +141,11 @@
                         }
                       },
                       "title": "响应体",
-                      "required": [
-                        "page",
-                        "pagesize",
-                        "total",
-                        "items",
-                        "appliedNum",
-                        "unappliedNum"
-                      ],
+                      "required": ["page", "pagesize", "total", "items", "appliedNum", "unappliedNum"],
                       "nullable": true
                     }
                   },
-                  "required": [
-                    "status",
-                    "message",
-                    "data"
-                  ]
+                  "required": ["status", "message", "data"]
                 }
               }
             },
@@ -256,11 +241,7 @@
             "type": "string",
             "title": "申领状态",
             "description": "unapplied-缺货未申领；applied-缺货已申领；normal - 库存正常",
-            "enum": [
-              "applied",
-              "unapplied",
-              "normal"
-            ],
+            "enum": ["applied", "unapplied", "normal"],
             "nullable": true
           },
           "createAt": {
@@ -314,11 +295,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "status",
-          "message",
-          "data"
-        ]
+        "required": ["status", "message", "data"]
       }
     },
     "securitySchemes": {

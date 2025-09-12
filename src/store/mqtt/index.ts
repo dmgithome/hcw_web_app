@@ -1,13 +1,13 @@
+import { EventEmitter } from 'events'; // 新增导入
 import { defineStore } from 'pinia';
+import { useMessage } from 'naive-ui';
 import MQTTClient from '@/utils/mqtt/mqttClient';
-import { EventEmitter } from 'events';  // 新增导入
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { inventoryApiByIP } from '@/service/api';
-import { useMessage } from 'naive-ui';
 
 interface Subscription {
   topic: string;
-  callback: (payload: any, topic: string) => void;  // 添加topic参数
+  callback: (payload: any, topic: string) => void; // 添加topic参数
 }
 
 const message = useMessage();
@@ -28,22 +28,22 @@ export const useMqttStore = defineStore('mqtt', {
       this.client.onConnect(() => {
         this.isConnected = true;
         console.log('MQTT连接已建立'); // 增加日志
-
       });
       this.client.onClose(() => {
         this.isConnected = false;
       });
     },
-    subscribe(topic: string, callback: (payload: any, topic: string) => void) {  // 修改回调参数
+    subscribe(topic: string, callback: (payload: any, topic: string) => void) {
+      // 修改回调参数
       if (!this.client) return;
-      
+
       // 添加通配符订阅验证
       if (topic.includes('#') || topic.includes('+')) {
-        this.client.subscribe(topic, (payload, topic) => callback(payload, topic), { qos: 1 })  // 传递topic
+        this.client.subscribe(topic, (payload, topic) => callback(payload, topic), { qos: 1 }); // 传递topic
       } else {
-        this.client.subscribe(topic, (payload, topic) => callback(payload, topic))  // 传递topic
+        this.client.subscribe(topic, (payload, topic) => callback(payload, topic)); // 传递topic
       }
-      
+
       // 避免重复订阅
       if (!this.subscriptions.some(sub => sub.topic === topic)) {
         this.client.subscribe(topic, (payload, topic) => callback(payload, topic));
@@ -72,9 +72,9 @@ export const useMqttStore = defineStore('mqtt', {
         // 监听到关门时间调用盘点接口
         const { data, error } = await inventoryApiByIP({
           cabinetIPList: [IP]
-        })
+        });
         if (error) {
-          message.error(IP + "盘点启动失败失败，接口返回错误如下：" + error + ";" + data);
+          message.error(`${IP}盘点启动失败失败，接口返回错误如下：${error};${data}`);
           return;
         }
       }
@@ -83,9 +83,6 @@ export const useMqttStore = defineStore('mqtt', {
       if (Status === 'opened') {
         // 记录该货柜开门时间
       }
-
     }
-
   }
 });
-

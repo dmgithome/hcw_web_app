@@ -6,20 +6,35 @@
         <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">异常类型</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.ErrorType" :options="ErrorTypeOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <label class="mr-2" style="width: 5rem">异常类型</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.ErrorType"
+              :options="ErrorTypeOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">货柜</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.cabinetID" :options="cabinetOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <label class="mr-2" style="width: 5rem">货柜</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.cabinetID"
+              :options="cabinetOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
 
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">处理方式</label> <!-- 设置下拉框宽度 -->
-            <n-select v-model:value="searchParams.handlingMethod" :options="typeOptions" placeholder="请选择"
-              style="width: 180px;" />
+            <label class="mr-2" style="width: 5rem">处理方式</label>
+            <!-- 设置下拉框宽度 -->
+            <n-select
+              v-model:value="searchParams.handlingMethod"
+              :options="typeOptions"
+              placeholder="请选择"
+              style="width: 180px"
+            />
           </div>
 
           <div class="flex items-center">
@@ -27,8 +42,13 @@
             <div class="flex items-center">
               <label class="mr-2" style="width: 5rem">处理日期</label>
               <!-- 修改 type 为 daterange -->
-              <n-date-picker v-model:value="searchParams.date" type="daterange" placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate" style="width: 265px;" />
+              <n-date-picker
+                v-model:value="searchParams.date"
+                type="daterange"
+                placeholder="请选择日期范围"
+                :disabled-date="disableFutureDate"
+                style="width: 265px"
+              />
             </div>
             <!-- 今日和昨日按钮容器 -->
             <div class="flex items-center ml-4">
@@ -52,13 +72,17 @@
     <div class="mt-4">
       <n-data-table :columns="columns" :data="tableData" />
     </div>
-    <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage" @page-change="handlePageChange" />
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
     <!-- 添加对话框组件 -->
-    <HandleDialog v-model:visible="dialogVisible" :rowData="currentRow" />
+    <HandleDialog v-model:visible="dialogVisible" :row-data="currentRow" />
 
     <!-- 说明查看对话框 -->
-    <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px;">
+    <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px">
       <n-textarea v-model:value="currentDescription" :rows="8" readonly placeholder="暂无说明内容" />
     </n-modal>
   </div>
@@ -67,14 +91,14 @@
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
 import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
+import dayjs from 'dayjs';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
-import dayjs from 'dayjs';
 import { fetchCallInventoryErrorHandleRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
-import { SystemManagement } from '~/src/typings/api';
 import { createTableHeader } from '@/composables/table-header';
+import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -89,14 +113,13 @@ const searchParams = ref<SearchParams>({
   ErrorType: null,
   handlingMethod: null,
   cabinetID: null,
-  date: null,
+  date: null
 });
-
 
 // 异常类型选项
 const ErrorTypeOptions = ref([
-  { label: "超量", value: "excess" },
-  { label: "缺失", value: "shortage" },
+  { label: '超量', value: 'excess' },
+  { label: '缺失', value: 'shortage' }
   // 可根据实际情况添加更多选项
 ]);
 
@@ -114,9 +137,9 @@ const fetchUserOptions = async () => {
   } catch (error) {
     console.error('获取用户数据失败:', error);
   }
-}
+};
 
-//取用货柜选项
+// 取用货柜选项
 const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
 
 // 定义获取货柜选项方法
@@ -130,7 +153,7 @@ const fetchCabinetOptions = async () => {
   } catch (error) {
     console.error('获取货柜数据失败:', error);
   }
-}
+};
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
@@ -141,14 +164,13 @@ onMounted(async () => {
 
 // 处理方式选项
 const typeOptions = ref([
-  { label: "修正记录", value: "correctRecord" },
-  { label: "放回耗材", value: "return" },
-  { label: "缺失-取走", value: "takeAway" },
-  { label: "超量-取走", value: "disappear" }
+  { label: '修正记录', value: 'correctRecord' },
+  { label: '放回耗材', value: 'return' },
+  { label: '缺失-取走', value: 'takeAway' },
+  { label: '超量-取走', value: 'disappear' }
 
   // 可根据实际情况添加更多选项
 ]);
-
 
 // 分页配置
 const pagination = ref({
@@ -164,45 +186,42 @@ const handlePageChange = (newPage: number) => {
 
 // 表格列配置
 const columns = ref([
-  { title: () => createTableHeader('货柜名称'), key: "cabinet.name" }, // 耗材的子编码标识
-  { title: () => createTableHeader('耗材名称'), key: "name" }, // 耗材的名称
-  { title: () => createTableHeader('唯一码'), key: "rfid" }, // 耗材的RFID唯一标识码
+  { title: () => createTableHeader('货柜名称'), key: 'cabinet.name' }, // 耗材的子编码标识
+  { title: () => createTableHeader('耗材名称'), key: 'name' }, // 耗材的名称
+  { title: () => createTableHeader('唯一码'), key: 'rfid' }, // 耗材的RFID唯一标识码
   {
     title: () => createTableHeader('异常类型'), // 异常类型列
-    key: "errorType",
+    key: 'errorType',
     // 自定义渲染函数，将异常类型代码转换为中文显示
     render: (row: { errorType: 'excess' | 'shortage' }) => {
       const errorTypeMap = {
-        'excess': '超量', // 超量异常类型
-        'shortage': '缺失', // 缺失异常类型
+        excess: '超量', // 超量异常类型
+        shortage: '缺失' // 缺失异常类型
       } as const; // 添加类型断言确保类型安全
-      return h("span", errorTypeMap[row.errorType]); // 返回对应的中文显示
-    },
+      return h('span', errorTypeMap[row.errorType]); // 返回对应的中文显示
+    }
   }, // 异常类型
-  { title: () => createTableHeader('盘点时间'), key: "callInventoryTime" }, // 盘点时间
+  { title: () => createTableHeader('盘点时间'), key: 'callInventoryTime' }, // 盘点时间
   {
     title: () => createTableHeader('处理方式'), // 处理方式列
-    key: "handlingMethod",
+    key: 'handlingMethod',
     // 自定义渲染函数，将处理方式代码转换为中文显示
     render: (row: { handleType: 'takeAway' | 'correctRecord' | 'return' }) => {
       const statusMap = {
-        'takeAway': '取走耗材', // 取走耗材处理方式
-        'correctRecord': '修正记录', // 修正记录处理方式
-        'return': '放回耗材', // 放回耗材处理方式
-        'disappear': '取走耗材' // 取走耗材（超量）处理方式
-      } as const;  // 添加类型断言确保类型安全
-      return h("span", statusMap[row.handleType]); // 返回对应的中文显示
-    },
+        takeAway: '取走耗材', // 取走耗材处理方式
+        correctRecord: '修正记录', // 修正记录处理方式
+        return: '放回耗材', // 放回耗材处理方式
+        disappear: '取走耗材' // 取走耗材（超量）处理方式
+      } as const; // 添加类型断言确保类型安全
+      return h('span', statusMap[row.handleType]); // 返回对应的中文显示
+    }
   },
   {
     title: () => createTableHeader('说明'),
-    key: "description",
+    key: 'description'
   }, // 说明
-  { title: () => createTableHeader('处理人员'), key: "user.name" }, // 处理人姓名
-  { title: () => createTableHeader('处理时间'), key: "handleTime" }, // 处理时间
-
-
-
+  { title: () => createTableHeader('处理人员'), key: 'user.name' }, // 处理人姓名
+  { title: () => createTableHeader('处理时间'), key: 'handleTime' } // 处理时间
 ]);
 
 // 表格数据
@@ -223,7 +242,6 @@ interface ApplicationRecordItem {
   result: string;
 }
 
-
 // 定义搜索方法
 const search = async () => {
   try {
@@ -231,7 +249,12 @@ const search = async () => {
       cabinetID: searchParams.value.cabinetID ? searchParams.value.cabinetID : null,
       errorType: searchParams.value.ErrorType as any,
       handleType: searchParams.value.handlingMethod as any,
-      date: searchParams.value.date ? [dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'), dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')] : null,
+      date: searchParams.value.date
+        ? [
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+          ]
+        : null,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize
     });
@@ -247,8 +270,7 @@ const search = async () => {
     // 更新表格数据和分页信息
     tableData.value = response.data.items;
     pagination.value.totalItems = response.data.total;
-  }
-  catch (error) {
+  } catch (error) {
     console.error('获取盘点异常处理记录列表失败:', error);
     tableData.value = [];
     pagination.value.totalItems = 0;
@@ -261,11 +283,10 @@ const resetSearch = () => {
     ErrorType: null,
     handlingMethod: null,
     cabinetID: null,
-    date: null,
+    date: null
   };
   search();
 };
-
 
 // 设置日期范围为今日
 const setTodayRange = () => {
@@ -301,7 +322,6 @@ interface DetailData {
 // 修改类型定义，使用交叉类型结合InboundRecordItem和DetailData
 const currentRow = ref<ApplicationRecordItem & Partial<DetailData>>({} as ApplicationRecordItem & Partial<DetailData>);
 
-
 // 处理详情点击
 // 简化handleDetail函数，直接传递行数据
 const handleDetail = (row: ApplicationRecordItem) => {
@@ -313,14 +333,15 @@ const handleDetail = (row: ApplicationRecordItem) => {
 // 处理查看说明点击
 const handleViewDescription = (row: ApplicationRecordItem) => {
   // 设置当前说明内容，如果没有说明则显示模拟内容
-  currentDescription.value = row.description || '这是一个模拟的校正说明内容。在本次盘点异常处理中，系统检测到库存数据与实际情况存在差异。经过人工核实和校正，已对相关数据进行了调整和修正，确保库存信息的准确性。处理过程严格按照标准操作流程执行。';
+  currentDescription.value =
+    row.description ||
+    '这是一个模拟的校正说明内容。在本次盘点异常处理中，系统检测到库存数据与实际情况存在差异。经过人工核实和校正，已对相关数据进行了调整和修正，确保库存信息的准确性。处理过程严格按照标准操作流程执行。';
   descriptionDialogVisible.value = true;
 };
 // 添加刷新表格的方法
 const refreshTable = () => {
   search(); // 重新执行搜索获取最新数据
 };
-
 </script>
 
 <style scoped>

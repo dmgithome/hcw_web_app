@@ -38,7 +38,7 @@ describe('开关门状态模拟功能', () => {
   it('应该能够构造正确的开门消息payload', () => {
     const readerId = mockDevice.macAddress;
     const timestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    
+
     const openPayload = {
       ReaderId: readerId,
       MacAddress: readerId,
@@ -59,7 +59,7 @@ describe('开关门状态模拟功能', () => {
   it('应该能够构造正确的关门消息payload', () => {
     const readerId = mockDevice.macAddress;
     const timestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    
+
     const closePayload = {
       ReaderId: readerId,
       MacAddress: readerId,
@@ -80,7 +80,7 @@ describe('开关门状态模拟功能', () => {
   it('应该能够生成正确的MQTT主题', () => {
     const readerId = mockDevice.macAddress;
     const expectedTopic = `zk_cabinet/door_status/${readerId}`;
-    
+
     expect(expectedTopic).toBe('zk_cabinet/door_status/00:E0:B4:60:35:A3');
   });
 
@@ -142,7 +142,7 @@ describe('开关门状态模拟功能', () => {
   it('时间戳格式应该正确', () => {
     const timestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
     const timestampRegex = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
-    
+
     expect(timestamp).toMatch(timestampRegex);
   });
 });

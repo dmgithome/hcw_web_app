@@ -1,8 +1,6 @@
-import { adapter } from "~/src/utils";
-import { request } from "../request";
-import { adapterOfFetchInventoryConsumables } from "./apply.adapter";
-
-
+import { adapter } from '~/src/utils';
+import { request } from '../request';
+import { adapterOfFetchInventoryConsumables } from './apply.adapter';
 
 /**
  * 获取库存缺货未申领耗材列表（不分页）
@@ -10,9 +8,9 @@ import { adapterOfFetchInventoryConsumables } from "./apply.adapter";
  * @returns 处理后的响应数据
  */
 export const fetchInventoryConsumables = async () => {
-    const response = await request.get<{
-      data: CabinetManagement.getInventoryConsumablesTableColumn[];
-    }>('/api/apply/getInventoryConsumables');
+  const response = await request.get<{
+    data: CabinetManagement.getInventoryConsumablesTableColumn[];
+  }>('/api/apply/getInventoryConsumables');
   return adapter(adapterOfFetchInventoryConsumables, response);
 };
 
@@ -25,6 +23,3 @@ export const createApplyOrder = async (data: CabinetManagement.CreateApplyOrderR
   const response = await request.post<CabinetManagement.Response>('/api/apply/createApplyOrder', data);
   return response;
 };
-
-
-

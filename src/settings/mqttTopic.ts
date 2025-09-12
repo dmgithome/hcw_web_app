@@ -1,14 +1,14 @@
 // MQTT主题常量
 export const MQTT_TOPICS = {
-  RFID_TAGS: 'table/rfid/fast_tag/#',  // 使用+匹配单级主题
-  RFID_INVENTORY_RESULT: 'table/rfid/fast_inventory/#', //盘点结束消息主题
+  RFID_TAGS: 'table/rfid/fast_tag/#', // 使用+匹配单级主题
+  RFID_INVENTORY_RESULT: 'table/rfid/fast_inventory/#', // 盘点结束消息主题
   // 盘点结束消息主题
   RFID_INVENTORY_END: 'table/rfid/inventory_status/#',
   //  柜门状态 zk_cabinet/door_status
   CABINET_DOOR_STATUS: 'zk_cabinet/door_status/#',
   // 检测设备心跳cabinet/heartbeat/#
   CABINET_HEARTBEAT: 'cabinet/heartbeat',
-  //货柜报警信息 zk_cabinet/alarm
+  // 货柜报警信息 zk_cabinet/alarm
   CABINET_ALARM: 'zk_cabinet/alarm/#',
   // 货柜灯状态 zk_cabinet/door_light
   CABINET_DOOR_LIGHT: 'zk_cabinet/door_light/#',
@@ -23,7 +23,7 @@ export const MQTT_TOPICS = {
   // zk_cabinet/temperature/#
   CABINET_TEMPERATURE: 'zk_cabinet/temperature/#',
   // 人脸识别 face_detected
-  FACE_DETECTED: 'face_detected',
+  FACE_DETECTED: 'face_detected'
 } as const;
 
 // NFC 卡号
