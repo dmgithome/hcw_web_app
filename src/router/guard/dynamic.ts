@@ -16,34 +16,43 @@ export async function createDynamicRouteGuard(
   const systemStore = useSystemStore();
   let sysExitLoginDisplayPage = 'loginpage';
 
-  // 获取系统设置systemSettings
-  if (!systemStore.systemSettings || systemStore.systemSettings.systemExitLoginDisplayPage) {
-    await systemStore.initSystemSettings();
-  }
-  if (
-    systemStore.systemSettings &&
-    systemStore.systemSettings.systemExitLoginDisplayPage &&
-    systemStore.systemSettings.systemExitLoginDisplayPage === 'homepage'
-  ) {
-    sysExitLoginDisplayPage = systemStore.systemSettings.systemExitLoginDisplayPage;
-    isLogin = true;
-  }
-
-  // 初始化权限路由
-  if (!route.isInitAuthRoute) {
-    // 未登录情况下直接回到登录页，登录成功后再加载权限路由
-    if (!isLogin) {
-      const toName = to.name as AuthRoute.AllRouteKey;
-
-      if (route.isValidConstantRoute(toName) && !to.meta.requiresAuth) {
-        next();
-      } else {
-        const redirect = to.fullPath;
-        next({ name: routeName('login'), query: { redirect } });
-      }
-      return false;
-    }
-    await route.initAuthRoute();
+	// 获取系统设置systemSettings
+	if(!systemStore.systemSettings || !systemStore.systemSettings.systemExitLoginDisplayPage) {
+		await systemStore.initSystemSettings();
+	}
+	
+	// 修复系统设置检查逻辑，避免覆盖isLogin状态
+	if(systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === "homepage") {
+		sysExitLoginDisplayPage = systemStore.systemSettings.systemExitLoginDisplayPage;
+		// 只有在系统设置为homepage时才强制设为已登录
+		isLogin = true;
+	}
+	
+	// 检查是否是刚刚退出登录的情况
+	const justLoggedOut = localStorage.getItem('justLoggedOut') === 'true';
+	if (justLoggedOut && to.name === routeName("login")) {
+		// 清除标记，允许这次登录页加载
+		localStorage.removeItem('justLoggedOut');
+		next();
+		return false;
+	}
+	
+	// 初始化权限路由
+	if (!route.isInitAuthRoute) {
+	
+		// 未登录情况下直接回到登录页，登录成功后再加载权限路由
+		if (!isLogin) {
+			const toName = to.name as AuthRoute.AllRouteKey;
+			
+			if (route.isValidConstantRoute(toName) && !to.meta.requiresAuth) {
+				next();
+			} else {
+				const redirect = to.fullPath;
+				next({ name: routeName("login"), query: { redirect } });
+			}
+			return false;
+		}
+		await route.initAuthRoute();
 
     if (to.name === routeName('not-found')) {
       // 动态路由没有加载导致被not-found路由捕获，等待权限路由加载好了，回到之前的路由

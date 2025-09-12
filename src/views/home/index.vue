@@ -163,9 +163,7 @@
               <button
                 v-if="
                   func.meta.permissions.includes(currentUserRole) &&
-                  !(
-                    currentScene === 'lowValueCabinet' && ['take_return_page', 'inventory_count'].includes(func.name)
-                  ) &&
+                  !(currentScene === 'lowValueCabinet' && ['operation_mode','take_return_page', 'inventory_count'].includes(func.name)) &&
                   !(func.name === 'open' && !systemStore.systemSettings?.homepageOpenButton)
                 "
                 class="menu-btn"
@@ -630,26 +628,19 @@
             "
           >
             <template v-for="(func, index) in functions" :key="index">
-              <div
-                v-if="
-                  func.meta.permissions.includes(currentUserRole) &&
-                  !(currentScene === 'consumableHouse' && func.name === 'open') &&
-                  !(
-                    func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn'
-                  ) &&
-                  !(func.name === 'inventory_count' && systemStore.systemSettings?.fullInventoryMode !== 'Reader') &&
-                  !(
-                    func.name === 'take_return_page' &&
-                    systemStore.systemSettings?.takeReturnPage !== 'ReadertakeReturn'
-                  )
-                "
-                class="menu-btn"
-                style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px"
-                @click="handleFunctionClick(func)"
-              >
-                {{ func.meta.title }}
-              </div>
-            </template>
+  <div
+    v-if="isCardVisible(index) &&
+     !(currentScene === 'consumableHouse' && func.name === 'open') && 
+     !(func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn') &&
+      !(func.name === 'inventory_count' && systemStore.systemSettings?.fullInventoryMode !== 'Reader') && 
+      !(func.name === 'take_return_page' && systemStore.systemSettings?.takeReturnPage !== 'ReadertakeReturn')"
+    class="menu-btn"
+    :class="{ 'cursor-not-allowed': !headerRef?.isLoggedIn }"
+    style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;"
+    @click="handleFunctionClick(func)">
+    {{ func.meta.title }}
+  </div>
+</template>
           </div>
 
           <!-- 开门按钮-->
@@ -1275,6 +1266,16 @@ function handleUpdateValue() {
   }
 }
 const isCardVisible = (index: number) => {
+  // 检查是否是退出登录后显示首页的场景
+  const isExitToHomepage = !authStore.userInfo.userRole && 
+                           systemStore.systemSettings?.systemExitLoginDisplayPage === "homepage";
+  
+  // 如果是退出登录后显示首页的场景
+  if (isExitToHomepage) {
+    // 只显示记录查询、库存查询、申领和预警模块
+    return [0, 1, 2, 3].includes(index);
+  }
+  
   if (!currentUserRole.value) return false;
 
   // 管理员和运维人员可见全部

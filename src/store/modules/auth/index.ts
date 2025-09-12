@@ -49,55 +49,66 @@ interface ResetAuthStoreOptions {
   redirectToLogin?: boolean;
 }
 
-export const useAuthStore = defineStore('auth-store', {
-  state: (): AuthState => ({
-    userInfo: getUserInfo(),
-    token: getToken(),
-    loginLoading: false,
-    isSameUser: null
-  }),
-  getters: {
-    /** 是否登录 */
-    isLogin(state) {
-      return Boolean(state.token);
-    },
-    // 是否处于正在登录状态
-    isLoginLoading(state) {
-      return state.loginLoading;
-    },
-    // 是否是同一用户
-    getIsSameUser(state) {
-      return state.isSameUser;
-    }
-  },
-  actions: {
-    /** 重置auth状态 */
-    resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }, type?: string) {
-      const { toLogin, toHome } = useRouterPush(false);
-      const { resetTabStore } = useTabStore();
-      const { resetRouteStore } = useRouteStore();
-      const route = unref(router.currentRoute);
-      // 添加登录登出日志
-      addLoginLogoutLogApi({
-        result: 'success',
-        type: 'logout',
-        userID: Number(this.userInfo.userId),
-        way: type ? type : 'autologout'
-      });
+export const useAuthStore = defineStore("auth-store", {
+	state: (): AuthState => ({
+		userInfo: getUserInfo(),
+		token: getToken(),
+		loginLoading: false,
+		isSameUser: null,
+	}),
+	getters: {
+		/** 是否登录 */
+		isLogin(state) {
+			return Boolean(state.token);
+		},
+		// 是否处于正在登录状态
+		isLoginLoading(state) {
+			return state.loginLoading;
+		},
+		// 是否是同一用户
+		getIsSameUser(state) {
+			return state.isSameUser;
+		},
+	},
+	actions: {
+		/** 重置auth状态 */
+		resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }, type?: string) {
+			const { toLogin, toHome } = useRouterPush(false);
+			const { resetTabStore } = useTabStore();
+			const { resetRouteStore } = useRouteStore();
+			const route = unref(router.currentRoute);
+				//添加登录登出日志
+			addLoginLogoutLogApi({
+				result: "success",
+				type: "logout",
+				userID: Number(this.userInfo.userId),
+				way: type?type:"autologout",
+			});
+			
 
-      clearAuthStorage();
-      this.$reset();
-      // 判断当前系统退登后页面是
-      const systemStore = useSystemStore();
-      const systemSettings = systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage;
-      if (systemSettings === 'homepage') {
-        // 跳转到首页
-        toHome();
-      } else if (options.redirectToLogin && route.meta.requiresAuth && systemSettings === 'loginpage') {
-        toLogin();
-      }
-      const inventoryStore = useInventoryStore();
-      const takeConfirmStore = useTakeConfirmStore();
+			clearAuthStorage();
+			this.$reset();
+			// 判断当前系统退登后页面是
+			const systemStore = useSystemStore();
+			const systemSettings = systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage;
+			console.log('*********************系统设置systemExitLoginDisplayPage***********************', systemSettings);
+			if (systemSettings === "homepage") {
+				console.log('系统设置1', systemSettings);
+				// 跳转到首页
+				toHome();
+			} else if (systemSettings === "loginpage") {
+				// 直接跳转到登录页，不依赖路由守卫
+				// 设置一个特殊标记避免路由守卫再次跳转
+				localStorage.setItem('justLoggedOut', 'true');
+				
+				// 清除可能存在的redirect参数，避免重复跳转
+				router.push({
+					name: 'login',
+					query: {}
+				});
+			}
+			const inventoryStore = useInventoryStore();
+			const takeConfirmStore = useTakeConfirmStore();
 
       nextTick(() => {
         resetTabStore();
