@@ -47,6 +47,11 @@
 
         <!-- 当没有退库单数据时显示提示 -->
         <div v-else class="text-center py-8 text-gray-500">
+          <div style="display: flex;justify-content: flex-end;">
+            <n-button type="primary" @click="fetchReturnOrderDetail('update')">
+              同步更新退库单
+            </n-button>
+          </div>
           <n-empty description="暂无退库单数据" />
         </div>
       </n-spin>
@@ -794,9 +799,9 @@ const debouncedScannerHandler = debounce(async (consumablePackage?: string[]) =>
           if (!consumablePackage) {
             try {
               isQueryStockLoading.value = true;
-              const { data: stockData } = (await queryStock(_notInStockList.reduce((pre,acc)=>{
-                return pre==""? acc : `${pre},${acc}`
-              },""))) as { data: { items: { data: any[] } } };
+              const { data: stockData } = (await queryStock(_notInStockList.reduce((pre, acc) => {
+                return pre == "" ? acc : `${pre},${acc}`
+              }, ""))) as { data: { items: { data: any[] } } };
               isQueryStockLoading.value = false;
               if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
                 // 耗材包数据
@@ -807,7 +812,7 @@ const debouncedScannerHandler = debounce(async (consumablePackage?: string[]) =>
                 // 调用扫码查询函数，传入耗材包数据
                 debouncedScannerHandler(consumablePackagefidList);
                 return;
-              }else{
+              } else {
                 message.warning(`添加失败： ${_notInStockList.join(', ')} 耗材不在当前退库单中`);
               }
             } catch (e) {
@@ -861,7 +866,7 @@ const debouncedScannerHandler = debounce(async (consumablePackage?: string[]) =>
             // 调用扫码查询函数，传入耗材包数据
             debouncedScannerHandler(consumablePackagefidList);
           }
-          else{
+          else {
             console.log("库存查询失败");
             message.warning(`耗材未入库，请先入库： ${notInStockData.join(', ')}`);
           }
