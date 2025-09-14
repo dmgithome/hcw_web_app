@@ -129,8 +129,8 @@ export const createReturnOrderApi = async (params: NoOrderReturnParams) => {
 };
 
 // 获取退库单信息接口
-export const getHasOrderReturnDetailApi = async (params: { orderNo?: string }) => {
-  const data = await request.get<ManagementOutbound.hasOrderReturnDetailResponse>('/api/stock/getReturnStockOrder');
+export const getHasOrderReturnDetailApi = async (type?:string) => {
+  const data = await request.get<ManagementOutbound.hasOrderReturnDetailResponse>('/api/stock/getReturnStockOrder?type='+type);
   return adapterOfHasOrderReturn(data);
 };
 

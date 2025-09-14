@@ -285,7 +285,7 @@ const stepCurrentStep = computed(() => {
 
 // API接口函数
 // 获取退库单详情的API函数
-const fetchReturnOrderDetail = async (orderNo?: string) => {
+const fetchReturnOrderDetail = async (type?: string) => {
   try {
     // 清空现有数据，确保刷新时数据正确
     returnOrderList.value = [];
@@ -295,7 +295,7 @@ const fetchReturnOrderDetail = async (orderNo?: string) => {
     activeTab.value = '';
     formData.value.items = [];
 
-    const response = await getHasOrderReturnDetailApi({ orderNo });
+    const response = await getHasOrderReturnDetailApi(type?type:"get");
     if (response && response.orders && response.orders.length > 0) {
       // 更新退库单数据
       const orders = response.orders;
