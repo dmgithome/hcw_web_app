@@ -167,7 +167,8 @@ const typeOptions = ref([
   { label: '修正记录', value: 'correctRecord' },
   { label: '放回耗材', value: 'return' },
   { label: '缺失-取走', value: 'takeAway' },
-  { label: '超量-取走', value: 'disappear' }
+  { label: '超量-取走', value: 'disappear' },
+  { label: '异常取用', value: 'errortake' }
 
   // 可根据实际情况添加更多选项
 ]);
@@ -208,13 +209,14 @@ const columns = ref([
     // 自定义渲染函数，将处理方式代码转换为中文显示
     render: (row: { handleType: 'takeAway' | 'correctRecord' | 'return' }) => {
       const statusMap = {
-        takeAway: '取走耗材', // 取走耗材处理方式
-        correctRecord: '修正记录', // 修正记录处理方式
-        return: '放回耗材', // 放回耗材处理方式
-        disappear: '取走耗材' // 取走耗材（超量）处理方式
-      } as const; // 添加类型断言确保类型安全
-      return h('span', statusMap[row.handleType]); // 返回对应的中文显示
-    }
+        'takeAway': '取走耗材', // 取走耗材处理方式
+        'correctRecord': '修正记录', // 修正记录处理方式
+        'return': '放回耗材', // 放回耗材处理方式
+        'disappear': '取走耗材', // 取走耗材（超量）处理方式
+        'errortake': '异常取用' // 异常取用处理方式
+      } as const;  // 添加类型断言确保类型安全
+      return h("span", statusMap[row.handleType]); // 返回对应的中文显示
+    },
   },
   {
     title: () => createTableHeader('说明'),

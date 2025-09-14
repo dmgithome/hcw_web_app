@@ -1,9 +1,14 @@
 <template>
   <div class="table-container mt-4 relative">
+
     <div class="center-title">
       <div class="stock-in">
         <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important; margin-top: -16px">读码取用</h1>
       </div>
+    </div>
+    <!-- 添加开始盘点按钮 -->
+    <div class="absolute top-0 right-4">
+      <n-button type="primary" @click="handleStartReturn">开始盘点</n-button>
     </div>
     <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
     <Dialog
@@ -23,7 +28,7 @@ import { debounce } from 'lodash';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
-import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import { batchInventoryAPI, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 import { speakText } from '~/src/utils';
 import { Dialog } from './component/dialog.vue';
 
@@ -89,18 +94,35 @@ const showScannerInput = computed(() => {
 // 注释：移除父组件的扫码查询函数，该功能已移至弹窗组件中处理
 
 // 开始退库按钮点击事件处理函数
-const handleStartReturn = () => {
+const handleStartReturn = async () => {
   // 显示弹窗
   showDialog.value = true;
-  if (showScannerInput.value) {
-    message.info('请使用扫码枪扫描要退库的耗材条码');
-  } else {
-    message.info('请打开柜门,取出要退库的耗材');
+  //  调用盘点接口
+  const duration = systemStore.systemSettings?.inventoryCountingTime || 5
+  const deviceStore = useDeviceStore();
+  const device = deviceStore.devices[0];
+
+  try {
+    let response = await batchInventoryAPI(device.ipAddress as string, duration);
+    if (response.error) {
+      // message.error(response.message + "")
+      return;
+    }
+
+  } catch (e) {
+    console.error("启动盘点失败:", e);
+    return false;
   }
 };
 
-const debouncedProcess = debounce(async MAC => {
+const debouncedProcess = debounce(async (MAC) => {
+
   try {
+    //判断dataList是否为空，为空直接return
+    if (inventoryData.value[MAC].RFID.length === 0) {
+      message.warning("请先放置要取用的耗材！")
+      return;
+    }
     // inventoryData.value[MAC].isStopInventory = true;
     const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
 
@@ -109,9 +131,8 @@ const debouncedProcess = debounce(async MAC => {
       return;
     }
 
-    const { data } = await consumeOrReturnConsumablesApi({
-      cabinetID,
-      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : []
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
+      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : [],
     });
 
     if (data?.takeList && data.takeList.length > 0) {
@@ -134,7 +155,7 @@ const debouncedProcess = debounce(async MAC => {
         .filter(newItem => !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid));
       returnData.value.push(..._rs);
     } else if (data?.takeList && data.takeList.length === 0) {
-      message.warning('没有找到对应的耗材信息，请检查！');
+      message.warning("没有找到对应的耗材信息，请检查！")
       // speakText("本次无退库耗材，请检查！")
     }
   } catch (e) {
@@ -165,6 +186,8 @@ function handletMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
     if (systemStore.inventoryType === 'surgeryMode') {
       const { EPC: rawEPC, IP: MAC } = payload;
+
+
       // 新增数据处理逻辑
       console.log('收到库存盘点开始消息：', rawEPC);
       const EPC = rawEPC
@@ -173,7 +196,8 @@ function handletMqttMessage() {
         .padStart(18, '0'); // 补充前导零到16位长度（根据实际业务需求调整）
 
       if (EPCList.value.includes(EPC)) {
-        return;
+        // message.warning("重复扫描，已忽略")
+        return
       }
       EPCList.value.push(EPC);
       currentCount.value++;
@@ -183,8 +207,12 @@ function handletMqttMessage() {
       // }
       // 将信息保存到inStockCabinet
       if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(EPC)) {
+        // message.success("扫描成功")
         inventoryData.value[MAC].RFID.push(EPC);
-      } else {
+      }
+      else {
+
+        // message.warning("首次")
         // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
         if (!inventoryData.value[MAC]) {
           inventoryData.value[MAC] = {
@@ -193,14 +221,17 @@ function handletMqttMessage() {
             isStopInventory: false
           };
         }
+
       }
     }
   });
 
   // 订阅库存盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, payload => {
-    const { ReaderId: MAC, IsStopped = '' } = payload;
-    if (IsStopped !== '' && IsStopped === false) {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, (payload) => {
+    const { ReaderId: MAC, IsStopped = "" } = payload;
+    if (IsStopped !== "" && IsStopped === false) {
+      // console.log('盘点结束', MAC);
+      console.log('盘点结束...');
       if (!inventoryData.value[MAC]) {
         inventoryData.value[MAC] = {
           MAC,
@@ -215,6 +246,8 @@ function handletMqttMessage() {
       currentCount.value = 0;
     } else {
       message.info('盘点开始...');
+      console.log('盘点开始...');
+      
       showModal.value = true;
       currentCount.value = 0;
     }
@@ -239,7 +272,7 @@ watch(
         handleStartReturn();
       });
 
-      console.log('接收到选中的耗材信息：', newVal);
+      // console.log('接收到选中的耗材信息：', newVal);
 
       // 改用响应式数组更新
       returnData.value = [

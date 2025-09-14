@@ -459,10 +459,6 @@ watch(
 );
 </script>
 
-<script lang="ts">
-export { default as Dialog } from './dialog.vue';
-</script>
-
 <style>
 /* 确保关闭按钮可见，改为全局样式 */
 .div__close {
