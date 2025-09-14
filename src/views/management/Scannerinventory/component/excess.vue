@@ -17,7 +17,7 @@
       <div>
         <!-- 修改字体大小 -->
         <p style="text-align: center; font-weight: bold; font-size: 1.2em">
-          耗材{{ props.rowData.name }}耗材XXX不受当前智能柜管理，该耗材一码追溯记录如下：
+          耗材{{ props.rowData.name }}不受当前智能柜管理，该耗材一码追溯记录如下：
         </p>
         <p>当前状态：{{ props.rowData.checkStatus || '未知' }}</p>
         <n-descriptions :column="4" class="mb-2">
