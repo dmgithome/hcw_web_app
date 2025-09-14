@@ -235,7 +235,7 @@ const handleSubmit = (payload: { method: string; rfid: string; type: string }) =
         checkStatus: ManagementInventory.CheckStatus.Normal
       };
       props.rowData.detailData = newData;
-    } else if (payload.method === 'delete') {
+    } else if (payload.method === 'delete' || payload.method === 'errortake') {
       props.rowData.stockNum -= 1;
       props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
     }
