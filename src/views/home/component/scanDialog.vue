@@ -1,4 +1,11 @@
 <template>
+    <!-- 新增：耗材查询加载弹窗 -->
+    <div v-if="isQueryingStock" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
+        <n-spin size="medium" />
+        <span class="text-lg">正在查询耗材信息，请稍候...</span>
+      </div>
+    </div>
   <n-drawer
     :show="visible"
     placement="bottom"
@@ -168,6 +175,7 @@ const authStore = useAuthStore();
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const message = useMessage(); // 添加消息提示，用于开门操作的反馈
+const isQueryingStock = ref(false); // 添加查询状态标记
 
 // 获取当前设备MAC地址（根据实际情况调整获取方式）
 // 🐛 BUG修复：当前步骤计算属性
@@ -419,13 +427,21 @@ async function handleConsumableScan(
 // 耗材包处理
 async function handlePackageScan(currentBarcodeList: Array<string>) {
   currentBarcodeList.map(async (currentBarcode: string) => {
-    const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: { data: any[] } } };
-    let consumablePackagefidList: string[] = [];
-    if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
-      // 耗材包数据
-      // 并将数组对象中rfid提取出来
-      consumablePackagefidList = stockData.items.map(item => item.rfid);
-      searchByBarcode(consumablePackagefidList);
+    try {
+      isQueryingStock.value = true; // 显示加载提示
+      const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: { data: any[] } } };
+      let consumablePackagefidList: string[] = [];
+      if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
+        // 耗材包数据
+        // 并将数组对象中rfid提取出来
+        consumablePackagefidList = stockData.items.map(item => item.rfid);
+        searchByBarcode(consumablePackagefidList);
+      }
+    } catch (error) {
+      console.error('查询耗材包失败:', error);
+      window.$message?.error('查询耗材包失败，请重试');
+    } finally {
+      isQueryingStock.value = false; // 无论成功失败，都隐藏加载提示
     }
   });
 }
