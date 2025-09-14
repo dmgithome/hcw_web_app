@@ -298,8 +298,19 @@ const debouncedScannerInput = debounce(async () => {
             cabinetID: formData.value.cabinetID || 0,
             cabinet: { name: formData.value.cabinetName || '' }
           }));
-          formData.value.items.unshift(...newItems);
-          debouncedMessage('success', `成功添加${newItems.length}个耗材`); // 使用防抖版本的消息提示
+          // 检查是formData 中否有重复的rfid，如果有则不添加
+          const existingRfids = formData.value.items.map(item => item.rfid);
+          const uniqueNewItems = newItems.filter(item => !existingRfids.includes(item.rfid));
+          if (uniqueNewItems.length === 0) {
+            message.warning('该耗材包中所有耗材已存在，无需重复添加！');
+            return;
+          }
+          if (uniqueNewItems.length < newItems.length) {
+            message.warning('该耗材包中部分耗材已存在，已自动过滤重复项！');
+          }
+
+          formData.value.items.unshift(...uniqueNewItems);
+          debouncedMessage('success', `成功添加${uniqueNewItems.length}个耗材`); // 使用防抖版本的消息提示
         } else {
           // 2.2 耗材包接口无数据，添加单个rfid
           formData.value.items.unshift({
