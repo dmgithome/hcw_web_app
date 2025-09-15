@@ -405,7 +405,7 @@ const handleConfirm = async () => {
   // 准备接口参数
   const params: CreateTakeAndReturnLogParams = {
     surgeryInfo: {
-      surgeryId: props.data.id,
+      surgeryId: props.data.surgeryId,
       surgeryCode: props.data.surgeryCode,
       pentientId: props.data.patientId,
       patientName: props.data.patientName

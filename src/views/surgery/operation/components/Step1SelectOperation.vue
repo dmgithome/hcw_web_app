@@ -146,6 +146,7 @@ const fetchSurgeryData = async () => {
       // 转换API数据为表格所需格式
       const formattedData = response.data.map((item, index) => ({
         no: index + 1,
+        surgeryId: item.surgeryId,
         surgeryCode: item.surgeryCode,
         surgeryName: item.surgeryName,
         patientName: item.patientName,
