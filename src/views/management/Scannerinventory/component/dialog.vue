@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, computed } from 'vue'; // 添加 computed 导入
+import { ref, watch, h, computed, nextTick } from 'vue'; // 添加 computed 导入
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, useMessage } from 'naive-ui';
 import { method } from 'lodash-es';
@@ -207,6 +207,7 @@ const handleCancel = () => {
 };
 // 定义提交申领单方法
 const handleSubmit = (payload: { method: string; rfid: string; type: string }) => {
+  console.log('提交数据:', payload);
   // 查找匹配的耗材记录
   const targetIndex = props.rowData.detailData?.findIndex(item => item.rfid === payload.rfid);
 
@@ -236,8 +237,14 @@ const handleSubmit = (payload: { method: string; rfid: string; type: string }) =
       };
       props.rowData.detailData = newData;
     } else if (payload.method === 'delete' || payload.method === 'errortake') {
-      props.rowData.stockNum -= 1;
+      // 缺失 - 删除记录,异常取用
+
       props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
+      props.rowData.stockNum = props.rowData.detailData.length;
+      nextTick(() => {
+      pagination.value.totalItems = props.rowData.detailData.length;
+     })
+     
     }
 
     // 判断当前盘点数量和实际库存数量是否一致

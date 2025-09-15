@@ -56,9 +56,9 @@
                 <p style="font-size: 20px; text-align: left; width: 100%">
                   总计:{{ homeData?.todayInbound?.totalNum || 0 }}个
                 </p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
+                <!-- <p style="font-size: 20px; text-align: left; width: 100%">
                   金额:{{ homeData?.todayInbound?.price || 0 }}
-                </p>
+                </p> -->
               </div>
             </n-card>
 
@@ -71,7 +71,7 @@
             >
               <div class="text-center text-white flex flex-col justify-center items-center h-full">
                 <p style="font-size: 24px; text-align: left; width: 100%">
-                  今日出库：{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种耗材
+                  今日取用：{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种耗材
                 </p>
                 <p style="font-size: 20px; text-align: left; width: 100%">
                   耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种
@@ -79,9 +79,9 @@
                 <p style="font-size: 20px; text-align: left; width: 100%">
                   总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个
                 </p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
+                <!-- <p style="font-size: 20px; text-align: left; width: 100%">
                   金额:{{ homeData?.todayOutbound?.price || 0 }}
-                </p>
+                </p> -->
               </div>
             </n-card>
 

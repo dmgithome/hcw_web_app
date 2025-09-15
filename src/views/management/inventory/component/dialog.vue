@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, computed } from 'vue'; // 添加 computed 导入
+import { ref, watch, h, computed ,nextTick} from 'vue'; // 添加 computed 导入
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, useMessage } from 'naive-ui';
 import { method } from 'lodash-es';
@@ -52,6 +52,7 @@ import { ManagementInventory } from '@/typings/stock.d';
 import { createTableHeader } from '@/composables/table-header';
 import lack from './lack.vue';
 import excess from './excess.vue';
+
 
 interface FormData {
   user: string;
@@ -235,9 +236,13 @@ const handleSubmit = (payload: { method: string; rfid: string; type: string }) =
         checkStatus: ManagementInventory.CheckStatus.Normal
       };
       props.rowData.detailData = newData;
-    } else if (payload.method === 'delete') {
-      props.rowData.stockNum -= 1;
+    } else if (payload.method === 'delete' || payload.method === 'errortake') {
+     
       props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
+      props.rowData.stockNum =props.rowData.detailData.length
+     nextTick(() => {
+      pagination.value.totalItems = props.rowData.detailData.length;
+     })
     }
 
     // 判断当前盘点数量和实际库存数量是否一致
