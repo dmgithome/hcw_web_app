@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HV Cabinet</string>
+    <string name="title_activity_main">HV Cabinet</string>
+    <string name="package_name">com.hv.cabinet</string>
+    <string name="custom_url_scheme">com.hv.cabinet</string>
+</resources>
