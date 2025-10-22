@@ -16,6 +16,20 @@ coverage
 *.local
 stats.html
 
+# Build outputs & artifacts
+build-artifacts/
+android/app/build/
+android/build/
+*.apk
+
+# Local caches & temp
+tmp/
+test-results/
+.serena/
+
+# Tauri targets
+src-tauri/target/
+
 /cypress/videos/
 /cypress/screenshots/
 
