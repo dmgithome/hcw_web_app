@@ -14,7 +14,7 @@
       <div class="flex justify-end mb-4">
         <n-button type="primary" class="mr-2" @click="handleAdd">新增</n-button>
       </div>
-      <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData" />
+      <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </n-card>
     <edit-interface ref="editInterfaceRef" v-model:show="showEditModal" @submit="handleSubmit" />
     <!-- 添加分页组件 -->

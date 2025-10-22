@@ -35,6 +35,8 @@
         :columns="createColumns()"
         :row-key="row => row.id"
         :data="tableData"
+        :virtual-scroll="true"
+        :max-height="'70vh'"
         @update:checked-row-keys="handleCheck"
       />
       <!-- 修改此处，添加 flex 布局 -->

@@ -25,7 +25,7 @@
     </div>
     <div v-if="showResultTable" class="w-full px-4">
       <div class="-ml-4 mr-0">
-        <n-data-table :columns="columns" :data="tableData" />
+        <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
       </div>
     </div>
   </div>

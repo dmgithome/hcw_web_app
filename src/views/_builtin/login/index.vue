@@ -1,143 +1,159 @@
 <template>
   <div class="relative flex-center wh-full flex-col">
-    <img src="/highvalue/login-background.png" class="absolute inset-0 w-full h-full object-cover" />
+    <img src="/highvalue/login-background.png" class="absolute inset-0 w-full h-full object-cover" decoding="async" />
+    <transition name="fade">
+      <div v-if="overlayVisible" class="login-overlay">
+        <n-spin size="large" />
+        <span class="login-overlay__text">{{ overlayText }}</span>
+      </div>
+    </transition>
     <dark-mode-switch
       :dark="theme.darkMode"
       class="absolute left-48px top-24px z-10 text-20px"
       @update:dark="theme.setDarkMode"
     />
     <div class="flex flex-col items-center gap-4 z-4">
-      <div class="text-center mb-[-80px]" style="margin-top: 55px">
-        <n-gradient-text
-          :gradient="{
-            from: '#CADFFF',
-            to: '#1A469A'
-          }"
-          :size="28"
-          style="font-size: 28px"
+        <!-- 服务器设置按钮（右上角） -->
+        <n-button
+          quaternary
+          size="small"
+          class="absolute right-48px top-24px z-10"
+          @click="showServerSettings = true"
         >
-          {{ systemName }}
-        </n-gradient-text>
-      </div>
-      <div
-        :bordered="false"
-        size="large"
-        class="!w-auto rounded-20px shadow-sm mt-30 relative"
-        :style="{
-          width: '90vw !important',
-          maxWidth: '780px',
-          height: 'auto',
-          minHeight: '400px',
-          backgroundColor: 'transparent',
-          boxShadow: 'none'
-        }"
-      >
-        <img src="/highvalue/login_x1.png" class="absolute inset-0 w-full h-full object-cover" />
-        <!-- 缩小输入框容器宽度 -->
-        <div class="w-[clamp(260px,80vw,325px)]" style="margin: 0 auto">
-          <main class="pt-24px">
-            <h3 class="text-18px text-primary font-medium">
-              <n-gradient-text
-                :gradient="{
-                  from: '#CADFFF',
-                  to: '#1A469A'
-                }"
-                :size="20"
-                style="z-index: 9999 !important; position: relative"
-              >
-                {{ activeModule.label }}
-              </n-gradient-text>
-            </h3>
-            <div :key="`container-${componentKey}`" class="pt-24px">
-              <transition name="fade-slide" mode="out-in" appear>
-                <component :is="activeModule.component" />
-              </transition>
-            </div>
-          </main>
+          服务器设置
+        </n-button>
+        <div class="text-center mb-[-80px]" style="margin-top: 55px; transform: translateY(-42px)">
+          <n-gradient-text
+            :gradient="{
+              from: '#CADFFF',
+              to: '#1A469A'
+            }"
+            :size="28"
+            style="font-size: 28px"
+          >
+            {{ systemName }}
+          </n-gradient-text>
         </div>
-      </div>
-
-      <div
-        :bordered="false"
-        size="large"
-        class="!w-auto rounded-20px shadow-sm relative"
-        :style="{
-          width: '90vw !important', // 保持与第一个卡片宽度一致
-          maxWidth: '780px',
-          height: 'auto',
-          minHeight: '240px', // 降低最小高度
-          backgroundColor: 'transparent',
-          boxShadow: 'none',
-          marginTop: '-6.5rem' // 调整顶部间距
-        }"
-      >
-        <div class="w-full px-4" style="margin: 0 auto">
-          <!-- <div class="w-[30vw] sm:w-[45vw]" style="margin: 0 auto; transform: translateX(-110px)"> -->
-          <div class="alternative-login">
-            <div class="divider">
-              <span style="color: white !important; font-size: 20px">或使用其他方式登录</span>
+        <div class="login-card-wrap">
+          <div
+            :bordered="false"
+            size="large"
+            class="!w-auto rounded-20px shadow-sm relative"
+            :style="{
+              width: '90vw !important',
+              maxWidth: '780px',
+              height: 'auto',
+              minHeight: '400px',
+              backgroundColor: 'transparent',
+              boxShadow: 'none'
+            }"
+          >
+            <img src="/highvalue/login_x1.png" class="absolute inset-0 w-full h-full object-cover" decoding="async" />
+            <!-- 缩小输入框容器宽度 -->
+            <div class="w-[clamp(260px,80vw,325px)]" style="margin: 0 auto">
+              <main class="pt-24px">
+                <h3 class="text-18px text-primary font-medium">
+                  <n-gradient-text
+                    :gradient="{ from: '#CADFFF', to: '#1A469A' }"
+                    :size="20"
+                    style="z-index: 9999 !important; position: relative"
+                  >
+                    {{ activeModule.label }}
+                  </n-gradient-text>
+                </h3>
+                <div :key="`container-${componentKey}`" class="pt-24px">
+                  <transition name="fade-slide" mode="out-in" appear>
+                    <component :is="activeModule.component" />
+                  </transition>
+                </div>
+              </main>
             </div>
-            <div class="login-methods flex justify-center">
-              <div
-                v-show="activeModule.key !== 'pwd-login' && enabledLoginMethods.includes('pwd-login')"
-                class="login-method"
-                @click="handleLoginModuleClick('pwd-login')"
-              >
-                <n-icon size="80">
-                  <!-- 密码登录 -->
-                  <img src="/highvalue/password(x1).png" alt="密码登录" style="width: 110px; height: 70px" />
-                </n-icon>
-                <span style="color: white !important">{{ loginModuleLabels['pwd-login'] }}</span>
-              </div>
 
-              <div
-                v-show="activeModule.key !== 'face-login' && enabledLoginMethods.includes('face-login')"
-                class="login-method"
-                @click="handleLoginModuleClick('face-login')"
-              >
-                <n-icon size="80">
-                  <!-- 人脸识别 -->
-                  <img src="/highvalue/account(x1).png" alt="人脸识别" style="width: 110px; height: 70px" />
-                </n-icon>
-                <span style="color: white !important">{{ loginModuleLabels['face-login'] }}</span>
-              </div>
-              <div
-                v-show="activeModule.key !== 'fingerprint-login' && enabledLoginMethods.includes('fingerprint-login')"
-                class="login-method"
-                @click="handleLoginModuleClick('fingerprint-login')"
-              >
-                <n-icon size="80">
-                  <!-- 指静脉识别 -->
-                  <img src="/highvalue/fingerprint(x1).png" alt="指静脉识别" style="width: 110px; height: 70px" />
-                </n-icon>
-                <span style="color: white !important">{{ loginModuleLabels['fingerprint-login'] }}</span>
-              </div>
-              <div
-                v-show="activeModule.key !== 'nfc-login' && enabledLoginMethods.includes('nfc-login')"
-                class="login-method"
-                @click="handleLoginModuleClick('nfc-login')"
-              >
-                <n-icon size="80">
-                  <!-- NFC识别 -->
-                  <img src="/highvalue/nfc(x1).png" alt="NFC识别" style="width: 110px; height: 70px" />
-                </n-icon>
-                <span style="color: white !important">{{ loginModuleLabels['nfc-login'] }}</span>
-              </div>
-              <div
-                v-show="activeModule.key !== 'fingermark-login' && enabledLoginMethods.includes('fingermark-login')"
-                class="login-method"
-                @click="handleLoginModuleClick('fingermark-login')"
-              >
-                <n-icon size="80">
-                  <img src="/highvalue/fingerprint(x1).png" alt="指纹识别" style="width: 110px; height: 70px" />
-                </n-icon>
-                <span style="color: white !important">{{ loginModuleLabels['fingermark-login'] }}</span>
+            <!-- 贴合登录卡底部的内联提示文本（不占高度、无按钮） -->
+            <div v-if="showConnectivityBanner" class="connectivity-inline">
+              <div class="inline-lines">
+                <div class="inline-title banner-title">
+                  {{ bannerCopy.title }}<template v-if="lastCheckedAt"> {{ formatTime(lastCheckedAt) }}</template>
+                </div>
+                <div class="inline-desc banner-desc">{{ bannerCopy.description }}</div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-      <login-bg :theme-color="bgThemeColor" />
+
+      <div
+          :bordered="false"
+          size="large"
+          class="!w-auto rounded-20px shadow-sm relative login-methods-card"
+          :style="{
+            width: '90vw !important',
+            maxWidth: '780px',
+            height: 'auto',
+            minHeight: '240px',
+            backgroundColor: 'transparent',
+            boxShadow: 'none'
+          }"
+        >
+          <div class="w-full px-4" style="margin: 0 auto">
+            <div class="alternative-login">
+              <div class="login-methods flex justify-center">
+                <div
+                  v-show="activeModule.key !== 'pwd-login' && enabledLoginMethods.includes('pwd-login')"
+                  class="login-method"
+                  @click="handleLoginModuleClick('pwd-login')"
+                >
+                  <n-icon size="80">
+                    <img src="/highvalue/password(x1).png" alt="密码登录" style="width: 110px; height: 70px" decoding="async" />
+                  </n-icon>
+                  <span style="color: white !important">{{ loginModuleLabels['pwd-login'] }}</span>
+                </div>
+
+                <div
+                  v-show="activeModule.key !== 'face-login' && enabledLoginMethods.includes('face-login')"
+                  class="login-method"
+                  @click="handleLoginModuleClick('face-login')"
+                >
+                  <n-icon size="80">
+                    <img src="/highvalue/account(x1).png" alt="人脸识别" style="width: 110px; height: 70px" decoding="async" />
+                  </n-icon>
+                  <span style="color: white !important">{{ loginModuleLabels['face-login'] }}</span>
+                </div>
+                <div
+                  v-show="activeModule.key !== 'fingerprint-login' && enabledLoginMethods.includes('fingerprint-login')"
+                  class="login-method"
+                  @click="handleLoginModuleClick('fingerprint-login')"
+                >
+                  <n-icon size="80">
+                    <img src="/highvalue/fingerprint(x1).png" alt="指静脉识别" style="width: 110px; height: 70px" decoding="async" />
+                  </n-icon>
+                  <span style="color: white !important">{{ loginModuleLabels['fingerprint-login'] }}</span>
+                </div>
+                <div
+                  v-show="activeModule.key !== 'nfc-login' && enabledLoginMethods.includes('nfc-login')"
+                  class="login-method"
+                  @click="handleLoginModuleClick('nfc-login')"
+                >
+                  <n-icon size="80">
+                    <img src="/highvalue/nfc(x1).png" alt="NFC识别" style="width: 110px; height: 70px" decoding="async" />
+                  </n-icon>
+                  <span style="color: white !important">{{ loginModuleLabels['nfc-login'] }}</span>
+                </div>
+                <div
+                  v-show="activeModule.key !== 'fingermark-login' && enabledLoginMethods.includes('fingermark-login')"
+                  class="login-method"
+                  @click="handleLoginModuleClick('fingermark-login')"
+                >
+                  <n-icon size="80">
+                    <img src="/highvalue/fingerprint(x1).png" alt="指纹识别" style="width: 110px; height: 70px" decoding="async" />
+                  </n-icon>
+                  <span style="color: white !important">{{ loginModuleLabels['fingermark-login'] }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      <!-- 服务地址配置弹窗（仅手动打开，不自动） -->
+      <ServerSettings v-model:visible="showServerSettings" />
     </div>
   </div>
 </template>
@@ -146,16 +162,16 @@
 import { computed, ref, onMounted, watch, onBeforeUnmount } from 'vue';
 import type { Component } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { FingerPrintOutline, PersonCircleOutline, WifiOutline } from '@vicons/ionicons5';
 import { loginModuleLabels } from '@/constants';
-import { useThemeStore } from '@/store';
+import { NETWORK_PROMPT } from '@/constants/system';
+import { useAuthStore, useThemeStore } from '@/store';
 import { getColorPalette, mixColor } from '@/utils';
 import { useSystemStore } from '@/store/modules/system';
 import { useVeinStore } from '@/store/modules/vein';
+import { useNetworkStore } from '@/store/modules/network';
 import { $t } from '@/locales';
-// 移除LoginBg的导入
 import { PwdLogin, ResetPwd, FaceLogin, FingerprintLogin, FingermarkLogin, NFCLogin } from './components';
-import CameraDisplay from './components/CameraDisplay.vue';
+import ServerSettings from './components/ServerSettings.vue';
 const router = useRouter();
 
 interface Props {
@@ -166,6 +182,41 @@ interface Props {
 const props = defineProps<Props>();
 
 const theme = useThemeStore();
+const authStore = useAuthStore();
+const networkStore = useNetworkStore();
+const retrying = computed(() => networkStore.retrying);
+const bootLoading = ref(false);
+const overlayVisible = computed(() => authStore.loginLoading || retrying.value || bootLoading.value);
+const overlayText = computed(() => (authStore.loginLoading ? '正在登录，请稍候…' : retrying.value || bootLoading.value ? NETWORK_PROMPT.retrying : ''));
+
+type OfflineReason = 'browser' | 'request-timeout' | 'manual' | 'server' | 'unknown';
+type BannerStatus = 'online' | 'network-offline' | 'server-unreachable' | 'timeout' | 'unknown';
+const statusKey = computed<BannerStatus>(() => {
+  if (!networkStore.isOffline) return 'online';
+  const r = networkStore.reason as OfflineReason;
+  switch (r) {
+    case 'browser':
+      return 'network-offline';
+    case 'request-timeout':
+      return 'timeout';
+    case 'server':
+    case 'manual':
+      return 'server-unreachable';
+    default:
+      return 'unknown';
+  }
+});
+const showConnectivityBanner = computed(() => ['network-offline', 'server-unreachable', 'timeout'].includes(statusKey.value));
+const bannerCopy = computed(() => NETWORK_PROMPT.failure[statusKey.value as 'network-offline' | 'server-unreachable' | 'timeout'] || NETWORK_PROMPT.failure.unknown);
+const lastCheckedAt = ref<number | null>(null);
+function formatTime(ts: number | null) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// 取消宽度测量：提示文本贴合登录框内部，不占用额外高度
 
 interface LoginModule {
   key: UnionKey.LoginModule;
@@ -195,11 +246,6 @@ const modules: LoginModule[] = [
     component: ResetPwd
   },
   {
-    key: 'reset-pwd',
-    label: loginModuleLabels['reset-pwd'],
-    component: ResetPwd
-  },
-  {
     key: 'fingermark-login',
     label: loginModuleLabels['fingermark-login'],
     component: FingermarkLogin
@@ -217,9 +263,6 @@ const activeModuleKey = ref<UnionKey.LoginModule>(props.module);
 
 // 添加组件key用于强制重新渲染
 const componentKey = ref(0);
-
-// 控制组件是否应该渲染
-const shouldRenderComponent = ref(true);
 
 const activeModule = computed(() => {
   const findItem = modules.find(item => item.key === activeModuleKey.value);
@@ -241,43 +284,78 @@ const speakText = () => {
   synth.speak(utterance);
 };
 
+const handleRetry = async () => {
+  try {
+    await networkStore.retryConnectivity();
+  } finally {
+    lastCheckedAt.value = Date.now();
+  }
+};
+
 // 处理登录模块点击事件
-const systemStore = useSystemStore();
-const veinStore = useVeinStore();
-const route = useRoute();
-const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
-const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
+  const systemStore = useSystemStore();
+  const veinStore = useVeinStore();
+  const route = useRoute();
+  const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
+  const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
+  const showServerSettings = ref(false);
+  // 取消全局 Toast 提示节流逻辑
+
+function syncLoginMethods() {
+  const defaults = new Set<string>(['pwd-login']);
+  const methods = systemStore.systemSettings?.systemLoginMethods;
+  if (Array.isArray(methods) && methods.length > 0) {
+    methods.forEach(method => {
+      switch (method) {
+        case 'face':
+          defaults.add('face-login');
+          break;
+        case 'finger':
+          defaults.add('fingermark-login');
+          break;
+        case 'vein':
+          defaults.add('fingerprint-login');
+          break;
+        case 'nfc':
+          defaults.add('nfc-login');
+          break;
+        default:
+          break;
+      }
+    });
+  } else {
+    ['fingerprint-login', 'fingermark-login', 'nfc-login', 'face-login'].forEach(item => defaults.add(item));
+  }
+  enabledLoginMethods.value = Array.from(defaults);
+}
+
+// 取消自动探测与自动弹窗：提示区仅在登录页内呈现，由手动“重试”触发
 
 onMounted(async () => {
-  await systemStore.initSystemSettings();
-  systemStore.initBusinessSettings();
-
-  // 切换到指静脉登录，激活检测
-  veinStore.activateDetection();
-
-  document.title = systemStore.systemSettings?.systemName || '智能柜管理系统';
-  if (systemStore.systemSettings?.systemLoginMethods) {
-    enabledLoginMethods.value = [
-      ...enabledLoginMethods.value,
-      ...systemStore.systemSettings.systemLoginMethods
-        .map(method => {
-          switch (method) {
-            case 'face':
-              return 'face-login';
-            case 'finger':
-              return 'fingermark-login';
-            case 'vein':
-              return 'fingerprint-login';
-            case 'nfc':
-              return 'nfc-login';
-            default:
-              return '';
-          }
-        })
-        .filter(Boolean)
-    ];
+  // 方案B：首次进入登录页做一次性连通性检测（5s 限时），遮罩展示，不弹 Toast
+  // 避免与路由守卫重叠：守卫已跳过登录页场景的系统设置拉取
+  bootLoading.value = true;
+  try {
+    await networkStore.retryConnectivity(undefined, 5000);
+  } finally {
+    lastCheckedAt.value = Date.now();
+    bootLoading.value = false;
   }
+  // 同步登录方式配置，若无配置则展示全部方式
+  syncLoginMethods();
+  // 监听人脸登录组件的清理完成事件
+  window.addEventListener('face-login-cleanup-complete', handleFaceLoginCleanupComplete);
+  window.addEventListener('face-login-final-cleanup', handleFaceLoginFinalCleanup);
 });
+
+// 联动：当全局网络状态变为“离线/超时/不可达”或原因变化时，更新时间戳，便于提示栏展示“最后检测时间”
+watch(
+  () => [networkStore.isOffline, networkStore.reason, networkStore.lastChangeAt],
+  () => {
+    lastCheckedAt.value = networkStore.lastChangeAt ?? Date.now();
+  },
+  { immediate: false }
+);
 
 // 监听活动模块变化，控制指静脉检测和人脸登录资源清理
 watch(
@@ -287,11 +365,7 @@ watch(
 
     // 处理人脸登录的特殊清理逻辑
     if (oldKey === 'face-login' && newKey !== 'face-login') {
-      console.log('🎥 从人脸登录切换，开始彻底重建组件渲染');
-
-      // 第一步：立即停止组件渲染
-      shouldRenderComponent.value = false;
-      console.log('🔄 已停止组件渲染');
+      console.log('🎥 从人脸登录切换，触发布局重计算');
     }
 
     // 处理指静脉检测
@@ -306,6 +380,8 @@ watch(
   { immediate: true }
 );
 
+// 移除自动探测相关的离线 watch，仅保留必要的指静脉控制在模块切换处
+
 // 监听路由变化，确保离开登录页面时停止检测
 watch(
   () => route.name,
@@ -316,13 +392,6 @@ watch(
     }
   }
 );
-
-// 监听人脸登录清理完成事件
-onMounted(() => {
-  // 监听人脸登录组件的清理完成事件
-  window.addEventListener('face-login-cleanup-complete', handleFaceLoginCleanupComplete);
-  window.addEventListener('face-login-final-cleanup', handleFaceLoginFinalCleanup);
-});
 
 // 处理人脸登录清理完成
 const handleFaceLoginCleanupComplete = () => {
@@ -341,31 +410,18 @@ const handleFaceLoginCleanupComplete = () => {
 // 处理人脸登录最终清理完成
 const handleFaceLoginFinalCleanup = () => {
   console.log('📢 收到人脸登录最终清理完成通知，彻底重建组件');
-
-  // 彻底重建组件渲染
-  shouldRenderComponent.value = false;
-  console.log('🔄 停止组件渲染以进行彻底重建');
-
   setTimeout(() => {
     componentKey.value += 1;
-    shouldRenderComponent.value = true;
     console.log(`🔄 最终清理后组件重建完成，key更新为: ${componentKey.value}`);
-
-    // 延迟再次确保组件正常渲染
+    // 强制DOM重新计算
     setTimeout(() => {
-      shouldRenderComponent.value = false;
-      setTimeout(() => {
-        // componentKey.value += 1;
-        shouldRenderComponent.value = true;
-        console.log(`🔄 延迟后组件key再次更新为: ${componentKey.value}`);
-      }, 50);
-
-      // 强制DOM重新计算
       const loginContainer = document.querySelector('.pt-24px');
       if (loginContainer) {
-        loginContainer.style.display = 'none';
-        loginContainer.offsetHeight; // 触发重排
-        loginContainer.style.display = '';
+        (loginContainer as HTMLElement).style.display = 'none';
+        // 触发重排
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        (loginContainer as HTMLElement).offsetHeight;
+        (loginContainer as HTMLElement).style.display = '';
       }
     }, 100);
   }, 100);
@@ -380,7 +436,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('face-login-final-cleanup', handleFaceLoginFinalCleanup);
 });
 
-// 修改handleLoginModuleClick函数
+// 修改handleLoginModuleClick函数：不再依赖连通性就绪，允许自由切换；真实操作时由请求层面判错
 const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
   if (enabledLoginMethods.value.includes(moduleKey)) {
     // 如果切换到指静脉登录，激活检测
@@ -393,6 +449,8 @@ const handleLoginModuleClick = (moduleKey: UnionKey.LoginModule) => {
     activeModuleKey.value = moduleKey;
   }
 };
+
+// 不再对服务器设置弹窗做自动控制
 
 const handleLogout = () => {
   const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
@@ -440,6 +498,78 @@ const handleLogout = () => {
   content: '';
   flex: 1;
   border-bottom: 1px solid rgba(var(--primary-color), 0.2);
+}
+
+.offline-result {
+  width: min(520px, 92vw);
+  padding: 48px 24px;
+}
+
+/* 登录卡包裹容器：用于承载浮动提示条 */
+.login-card-wrap {
+  position: relative;
+  width: min(780px, 92vw);
+  margin: 30px auto 0;
+}
+
+/* 浮动提示条：吸附登录卡底部，不挤占下方空间 */
+/* 登录卡内部底部提示：不占高度，覆盖在卡底部内边距区域 */
+.connectivity-inline {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  pointer-events: none; /* 不阻塞点击 */
+}
+
+.inline-lines {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+/* 登录页内联提示条样式 */
+.connectivity-banner {
+  width: min(780px, 92vw);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 170, 0, 0.1);
+  border: 1px solid rgba(255, 170, 0, 0.35);
+}
+.banner-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.banner-title {
+  color: #ffd27a;
+  font-weight: 600;
+}
+.banner-desc {
+  color: #f0e6cc;
+  font-size: 12px;
+}
+.banner-actions {
+  display: none;
+}
+.banner-time {
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+/* 四登录方式卡片容器：固定与登录卡之间的距离，避免提示条重叠 */
+.login-methods-card {
+  margin-top: 24px;
 }
 
 .login-methods {
@@ -503,6 +633,26 @@ const handleLogout = () => {
 
 .login-method:hover span {
   color: var(--text-color);
+}
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 50;
+  pointer-events: all;
+}
+
+.login-overlay__text {
+  margin-top: 16px;
+  color: #ffffff;
+  font-size: 16px;
+  pointer-events: none;
 }
 
 :deep(.n-form-item-label) {

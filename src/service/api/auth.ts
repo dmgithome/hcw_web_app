@@ -38,7 +38,8 @@ export function fetchLogin(userName: string, password: string) {
 }
 /** 获取用户信息 */
 export function fetchUserInfo() {
-  return request.get<ApiAuth.UserInfo>('/api/hv3/login/userinfo');
+  // 与后端 DSL 对齐：apis/v1/amis.http.yao 定义 /api/v1/amis/user_info
+  return request.get<ApiAuth.UserInfo>('/api/v1/amis/user_info');
 }
 
 /**

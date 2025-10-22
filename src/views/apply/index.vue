@@ -31,7 +31,7 @@
           申领记录
         </a>
       </div>
-      <n-data-table :columns="columns" :data="tableData" />
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <!-- 添加分页组件 - 已注释掉 -->
     <!-- <TablePaginate

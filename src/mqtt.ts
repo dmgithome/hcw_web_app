@@ -1,26 +1,20 @@
 import { Ref, ref, watch } from 'vue';
-import { c, useMessage } from 'naive-ui';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { useMqttStore, useAuthStore, useDeviceStore, useInventoryStore, useSystemStore } from '~/src/store';
 
-// 初始化消息提示 - 在非组件环境中使用window.$message
+// 初始化消息提示 - 在非组件环境中只使用 window.$message，避免 inject() 警告
 const getMessage = () => {
-  if (typeof window !== 'undefined' && window.$message) {
-    return window.$message;
-  }
-  // 作为后备方案，尝试使用useMessage
-  try {
-    return useMessage();
-  } catch {
-    return {
-      error: (msg: string) => console.error('Message:', msg),
-      success: (msg: string) => console.log('Message:', msg),
-      warning: (msg: string) => console.warn('Message:', msg)
-    };
-  }
+  const anyWin = typeof window !== 'undefined' ? (window as any) : undefined;
+  if (anyWin?.$message) return anyWin.$message;
+  return {
+    error: (msg: string) => console.error('Message:', msg),
+    success: (msg: string) => console.log('Message:', msg),
+    warning: (msg: string) => console.warn('Message:', msg)
+  } as const;
 };
 
 const message = getMessage();
+const isDev = import.meta.env.DEV;
 import { highFrequencyLock, highFrequencyUnlock, nfcLogin } from './service/api';
 import { speakText } from './utils/speechUtils';
 import { debounce } from 'lodash-es';
@@ -55,7 +49,7 @@ export const initNFCListener = () => {
   const lastLoginTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
 
   return mqttStore.subscribe(MQTT_TOPICS.NFC_CARD, async (payload, topic) => {
-    console.log('收到nfc消息：', payload);
+    if (isDev) console.log('收到nfc消息：', payload);
     const systemStore = useSystemStore();
     const authStore = useAuthStore();
 
@@ -107,7 +101,7 @@ export const uninitNFCListener = () => {
 export const initCabinetAlarm = () => {
   const mqttStore = useMqttStore();
   return mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload, topic) => {
-    console.log('收到货柜报警消息：', payload);
+    if (isDev) console.log('收到货柜报警消息：', payload);
     if (typeof window.$message !== 'undefined') {
       // window.$message.error("货柜报警");
     }
@@ -185,7 +179,7 @@ export function initCabinetDoorStatus() {
         (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID' &&
           !['inbound', 'validate'].includes(systemStore.inventoryType))
       ) {
-        console.log('开始盘点');
+        if (isDev) console.log('开始盘点');
         // setTimeout(async () => {
         //     let _rs = await inventoryStore.startInventory(MAC)
         // }, 100);
@@ -222,6 +216,7 @@ export function initHeartbeatEvent() {
   const mqttStore = useMqttStore();
   const deviceStore = useDeviceStore();
 
+  // 保持原有心跳扫描频率，避免改变业务时序
   checkInterval = window.setInterval(() => {
     const now = Date.now();
     deviceStore.devices.forEach(device => {
@@ -246,7 +241,7 @@ export function initHeartbeatEvent() {
 
   return mqttStore.subscribe(MQTT_TOPICS.CABINET_TEMPERATURE, payload => {
     const { MacAddress, IpAddress } = payload;
-    console.log('设备心跳 payload', payload);
+    if (isDev) console.log('设备心跳 payload', payload);
     // 更新store中的心跳设备信息
     deviceStore.updateHeartbeatDevice({ IpAddress, MacAddress });
 
@@ -294,7 +289,45 @@ export function initInventoryHandlers() {
   const inventoryStore = useInventoryStore();
   const systemStore = useSystemStore();
   const authStore = useAuthStore();
-  const message = useMessage();
+  const message = getMessage();
+
+  // 统一解析设备标识为“MAC地址”的工具函数
+  const resolveMAC = (payload: any): string | null => {
+    try {
+      const deviceStore = useDeviceStore();
+      const devices = deviceStore.devices;
+
+      // 1) 优先从常见字段读取
+      const rawReader = payload?.ReaderId || payload?.MAC || payload?.MacAddress;
+      const rawIP = payload?.IP || payload?.IpAddress || payload?.ip || payload?.ipAddress;
+
+      // 2) 若reader看起来就是MAC并且能命中，则直接返回
+      if (typeof rawReader === 'string') {
+        const hit = devices.find(d => d.macAddress === rawReader);
+        if (hit) return hit.macAddress;
+      }
+
+      // 3) 若只有IP，尝试用IP映射到设备，再返回其MAC
+      if (typeof rawIP === 'string') {
+        const byIP = devices.find(d => d.ipAddress === rawIP);
+        if (byIP) return byIP.macAddress;
+
+        // 某些设备会把MAC塞在“IP”字段里，做一次兜底匹配
+        const maybeMac = devices.find(d => d.macAddress === rawIP);
+        if (maybeMac) return maybeMac.macAddress;
+      }
+
+      // 4) 兜底：若能拿到原始reader或IP，直接回传以保证兼容测试与早期设备
+      if (typeof rawReader === 'string' && rawReader) return rawReader;
+      if (typeof rawIP === 'string' && rawIP) return rawIP;
+
+      // 5) 最终失败
+      return null;
+    } catch (e) {
+      console.error('[MQTT] 解析设备标识失败:', e, 'payload=', payload);
+      return null;
+    }
+  };
 
   // 添加MQTT标签消息计数器，按设备MAC地址分别计数
   const mqttTagMessageCount = ref<Record<string, number>>({});
@@ -374,9 +407,25 @@ export function initInventoryHandlers() {
   // === 性能优化：简化计数器 ===
   const simpleCounters = ref<Record<string, number>>({});
 
-  // === 性能优化：预编译正则表达式 ===
-  const EPC_REGEX = /\s+/g;
-  const EPC_SUFFIX_REGEX = /0{2}$/;
+  // === EPC 规范化：根据用户规则实现 ===
+  const normalizeEPC = (raw: any): string => {
+    try {
+      let s = String(raw ?? '').replace(/\s+/g, '');
+      // 规则A：若以0开头，则删除最多6个前导0（满足“删除6个0”的要求；不足6个则删尽）
+      if (s.startsWith('0')) {
+        s = s.replace(/^0{1,6}/, '');
+      }
+      // 规则B（原有）：若以“00”结尾，去掉一组末尾00
+      s = s.replace(/0{2}$/, '');
+      // 规则C：长度统一为18位；过长取末18位，过短左侧补0
+      if (s.length > 18) s = s.slice(-18);
+      if (s.length < 18) s = s.padStart(18, '0');
+      return s;
+    } catch (e) {
+      console.warn('[MQTT][normalizeEPC] 规范化失败，返回原值', raw, e);
+      return String(raw ?? '');
+    }
+  };
 
   // 原子化计数器管理器
   class AtomicCounter {
@@ -533,21 +582,31 @@ export function initInventoryHandlers() {
 
   // 处理单个RFID标签消息的函数
   const processRFIDTagMessage = async (payload: any, topic: string) => {
-    const { EPC: rawEPC, IP: MAC } = payload;
+    const rawEPC = payload?.EPC;
+    const MAC = resolveMAC(payload);
+
+    if (!MAC) {
+      message?.error?.('无法识别设备标识（MAC/IP），已忽略该标签消息');
+      console.warn('[MQTT][RFID_TAGS] 未能解析MAC，payload=', payload);
+      return;
+    }
 
     // 使用缓存的条件检查结果
-    const shouldProcess = conditionalCache.get(MAC) ?? 
-      ((systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') &&
-       (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' || 
-        systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID'));
+    const shouldProcess =
+      conditionalCache.get(MAC) ??
+      ((
+        systemStore.inventoryType === 'home' ||
+        systemStore.inventoryType === 'other' ||
+        systemStore.inventoryType === 'hasReturn' ||
+        systemStore.inventoryType === 'surgeryMode'
+      ) &&
+        (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ||
+          systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID'));
 
     if (!shouldProcess) return;
 
-    // 使用预编译的正则表达式优化字符串处理
-    const EPC = rawEPC
-      .replace(precompiledRegex.whitespace, '')
-      .replace(precompiledRegex.trailingZeros, '')
-      .padStart(18, '0');
+    // 使用新的EPC规范化规则
+    const EPC = normalizeEPC(rawEPC);
 
     // 使用原子化计数器
     const mqttCount = atomicCounter.increment(MAC);
@@ -565,12 +624,14 @@ export function initInventoryHandlers() {
       debouncedBatchUpdate(); // 触发防抖批量更新
     } else {
       const cabinet = inventoryStore.inStockCabinet[MAC];
-      
+
       // 关键修复：检查Set和数组是否同步
       if (!cabinet._rfidSet) {
         cabinet._rfidSet = new Set(cabinet.RFID);
       } else if (cabinet._rfidSet.size !== cabinet.RFID.length) {
-        console.warn(`Set和数组不同步，重建Set - MAC: ${MAC}, Set大小: ${cabinet._rfidSet.size}, 数组长度: ${cabinet.RFID.length}`);
+        console.warn(
+          `Set和数组不同步，重建Set - MAC: ${MAC}, Set大小: ${cabinet._rfidSet.size}, 数组长度: ${cabinet.RFID.length}`
+        );
         cabinet._rfidSet = new Set(cabinet.RFID);
       }
 
@@ -589,7 +650,13 @@ export function initInventoryHandlers() {
 
   // 处理RFID标签消息（入队）
   const handleRFIDTags = (payload: any, topic: string) => {
-    const { IP: MAC } = payload;
+    const MAC = resolveMAC(payload);
+
+    if (!MAC) {
+      message?.error?.('无法识别设备标识（MAC/IP），RFID消息入队失败');
+      console.warn('[MQTT][RFID_TAGS] 未能解析MAC，payload=', payload);
+      return;
+    }
 
     // 初始化队列
     if (!messageQueues.value[MAC]) {
@@ -599,30 +666,94 @@ export function initInventoryHandlers() {
     // 将消息加入队列
     messageQueues.value[MAC].push({ payload, topic });
 
-    // 异步处理队列
-    setTimeout(() => processMessageQueue(MAC), 0);
+    // 异步处理队列（优先使用微任务，减少宏任务调度开销）
+    if (typeof queueMicrotask === 'function') {
+      queueMicrotask(() => processMessageQueue(MAC));
+    } else {
+      Promise.resolve().then(() => processMessageQueue(MAC));
+    }
+  };
+
+  // 判断是否在有效盘点上下文
+  const isValidInventoryContext = () => {
+    const isRFIDMethod =
+      systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ||
+      systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID';
+    const isValidType =
+      systemStore.inventoryType === 'home' ||
+      systemStore.inventoryType === 'other' ||
+      systemStore.inventoryType === 'hasReturn' ||
+      systemStore.inventoryType === 'surgeryMode';
+    return isRFIDMethod && isValidType;
   };
 
   // 处理盘点结果
   const handleInventoryResult = async (payload: any) => {
-    const { ReaderId: MAC, IsStopped = '' } = payload;
+    const MAC = resolveMAC(payload);
+    const { IsStopped = '', Type, Message: rawMessage } = payload;
 
-    // 使用统一的状态管理器
-    const state = InventoryStateManager.parseIsStopped(IsStopped);
-    const stateDescription = InventoryStateManager.getStateDescription(IsStopped);
+    if (!MAC) {
+      message?.error?.('无法识别设备标识（MAC/IP），盘点结果无法处理');
+      console.warn('[MQTT][inventory_status] 未能解析MAC，payload=', payload);
+      return;
+    }
 
-    console.log('收到盘点结果：', payload, `状态: ${stateDescription}`);
+    // 使用统一的状态管理器（优先解析 IsStopped，兼容 Type/Message 字段）
+    let state = InventoryStateManager.parseIsStopped(IsStopped);
 
-    // 检查是否在有效的盘点模式下
-    const isValidInventoryMode =
-      (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other') &&
-      (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ||
-        systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID');
+    if (state === InventoryStateManager.STATES.IDLE) {
+      const normalizedType = typeof Type === 'string' ? Type.toLowerCase() : '';
+      const messageText = typeof rawMessage === 'string' ? rawMessage : '';
+
+      if (normalizedType.includes('start') || messageText.includes('盘存开始') || messageText.includes('盘点开始')) {
+        state = InventoryStateManager.STATES.STARTED;
+      } else if (
+        normalizedType.includes('end') ||
+        normalizedType.includes('finish') ||
+        messageText.includes('盘存正常结束') ||
+        messageText.includes('盘存结束') ||
+        messageText.includes('盘点结束')
+      ) {
+        state = InventoryStateManager.STATES.COMPLETED;
+      } else if (normalizedType.includes('stop') || messageText.includes('盘存被停止') || messageText.includes('盘点被停止')) {
+        state = InventoryStateManager.STATES.STOPPED;
+      }
+    }
+
+    if (isDev) {
+      console.log('[MQTT][inventory_status] payload=', payload, 'parsedState=', state);
+    }
+
+    const mappedStateValue:
+      | ''
+      | boolean
+      | undefined =
+      state === InventoryStateManager.STATES.STARTED
+        ? ''
+        : state === InventoryStateManager.STATES.COMPLETED
+        ? false
+        : state === InventoryStateManager.STATES.STOPPED
+        ? true
+        : undefined;
+
+    const stateDescription =
+      mappedStateValue === undefined
+        ? InventoryStateManager.getStateDescription(IsStopped)
+        : InventoryStateManager.getStateDescription(mappedStateValue);
+
+    if (isDev) console.log('收到盘点结果：', payload, `状态: ${stateDescription}`);
+
+    // 检查是否在有效的盘点模式与方式下
+    const isValidInventoryMode = isValidInventoryContext();
 
     switch (state) {
       case InventoryStateManager.STATES.COMPLETED:
         if (isValidInventoryMode) {
           await handleInventoryCompleted(MAC);
+        } else {
+          message?.warning?.(
+            `收到盘点完成，但当前模式(${systemStore.inventoryType})/方式(${systemStore.systemSettings?.inventoryCountingMethod})不处理结果`
+          );
         }
         break;
 
@@ -636,13 +767,14 @@ export function initInventoryHandlers() {
 
       default:
         console.warn(`未知的盘点状态: ${IsStopped}`);
+        message?.warning?.('收到未知的盘点状态消息，已记录日志');
     }
   };
 
   // 处理盘点完成
   const handleInventoryCompleted = async (MAC: string) => {
     console.log(`开始处理盘点完成 - MAC: ${MAC}`);
-    
+
     // 等待消息队列处理完成
     await waitForQueueCompletion(MAC);
 
@@ -664,7 +796,9 @@ export function initInventoryHandlers() {
     console.log(`盘点期间收到 ${mqttMessageCount} 条MQTT标签消息`);
 
     // 显示盘点调试信息
-    console.log(`盘点完成 - MAC: ${MAC}, 盘到标签: ${tagCount}, MQTT消息: ${mqttMessageCount}, 当前计数: ${inventoryStore.currentRFIDCount}`);
+    console.log(
+      `盘点完成 - MAC: ${MAC}, 盘到标签: ${tagCount}, MQTT消息: ${mqttMessageCount}, 当前计数: ${inventoryStore.currentRFIDCount}`
+    );
 
     try {
       const success = await inventoryStore.getInventoryResultByRFID(
@@ -696,7 +830,7 @@ export function initInventoryHandlers() {
   const validateDataConsistency = (MAC: string) => {
     const errors: string[] = [];
     const cabinet = inventoryStore.inStockCabinet[MAC];
-    
+
     if (!cabinet) {
       errors.push(`未找到MAC ${MAC} 的柜子数据`);
       return { isValid: false, errors };
@@ -716,7 +850,8 @@ export function initInventoryHandlers() {
     // 检查计数器一致性
     const mqttCount = atomicCounter.get(MAC);
     const rfidCount = cabinet.RFID.length;
-    if (Math.abs(mqttCount - rfidCount) > 10) { // 允许一定的误差范围
+    if (Math.abs(mqttCount - rfidCount) > 10) {
+      // 允许一定的误差范围
       errors.push(`MQTT消息计数与RFID标签数量差异过大: MQTT=${mqttCount}, RFID=${rfidCount}`);
     }
 
@@ -771,14 +906,16 @@ export function initInventoryHandlers() {
       const hasPendingBatchUpdates = batchUpdates.currentRFIDCount > 0;
       const cabinet = inventoryStore.inStockCabinet[MAC];
       const setArraySync = cabinet ? (cabinet._rfidSet?.size || 0) === cabinet.RFID.length : true;
-      
+
       // 检查是否所有条件都满足
       const queueEmpty = currentQueueLength === 0;
       const notProcessing = !isProcessing;
       const noPendingUpdates = !hasPendingBatchUpdates;
       const dataConsistent = setArraySync;
-      
-      console.log(`MAC ${MAC} 队列状态 - 长度: ${currentQueueLength}, 处理中: ${isProcessing}, 待处理更新: ${hasPendingBatchUpdates}, 数据同步: ${setArraySync}`);
+
+      console.log(
+        `MAC ${MAC} 队列状态 - 长度: ${currentQueueLength}, 处理中: ${isProcessing}, 待处理更新: ${hasPendingBatchUpdates}, 数据同步: ${setArraySync}`
+      );
 
       if (queueEmpty && notProcessing && noPendingUpdates && dataConsistent) {
         console.log(`MAC ${MAC} 的消息队列已完全处理完成，数据同步正常`);
@@ -789,7 +926,11 @@ export function initInventoryHandlers() {
       if (currentQueueLength === lastQueueLength && !hasPendingBatchUpdates) {
         stagnantCount++;
         if (stagnantCount >= maxStagnantChecks) {
-          console.error(`MAC ${MAC} 的消息队列处理停滞 ${maxStagnantChecks * 100}ms，强制终止。剩余消息: ${currentQueueLength}, 待处理更新: ${hasPendingBatchUpdates}, 数据同步: ${setArraySync}`);
+          console.error(
+            `MAC ${MAC} 的消息队列处理停滞 ${
+              maxStagnantChecks * 100
+            }ms，强制终止。剩余消息: ${currentQueueLength}, 待处理更新: ${hasPendingBatchUpdates}, 数据同步: ${setArraySync}`
+          );
           break;
         }
       } else {
@@ -803,16 +944,19 @@ export function initInventoryHandlers() {
     const finalQueueLength = messageQueues.value[MAC]?.length || 0;
     const finalCabinet = inventoryStore.inStockCabinet[MAC];
     const finalSyncStatus = finalCabinet ? (finalCabinet._rfidSet?.size || 0) === finalCabinet.RFID.length : true;
-    
+
     if (finalQueueLength > 0 || batchUpdates.currentRFIDCount > 0 || !finalSyncStatus) {
-      console.error(`MAC ${MAC} 的消息队列在盘点结束时仍有未处理的项目 - 剩余消息: ${finalQueueLength}, 待处理更新: ${batchUpdates.currentRFIDCount}, 数据同步: ${finalSyncStatus}`);
+      const warnMsg =
+        `MAC ${MAC} 的消息队列在盘点结束时仍有未处理的项目 - 剩余消息: ${finalQueueLength}, 待处理更新: ${batchUpdates.currentRFIDCount}, 数据同步: ${finalSyncStatus}`;
+      console.error(warnMsg);
+      message?.warning?.(warnMsg);
     }
   };
 
   // 清空盘点数据
   const clearInventoryData = async (MAC: string) => {
     console.log(`开始清空MAC ${MAC} 的盘点数据`);
-    
+
     try {
       // 强制清空消息队列
       messageQueues.value[MAC] = [];
@@ -824,8 +968,10 @@ export function initInventoryHandlers() {
       // 清空盘点数据
       if (inventoryStore.inStockCabinet[MAC]) {
         const cabinet = inventoryStore.inStockCabinet[MAC];
-        console.log(`清空前MAC ${MAC} 的RFID数据: 数组长度=${cabinet.RFID.length}, Set大小=${cabinet._rfidSet?.size || 0}`);
-        
+        console.log(
+          `清空前MAC ${MAC} 的RFID数据: 数组长度=${cabinet.RFID.length}, Set大小=${cabinet._rfidSet?.size || 0}`
+        );
+
         cabinet.RFID = [];
         if (cabinet._rfidSet) {
           cabinet._rfidSet.clear();
@@ -855,6 +1001,7 @@ export function initInventoryHandlers() {
       console.log(`MAC ${MAC} 的盘点数据已清空`);
     } catch (error) {
       console.error(`清空MAC ${MAC} 的盘点数据时发生错误:`, error);
+      message?.error?.(`清空盘点数据失败: ${(error as any)?.message || error}`);
       // 即使发生错误，也要尽力清理关键数据
       try {
         messageQueues.value[MAC] = [];
@@ -881,6 +1028,19 @@ export function initInventoryHandlers() {
     // 不清空消息队列，让剩余的消息继续处理
   };
 
+  // 暴露全局调试对象，便于在控制台排查（不会影响业务逻辑）
+  try {
+    if (typeof window !== 'undefined') {
+      (window as any).mqttStore = {
+        messageQueue: messageQueues.value,
+        atomicCounter,
+        stateManager: InventoryStateManager
+      };
+    }
+  } catch (_) {
+    // 忽略
+  }
+
   return {
     handleRFIDTags,
     handleInventoryResult,
@@ -896,7 +1056,7 @@ export function initInventoryHandlers() {
 export function initFaceLoginEvent() {
   const mqttStore = useMqttStore();
   const authStore = useAuthStore();
-  const message = useMessage();
+  const message = getMessage();
   let isLogging = false; // 新增请求状态标志
   let lastCallTime = 0; // 新增时间戳记录
 

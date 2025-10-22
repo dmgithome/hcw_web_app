@@ -1,6 +1,4 @@
-import { EventEmitter } from 'events'; // 新增导入
 import { defineStore } from 'pinia';
-import { useMessage } from 'naive-ui';
 import MQTTClient from '@/utils/mqtt/mqttClient';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { inventoryApiByIP } from '@/service/api';
@@ -10,7 +8,17 @@ interface Subscription {
   callback: (payload: any, topic: string) => void; // 添加topic参数
 }
 
-const message = useMessage();
+// 在非组件环境通过 window.$message 提示，避免 inject() 警告
+const getMessage = () => {
+  const anyWin = typeof window !== 'undefined' ? (window as any) : undefined;
+  if (anyWin?.$message) return anyWin.$message;
+  return {
+    error: (msg: string) => console.error('Message:', msg),
+    success: (msg: string) => console.log('Message:', msg),
+    warning: (msg: string) => console.warn('Message:', msg)
+  } as const;
+};
+const message = getMessage();
 
 export const useMqttStore = defineStore('mqtt', {
   state: () => ({
@@ -34,19 +42,11 @@ export const useMqttStore = defineStore('mqtt', {
       });
     },
     subscribe(topic: string, callback: (payload: any, topic: string) => void) {
-      // 修改回调参数
       if (!this.client) return;
-
-      // 添加通配符订阅验证
-      if (topic.includes('#') || topic.includes('+')) {
-        this.client.subscribe(topic, (payload, topic) => callback(payload, topic), { qos: 1 }); // 传递topic
-      } else {
-        this.client.subscribe(topic, (payload, topic) => callback(payload, topic)); // 传递topic
-      }
-
       // 避免重复订阅
-      if (!this.subscriptions.some(sub => sub.topic === topic)) {
-        this.client.subscribe(topic, (payload, topic) => callback(payload, topic));
+      const exists = this.subscriptions.some(sub => sub.topic === topic);
+      if (!exists) {
+        this.client.subscribe(topic, (payload, t) => callback(payload, t));
         this.subscriptions.push({ topic, callback });
       }
     },

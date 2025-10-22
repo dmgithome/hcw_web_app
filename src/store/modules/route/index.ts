@@ -41,7 +41,7 @@ export const useRouteStore = defineStore('route-store', {
   state: (): RouteState => ({
     authRouteMode: import.meta.env.VITE_AUTH_ROUTE_MODE,
     isInitAuthRoute: false,
-    routeHomeName: transformRoutePathToRouteName(import.meta.env.VITE_ROUTE_HOME_PATH),
+    routeHomeName: transformRoutePathToRouteName((import.meta.env.VITE_ROUTE_HOME_PATH as any) || '/home'),
     menus: [],
     searchMenus: [],
     cacheRoutes: []

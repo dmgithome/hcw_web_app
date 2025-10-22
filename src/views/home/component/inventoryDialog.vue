@@ -47,6 +47,8 @@
             :data="tableData"
             :row-key="row => row.id"
             style="min-width: 45vw; max-width: 95vw; table-layout: fixed"
+            :virtual-scroll="true"
+            :max-height="'70vh'"
           />
 
           <template #footer>

@@ -4,7 +4,7 @@ type ServiceEnv = Record<ServiceEnvType, ServiceEnvConfig>;
 /** 不同请求服务的环境配置 */
 const serviceEnv: ServiceEnv = {
   dev: {
-    url: 'http://localhost:5099'
+    url: 'http://172.25.5.250:5099'
   },
   test: {
     url: 'http://localhost:8080'
@@ -13,7 +13,7 @@ const serviceEnv: ServiceEnv = {
     url: '/'
   },
   android: {
-    url: 'http://127.0.0.1:5099'
+    url: 'http://172.25.5.250:5099'
   }
 };
 

@@ -12,7 +12,7 @@
 
       <div class="-ml-4 mr-0">
         <!-- 重置右边距，与整库盘点对齐 -->
-        <n-data-table :columns="columns" :data="tableData" />
+        <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
       </div>
       <!-- 添加对话框组件 -->
       <Dialog

@@ -1,4 +1,4 @@
-import { EventEmitter } from 'events'; // 新增导入
+import { EventEmitter } from 'events';
 import type { MqttClient } from 'mqtt';
 import mqtt from 'mqtt';
 import { initMqttConnection } from '~/src/mqtt';
@@ -67,6 +67,8 @@ class MQTTClient {
 
       // 立即添加全局连接监听
       initMqttConnection();
+      // 对外抛出连接事件
+      this.emitter.emit('connect');
     });
 
     // 消息处理
@@ -78,6 +80,8 @@ class MQTTClient {
     this.client.on('close', () => {
       console.log('MQTT Disconnected');
       this.handleReconnect();
+      // 对外抛出断开事件
+      this.emitter.emit('close');
     });
 
     // 错误处理

@@ -8,14 +8,14 @@
       <!-- <n-button type="info" @click="fillMockData">填充测试数据</n-button> -->
       <!-- 扫码模式下的扫码输入框 -->
       <!-- <div v-if="isScannerMode" class="mb-4" style="margin-left: auto;"> -->
-        <!-- 新增：耗材查询加载弹窗 -->
-    <div v-if="isQueryingStock" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
-        <n-spin size="medium" />
-        <span class="text-lg">正在查询耗材信息，请稍候...</span>
+      <!-- 新增：耗材查询加载弹窗 -->
+      <div v-if="isQueryingStock" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
+          <n-spin size="medium" />
+          <span class="text-lg">正在查询耗材信息，请稍候...</span>
+        </div>
       </div>
-    </div>
-      <div class="flex items-center gap-4" style="margin-left: auto;" >
+      <div class="flex items-center gap-4" style="margin-left: auto">
         <span style="font-size: 18px">扫码输入:</span>
         <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
         <n-input
@@ -34,15 +34,17 @@
       <!-- </div> -->
     </div>
 
-
     <!-- 显示耗材总数 -->
-    <div class="mb-2" style="font-size: 18px; color: #666;">
-      耗材总数：{{ formData.items.length }}
-    </div>
-    
-    <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table" 
-      style="width:100%" />
+    <div class="mb-2" style="font-size: 18px; color: #666">耗材总数：{{ formData.items.length }}</div>
 
+    <n-data-table
+      :columns="columns"
+      :data="formData.items"
+      :max-height="415"
+      :virtual-scroll="true"
+      class="fixed-header-table"
+      style="width: 100%"
+    />
 
     <div class="flex justify-end mt-4 space-x-3">
       <n-button type="primary" :disabled="formData.items.length <= 0" @click="handleConfirmReturn">扫码结束</n-button>
@@ -55,10 +57,10 @@
 import { ref, watch, toRefs, h, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { useMessage, NButton } from 'naive-ui'; // 导入消息组件和按钮组件
 import { ShoppingOutlined } from '@vicons/antd';
+import { debounce } from 'lodash'; // 新增导入debounce
 import { useAuthStore, useDeviceStore, useSystemStore } from '@/store'; // 导入store
 import type { ManagementOutbound } from '@/typings/stock'; // 导入类型定义
 import { createTableHeader } from '@/composables/table-header';
-import { debounce } from 'lodash'; // 新增导入debounce
 import {
   fetchCabinetSelectData,
   getConsumeOrReturnConsumablesByBarcodeApi,
@@ -284,7 +286,7 @@ const debouncedScannerInput = debounce(async () => {
       // 2. 第一个接口未查询到数据，调用queryStock处理耗材包
       try {
         isQueryingStock.value = true; // 调用接口前显示加载提示
-        let { data: stockData } = await queryStock(currentBarcode) as { data: { items: any[] } };
+        const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: any[] } };
         if (stockData && stockData.items && stockData.items.length > 0) {
           // 2.1 处理耗材包数据
           const newItems = stockData.items.map(item => ({
@@ -339,7 +341,7 @@ const debouncedScannerInput = debounce(async () => {
           batch: '',
           cabinetID: defaultCabinetID || 0,
           cabinet: { name: '' }
-        })
+        });
       } finally {
         isQueryingStock.value = false; // 无论成功失败，都隐藏加载提示
       }

@@ -16,6 +16,8 @@ import { handleRefreshToken } from './helpers';
 
 type RefreshRequestQueue = (config: AxiosRequestConfig) => void;
 
+const REQUEST_TIMEOUT = 10_000;
+
 /**
  * 封装axios请求类
  * @author Soybean<honghuangdc@gmail.com>
@@ -48,8 +50,8 @@ export default class CustomAxiosInstance {
     this.setInterceptor();
     this.isRefreshing = false;
     this.retryQueues = [];
-    // 超时时间 10分钟
-    this.instance.defaults.timeout = 1000 * 60 * 10;
+    // 超时时间 10 秒
+    this.instance.defaults.timeout = REQUEST_TIMEOUT;
   }
 
   /** 设置请求拦截器 */
@@ -57,6 +59,25 @@ export default class CustomAxiosInstance {
     this.instance.interceptors.request.use(
       async config => {
         const handleConfig = { ...config };
+        handleConfig.timeout = handleConfig.timeout ?? REQUEST_TIMEOUT;
+        // 开发环境默认不追加 hv3 前缀，避免与后端实际路由不一致导致 404
+        // 如需兼容旧服务端，设置 VITE_APPEND_HV3_PREFIX=Y
+        try {
+          const shouldAppendHv3 = import.meta.env.VITE_APPEND_HV3_PREFIX === 'Y';
+          if (shouldAppendHv3) {
+            const u = handleConfig.url as string;
+            if (
+              typeof u === 'string' &&
+              u.startsWith('/api/') &&
+              !u.startsWith('/api/v1/') &&
+              !u.startsWith('/api/hv3/') &&
+              // 保留 Yao 内置接口，不做重写
+              !u.startsWith('/api/__yao/')
+            ) {
+              handleConfig.url = u.replace('/api/', '/api/hv3/');
+            }
+          }
+        } catch (e) {}
         if (handleConfig.headers) {
           // 数据转换
           const contentType = handleConfig.headers['Content-Type'] as UnionKey.ContentType;
@@ -108,8 +129,12 @@ export default class CustomAxiosInstance {
           }
           // token失效
           if (backend?.code === 403) {
+            // 仅在已有登录态时触发整页刷新，避免未登录时在登录页形成刷新死循环
+            const hadToken = Boolean(getToken());
             clearAuthStorage();
-            window.location.reload();
+            if (hadToken) {
+              window.location.reload();
+            }
           }
           // token失效, 刷新token
           if (REFRESH_TOKEN_CODE.includes(backend[codeKey])) {

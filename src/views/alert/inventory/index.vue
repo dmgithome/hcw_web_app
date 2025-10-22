@@ -24,7 +24,7 @@
         </a>
       </div>
       <div>
-        <n-data-table :columns="columns" :data="tableData" />
+        <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
         <!-- 分页组件 -->
         <TablePaginate
           :total="pagination.totalItems"

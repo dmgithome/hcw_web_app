@@ -57,6 +57,8 @@
       :columns="createColumns()"
       :row-key="row => row.id"
       :data="tableData"
+      :virtual-scroll="true"
+      :max-height="'70vh'"
       :checked-row-keys="selectedRows"
       @update:checked-row-keys="handleCheck"
     />

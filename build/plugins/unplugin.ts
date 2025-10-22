@@ -7,7 +7,9 @@ import { createSvgIconsPlugin } from 'vite-plugin-svg-icons';
 import { getSrcPath } from '../utils';
 
 export default function unplugin(viteEnv: ImportMetaEnv) {
-  const { VITE_ICON_PREFIX, VITE_ICON_LOCAL_PREFIX } = viteEnv;
+  // 安全兜底，避免某些构建模式缺失变量导致报错
+  const VITE_ICON_PREFIX = (viteEnv as any).VITE_ICON_PREFIX || 'icon';
+  const VITE_ICON_LOCAL_PREFIX = (viteEnv as any).VITE_ICON_LOCAL_PREFIX || 'icon-local';
 
   const srcPath = getSrcPath();
   const localIconPath = `${srcPath}/assets/svg-icon`;

@@ -8,11 +8,21 @@ import {
   REQUEST_TIMEOUT_CODE,
   REQUEST_TIMEOUT_MSG
 } from '@/config';
-import { clearAuthStorage } from '@/store/modules/auth/helpers';
+import { clearAuthStorage, getToken } from '@/store/modules/auth/helpers';
+import { useNetworkStore } from '@/store/modules/network';
+import { getPinia } from '@/store';
 import { exeStrategyActions } from '../common';
 import { showErrorMsg } from './msg';
 
 type ErrorStatus = keyof typeof ERROR_STATUS;
+
+function getNetworkStoreSafely() {
+  try {
+    return useNetworkStore(getPinia());
+  } catch (_) {
+    return null;
+  }
+}
 
 /**
  * 处理axios请求失败的错误
@@ -30,8 +40,12 @@ export function handleAxiosError(axiosError: AxiosError) {
   };
   const yaoError: YaoErrorType = axiosError.response?.data as YaoErrorType;
   if (axiosError.response?.status && axiosError.response?.status === 403) {
+    // 避免未登录场景下形成刷新死循环
+    const hadToken = Boolean(getToken());
     clearAuthStorage();
-    window.location.reload();
+    if (hadToken) {
+      window.location.reload();
+    }
   }
   const actions: Common.StrategyAction[] = [
     [
@@ -74,6 +88,13 @@ export function handleAxiosError(axiosError: AxiosError) {
 
   exeStrategyActions(actions);
 
+  const networkStore = getNetworkStoreSafely();
+  if (error.code === NETWORK_ERROR_CODE) {
+    networkStore?.markOffline('browser');
+  } else if (error.code === REQUEST_TIMEOUT_CODE) {
+    networkStore?.markOffline('request-timeout');
+  }
+
   showErrorMsg(error);
 
   return error;
@@ -100,6 +121,13 @@ export function handleResponseError(response: AxiosResponse) {
     Object.assign(error, { type: 'http', code: errorCode, msg });
   }
 
+  const networkStore = getNetworkStoreSafely();
+  if (error.code === NETWORK_ERROR_CODE) {
+    networkStore?.markOffline('browser');
+  } else if (error.type === 'http') {
+    networkStore?.markOnline();
+  }
+
   showErrorMsg(error);
 
   return error;
@@ -118,6 +146,9 @@ export function handleBackendError(backendResult: Record<string, any>, config: S
   };
 
   showErrorMsg(error);
+
+  const networkStore = getNetworkStoreSafely();
+  networkStore?.markOnline();
 
   return error;
 }

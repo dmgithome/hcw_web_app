@@ -1,0 +1,28 @@
+Topic: table/rfid/inventory_status/a6d920533da18d30QoS: 0
+
+{"ReaderId":"a6d920533da18d30","MacAddress":"a6d920533da18d30","IpAddress":"172.25.5.117","NetworkAdapter":"eth1","Timestamp":"2025-10-22 16:43:00","Type":"fast_inventory_start","Message":"盘存开始","StartTime":"2025-10-22 16:43:00","Duration":3}
+2025-10-22 16:42:48:898
+
+Topic: table/rfid/fast_tag/a6d920533da18d30QoS: 0
+
+{"ReaderId":"a6d920533da18d30","MacAddress":"a6d920533da18d30","IpAddress":"172.25.5.117","NetworkAdapter":"eth1","Timestamp":"2025-10-22 16:43:00","IP":"a6d920533da18d30","EPC":"20251020160408018900","Antenna":"1","RSSI":0}
+2025-10-22 16:42:48:980
+
+Topic: table/rfid/fast_tag/a6d920533da18d30QoS: 0
+
+{"ReaderId":"a6d920533da18d30","MacAddress":"a6d920533da18d30","IpAddress":"172.25.5.117","NetworkAdapter":"eth1","Timestamp":"2025-10-22 16:43:01","IP":"a6d920533da18d30","EPC":"20250926152125001400","Antenna":"1","RSSI":0}
+2025-10-22 16:42:49:016
+
+Topic: table/rfid/fast_tag/a6d920533da18d30QoS: 0
+
+{"ReaderId":"a6d920533da18d30","MacAddress":"a6d920533da18d30","IpAddress":"172.25.5.117","NetworkAdapter":"eth1","Timestamp":"2025-10-22 16:43:01","IP":"a6d920533da18d30","EPC":"20250714175330003400","Antenna":"1","RSSI":0}
+2025-10-22 16:42:49:017
+
+Topic: table/rfid/fast_tag/a6d920533da18d30QoS: 0
+
+{"ReaderId":"a6d920533da18d30","MacAddress":"a6d920533da18d30","IpAddress":"172.25.5.117","NetworkAdapter":"eth1","Timestamp":"2025-10-22 16:43:01","IP":"a6d920533da18d30","EPC":"000000202509191728410002","Antenna":"1","RSSI":0}
+2025-10-22 16:42:49:025
+
+Topic: table/rfid/inventory_status/a6d920533da18d30QoS: 0
+
+{"ReaderId":"a6d920533da18d30","MacAddress":"a6d920533da18d30","IpAddress":"172.25.5.117","NetworkAdapter":"eth1","Timestamp":"2025-10-22 16:43:03","Type":"fast_inventory_end","Message":"盘存正常结束","IsStopped":false,"TagCount":4,"Duration":3}

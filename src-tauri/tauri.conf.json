@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3200",
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "pnpm run dev:android",
     "beforeBuildCommand": "pnpm run build:android"
   },
   "app": {

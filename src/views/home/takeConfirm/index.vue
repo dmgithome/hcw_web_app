@@ -66,6 +66,7 @@
 <script setup lang="tsx">
 import { ref, h, onMounted, computed, watch, nextTick } from 'vue';
 import { NButton, NDataTable, useMessage } from 'naive-ui';
+import { WarningOutline } from '@vicons/ionicons5';
 import dayjs from 'dayjs';
 import { useAuthStore, useTakeConfirmStore } from '@/store';
 import TablePaginate from '@/components/common/table-paginate.vue';

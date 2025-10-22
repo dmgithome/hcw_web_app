@@ -327,13 +327,17 @@ export const useInventoryStore = defineStore('inventory', {
       // 使用增强的锁机制
       if (!this.lockManager!.acquire(MAC, 15000)) {
         // 15秒超时
-        console.warn(`MAC ${MAC} 正在处理中，跳过本次请求`);
+        const warn = `MAC ${MAC} 正在处理中，跳过本次请求`;
+        console.warn(warn);
+        window.$message?.warning(warn);
         return false;
       }
 
       const _cabinet = deviceStore.getDeviceBymac(MAC);
       if (!_cabinet || !_cabinet.id) {
-        console.error(`未找到MAC ${MAC} 对应的柜子信息`);
+        const errMsg = `未找到MAC ${MAC} 对应的柜子信息`;
+        console.error(errMsg);
+        window.$message?.error(errMsg);
         this.lockManager!.release(MAC);
         return false;
       }
@@ -355,7 +359,9 @@ export const useInventoryStore = defineStore('inventory', {
         });
 
         if (error) {
-          console.error(`获取盘点结果失败: ${error}`);
+          const errMsg = `获取盘点结果失败: ${error}`;
+          console.error(errMsg);
+          window.$message?.error(errMsg);
           return false;
         }
 
@@ -430,7 +436,9 @@ export const useInventoryStore = defineStore('inventory', {
         // this.inStockCabinet[MAC].RFID = [];
         return false;
       } catch (e) {
+        const errMsg = `获取盘点结果异常: ${(e as any)?.message || e}`;
         console.error('获取盘点结果失败:', e);
+        window.$message?.error(errMsg);
         return false;
       } finally {
         // 确保清理和状态重置
@@ -460,7 +468,9 @@ export const useInventoryStore = defineStore('inventory', {
       const systemStore = useSystemStore();
 
       if (!device) {
-        console.error(`未找到MAC ${MAC} 对应的设备`);
+        const errMsg = `未找到MAC ${MAC} 对应的设备`;
+        console.error(errMsg);
+        window.$message?.error(errMsg);
         return false;
       }
 
@@ -469,7 +479,9 @@ export const useInventoryStore = defineStore('inventory', {
 
       // 检查是否已有锁
       if (this.lockManager!.isLocked(MAC)) {
-        console.warn(`MAC ${MAC} 正在盘点中，无法重复启动`);
+        const warn = `MAC ${MAC} 正在盘点中，无法重复启动`;
+        console.warn(warn);
+        window.$message?.warning(warn);
         return false;
       }
 
@@ -495,7 +507,9 @@ export const useInventoryStore = defineStore('inventory', {
       }
 
       if (this.inventoryInfo[MAC].isInventory) {
-        console.warn(`MAC ${MAC} 盘点已在进行中`);
+        const warn = `MAC ${MAC} 盘点已在进行中`;
+        console.warn(warn);
+        window.$message?.warning(warn);
         return false;
       }
 
@@ -506,7 +520,9 @@ export const useInventoryStore = defineStore('inventory', {
         const response = await batchInventoryAPI(device.ipAddress as string, duration);
         return true;
       } catch (e) {
+        const errMsg = `启动盘点失败: ${(e as any)?.message || e}`;
         console.error('启动盘点失败:', e);
+        window.$message?.error(errMsg);
         return false;
       } finally {
         this.inventoryInfo[MAC].isInventory = false;
@@ -538,18 +554,25 @@ export const useInventoryStore = defineStore('inventory', {
       const deviceStore = useDeviceStore();
       const device = deviceStore.getDeviceBymac(MAC);
       if (['Quick', 'Full'].indexOf(type) === -1) {
-        console.error('type参数错误');
+        const errMsg = 'type参数错误';
+        console.error(errMsg);
+        window.$message?.error(errMsg);
         return false;
       }
 
-      if (!device) return false;
+      if (!device) {
+        window.$message?.error(`未找到MAC ${MAC} 对应的设备`);
+        return false;
+      }
 
       // 初始化锁管理器
       this.initLockManager();
 
       // 检查是否已有锁
       if (this.lockManager!.isLocked(MAC)) {
-        console.warn(`MAC ${MAC} 正在盘点中，无法重复启动`);
+        const warn = `MAC ${MAC} 正在盘点中，无法重复启动`;
+        console.warn(warn);
+        window.$message?.warning(warn);
         return false;
       }
 
@@ -576,6 +599,7 @@ export const useInventoryStore = defineStore('inventory', {
       }
 
       if (this.inventoryInfo[MAC].isInventory) {
+        window.$message?.warning(`MAC ${MAC} 盘点已在进行中`);
         return false;
       }
 
@@ -585,7 +609,9 @@ export const useInventoryStore = defineStore('inventory', {
         const response = await highFrequencyInventoryAPI(device.ipAddress as string, type);
         return true;
       } catch (e) {
+        const errMsg = `高频启动盘点失败: ${(e as any)?.message || e}`;
         console.error('启动盘点失败:', e);
+        window.$message?.error(errMsg);
         return false;
       } finally {
         this.inventoryInfo[MAC].isInventory = false;

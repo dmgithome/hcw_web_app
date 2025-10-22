@@ -1,6 +1,8 @@
 import type { Router } from 'vue-router';
 import { useTitle } from '@vueuse/core';
 import { $t } from '@/locales';
+import { routeName } from '@/router';
+import { useNetworkStore } from '@/store/modules/network';
 import { createPermissionGuard } from './permission';
 
 /**
@@ -11,6 +13,12 @@ export function createRouterGuard(router: Router) {
   router.beforeEach(async (to, from, next) => {
     // 开始 loadingBar
     window.$loadingBar?.start();
+    const networkStore = useNetworkStore();
+    if (networkStore.isOffline && to.name !== routeName('login')) {
+      next({ name: routeName('login'), query: { reason: 'offline' } });
+      window.$loadingBar?.finish();
+      return;
+    }
     // 页面跳转权限处理
     await createPermissionGuard(to, from, next);
   });

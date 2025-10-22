@@ -29,7 +29,7 @@
     >
       <slot name="item" :item="img" :index="index">
         <!-- 图片完全填充卡片容器 -->
-        <img :src="img" :alt="'image-' + index" class="full-image" />
+        <img :src="img" :alt="'image-' + index" class="full-image" loading="lazy" decoding="async" />
         <!-- 文字覆盖层，绝对定位在底部 -->
         <div
           class="overlay-text"

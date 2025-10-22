@@ -75,6 +75,7 @@
         :columns="columns"
         :data="formData.items"
         :max-height="415"
+        :virtual-scroll="true"
         class="fixed-header-table"
         :row-class-name="rowClassName"
       />
@@ -295,7 +296,7 @@ const fetchReturnOrderDetail = async (type?: string) => {
     activeTab.value = '';
     formData.value.items = [];
 
-    const response = await getHasOrderReturnDetailApi(type?type:"get");
+    const response = await getHasOrderReturnDetailApi(type ? type : 'get');
     if (response && response.orders && response.orders.length > 0) {
       // 更新退库单数据
       const orders = response.orders;

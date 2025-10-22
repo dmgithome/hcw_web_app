@@ -3,6 +3,11 @@
 buildscript {
     
     repositories {
+        // Fast mirrors first
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
         google()
         mavenCentral()
     }
@@ -19,11 +24,35 @@ apply from: "variables.gradle"
 
 allprojects {
     repositories {
+        // Fast mirrors first
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
         google()
         mavenCentral()
+    }
+    // Enforce Java 17 for all Java compile tasks (fix invalid source release: 21)
+    tasks.withType(JavaCompile).configureEach {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 task clean(type: Delete) {
     delete rootProject.buildDir
+}
+
+// Force Java 17 in capacitor-android module
+subprojects { proj ->
+    if (proj.name == 'capacitor-android' || proj.name == 'capacitor-cordova-android-plugins') {
+        proj.afterEvaluate {
+            if (proj.hasProperty('android')) {
+                proj.android.buildToolsVersion = "35.0.0"
+                proj.android.compileOptions {
+                    sourceCompatibility = JavaVersion.VERSION_17
+                    targetCompatibility = JavaVersion.VERSION_17
+                }
+            }
+        }
+    }
 }

@@ -41,7 +41,7 @@
 
     <!-- 表格区域 -->
     <div class="mt-4">
-      <n-data-table :columns="columns" :data="tableData" />
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <!-- 暂时注释掉分页组件，因为接口不返回分页信息 -->
     <!-- <TablePaginate :total="pagination.totalItems" :page-size="pagination.pageSize"

@@ -45,12 +45,12 @@ const auth = useAuthStore();
 
 subscribeStore();
 useGlobalEvents();
-// 获取设备列表
-deviceStore.fetchDevices();
-
-// //调用初始化系统设置方法
-systemStore.initSystemSettings();
-systemStore.initBusinessSettings();
+// 登录前不做任何后端请求，避免首屏超时与打扰；仅在已登录态下初始化
+if (getToken()) {
+  deviceStore.fetchDevices();
+  systemStore.initSystemSettings();
+  systemStore.initBusinessSettings();
+}
 // 获取设置
 // if (getToken()) {
 //   fetchSettings().then((res: any) => {

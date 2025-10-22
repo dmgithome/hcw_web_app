@@ -82,7 +82,7 @@
   </div>
   <!-- 货柜表格 -->
   <div class="mt-4">
-    <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" />
+    <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" :virtual-scroll="true" :max-height="'70vh'" />
   </div>
   <!-- 添加对话框组件 -->
   <HandleDialog

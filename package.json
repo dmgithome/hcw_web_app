@@ -39,7 +39,12 @@
     "amis-yao"
   ],
   "scripts": {
+    "start": "node scripts/start.js",
+    "start:web": "node scripts/start.js web",
+    "start:desktop": "node scripts/start.js desktop",
+    "start:android": "node scripts/start.js android",
     "dev": "cross-env VITE_SERVICE_ENV=dev vite",
+    "dev:android": "cross-env VITE_SERVICE_ENV=android vite",
     "dev:test": "cross-env VITE_SERVICE_ENV=test vite",
     "dev:prod": "cross-env VITE_SERVICE_ENV=prod vite",
     "build": "cross-env VITE_SERVICE_ENV=prod vite build",
@@ -48,14 +53,7 @@
     "build:android": "cross-env VITE_SERVICE_ENV=android vite build --mode android",
     "build:android:debug": "cross-env VITE_SERVICE_ENV=android vite build --mode android --debug",
     "build:android:arm64": "cross-env VITE_SERVICE_ENV=android vite build --mode android",
-    "build:android:fast": "node scripts/build-android-arm64.js",
-    "build:android:signed": "node scripts/build-android-arm64-signed.js --sign",
-    "build:android:signed-auto": "node scripts/build-android-arm64-signed.js --sign --yes",
-    "build:android:universal": "node scripts/build-android-universal.js",
-    "build:android:universal:signed": "node scripts/build-android-universal.js --sign",
-    "build:android:universal:signed-auto": "node scripts/build-android-universal.js --sign --yes",
-    "build:android:apksigner": "node scripts/build-android-apksigner.js",
-    "build:android:apksigner:auto": "node scripts/build-android-apksigner.js --yes",
+    
     "android:cap:init": "cap add android",
     "android:cap:sync": "cap copy android",
     "android:gradle:debug": "sh -c 'cd android && ./gradlew assembleDebug'",
@@ -63,9 +61,7 @@
     "android:install:debug": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "android:install:release": "adb install -r android/app/build/outputs/apk/release/app-release.apk",
     "android:build-and-install": "pnpm run build:android && pnpm run android:cap:sync && pnpm run android:gradle:debug && pnpm run android:install:debug",
-    "sign-apk": "node scripts/sign-apk.js",
-    "diagnose-apk": "node scripts/diagnose-apk.js",
-    "fix-apk": "node scripts/fix-apk-alignment.js",
+    
     "build:vercel": "cross-env VITE_HASH_ROUTE=Y VITE_VERCEL=Y vite build",
     "build:analyze": "cross-env VITE_VISUALIZER=Y vite build",
     "preview": "vite preview",
@@ -81,6 +77,7 @@
     "tsx": "tsx",
     "logo": "tsx ./scripts/logo.ts",
     "tauri": "tauri",
+    "android:dev": "node scripts/start.js android",
     "prepare": "soy init-simple-git-hooks"
   },
   "dependencies": {

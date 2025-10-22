@@ -31,7 +31,7 @@
           <n-descriptions-item label="批号">{{ props.rowData.batch || '无' }}</n-descriptions-item>
         </n-descriptions>
       </div>
-      <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData" />
+      <n-data-table :columns="createColumns()" :row-key="row => row.id" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
       <!-- 修改此处，添加 flex 布局 -->
 
       <div class="mt-4 flex items-center">

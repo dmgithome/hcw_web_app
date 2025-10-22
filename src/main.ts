@@ -5,7 +5,8 @@ import AppLoading from './components/common/app-loading.vue';
 import { setupDirectives } from './directives';
 import { setupRouter } from './router';
 import { setupAssets } from './plugins';
-import { setupStore, useAppStore, useAuthStore } from './store';
+import { setupStore, useNetworkStore } from './store';
+import { updateRequestBaseURL } from '@/service/request';
 import { setupI18n } from './locales';
 import { useInventoryStore } from './store/modules/inventory';
 
@@ -22,10 +23,28 @@ async function setupApp() {
 
   // store plugin: pinia
   setupStore(app);
+  const networkStore = useNetworkStore();
+  networkStore.initialize();
 
-  await useAppStore().getAppInfo();
-  // update the user info when use sso
-  await useAuthStore().updateUserInfo();
+  // 运行时读取本地保存的后端地址，优先于构建时默认值
+  try {
+    const saved = localStorage.getItem('systemSettings');
+    if (saved) {
+      const obj = JSON.parse(saved);
+      const addr = obj?.serverAddress;
+      const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
+      if (!usingProxy && typeof addr === 'string' && addr.trim().length > 0) {
+        updateRequestBaseURL(addr.trim());
+      } else if (usingProxy) {
+        // 开发环境走代理，保持默认基址
+        updateRequestBaseURL();
+      }
+    }
+  } catch (e) {
+    // ignore
+  }
+
+  // 取消主动连通性探测：不在挂载前/后做网络预检查，保持登录页单页承载
   // vue custom directives
   setupDirectives(app);
 
@@ -38,6 +57,8 @@ async function setupApp() {
 
   // mount app
   app.mount('#app');
+
+  // 挂载后不再进行任何后台连通性自检或用户信息预取
 
   // 初始化MQTT
   const mqttStore = useMqttStore();

@@ -1,6 +1,29 @@
 import { defineStore } from 'pinia';
 import { fetchBusinessSettingList, fetchSystemSettingList } from '@/service/api/system';
 
+function readCachedSystemSettings(): SystemSettings {
+  try {
+    const cached = localStorage.getItem('systemSettings');
+    if (!cached) return null;
+    return JSON.parse(cached) as SystemSettings;
+  } catch (error) {
+    console.warn('读取系统设置缓存失败:', error);
+    return null;
+  }
+}
+
+async function syncRequestBaseURL(settings: SystemSettings) {
+  const { updateRequestBaseURL } = await import('@/service/request');
+  const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
+  if (usingProxy) {
+    updateRequestBaseURL();
+  } else if (settings?.serverAddress && settings.serverAddress.trim().length > 0) {
+    updateRequestBaseURL(settings.serverAddress.trim());
+  } else {
+    updateRequestBaseURL();
+  }
+}
+
 interface SystemState {
   inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | 'home' | 'hasReturn' | 'surgeryMode';
   nfcAuthStatus: 'logging' | 'registering';
@@ -46,6 +69,8 @@ interface SystemState {
     setTakeUnconsumedPromptTime: number;
   } | null;
 }
+
+type SystemSettings = SystemState['systemSettings'];
 
 export const useSystemStore = defineStore('system', {
   state: (): SystemState => ({
@@ -93,27 +118,58 @@ export const useSystemStore = defineStore('system', {
       this.nfcCardNumber = '';
       this.nfcAuthStatus = 'logging';
     },
-    async initSystemSettings() {
-      try {
-        const res = await fetchSystemSettingList();
-        this.systemSettings = res.data;
+    async initSystemSettings(options?: { force?: boolean; timeoutMs?: number }) {
+      const cached = readCachedSystemSettings();
+      const timeoutMs = options?.timeoutMs ?? 1500;
 
-        // 同步系统设置到localStorage，供请求配置使用
-        if (res.data) {
-          localStorage.setItem('systemSettings', JSON.stringify(res.data));
-
-          // 如果有服务器地址配置，更新请求baseURL
-          if (res.data.serverAddress) {
-            // 动态导入避免循环依赖
-            const { updateRequestBaseURL } = await import('@/service/request');
-            updateRequestBaseURL(res.data.serverAddress);
+      // If we have cached settings and not forcing, return immediately (fast-boot)
+      if (!options?.force && cached && !this.systemSettings) {
+        this.systemSettings = cached;
+        await syncRequestBaseURL(cached);
+        // Fire-and-forget background refresh with a soft timeout
+        (async () => {
+          try {
+            const slow = fetchSystemSettingList();
+            const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+            const res = (await Promise.race([slow as any, fastTimeout])) as any;
+            if (res && res.data) {
+              this.systemSettings = res.data;
+              localStorage.setItem('systemSettings', JSON.stringify(res.data));
+              await syncRequestBaseURL(res.data);
+            }
+          } catch (_) {
+            // ignore background failures
           }
-        }
+        })();
+        return this.systemSettings;
+      }
 
-        return res.data;
+      if (!options?.force && this.systemSettings) {
+        return this.systemSettings;
+      }
+
+      // No cache available or forced: try with short timeout, then fallback to cache
+      try {
+        const slow = fetchSystemSettingList();
+        const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+        const res = (await Promise.race([slow as any, fastTimeout])) as any;
+        if (res && res.error) throw res.error;
+        if (res && res.data) {
+          this.systemSettings = res.data;
+          localStorage.setItem('systemSettings', JSON.stringify(res.data));
+          await syncRequestBaseURL(res.data);
+          return res.data;
+        }
       } catch (error) {
         console.error('Failed to load system settings:', error);
       }
+
+      if (cached) {
+        this.systemSettings = cached;
+        await syncRequestBaseURL(cached);
+        return cached;
+      }
+      return null;
     },
     async initBusinessSettings() {
       try {

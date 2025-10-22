@@ -1,5 +1,17 @@
 # Android APK 构建与签名指南
 
+> 注意（2025-10-21）：本项目 Android 端已采用 Capacitor 构建与运行流。本文档记录的“使用 Tauri 打包 Android”的流程已废弃，仅供历史参考。请改用下面的 Capacitor 构建命令：
+>
+> 1) 构建前端：`pnpm build:android`
+>
+> 2) 同步到原生：`pnpm android:cap:sync`
+>
+> 3) 生成 APK（Debug/Release）：`pnpm android:gradle:debug` / `pnpm android:gradle:release`
+>
+> 4) 安装到设备：`pnpm android:install:debug` / `pnpm android:install:release`
+>
+> 开发调试：`pnpm start:android`（Vite 开发服务器 + Capacitor 运行，热更新）
+
 本文档提供了将此Vue项目打包并签名成可发布的Android APK的完整步骤。
 
 ---

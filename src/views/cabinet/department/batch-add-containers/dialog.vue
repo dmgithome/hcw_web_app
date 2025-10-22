@@ -12,7 +12,7 @@
       </div>
     </template>
     <n-card>
-      <n-data-table :columns="columns" :data="tableData" style="margin-top: 20px" />
+      <n-data-table :columns="columns" :data="tableData" style="margin-top: 20px" :virtual-scroll="true" :max-height="'70vh'" />
       <div class="flex justify-end mt-4 gap-4">
         <n-button @click="handleCancel">取消</n-button>
         <n-button type="primary" @click="handleConfirm">确定添加</n-button>

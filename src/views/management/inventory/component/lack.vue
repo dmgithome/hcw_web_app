@@ -106,7 +106,7 @@ const emit = defineEmits<{
 const methodOptions = ref([
   { label: '放回耗材', value: 'putback' },
   { label: '修库内记录', value: 'delete' },
-  { label: '异常取用', value: 'errortake' },
+  { label: '异常取用', value: 'errortake' }
   // 可根据实际情况添加更多选项
 ]);
 // 定义 searchParams

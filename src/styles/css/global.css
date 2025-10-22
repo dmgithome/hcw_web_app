@@ -6,38 +6,55 @@ body,
 #app {
 	height: 100%;
 }
+/* 适配移动端 WebView 的可用高度，避免 100vh 在安卓上的可视高度偏差 */
+html {
+  height: -webkit-fill-available;
+}
+body {
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+}
+
+/* Safe Area：为顶部内容预留状态栏安全区（安卓大多为0，iOS刘海设备>0） */
+:root {
+  --safe-area-top: env(safe-area-inset-top, 0px);
+}
+
+/* 固定布局头部（AdminLayout）的安全区内边距，避免被状态栏遮挡。
+   注意：类名来自 @soybeanjs/vue-materials 当前版本的构建产物，后续升级需回归验证 */
+header._layout-header_c343q_3 {
+  padding-top: var(--safe-area-top);
+}
 /* 覆盖按钮字体大小 */
 .n-button {
 	font-size: 18px !important;
-  }
-  
-  /* 覆盖表格字体大小 */
-  .n-data-table {
-	font-size: 18px !important;
-	
-  }
-  /* 新增表格标题行样式 */
-/* 全局表格样式 */
-.n-data-table .n-data-table-header {
-  font-size: 20px !important;
 }
 
-  
-  /* 覆盖标签字体大小 */
-  label {
+/* 覆盖表格字体大小 */
+.n-data-table {
 	font-size: 18px !important;
-  }
-  /* dialog标题 */
-.n-dialog__title {
-  font-size: 20px !important;
 }
-  
+/* 新增表格标题行样式 */
+/* 全局表格样式 */
+.n-data-table .n-data-table-header {
+	font-size: 20px !important;
+}
+
+/* 覆盖标签字体大小 */
+label {
+	font-size: 18px !important;
+}
+/* dialog标题 */
+.n-dialog__title {
+	font-size: 20px !important;
+}
+
 /* 消息组件样式 */
 .n-dialog__content {
-  font-size: 18px !important;
+	font-size: 18px !important;
 }
 
 .n-message .n-message-header {
-  font-size: 20px !important;
-  margin-bottom: 4px;
+	font-size: 20px !important;
+	margin-bottom: 4px;
 }

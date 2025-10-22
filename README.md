@@ -1,5 +1,20 @@
 # Soybean-admin与AMIS集成
 
+## 启动（简化版）
+
+开发/调试统一入口（选择平台或直达）：
+
+- 一键交互选择：`pnpm start`
+- 直接启动 Web：`pnpm start:web`
+- 直接启动 桌面(Tauri)：`pnpm start:desktop`
+- 直接启动 Android(Capacitor)：`pnpm start:android`
+
+说明：
+- Web 默认运行在 `0.0.0.0:3200`，可远程访问。
+- Android 开发模式自动使用 `VITE_SERVICE_ENV=android`，并尝试执行 `adb reverse tcp:3200 tcp:3200` 以确保设备可访问 `http://localhost:3200`（如失败请手动执行）。
+- Android(Capacitor) 开发：脚本会先启动 Vite(0.0.0.0:3200)，并尝试 `adb reverse tcp:3200 tcp:3200`，随后通过 Capacitor 运行应用实现热更新。
+- 桌面(Tauri)开发：仍然保留，用于 Windows 打包与开发。
+
 ## 演示地址
 
 [Soybean演示](http://fun.wwsheng.cloud:5099/soy-admin)

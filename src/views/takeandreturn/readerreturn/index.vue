@@ -5,10 +5,10 @@
         <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important; margin-top: -16px">读码归还</h1>
       </div>
     </div>
-     <!-- 添加开始盘点按钮 -->
-      <div class="absolute top-0 right-4">
-        <n-button type="primary" @click="handleStartReturn">开始盘点</n-button>
-      </div>
+    <!-- 添加开始盘点按钮 -->
+    <div class="absolute top-0 right-4">
+      <n-button type="primary" @click="handleStartReturn">开始盘点</n-button>
+    </div>
     <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
     <Dialog
       :visible="showDialog"
@@ -27,8 +27,8 @@ import { debounce } from 'lodash';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
-import {  batchInventoryAPI, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
-import openOrder from "~/src/components/common/open-order.vue";
+import { batchInventoryAPI, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import openOrder from '~/src/components/common/open-order.vue';
 import { speakText } from '~/src/utils';
 import Dialog from './component/dialog.vue';
 const props = defineProps({
@@ -97,28 +97,26 @@ const handleStartReturn = async () => {
   // 显示弹窗
   showDialog.value = true;
   //  调用盘点接口
-  const duration = systemStore.systemSettings?.inventoryCountingTime || 5
+  const duration = systemStore.systemSettings?.inventoryCountingTime || 5;
   const deviceStore = useDeviceStore();
   const device = deviceStore.devices[0];
 
   try {
-    let response = await batchInventoryAPI(device.ipAddress as string, duration);
+    const response = await batchInventoryAPI(device.ipAddress as string, duration);
     if (response.error) {
-      message.error(response.message + "")
-      return;
+      message.error(`${response.message}`);
     }
-
   } catch (e) {
-    console.error("启动盘点失败:", e);
+    console.error('启动盘点失败:', e);
     return false;
   }
 };
 
 const debouncedProcess = debounce(async MAC => {
   try {
-     //判断dataList是否为空，为空直接return
-    if(inventoryData.value[MAC].RFID.length === 0){
-      message.warning("请先放置要归还的耗材！")
+    // 判断dataList是否为空，为空直接return
+    if (inventoryData.value[MAC].RFID.length === 0) {
+      message.warning('请先放置要归还的耗材！');
       return;
     }
     // inventoryData.value[MAC].isStopInventory = true;
@@ -130,7 +128,7 @@ const debouncedProcess = debounce(async MAC => {
     }
 
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : [],
+      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : []
     });
 
     if (data?.returnList && data.returnList.length > 0) {
@@ -307,8 +305,6 @@ onUnmounted(() => {
 });
 
 const emit = defineEmits(['clear-stock']);
-
-
 </script>
 
 <style scoped>

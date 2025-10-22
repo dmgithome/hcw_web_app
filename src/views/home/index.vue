@@ -163,7 +163,10 @@
               <button
                 v-if="
                   func.meta.permissions.includes(currentUserRole) &&
-                  !(currentScene === 'lowValueCabinet' && ['operation_mode','take_return_page', 'inventory_count'].includes(func.name)) &&
+                  !(
+                    currentScene === 'lowValueCabinet' &&
+                    ['operation_mode', 'take_return_page', 'inventory_count'].includes(func.name)
+                  ) &&
                   !(func.name === 'open' && !systemStore.systemSettings?.homepageOpenButton)
                 "
                 class="menu-btn"
@@ -599,7 +602,7 @@
                 <template #cover>
                   <div class="p-4 text-center">
                     <!-- 开门按钮图片，填充整个卡片 -->
-                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover" />
+                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover" decoding="async" />
                   </div>
                 </template>
               </n-card>
@@ -628,19 +631,27 @@
             "
           >
             <template v-for="(func, index) in functions" :key="index">
-  <div
-    v-if="isCardVisible(index) &&
-     !(currentScene === 'consumableHouse' && func.name === 'open') && 
-     !(func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn') &&
-      !(func.name === 'inventory_count' && systemStore.systemSettings?.fullInventoryMode !== 'Reader') && 
-      !(func.name === 'take_return_page' && systemStore.systemSettings?.takeReturnPage !== 'ReadertakeReturn')"
-    class="menu-btn"
-    :class="{ 'cursor-not-allowed': !headerRef?.isLoggedIn }"
-    style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px;"
-    @click="handleFunctionClick(func)">
-    {{ func.meta.title }}
-  </div>
-</template>
+              <div
+                v-if="
+                  isCardVisible(index) &&
+                  !(currentScene === 'consumableHouse' && func.name === 'open') &&
+                  !(
+                    func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn'
+                  ) &&
+                  !(func.name === 'inventory_count' && systemStore.systemSettings?.fullInventoryMode !== 'Reader') &&
+                  !(
+                    func.name === 'take_return_page' &&
+                    systemStore.systemSettings?.takeReturnPage !== 'ReadertakeReturn'
+                  )
+                "
+                class="menu-btn"
+                :class="{ 'cursor-not-allowed': !headerRef?.isLoggedIn }"
+                style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px"
+                @click="handleFunctionClick(func)"
+              >
+                {{ func.meta.title }}
+              </div>
+            </template>
           </div>
 
           <!-- 开门按钮-->
@@ -680,7 +691,7 @@
                 <template #cover>
                   <div class="p-4 text-center">
                     <!-- 开门按钮图片，填充整个卡片 -->
-                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover" />
+                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover" decoding="async" />
                   </div>
                 </template>
               </n-card>
@@ -709,6 +720,7 @@
               <img
                 src="/highvalue/returnhome.png"
                 style="width: 58px; height: 58px; margin-right: 24px; margin-top: 1px; cursor: pointer"
+                decoding="async"
                 @click="backHome"
               />
               <!-- 子菜单 -->
@@ -728,13 +740,16 @@
 
           <!-- 显示对应组件的内容 -->
           <div v-if="hasSubComponents">
-            <component
-              :is="activeComponent"
-              v-if="activeFunction?.name !== 'record'"
-              :selected-material="selectedMaterial"
-              @apply-stock="handleMaterialSelect"
-              @clear-stock="clearSelectedMaterial"
-            />
+            <template v-if="activeFunction?.name !== 'record'">
+              <keep-alive>
+                <component
+                  :is="activeComponent"
+                  :selected-material="selectedMaterial"
+                  @apply-stock="handleMaterialSelect"
+                  @clear-stock="clearSelectedMaterial"
+                />
+              </keep-alive>
+            </template>
 
             <!-- 记录查询页面 -->
             <div v-else>
@@ -742,25 +757,29 @@
               <RecordQuery
                 ref="recordQueryRef"
                 :images="recordImages"
-                :titles="subMenus.map((m: { meta: { title: any; }; }) => m?.meta.title || '')"
+                :titles="subMenus.map(m => m?.meta.title || '')"
                 @item-click="handleRecordClick"
               />
-              <component
-                :is="activeComponent"
-                :selected-material="selectedMaterial"
-                @clear-stock="clearSelectedMaterial"
-                @apply-stock="handleMaterialSelect"
-              />
+              <keep-alive>
+                <component
+                  :is="activeComponent"
+                  :selected-material="selectedMaterial"
+                  @clear-stock="clearSelectedMaterial"
+                  @apply-stock="handleMaterialSelect"
+                />
+              </keep-alive>
             </div>
           </div>
 
           <div v-else>
-            <component
-              :is="activeTab"
-              :selected-material="selectedMaterial"
-              @apply-stock="handleMaterialSelect"
-              @clear-stock="clearSelectedMaterial"
-            />
+            <keep-alive>
+              <component
+                :is="activeTab"
+                :selected-material="selectedMaterial"
+                @apply-stock="handleMaterialSelect"
+                @clear-stock="clearSelectedMaterial"
+              />
+            </keep-alive>
           </div>
         </n-drawer-content>
       </n-drawer>
@@ -779,14 +798,15 @@
 
 <script setup lang="tsx">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, onUnmounted } from 'vue';
+import { debounce } from 'lodash-es';
 
 // 屏幕方向检测
 const isLandscape = ref(window.innerWidth > window.innerHeight);
 
-// 监听屏幕方向变化
-const handleOrientationChange = () => {
+// 监听屏幕方向变化（加防抖，避免频繁重排）
+const handleOrientationChange = debounce(() => {
   isLandscape.value = window.innerWidth > window.innerHeight;
-};
+}, 150);
 
 // 模拟按钮显示状态（从localStorage读取）
 const isSimulateDoorButtonVisible = ref(JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false'));
@@ -903,8 +923,8 @@ onMounted(async () => {
   deviceStore.fetchDevices();
 
   systemStore.updateInventoryType('home');
+  // 每秒仅执行业务轮询，避免在主页组件内更新时钟引起整页重渲染
   timer = setInterval(() => {
-    currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
     inventoryStore.autoSubmitTakeOrResult();
   }, 1000);
 
@@ -917,8 +937,8 @@ onMounted(async () => {
   }
 
   // 添加屏幕方向变化监听器
-  window.addEventListener('resize', handleOrientationChange);
-  window.addEventListener('orientationchange', handleOrientationChange);
+  window.addEventListener('resize', handleOrientationChange as any, { passive: true } as any);
+  window.addEventListener('orientationchange', handleOrientationChange as any, { passive: true } as any);
 
   // 添加localStorage变化监听器
   window.addEventListener('storage', handleStorageChange);
@@ -1071,7 +1091,7 @@ const activeComponent = computed(() => {
   return activeFunction.value?.meta.component;
 });
 // 实时时间显示
-const currentTime = ref('');
+// 移除主页组件内的时钟响应式状态（时间显示在 Header 组件内独立维护）
 let timer: NodeJS.Timer;
 // 移除原有的lowValueTimer，使用统一定时器
 
@@ -1267,15 +1287,15 @@ function handleUpdateValue() {
 }
 const isCardVisible = (index: number) => {
   // 检查是否是退出登录后显示首页的场景
-  const isExitToHomepage = !authStore.userInfo.userRole && 
-                           systemStore.systemSettings?.systemExitLoginDisplayPage === "homepage";
-  
+  const isExitToHomepage =
+    !authStore.userInfo.userRole && systemStore.systemSettings?.systemExitLoginDisplayPage === 'homepage';
+
   // 如果是退出登录后显示首页的场景
   if (isExitToHomepage) {
     // 只显示记录查询、库存查询、申领和预警模块
     return [0, 1, 2, 3].includes(index);
   }
-  
+
   if (!currentUserRole.value) return false;
 
   // 管理员和运维人员可见全部
@@ -1493,8 +1513,8 @@ onBeforeUnmount(() => {
   // alertTimer已移除，使用统一定时器管理
 
   // 清理屏幕方向变化监听器
-  window.removeEventListener('resize', handleOrientationChange);
-  window.removeEventListener('orientationchange', handleOrientationChange);
+  window.removeEventListener('resize', handleOrientationChange as any);
+  window.removeEventListener('orientationchange', handleOrientationChange as any);
 
   // 清理localStorage变化监听器
   window.removeEventListener('storage', handleStorageChange);

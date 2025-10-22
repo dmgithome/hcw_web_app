@@ -8,9 +8,10 @@
               v-if="!isDoorhomeRoute"
               src="/highvalue/userbackground.png"
               class="absolute inset-0 w-full h-full object-cover"
+              decoding="async"
             />
             <div class="flex items-center relative z-10">
-              <img src="/highvalue/account(x1).png" class="w-9 h-9" />
+              <img src="/highvalue/account(x1).png" class="w-9 h-9" decoding="async" />
               <n-text :class="textClass" class="text-base mx-2" style="font-size: 16px !important">
                 {{ userName }}
               </n-text>
@@ -20,7 +21,7 @@
         <n-button v-if="auth.userInfo?.userName" text class="p-0" @click="handleLogout">
           <div class="relative">
             <!-- 路由为doorhome时移除退出图片 -->
-            <img v-if="!isDoorhomeRoute" src="/highvalue/exit.png" class="w-18 h-9" alt="退出登录" />
+            <img v-if="!isDoorhomeRoute" src="/highvalue/exit.png" class="w-18 h-9" alt="退出登录" decoding="async" />
             <span :class="textClass" class="absolute inset-0 flex items-center justify-center" style="font-size: 14px">
               退出登录
             </span>
@@ -34,6 +35,7 @@
               class="w-22 h-10 mt-1"
               style="margin-left: -13px"
               alt="登录"
+              decoding="async"
             />
             <span
               :class="textClass"
@@ -197,6 +199,15 @@ const titleClass = computed(() =>
   --header-height: 60px;
   height: var(--header-height);
   background: rgb(var(--primary-color));
+}
+
+/* 移动端/安卓端：让独立页面头部在安全区内固定显示 */
+.global-header {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 1000;
+  width: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .global-header {

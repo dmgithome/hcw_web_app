@@ -1,11 +1,11 @@
 <template>
-    <!-- 新增：耗材查询加载弹窗 -->
-    <div v-if="isQueryingStock" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
-        <n-spin size="medium" />
-        <span class="text-lg">正在查询耗材信息，请稍候...</span>
-      </div>
+  <!-- 新增：耗材查询加载弹窗 -->
+  <div v-if="isQueryingStock" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="p-6 rounded-lg flex items-center space-x-3 bg-white dark:bg-gray-800">
+      <n-spin size="medium" />
+      <span class="text-lg">正在查询耗材信息，请稍候...</span>
     </div>
+  </div>
   <n-drawer
     :show="visible"
     placement="bottom"
@@ -66,6 +66,7 @@
               :data="tableData"
               class="flex-1 overflow-auto"
               :style="{ maxHeight: 'calc(100vh - 18rem)' }"
+              :virtual-scroll="true"
               flex-height
             />
           </div>

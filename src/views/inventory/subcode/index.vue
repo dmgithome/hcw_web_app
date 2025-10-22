@@ -61,7 +61,7 @@
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table :columns="columns" :data="inventoryList" @update:sorter="handleSorterChange" />
+    <n-data-table :columns="columns" :data="inventoryList" :virtual-scroll="true" :max-height="'70vh'" @update:sorter="handleSorterChange" />
   </div>
   <TablePaginate
     :total="pagination.totalItems"

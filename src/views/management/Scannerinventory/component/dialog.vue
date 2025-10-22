@@ -242,9 +242,8 @@ const handleSubmit = (payload: { method: string; rfid: string; type: string }) =
       props.rowData.detailData = props.rowData.detailData.filter(item => item.rfid !== payload.rfid);
       props.rowData.stockNum = props.rowData.detailData.length;
       nextTick(() => {
-      pagination.value.totalItems = props.rowData.detailData.length;
-     })
-     
+        pagination.value.totalItems = props.rowData.detailData.length;
+      });
     }
 
     // 判断当前盘点数量和实际库存数量是否一致

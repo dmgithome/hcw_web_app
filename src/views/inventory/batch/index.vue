@@ -58,7 +58,7 @@
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" @update:sorter="handleSorter" />
+    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" :virtual-scroll="true" :max-height="'70vh'" @update:sorter="handleSorter" />
   </div>
   <TablePaginate
     :total="pagination.totalItems"

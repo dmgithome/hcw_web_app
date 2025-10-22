@@ -82,7 +82,7 @@
     </div>
     <!-- 表格区域 -->
     <div class="mt-4">
-      <n-data-table :columns="columns" :data="tableData" />
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <TablePaginate
       :total="pagination.totalItems"

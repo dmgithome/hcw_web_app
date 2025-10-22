@@ -242,7 +242,7 @@ const initInputReadonly = () => {
  * 5. 更新表格数据并提供用户反馈
  * 6. 验证扫描的耗材是否在退库单中
  */
-const handleScannerInput = async (consumablePackage?:Array<string>) => {
+const handleScannerInput = async (consumablePackage?: Array<string>) => {
   if (!scannerInput.value) {
     message.error('请输入院内码或条形码');
     return;
@@ -292,7 +292,6 @@ const handleScannerInput = async (consumablePackage?:Array<string>) => {
           message.warning(`扫描到${invalidItems.length}个耗材不在当前退库单中，已忽略`, {
             duration: 2000 // 设置提示停留时间为5秒
           });
-        
         }
 
         // 处理有效的耗材数据
@@ -324,21 +323,19 @@ const handleScannerInput = async (consumablePackage?:Array<string>) => {
       }
 
       if (notInStockData && notInStockData.length > 0) {
-		if(!consumablePackage || consumablePackage.length <= 0){
-        message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
-		}
-		const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: { data: any[] } } };
-		if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
-        // 耗材包数据
-       let _consumablePackage = stockData.items;
-        // 并将数组对象中rfid提取出来
-       let _consumablePackagefidList = _consumablePackage.map(item => item.rfid);
-		handleScannerInput(_consumablePackagefidList);
-		}
-		else{
-			message.warning(`${currentBarcode} 未入库耗材`);
-		}
-
+        if (!consumablePackage || consumablePackage.length <= 0) {
+          message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
+        }
+        const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: { data: any[] } } };
+        if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
+          // 耗材包数据
+          const _consumablePackage = stockData.items;
+          // 并将数组对象中rfid提取出来
+          const _consumablePackagefidList = _consumablePackage.map(item => item.rfid);
+          handleScannerInput(_consumablePackagefidList);
+        } else {
+          message.warning(`${currentBarcode} 未入库耗材`);
+        }
       }
 
       if (returnList && returnList.length > 0) {

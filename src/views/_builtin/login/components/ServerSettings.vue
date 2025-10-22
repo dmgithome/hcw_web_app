@@ -1,54 +1,90 @@
 <template>
   <n-modal :show="visible" @update:show="$emit('update:visible', $event)">
     <n-card
-      style="width: 600px"
-      title="服务器设置"
-      :header-style="{ padding: '20px 24px', fontSize: '20px' }"
-      :content-style="{ padding: '0 24px 20px' }"
+      class="settings-card"
+      :title="''"
+      :header-style="{ padding: '16px 20px' }"
+      :content-style="{ padding: '0 20px 16px' }"
     >
-      <n-form :model="formData" label-placement="left" label-width="120">
-        <n-form-item label="后端服务器地址" required>
-          <div class="flex items-center gap-2 w-full">
-            <n-input
-              v-model:value="formData.serverAddress"
-              placeholder="例如: http://192.168.1.100:5099"
-              class="flex-1"
-              :status="serverAddressStatus"
-              @blur="validateServerAddressInput"
-            />
-            <n-button
-              size="small"
-              type="primary"
-              :loading="testingConnection"
-              :disabled="!formData.serverAddress"
-              @click="testServerConnection"
-            >
-              测试连接
-            </n-button>
+      <div class="settings-header">
+        <div class="settings-title">
+          <div class="title-dot" />
+          <div>
+            <div class="title-text">服务器设置</div>
+            <div class="title-sub">为应用配置后端 API 地址，保存后立即生效</div>
           </div>
-          <div class="text-gray-500 text-sm mt-1">留空则使用默认配置 ({{ defaultServerAddress }})</div>
-          <div v-if="serverAddressError" class="text-red-500 text-sm mt-1">
-            {{ serverAddressError }}
-          </div>
-        </n-form-item>
+        </div>
+      </div>
 
-        <n-form-item label="当前状态">
-          <div class="flex items-center gap-2">
-            <n-tag :type="connectionStatus.type">
-              {{ connectionStatus.text }}
-            </n-tag>
-            <span class="text-sm text-gray-500">
-              {{ currentServerUrl }}
-            </span>
+      <n-grid :x-gap="16" :y-gap="16" :cols="24" class="mt-4">
+        <n-gi :span="16">
+          <n-form :model="formData" label-placement="top">
+            <n-form-item label="后端服务器地址" required>
+              <n-space vertical size="small" class="w-full">
+                <n-input
+                  v-model:value="formData.serverAddress"
+                  placeholder="例如: http://192.168.2.62:5099 或 http://127.0.0.1:5099"
+                  size="large"
+                  :status="serverAddressStatus"
+                  @blur="validateServerAddressInput"
+                />
+
+                <n-space wrap>
+                  <n-tag v-for="s in suggestions" :key="s" class="suggestion" @click="applySuggestion(s)">
+                    {{ s }}
+                  </n-tag>
+                </n-space>
+
+                <n-space>
+                  <n-button type="primary" :loading="testingConnection" @click="testServerConnection">
+                    测试连接
+                  </n-button>
+                  <n-button @click="resetToDefault">使用默认 ({{ defaultServerAddress }})</n-button>
+                </n-space>
+
+                <n-alert :type="connectionStatus.type" :show-icon="true">
+                  <div class="status-line">
+                    <span class="status-text">{{ connectionStatus.text }}</span>
+                    <span class="status-url">{{ currentServerUrl }}</span>
+                  </div>
+                  <template #icon>
+                    <n-icon v-if="connectionStatus.type==='success'" color="#18a058">
+                      <i class="i-ion:checkmark-circle-outline" />
+                    </n-icon>
+                    <n-icon v-else-if="connectionStatus.type==='warning'" color="#f0a020">
+                      <i class="i-ion:alert-circle-outline" />
+                    </n-icon>
+                    <n-icon v-else color="#d03050">
+                      <i class="i-ion:close-circle-outline" />
+                    </n-icon>
+                  </template>
+                </n-alert>
+
+                <div v-if="serverAddressError" class="error-text">
+                  {{ serverAddressError }}
+                </div>
+              </n-space>
+            </n-form-item>
+          </n-form>
+        </n-gi>
+        <n-gi :span="8">
+          <div class="tips-panel">
+            <div class="tips-title">使用建议</div>
+            <ul class="tips-list">
+              <li>后端在 PC 上: 例如 <code>http://192.168.2.62:5099</code></li>
+              <li>后端与前端同机(安卓 Termux): <code>http://127.0.0.1:5099</code></li>
+              <li>保存后会自动刷新，新的地址立即生效</li>
+              <li>若使用 http，已在 App 中放行明文访问</li>
+            </ul>
           </div>
-        </n-form-item>
-      </n-form>
+        </n-gi>
+      </n-grid>
 
       <template #footer>
         <n-divider class="!m-0" />
-        <div class="flex justify-end gap-3 px-4 py-3">
-          <n-button size="medium" @click="handleCancel">取消</n-button>
-          <n-button size="medium" type="primary" :loading="saving" @click="handleSave">保存设置</n-button>
+        <div class="footer-bar">
+          <n-button @click="handleCancel">取消</n-button>
+          <n-button type="primary" :loading="saving" @click="handleSave">保存</n-button>
         </div>
       </template>
     </n-card>
@@ -58,6 +94,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useMessage } from 'naive-ui';
+import { useNetworkStore } from '@/store/modules/network';
 import { getServiceEnvConfig } from '~/.env-config';
 
 interface Props {
@@ -73,11 +110,10 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const message = useMessage();
+const networkStore = useNetworkStore();
 
 // 表单数据
-const formData = ref({
-  serverAddress: ''
-});
+const formData = ref({ serverAddress: '' });
 
 // 状态变量
 const testingConnection = ref(false);
@@ -86,9 +122,18 @@ const serverAddressStatus = ref<'success' | 'warning' | 'error' | undefined>(und
 const serverAddressError = ref('');
 
 // 获取默认服务器地址
-const defaultServerAddress = computed(() => {
-  const { url } = getServiceEnvConfig(import.meta.env);
-  return url;
+const defaultServerAddress = computed(() => getServiceEnvConfig(import.meta.env).url);
+
+// 常用地址建议（动态构造）
+const suggestions = computed(() => {
+  const items = new Set<string>();
+  const def = defaultServerAddress.value;
+  if (def) items.add(def);
+  // 用户当前给定的 PC 地址（本项目场景）
+  items.add('http://192.168.2.62:5099');
+  // 常见本机
+  items.add('http://127.0.0.1:5099');
+  return Array.from(items);
 });
 
 // 获取当前使用的服务器地址
@@ -208,7 +253,11 @@ const testServerConnection = async () => {
       ? formData.value.serverAddress.slice(0, -1)
       : formData.value.serverAddress;
 
-    const testUrls = [`${baseUrl}/api/health`, `${baseUrl}/api/system/getSystemSettingList`, `${baseUrl}/`];
+    const testUrls = [
+      `${baseUrl}/api/v1/system/util/version`,
+      `${baseUrl}/api/hv3/system/getSystemSettingList`,
+      `${baseUrl}/`
+    ];
 
     let success = false;
     let lastError = null;
@@ -240,13 +289,27 @@ const testServerConnection = async () => {
     }
 
     if (success) {
+      // 测试成功：更新全局网络状态为 Online，
+      // 以便登录页去除“服务器不可达”提示并允许点击“确认”
+      try {
+        networkStore.markOnline();
+      } catch (_) {
+        // 忽略状态切换异常
+      }
       message.success('服务器连接测试成功！服务器可正常访问');
     } else {
       console.error('服务器连接测试失败:', lastError);
+      // 测试失败：同步为“服务器不可达/超时”离线状态，便于 UI 呈现
+      try {
+        networkStore.markOffline('server');
+      } catch (_) {}
       message.error('服务器连接测试失败，请检查地址是否正确或服务器是否可访问');
     }
   } catch (error) {
     console.error('服务器连接测试失败:', error);
+    try {
+      networkStore.markOffline('server');
+    } catch (_) {}
     message.error('服务器连接测试失败，请检查地址是否正确或服务器是否可访问');
   } finally {
     testingConnection.value = false;
@@ -288,14 +351,14 @@ const handleSave = async () => {
 
     localStorage.setItem('systemSettings', JSON.stringify(newSettings));
 
-    // 更新请求baseURL（无论是否有自定义地址，都需要重新评估）
+    // 更新请求baseURL（开发环境走代理，不覆盖为直连地址）
     const { updateRequestBaseURL } = await import('@/service/request');
-    updateRequestBaseURL(formData.value.serverAddress.trim());
-
-    // 强制刷新页面以确保所有请求都使用新配置
-    setTimeout(() => {
-      window.location.reload();
-    }, 1000);
+    const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
+    if (usingProxy) {
+      updateRequestBaseURL();
+    } else {
+      updateRequestBaseURL(formData.value.serverAddress.trim());
+    }
 
     message.success('服务器设置保存成功！');
     emit('saved');
@@ -314,60 +377,89 @@ const handleSave = async () => {
 const handleCancel = () => {
   emit('update:visible', false);
 };
+
+function applySuggestion(s: string) {
+  formData.value.serverAddress = s;
+  validateServerAddressInput();
+}
+
+function resetToDefault() {
+  formData.value.serverAddress = defaultServerAddress.value || '';
+  validateServerAddressInput();
+}
 </script>
 
 <style scoped>
-.flex {
+.settings-card {
+  width: min(860px, 92vw);
+  border-radius: 14px;
+}
+.settings-header {
   display: flex;
-}
-
-.items-center {
   align-items: center;
+  justify-content: space-between;
 }
-
-.gap-2 {
-  gap: 0.5rem;
+.settings-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-
-.gap-3 {
-  gap: 0.75rem;
+.title-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #cadfff, #1a469a);
 }
-
-.w-full {
-  width: 100%;
+.title-text {
+  font-size: 18px;
+  font-weight: 600;
 }
-
-.flex-1 {
-  flex: 1;
+.title-sub {
+  font-size: 12px;
+  color: #909399;
 }
-
-.text-sm {
-  font-size: 0.875rem;
+.suggestion {
+  cursor: pointer;
+  user-select: none;
 }
-
-.text-gray-500 {
-  color: #6b7280;
+.status-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
 }
-
-.text-red-500 {
-  color: #ef4444;
+.status-text {
+  font-weight: 500;
 }
-
-.mt-1 {
-  margin-top: 0.25rem;
+.status-url {
+  font-size: 12px;
+  color: #909399;
 }
-
-.justify-end {
+.error-text {
+  color: #d03050;
+  font-size: 12px;
+}
+.tips-panel {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.tips-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.tips-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #666;
+}
+.footer-bar {
+  display: flex;
   justify-content: flex-end;
-}
-
-.px-4 {
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-
-.py-3 {
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
+  gap: 12px;
+  padding: 10px 16px;
 }
 </style>

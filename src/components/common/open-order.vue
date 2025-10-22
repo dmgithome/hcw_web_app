@@ -2,7 +2,7 @@
   <n-card v-if="visible" hoverable style="width: 8rem" :style="cardStyle" @click="handleClick">
     <template #cover>
       <div class="text-center">
-        <img src="/highvalue/door.png" alt="开门" class="full-size-image" style="width: 68%" />
+        <img src="/highvalue/door.png" alt="开门" class="full-size-image" style="width: 68%" decoding="async" />
       </div>
     </template>
   </n-card>

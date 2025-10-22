@@ -16,6 +16,8 @@ import { handleRefreshToken } from './helpers';
 
 type RefreshRequestQueue = (config: AxiosRequestConfig) => void;
 
+const REQUEST_TIMEOUT = 10_000;
+
 /**
  * 封装axios请求类
  * @author Soybean<honghuangdc@gmail.com>
@@ -48,6 +50,7 @@ export default class AmisAxiosInstance {
     this.setInterceptor();
     this.isRefreshing = false;
     this.retryQueues = [];
+    this.instance.defaults.timeout = REQUEST_TIMEOUT;
   }
 
   /** 设置请求拦截器 */
@@ -55,6 +58,7 @@ export default class AmisAxiosInstance {
     this.instance.interceptors.request.use(
       async config => {
         const method = config.method;
+        config.timeout = config.timeout ?? REQUEST_TIMEOUT;
         if (method !== 'post' && method !== 'put' && method !== 'patch') {
           if (config.data) {
             config.params = config.data;
@@ -126,8 +130,12 @@ export default class AmisAxiosInstance {
           }
           // token失效
           if (backend?.code === 403) {
+            // 仅在已有登录态时触发整页刷新，避免未登录时在登录页形成刷新死循环
+            const hadToken = Boolean(getToken());
             clearAuthStorage();
-            window.location.reload();
+            if (hadToken) {
+              window.location.reload();
+            }
           }
           // token失效, 刷新token
           if (REFRESH_TOKEN_CODE.includes(backend[codeKey])) {

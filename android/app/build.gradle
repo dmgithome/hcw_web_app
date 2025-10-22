@@ -3,6 +3,7 @@ apply plugin: 'com.android.application'
 android {
     namespace "com.hv.cabinet"
     compileSdk rootProject.ext.compileSdkVersion
+    buildToolsVersion "35.0.0"
     defaultConfig {
         applicationId "com.hv.cabinet"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -21,6 +22,10 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 }
 
@@ -43,6 +48,14 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// Override Java version back to 17 after capacitor.build.gradle (which sets 21)
+android {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')

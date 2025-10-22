@@ -58,7 +58,7 @@
     </div>
 
     <!-- 数据表格 -->
-    <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" />
+    <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" :virtual-scroll="true" :max-height="'70vh'" />
     <!-- 添加分页组件 -->
     <TablePaginate
       :total="pagination.totalItems"

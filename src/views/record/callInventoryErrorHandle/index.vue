@@ -70,7 +70,7 @@
     </div>
     <!-- 表格区域 -->
     <div class="mt-4">
-      <n-data-table :columns="columns" :data="tableData" />
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <TablePaginate
       :total="pagination.totalItems"
@@ -209,14 +209,14 @@ const columns = ref([
     // 自定义渲染函数，将处理方式代码转换为中文显示
     render: (row: { handleType: 'takeAway' | 'correctRecord' | 'return' }) => {
       const statusMap = {
-        'takeAway': '取走耗材', // 取走耗材处理方式
-        'correctRecord': '修正记录', // 修正记录处理方式
-        'return': '放回耗材', // 放回耗材处理方式
-        'disappear': '取走耗材', // 取走耗材（超量）处理方式
-        'errortake': '异常取用' // 异常取用处理方式
-      } as const;  // 添加类型断言确保类型安全
-      return h("span", statusMap[row.handleType]); // 返回对应的中文显示
-    },
+        takeAway: '取走耗材', // 取走耗材处理方式
+        correctRecord: '修正记录', // 修正记录处理方式
+        return: '放回耗材', // 放回耗材处理方式
+        disappear: '取走耗材', // 取走耗材（超量）处理方式
+        errortake: '异常取用' // 异常取用处理方式
+      } as const; // 添加类型断言确保类型安全
+      return h('span', statusMap[row.handleType]); // 返回对应的中文显示
+    }
   },
   {
     title: () => createTableHeader('说明'),

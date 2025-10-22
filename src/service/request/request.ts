@@ -1,7 +1,21 @@
 import { ref } from 'vue';
 import type { Ref } from 'vue';
 import type { AxiosInstance, AxiosRequestConfig } from 'axios';
+// Capacitor native HTTP to bypass CORS on Android
+// Lazy import to avoid breaking web builds if plugin not present
+let Capacitor: any = undefined;
+let CapacitorHttp: any = undefined;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const cap = require('@capacitor/core');
+  Capacitor = cap?.Capacitor;
+  CapacitorHttp = cap?.CapacitorHttp;
+} catch (_) {}
+import { getToken } from '@/store/modules/auth/helpers';
 import { useBoolean, useLoading } from '@/hooks';
+import { useNetworkStore } from '@/store/modules/network';
+import { getPinia } from '@/store';
+import { NETWORK_ERROR_CODE, NETWORK_ERROR_MSG, REQUEST_TIMEOUT_CODE, REQUEST_TIMEOUT_MSG } from '@/config';
 import CustomAxiosInstance from './instance';
 import AmisAxiosInstance from './amis_instance';
 
@@ -12,6 +26,16 @@ interface RequestParam {
   method?: RequestMethod;
   data?: any;
   axiosConfig?: AxiosRequestConfig;
+}
+
+const REQUEST_TIMEOUT = 10_000;
+
+function getNetworkStoreSafely() {
+  try {
+    return useNetworkStore(getPinia());
+  } catch (_) {
+    return null;
+  }
 }
 
 /**
@@ -34,12 +58,16 @@ export function createRequest(axiosConfig: AxiosRequestConfig, backendConfig?: S
     const { url } = param;
     const method = param.method || 'get';
     const { instance } = customInstance;
+    const finalConfig: AxiosRequestConfig = {
+      ...(param.axiosConfig || {}),
+      timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT
+    };
     const res = (await getRequestResponse({
       instance,
       method,
       url,
       data: param.data,
-      config: param.axiosConfig
+      config: finalConfig
     })) as Service.RequestResult<T>;
 
     return res;
@@ -105,12 +133,16 @@ export function createAmisRequest(axiosConfig: AxiosRequestConfig, backendConfig
     const { url } = param;
     const method = param.method || 'get';
     const { instance } = customInstance;
+    const finalConfig: AxiosRequestConfig = {
+      ...(param.axiosConfig || {}),
+      timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT
+    };
     const res = (await getRequestResponse({
       instance,
       method,
       url,
       data: param.data,
-      config: param.axiosConfig
+      config: finalConfig
     })) as Service.RequestResult<T>;
 
     return res;
@@ -209,7 +241,10 @@ export function createHookRequest(axiosConfig: AxiosRequestConfig, backendConfig
       method,
       url,
       data: param.data,
-      config: param.axiosConfig
+      config: {
+        ...(param.axiosConfig || {}),
+        timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT
+      }
     }).then(handleRequestResult);
 
     return {
@@ -273,12 +308,108 @@ async function getRequestResponse(params: {
   config?: AxiosRequestConfig;
 }) {
   const { instance, method, url, data, config } = params;
+  const networkStore = getNetworkStoreSafely();
+  const finalTimeout = config?.timeout ?? REQUEST_TIMEOUT;
+  // Prefer native HTTP on Android/iOS to avoid CORS problems
+  const isNative = Boolean(Capacitor?.isNativePlatform && Capacitor.isNativePlatform());
+  if (isNative && CapacitorHttp) {
+    // Compose full URL
+    const base = config?.baseURL || instance?.defaults?.baseURL || '';
+    const isAbs = /^https?:\/\//i.test(url);
+    const fullUrl = isAbs ? url : [base?.replace(/\/$/, ''), url?.replace(/^\//, '')].filter(Boolean).join('/');
+    const headers = Object.assign(
+      { 'Content-Type': 'application/json' },
+      (instance?.defaults as any)?.headers?.common || {},
+      config?.headers || {}
+    ) as Record<string, string>;
+    // Attach token if exists
+    const token = getToken();
+    if (token && !headers['Authorization']) headers['Authorization'] = `Bearer ${token}`;
 
-  let res: any;
-  if (method === 'get' || method === 'delete') {
-    res = await instance[method](url, config);
-  } else {
-    res = await instance[method](url, data, config);
+    const requestWithTimeout = () =>
+      new Promise<any>((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          const timeoutError: any = new Error(REQUEST_TIMEOUT_MSG);
+          timeoutError.code = REQUEST_TIMEOUT_CODE;
+          reject(timeoutError);
+        }, finalTimeout);
+
+        CapacitorHttp.request({
+          url: fullUrl,
+          method: method.toUpperCase(),
+          headers,
+          data: method === 'get' || method === 'delete' ? undefined : data,
+          params: config?.params as any,
+          timeout: finalTimeout
+        })
+          .then(response => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(response);
+          })
+          .catch(error => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(error);
+          });
+      });
+
+    try {
+      const resp = await requestWithTimeout();
+      networkStore?.markOnline();
+      // If backend already returns {status,data,message} pass through
+      const payload = resp?.data;
+      if (payload && typeof payload === 'object' && 'status' in payload && 'data' in payload) {
+        return {
+          ...payload,
+          error: null
+        };
+      }
+      // Fallback wrap
+      return {
+        status: 200,
+        msg: '处理成功',
+        data: resp?.data,
+        error: null
+      };
+    } catch (err: any) {
+      const isTimeout =
+        err?.code === REQUEST_TIMEOUT_CODE || err?.status === 408 || err?.message?.includes('timeout');
+      const errorResult: Service.RequestError = {
+        type: 'axios',
+        code: isTimeout ? REQUEST_TIMEOUT_CODE : err?.code || err?.status || NETWORK_ERROR_CODE,
+        msg: isTimeout ? REQUEST_TIMEOUT_MSG : err?.message || NETWORK_ERROR_MSG
+      };
+      networkStore?.markOffline(isTimeout ? 'request-timeout' : 'browser');
+      return {
+        error: errorResult,
+        status: errorResult.code,
+        msg: errorResult.msg,
+        data: null
+      };
+    }
   }
-  return res;
+  // Web path: use axios instance
+  let res: any;
+  const finalConfig: AxiosRequestConfig = {
+    ...(config || {}),
+    timeout: finalTimeout
+  };
+  try {
+    if (method === 'get' || method === 'delete') {
+      res = await instance[method](url, finalConfig);
+    } else {
+      res = await instance[method](url, data, finalConfig);
+    }
+    networkStore?.markOnline();
+    return res;
+  } catch (error) {
+    networkStore?.markOffline(window.navigator.onLine ? 'request-timeout' : 'browser');
+    throw error;
+  }
 }

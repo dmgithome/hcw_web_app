@@ -20,6 +20,10 @@ export default defineConfig(configEnv => {
       }
     },
     define: viteDefine,
+    // 开发与构建统一通过 esbuild 丢弃 console/debugger，降低运行期开销（不影响业务逻辑）
+    esbuild: {
+      drop: ['console', 'debugger']
+    },
     plugins: setupVitePlugins(viteEnv),
     css: {
       preprocessorOptions: {
@@ -57,7 +61,22 @@ export default defineConfig(configEnv => {
         output: {
           entryFileNames: `assets/[name].js`,
           chunkFileNames: `assets/[name].js`,
-          assetFileNames: `assets/[name].[ext]`
+          assetFileNames: `assets/[name].[ext]`,
+          // 基于依赖库进行手动拆包，优化首屏与页面切换（不影响业务逻辑）
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('/naive-ui/')) return 'vendor-naive';
+              if (id.includes('/echarts/')) return 'vendor-echarts';
+              if (id.includes('/xgplayer')) return 'vendor-xgplayer';
+              if (id.includes('/vditor')) return 'vendor-vditor';
+              if (id.includes('/mqtt/')) return 'vendor-mqtt';
+              if (id.includes('/vue-router/')) return 'vendor-router';
+              if (id.includes('/pinia/')) return 'vendor-pinia';
+              if (id.includes('/dayjs/')) return 'vendor-dayjs';
+              // 其余三方依赖归入 vendor
+              return 'vendor';
+            }
+          }
         }
       }
     }
