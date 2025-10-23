@@ -15,6 +15,12 @@ function readCachedSystemSettings(): SystemSettings {
 async function syncRequestBaseURL(settings: SystemSettings) {
   const { updateRequestBaseURL } = await import('@/service/request');
   const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
+  // Android 构建下强制使用环境配置地址，避免被缓存/服务端 serverAddress 覆盖为 localhost
+  const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+  if (isAndroidBuild) {
+    updateRequestBaseURL();
+    return;
+  }
   if (usingProxy) {
     updateRequestBaseURL();
   } else if (settings?.serverAddress && settings.serverAddress.trim().length > 0) {
@@ -130,7 +136,9 @@ export const useSystemStore = defineStore('system', {
         (async () => {
           try {
             const slow = fetchSystemSettingList();
-            const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+            const fastTimeout = new Promise<null>(resolve => {
+              setTimeout(() => resolve(null), timeoutMs);
+            });
             const res = (await Promise.race([slow as any, fastTimeout])) as any;
             if (res && res.data) {
               this.systemSettings = res.data;
@@ -151,7 +159,9 @@ export const useSystemStore = defineStore('system', {
       // No cache available or forced: try with short timeout, then fallback to cache
       try {
         const slow = fetchSystemSettingList();
-        const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+        const fastTimeout = new Promise<null>(resolve => {
+          setTimeout(() => resolve(null), timeoutMs);
+        });
         const res = (await Promise.race([slow as any, fastTimeout])) as any;
         if (res && res.error) throw res.error;
         if (res && res.data) {

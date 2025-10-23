@@ -1,12 +1,12 @@
 import { createApp } from 'vue';
 import { useMqttStore } from '@/store/mqtt';
+import { updateRequestBaseURL } from '@/service/request';
 import App from './App.vue';
 import AppLoading from './components/common/app-loading.vue';
 import { setupDirectives } from './directives';
 import { setupRouter } from './router';
 import { setupAssets } from './plugins';
 import { setupStore, useNetworkStore } from './store';
-import { updateRequestBaseURL } from '@/service/request';
 import { setupI18n } from './locales';
 import { useInventoryStore } from './store/modules/inventory';
 
@@ -28,16 +28,22 @@ async function setupApp() {
 
   // 运行时读取本地保存的后端地址，优先于构建时默认值
   try {
-    const saved = localStorage.getItem('systemSettings');
-    if (saved) {
-      const obj = JSON.parse(saved);
-      const addr = obj?.serverAddress;
-      const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
-      if (!usingProxy && typeof addr === 'string' && addr.trim().length > 0) {
-        updateRequestBaseURL(addr.trim());
-      } else if (usingProxy) {
-        // 开发环境走代理，保持默认基址
-        updateRequestBaseURL();
+    // Android 构建下锁定使用环境配置的地址，避免被历史的 localhost/127.0.0.1 等覆盖
+    const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+    if (isAndroidBuild) {
+      updateRequestBaseURL();
+    } else {
+      const saved = localStorage.getItem('systemSettings');
+      if (saved) {
+        const obj = JSON.parse(saved);
+        const addr = obj?.serverAddress;
+        const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
+        if (!usingProxy && typeof addr === 'string' && addr.trim().length > 0) {
+          updateRequestBaseURL(addr.trim());
+        } else if (usingProxy) {
+          // 开发环境走代理，保持默认基址
+          updateRequestBaseURL();
+        }
       }
     }
   } catch (e) {
