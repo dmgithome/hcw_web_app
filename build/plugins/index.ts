@@ -16,7 +16,7 @@ import pwa from './pwa';
  * vite插件
  * @param viteEnv - 环境变量配置
  */
-export function setupVitePlugins(viteEnv: ImportMetaEnv): (PluginOption | PluginOption[])[] {
+export function setupVitePlugins(viteEnv: ImportMetaEnv, isBuild = false): (PluginOption | PluginOption[])[] {
   const plugins = [
     vue({
       script: {
@@ -24,7 +24,8 @@ export function setupVitePlugins(viteEnv: ImportMetaEnv): (PluginOption | Plugin
       }
     }),
     vueJsx(),
-    VueDevtools(),
+    // 仅开发模式启用 Devtools，避免生产包注入监听开销
+    ...(!isBuild ? [VueDevtools()] : []),
     ...unplugin(viteEnv),
     unocss(),
     // mock(viteEnv),不需要mock
