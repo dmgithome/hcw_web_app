@@ -313,10 +313,7 @@ function handletMqttMessage() {
       }
       EPCList.value.push(EPC);
       // 将信息保存到inStockCabinet
-      const decodedEPC =
-        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
-          ? TranscodingUtils.asciiToString(EPC)
-          : EPC;
+      const decodedEPC = EPC;
 
       if (inStockCabinet.value && inStockCabinet.value[MAC]) {
         if (!inStockCabinet.value[MAC].RFID.includes(decodedEPC)) {
@@ -341,36 +338,7 @@ function handletMqttMessage() {
     }
   });
 
-  // // 监听停止盘点消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, async payload => {
-    const { ReaderId: MAC, IsStopped = '' } = payload;
-    // 增加存在性检查
-    if (IsStopped !== '' && IsStopped === false) {
-      // 无论成功失败都关闭弹窗
-      // 盘点完成
-      if (inStockCabinet.value && inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
-        debouncedConsumeApi(MAC); // 使用防抖函数
-      }
-      showModal.value = false;
-    } else if (IsStopped === true) {
-      // 被中断
-      message.warning(`盘点被中断，有可能是因为柜门被打开！`);
-      showModal.value = false; // 无论成功失败都关闭弹窗
-      currentCount.value = 0; // 重置计数
-      EPCList.value = []; // 清空 EPCList
-      inStockCabinet.value[MAC].RFID = []; // 清空该货柜的 RFID 列表
-    } else {
-      // 开始盘点
-      // 显示加载框
-      // message.info(`准备开始盘点...`);
-      showModal.value = true;
-      EPCList.value = [];
-      if (inStockCabinet.value[MAC] && inStockCabinet.value[MAC].RFID) {
-        inStockCabinet.value[MAC].RFID = [];
-      }
-      // inStockCabinet.value[MAC].isStopInventory = false;
-    }
-  });
+  // 已移除全盘盘点结束监听
 }
 
 // 扫码查询处理方法
@@ -555,7 +523,7 @@ onUnmounted(() => {
   systemStore.updateInventoryType('other');
   if (!showScannerInput.value) {
     mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
-    mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_END);
+    // 无需取消盘点结束监听
   }
   if (showScannerInput.value) {
     // 移除全局键盘事件监听

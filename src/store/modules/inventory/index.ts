@@ -403,18 +403,8 @@ export const useInventoryStore = defineStore('inventory', {
           // 新增清理inStockCabinet
           return true;
         }
-        // 判断本次盘点方式是高频还是超高频？
-        if (
-          systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID' &&
-          systemStore.systemSettings.isShowHighFrequencyInventoryConfirm
-        ) {
-          // 高频无取用提示弹窗
-          this.showHighFrequencyInventoryDialog = true;
-          speakText('本次无取用操作,请确认本次是否需要归还耗材');
-          window.$message?.info('本次无取用操作,请确认本次是否需要归还耗材');
-        } else {
-          speakText('本次无取用归还耗材');
-        }
+        // 已移除高频/超高频相关提示
+        speakText('本次无取用归还耗材');
         this.inventoryInfo[MAC] = {
           ...this.inventoryInfo[MAC],
           consumables: {

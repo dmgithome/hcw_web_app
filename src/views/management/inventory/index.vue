@@ -205,19 +205,9 @@ const handleFullInventory = async () => {
       if (cabinet.status === 'online') {
         // 使用 await 会阻塞循环，形成同步执行
         cabinet.isLoading = true;
-        // 判断systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
-        if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
-          const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string, 'Full');
-          if (error) {
-            cabinet.isLoading = false;
-          }
-        } else {
-          const { data, error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
-
-          if (error) {
-            cabinet.isLoading = false;
-          }
-        }
+        // 已移除全盘盘点，仅保留读码器/扫码方式
+        message.warning('当前仅支持读码器/扫码方式，已不支持全盘盘点');
+        cabinet.isLoading = false;
       }
     }
     // message.success('整库盘点指令已发送');
@@ -230,22 +220,11 @@ const handleFullInventory = async () => {
 // 根据单个货柜进行盘点
 const handleCabinetClick = async (cabinet: any) => {
   // cabinet.status === 'online'
-  if (cabinet.status === 'online') {
-    if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
-      const { error } = await highFrequencyInventoryAPI(cabinet.ipAddress as string, 'Full');
-      // if (!error) {
-      //   cabinet.isLoading = true;
-      // }
-    } else {
-      const { error } = await batchInventoryAPI(cabinet.ipAddress as string, Number(duration.value));
-
-      // if (!error) {
-      //   cabinet.isLoading = true;
-      // }
-    }
-  } else {
+  if (cabinet.status !== 'online') {
     message.error(`${cabinet.name} 处于离线状态，无法进行库存盘点`);
+    return;
   }
+  message.warning('当前仅支持读码器/扫码方式，已不支持全盘盘点');
 };
 
 onMounted(() => {
@@ -262,10 +241,7 @@ onMounted(() => {
         // 检查IP地址是否存在
         if (IP) {
           // 如果IP地址已存在，更新对应的rfidList
-          const decodedEPC =
-            systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
-              ? TranscodingUtils.asciiToString(EPC)
-              : EPC;
+          const decodedEPC = EPC;
 
           if (cabinetRFIDMap.value[IP]) {
             if (!cabinetRFIDMap.value[IP].rfidList.includes(decodedEPC)) {
@@ -302,80 +278,7 @@ onMounted(() => {
   });
 
   // 在防抖函数中添加空值检查
-  // MQTT_TOPICS.RFID_INVENTORY_RESULT
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, (payload, topic) => {
-    // 监测topic这个主题的table/rfid/inventory_result/后面是否带Mac地址,如果是获取到mac地址,如table/rfid/inventory_result/00:E0:B4:60:35:A3获取到00:E0:B4:60:35:A3,
-    const { ReaderId: IP, IsStopped = '' } = payload;
-    // const macAddress = topic.split('/').pop();
-
-    // 获取货柜信息
-    const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
-    const cabinetName = cabinet?.name || IP;
-
-    // 处理盘点结束的逻辑
-    if (IsStopped === true || IsStopped === false) {
-      console.log('盘点结束', IP, IsStopped);
-      const ip = IP; // 确保ip是字符串类型
-
-      // 关闭加载状态
-      const _cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === ip);
-      if (_cabinet) {
-        _cabinet.isLoading = false;
-      }
-
-      // 检查是否有盘点数据
-      if (!cabinetRFIDMap.value[ip]) {
-        console.warn(`未找到${ip}的盘点数据`);
-        message.warning(`${cabinetName} 盘点完成，但未收集到标签数据`);
-        return;
-      }
-
-      // 处理盘点数据
-      if (cabinetRFIDMap.value[ip]) {
-        const _data = cabinetRFIDMap.value[ip];
-
-        // 显示盘点结果toast
-        const tagCount = _data.rfidList.length;
-        message.success(`${_data.cabinetName} 盘点完成，共盘到 ${tagCount} 个标签`, {
-          duration: 5000,
-          keepAliveOnHover: true
-        });
-
-        console.log('盘点调试信息:', {
-          cabinetID: _data.cabinetID,
-          cabinetName: _data.cabinetName,
-          rfidCount: _data.rfidList.length,
-          rfidList: _data.rfidList,
-          ip
-        });
-
-        // 调用API进行库存校验
-        stockCheckApi(_data).then(res => {
-          if (!res.error) {
-            // 查找现有数据的索引
-            const existingIndex = tableData.value.findIndex(item => item.cabinetName === res.data.cabinetName);
-            // 存在则替换，不存在则新增
-            if (existingIndex !== -1) {
-              tableData.value.splice(existingIndex, 1, res.data);
-            } else {
-              tableData.value.push(res.data);
-            }
-          }
-        });
-
-        // 清空盘点数据
-        delete cabinetRFIDMap.value[ip];
-      }
-    } else {
-      // 盘点开始
-      console.log('盘点开始');
-      message.info(`正在对 ${cabinetName} 进行盘点...`);
-      const cabinet = cabinetOnlineStatus.value.find(c => c.macAddress === IP);
-      if (cabinet) {
-        cabinet.isLoading = true;
-      }
-    }
-  });
+  // 已移除全盘盘点结果监听
 });
 
 // 添加处理函数

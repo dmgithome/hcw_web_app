@@ -155,7 +155,8 @@ const showNotInStockDialog = ref<boolean>(false);
 const authStore = useAuthStore();
 // inventoryCountingMethod computed
 const inventoryCountingMethod = computed(() => {
-  return systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID';
+  // 仅保留读码器/扫码两种方式，高频判断恒为false
+  return false;
 });
 
 // 更新表格列配置

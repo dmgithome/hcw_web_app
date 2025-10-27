@@ -214,28 +214,7 @@ function handletMqttMessage() {
     }
   });
 
-  // 订阅库存盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, payload => {
-    const { ReaderId: MAC, IsStopped = '' } = payload;
-    if (IsStopped !== '' && IsStopped === false) {
-      if (!inventoryData.value[MAC]) {
-        inventoryData.value[MAC] = {
-          MAC,
-          RFID: [],
-          isStopInventory: false
-        };
-      }
-      debouncedProcess(MAC); // 直接调用外层防抖函数
-    } else if (IsStopped === true) {
-      message.warning(`盘点被中断，有可能是因为柜门被打开！`);
-      showModal.value = false;
-      currentCount.value = 0;
-    } else {
-      message.info('盘点开始...');
-      showModal.value = true;
-      currentCount.value = 0;
-    }
-  });
+  // 已移除全盘盘点结果的监听，仅保留RFID标签收集
 }
 
 // 添加confirm事件处理函数
@@ -300,7 +279,6 @@ onUnmounted(() => {
   systemStore.updateInventoryType('other');
   // 注释：移除扫码模式的全局键盘监听移除逻辑，现在在弹窗组件中处理
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
-  mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_END);
   emit('clear-stock');
 });
 

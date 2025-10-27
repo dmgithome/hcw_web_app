@@ -672,10 +672,7 @@ function handleMqttMessage() {
       EPCList.value.push(EPC);
       currentCount.value++;
       // 将RFID信息保存到对应货柜的数据中
-      const decodedEPC =
-        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
-          ? TranscodingUtils.asciiToString(EPC)
-          : EPC;
+      const decodedEPC = EPC;
 
       if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
         inventoryData.value[MAC].RFID.push(decodedEPC);
@@ -692,37 +689,7 @@ function handleMqttMessage() {
     }
   });
 
-  // 订阅盘点结果消息，当RFID读取器完成一轮扫描后会发送此消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, async payload => {
-    const { ReaderId: MAC, IsStopped = '' } = payload;
-    if (IsStopped !== '' && IsStopped === false) {
-      // 如果当前没有停止盘点，则处理扫描结果
-      if (!inventoryData.value[MAC]) {
-        inventoryData.value[MAC] = {
-          MAC,
-          RFID: [],
-          isStopInventory: false
-        };
-      }
-      if (inventoryData.value[MAC]?.isStopInventory === false) {
-        debouncedProcess(MAC); // 调用防抖函数处理扫描结果
-        showModal.value = false;
-      }
-    } else if (IsStopped === true) {
-      // 盘点中途停止
-      showLoading.value = false;
-      EPCList.value = [];
-      inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
-      debouncedProcess.cancel();
-    } else {
-      // 盘点开始
-      // 显示加载模态框
-      if (showModal.value === false) {
-        currentCount.value = 0;
-        showModal.value = true;
-      }
-    }
-  });
+  // 已移除全盘盘点结束监听
 }
 
 // 全局扫码监听方法
@@ -977,7 +944,7 @@ onUnmounted(() => {
   emit('clear-stock');
   // 清理MQTT订阅
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
-  mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_END);
+  // 无需取消盘点结束监听
 
   inventoryStore.scanProgress = 0;
 });

@@ -272,8 +272,8 @@ export function initInventoryHandlers() {
     cachedInventoryType = systemStore.inventoryType;
     cachedCountingMethod = systemStore.systemSettings?.inventoryCountingMethod || '';
     shouldProcessRFID =
-      (cachedInventoryType === 'home' || cachedInventoryType === 'other') &&
-      (cachedCountingMethod === 'ultraHighFrequencyRFID' || cachedCountingMethod === 'highFrequencyRFID');
+      (cachedInventoryType === 'home' || cachedInventoryType === 'other' || cachedInventoryType === 'hasReturn') &&
+      cachedCountingMethod === 'RFIDReader';
   };
 
   // 初始化缓存
