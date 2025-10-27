@@ -124,37 +124,14 @@
           </div>
 
           <div class="flex gap-8">
-            <n-form-item label="首页开门按钮" class="flex-1">
-              <n-radio-group v-model:value="formData.homepageOpenButton">
-                <n-radio :value="true">启用</n-radio>
-                <n-radio :value="false">停用</n-radio>
-              </n-radio-group>
-            </n-form-item>
-
-            <n-form-item label="登录时默认开门" class="flex-1">
-              <n-radio-group v-model:value="formData.loginDefaultOpen">
-                <n-radio :value="true">启用</n-radio>
-                <n-radio :value="false">停用</n-radio>
-              </n-radio-group>
-            </n-form-item>
+            <!-- 已移除开关门相关设置 -->
           </div>
 
-          <div class="flex gap-8">
-            <n-form-item label="首页开关门模拟按钮" class="flex-1">
-              <n-radio-group v-model:value="formData.homepageSimulateDoorButton">
-                <n-radio :value="true">显示</n-radio>
-                <n-radio :value="false">隐藏</n-radio>
-              </n-radio-group>
-            </n-form-item>
-
-            <div class="flex-1">
-              <!-- 占位，保持布局对齐 -->
-            </div>
-          </div>
+          <!-- 已移除开关门模拟按钮设置 -->
           <!-- 第四行：盘点方式 和 库存盘点轮次 -->
           <div class="flex gap-8">
             <n-form-item label="盘点方式" class="flex-1">
-              <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 RFIDReader-RFID读码器 -->
+              <!-- 仅保留：scanner-扫码器、RFIDReader-RFID读码器 -->
               <n-select
                 v-model:value="formData.inventoryCountingMethod"
                 :options="inventoryCountingMethodOptions"
@@ -367,12 +344,7 @@
 
           <div class="flex gap-8">
             <div class="flex-1">
-              <n-form-item label="是否显示高频盘点无操作提示确认框" class="flex-1">
-                <n-radio-group v-model:value="formData.isShowHighFrequencyInventoryConfirm">
-                  <n-radio :value="true">显示</n-radio>
-                  <n-radio :value="false">隐藏</n-radio>
-                </n-radio-group>
-              </n-form-item>
+              <!-- 已移除高频盘点提示框设置 -->
             </div>
 
             <div class="flex-1">
@@ -438,17 +410,13 @@ const testingConnection = ref(false);
 
 // 盘点方式选项
 const inventoryCountingMethodOptions = [
-  { label: '超高频RFID盘点', value: 'ultraHighFrequencyRFID' },
-  { label: '高频RFID盘点', value: 'highFrequencyRFID' },
   { label: '扫码枪', value: 'scanner' },
   { label: 'RFID读码器', value: 'RFIDReader' }
 ];
 
 // 取还页选项
 const takeReturnPageOptions = [
-  { label: 'RFID取用归还', value: 'RFIDtakeReturn' },
   { label: '扫码取用归还', value: 'scantakeReturn' },
-  { label: '手术模式取用归还', value: 'surgerytakeReturn' },
   { label: '读码器取用归还', value: 'ReadertakeReturn' }
 ];
 const veinStore = useVeinStore(); // 初始化指静脉状态管理
@@ -467,7 +435,7 @@ const formData = ref({
   systemLoginMethods: [], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
   noOperationExitLoginWaitTime: 0, // 无操作时退出登录等待时长
   systemExitLoginDisplayPage: '登录页', // 系统退出登录后显示页：登录页、首页
-  inventoryCountingMethod: 'ultraHighFrequencyRFID', // 盘点方式：ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器
+  inventoryCountingMethod: 'RFIDReader', // 仅保留：RFID读码器、扫码枪
   inventoryCountingCycle: 0, // 库存盘点轮次
   inventoryCountingTime: 0, // 库存盘点时长
   fullInventoryMode: '', // 整库盘点模式
@@ -483,13 +451,11 @@ const formData = ref({
   pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
   takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
   spdinterfaceType: 0, // 设定更新取用归还确认时间
-  isShowHighFrequencyInventoryConfirm: false, // 是否显示高频盘点无操作提示确认框
-  homepageOpenButton: false, // 首页开门按钮
-  loginDefaultOpen: false, // 登录时默认开门
+  // 已移除高频盘点确认与开关门相关设置
   veinDetectionInterval: 1000, // 指静脉检测轮询间隔（毫秒）
-  takeReturnPage: 'surgerytakeReturn', // 取用归还页面
+  takeReturnPage: 'ReadertakeReturn', // 取用归还页面
   cameraDirection: 'up', // 摄像头方向
-  homepageSimulateDoorButton: false // 首页开关门模拟按钮（保存在localStorage）
+  // 已移除首页开关门模拟按钮
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -529,7 +495,7 @@ onMounted(async () => {
         systemLoginMethods: response.data!.systemLoginMethods || [], // 新增字段
         noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
         systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段
-        inventoryCountingMethod: response.data!.inventoryCountingMethod || 'RFID', // 新增字段
+        inventoryCountingMethod: response.data!.inventoryCountingMethod || 'RFIDReader', // 仅保留RFIDReader/Scanner
         fullInventoryMode: response.data!.fullInventoryMode || '', // 新增字段
         inventoryCountingCycle: response.data!.inventoryCountingCycle,
         inventoryCountingTime: response.data!.inventoryCountingTime,
@@ -545,35 +511,23 @@ onMounted(async () => {
         pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
         takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
         spdinterfaceType: response.data!.spdinterfaceType || 0, // 设定更新取用归还确认时间
-        isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
-        homepageOpenButton: response.data!.homepageOpenButton, // 首页开门按钮
-        loginDefaultOpen: response.data!.loginDefaultOpen, // 登录时默认开门
+        // 已移除高频盘点确认与开关门相关设置
         veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
-        takeReturnPage: response.data!.takeReturnPage || 'surgerytakeReturn', // 取用归还页面
+        takeReturnPage: response.data!.takeReturnPage || 'ReadertakeReturn', // 取用归还页面
         cameraDirection: response.data!.cameraDirection || 'up', // 摄像头方向
-        // 从localStorage读取模拟按钮显示状态
-        homepageSimulateDoorButton: JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false')
+        
       };
     }
   } catch (error) {
     console.log('获取系统设置列表失败:', error);
-    // 即使后端请求失败，也要从localStorage读取本地设置
-    formData.value.homepageSimulateDoorButton = JSON.parse(
-      localStorage.getItem('homepageSimulateDoorButton') || 'false'
-    );
+  // 即使后端请求失败，也继续保留当前设置
   }
 });
 
 const handleSave = async () => {
   try {
-    // 先保存本地设置到localStorage
-    localStorage.setItem('homepageSimulateDoorButton', JSON.stringify(formData.value.homepageSimulateDoorButton));
-    console.log('本地设置已保存到localStorage:', {
-      homepageSimulateDoorButton: formData.value.homepageSimulateDoorButton
-    });
-
-    // 从请求数据中排除localStorage字段，只发送后端需要的字段
-    const { homepageSimulateDoorButton, ...backendData } = formData.value;
+    // 从请求数据中排除本地字段，只发送后端需要的字段
+    const backendData = formData.value;
     const requestData = {
       systemName: backendData.systemName, // 新增字段
       systemApplicationScene: backendData.systemApplicationScene, // 新增字段
@@ -595,9 +549,7 @@ const handleSave = async () => {
       pendingTime: backendData.pendingTime, // 获取待上架单的时间间隔，单位：分钟
       takeOrReturnConfirmTime: backendData.takeOrReturnConfirmTime ? backendData.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
       spdinterfaceType: backendData.spdinterfaceType, // 对接接口
-      isShowHighFrequencyInventoryConfirm: backendData.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
-      homepageOpenButton: backendData.homepageOpenButton, // 首页开门按钮
-      loginDefaultOpen: backendData.loginDefaultOpen, // 登录时默认开门
+      // 已移除高频盘点确认与开关门相关设置
       veinDetectionInterval: backendData.veinDetectionInterval, // 指静脉检测轮询间隔（毫秒）
       takeReturnPage: backendData.takeReturnPage, // 取用归还页面
       cameraDirection: backendData.cameraDirection // 摄像头方向

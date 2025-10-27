@@ -31,7 +31,7 @@ async function syncRequestBaseURL(settings: SystemSettings) {
 }
 
 interface SystemState {
-  inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | 'home' | 'hasReturn' | 'surgeryMode';
+  inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | 'home' | 'hasReturn';
   nfcAuthStatus: 'logging' | 'registering';
   nfcCardNumber: string;
   systemSettings: {

@@ -34,18 +34,19 @@ export function getViewComponent(routeKey: AuthRoute.LastDegreeRouteKey) {
   return setViewComponentName(views[routeKey], routeKey);
 }
 
-/** 给页面组件设置名称 */
+/** 给页面组件设置名称（返回组件本体，避免返回模块外壳） */
 function setViewComponentName(component: RouteComponent | Lazy<ModuleComponent>, name: string) {
   if (isAsyncComponent(component)) {
     return async () => {
       const result = await component();
+      // 直接给 default 组件打上 name，并返回组件本体
       Object.assign(result.default, { name });
       return result;
     };
   }
 
+  // 同步组件：直接返回组件本体
   Object.assign(component, { name });
-
   return component;
 }
 

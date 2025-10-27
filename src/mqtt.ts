@@ -15,7 +15,7 @@ const getMessage = () => {
 
 const message = getMessage();
 const isDev = import.meta.env.DEV;
-import { highFrequencyLock, highFrequencyUnlock, nfcLogin } from './service/api';
+// 已移除与高频/全盘/开关门相关的依赖
 import { speakText } from './utils/speechUtils';
 import { debounce } from 'lodash-es';
 import dayjs from 'dayjs';
@@ -25,21 +25,18 @@ export let checkInterval: number | null = null; // 明确类型声明
 // 新增全局连接监听
 export const initMqttConnection = () => {
   initNFCListener();
-  initCabinetDoorStatus();
   initCabinetAlarm();
   initHeartbeatEvent(); // 心跳事件
   initVeinLoginEvent(); // 指静脉登录事件
   initFaceLoginEvent(); // 人脸识别登录事件
 
   const inventoryStore = useInventoryStore();
-  const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
+  const { handleRFIDTags } = initInventoryHandlers();
 
   const mqttStore = useMqttStore();
 
   // 订阅RFID标签
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
-  // 订阅盘点结果
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, handleInventoryResult);
 };
 
 // Move store initializations inside functions NFC
@@ -114,101 +111,7 @@ export const uninitCabinetAlarm = () => {
 };
 
 // 监听柜门状态
-export function initCabinetDoorStatus() {
-  const mqttStore = useMqttStore();
-  const inventoryStore = useInventoryStore();
-  const lastCloseTimestamps = ref<Record<string, number>>({}); // 将防抖变量提升到函数作用域
-
-  return mqttStore.subscribe(MQTT_TOPICS.CABINET_DOOR_STATUS, async (payload: any, topic: string) => {
-    console.log('收到柜门消息：', payload, topic);
-    const systemStore = useSystemStore();
-    const deviceStore = useDeviceStore();
-    const topicParts = topic.split('/');
-    const deviceAddress = topicParts[2];
-    const MAC = deviceAddress;
-    const { Status } = payload; // 移除了Timestamp解构
-    // 使用dayjs获取当前时间 2023-10-19 14:32:00
-    const currentTimestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    if (Status === 'opened') {
-      inventoryStore.addOpenTime(currentTimestamp, MAC);
-
-      // 我需要判断systemStore.systemSettings.takeAndReturnSettings ==="surgerytakeReturn"？
-      if (systemStore.systemSettings?.takeReturnPage === 'surgerytakeReturn') {
-        return;
-      }
-
-      // 扫码模式下打开弹窗
-      if (
-        systemStore.systemSettings?.inventoryCountingMethod === 'scanner' &&
-        (systemStore.inventoryType === 'home' || systemStore.inventoryType === 'other')
-      ) {
-        inventoryStore.showScanDialog = true;
-        inventoryStore.updateScanProgress(1); // 开门步骤
-      } else if (systemStore.inventoryType === 'hasReturn') {
-        inventoryStore.updateScanProgress(2); // 开门步骤
-      } else if (
-        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ||
-        systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID'
-      ) {
-        // 需要调用停止盘点的接口
-        if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
-          await highFrequencyUnlock(deviceStore.getDeviceBymac(MAC).ipAddress!);
-          await inventoryStore.stopInventory(MAC);
-        } else {
-          await inventoryStore.stopHighFrequencyInventory(MAC);
-        }
-      }
-    } else if (Status === 'closed') {
-      const now = Date.now();
-
-      // 防抖检查（应在业务逻辑前）
-      if (lastCloseTimestamps.value[MAC] && now - lastCloseTimestamps.value[MAC] < 500) {
-        console.log(`设备 ${MAC} 500ms内已触发关门事件，跳过处理`);
-        return;
-      }
-
-      // 我需要判断systemStore.systemSettings.takeAndReturnSettings ==="surgerytakeReturn"？
-      // if(systemStore.systemSettings?.takeReturnPage === "surgerytakeReturn" && systemStore.inventoryType === 'surgeryMode'){
-      //     return;
-      // }
-
-      lastCloseTimestamps.value[MAC] = now;
-      inventoryStore.addCloseTime(currentTimestamp, MAC);
-      if (
-        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ||
-        (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID' &&
-          !['inbound', 'validate'].includes(systemStore.inventoryType))
-      ) {
-        if (isDev) console.log('开始盘点');
-        // setTimeout(async () => {
-        //     let _rs = await inventoryStore.startInventory(MAC)
-        // }, 100);
-        if (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID') {
-          await inventoryStore.startInventory(MAC);
-        } else if (systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID') {
-          await highFrequencyLock(deviceStore.getDeviceBymac(MAC).ipAddress!);
-          await inventoryStore.startHighFrequencyInventory(MAC, 'Quick');
-        }
-      } else if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
-        inventoryStore.updateScanProgress(4); // 关门步骤
-      } else if (
-        ['inbound', 'validate'].includes(systemStore.inventoryType) &&
-        systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID'
-      ) {
-        // 高频盘点时采用全盘
-        await inventoryStore.startHighFrequencyInventory(MAC, 'Full');
-      } else if (systemStore.inventoryType === 'hasReturn') {
-        inventoryStore.updateScanProgress(3); // 关门步骤
-      }
-    }
-  });
-}
-
-// 取消订阅柜门状态
-export const uninitCabinetDoorStatus = () => {
-  const mqttStore = useMqttStore();
-  return mqttStore.unsubscribe(MQTT_TOPICS.CABINET_DOOR_STATUS);
-};
+// 已删除：initCabinetDoorStatus/uninitCabinetDoorStatus（本设备无开关门能力）
 
 // 订阅设备心跳消息 / 湿度
 // 修改后的initHeartbeatEvent方法
@@ -491,7 +394,8 @@ export function initInventoryHandlers() {
   }
 
   // 统一的盘点状态管理器
-  class InventoryStateManager {
+// 已删除：InventoryStateManager（全盘盘点状态机）
+class InventoryStateManager {
     // 盘点状态枚举
     static readonly STATES = {
       STARTED: 'started', // 盘点开始
@@ -597,11 +501,8 @@ export function initInventoryHandlers() {
       ((
         systemStore.inventoryType === 'home' ||
         systemStore.inventoryType === 'other' ||
-        systemStore.inventoryType === 'hasReturn' ||
-        systemStore.inventoryType === 'surgeryMode'
-      ) &&
-        (systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ||
-          systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID'));
+        systemStore.inventoryType === 'hasReturn'
+      ) && systemStore.systemSettings?.inventoryCountingMethod === 'RFIDReader');
 
     if (!shouldProcess) return;
 
@@ -674,102 +575,7 @@ export function initInventoryHandlers() {
     }
   };
 
-  // 判断是否在有效盘点上下文
-  const isValidInventoryContext = () => {
-    const isRFIDMethod =
-      systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID' ||
-      systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID';
-    const isValidType =
-      systemStore.inventoryType === 'home' ||
-      systemStore.inventoryType === 'other' ||
-      systemStore.inventoryType === 'hasReturn' ||
-      systemStore.inventoryType === 'surgeryMode';
-    return isRFIDMethod && isValidType;
-  };
-
-  // 处理盘点结果
-  const handleInventoryResult = async (payload: any) => {
-    const MAC = resolveMAC(payload);
-    const { IsStopped = '', Type, Message: rawMessage } = payload;
-
-    if (!MAC) {
-      message?.error?.('无法识别设备标识（MAC/IP），盘点结果无法处理');
-      console.warn('[MQTT][inventory_status] 未能解析MAC，payload=', payload);
-      return;
-    }
-
-    // 使用统一的状态管理器（优先解析 IsStopped，兼容 Type/Message 字段）
-    let state = InventoryStateManager.parseIsStopped(IsStopped);
-
-    if (state === InventoryStateManager.STATES.IDLE) {
-      const normalizedType = typeof Type === 'string' ? Type.toLowerCase() : '';
-      const messageText = typeof rawMessage === 'string' ? rawMessage : '';
-
-      if (normalizedType.includes('start') || messageText.includes('盘存开始') || messageText.includes('盘点开始')) {
-        state = InventoryStateManager.STATES.STARTED;
-      } else if (
-        normalizedType.includes('end') ||
-        normalizedType.includes('finish') ||
-        messageText.includes('盘存正常结束') ||
-        messageText.includes('盘存结束') ||
-        messageText.includes('盘点结束')
-      ) {
-        state = InventoryStateManager.STATES.COMPLETED;
-      } else if (normalizedType.includes('stop') || messageText.includes('盘存被停止') || messageText.includes('盘点被停止')) {
-        state = InventoryStateManager.STATES.STOPPED;
-      }
-    }
-
-    if (isDev) {
-      console.log('[MQTT][inventory_status] payload=', payload, 'parsedState=', state);
-    }
-
-    const mappedStateValue:
-      | ''
-      | boolean
-      | undefined =
-      state === InventoryStateManager.STATES.STARTED
-        ? ''
-        : state === InventoryStateManager.STATES.COMPLETED
-        ? false
-        : state === InventoryStateManager.STATES.STOPPED
-        ? true
-        : undefined;
-
-    const stateDescription =
-      mappedStateValue === undefined
-        ? InventoryStateManager.getStateDescription(IsStopped)
-        : InventoryStateManager.getStateDescription(mappedStateValue);
-
-    if (isDev) console.log('收到盘点结果：', payload, `状态: ${stateDescription}`);
-
-    // 检查是否在有效的盘点模式与方式下
-    const isValidInventoryMode = isValidInventoryContext();
-
-    switch (state) {
-      case InventoryStateManager.STATES.COMPLETED:
-        if (isValidInventoryMode) {
-          await handleInventoryCompleted(MAC);
-        } else {
-          message?.warning?.(
-            `收到盘点完成，但当前模式(${systemStore.inventoryType})/方式(${systemStore.systemSettings?.inventoryCountingMethod})不处理结果`
-          );
-        }
-        break;
-
-      case InventoryStateManager.STATES.STOPPED:
-        await handleInventoryStopped(MAC);
-        break;
-
-      case InventoryStateManager.STATES.STARTED:
-        await handleInventoryStarted(MAC);
-        break;
-
-      default:
-        console.warn(`未知的盘点状态: ${IsStopped}`);
-        message?.warning?.('收到未知的盘点状态消息，已记录日志');
-    }
-  };
+  // 已删除：全盘盘点结果处理与上下文判定（仅保留读码盘/扫码）
 
   // 处理盘点完成
   const handleInventoryCompleted = async (MAC: string) => {
@@ -1033,8 +839,7 @@ export function initInventoryHandlers() {
     if (typeof window !== 'undefined') {
       (window as any).mqttStore = {
         messageQueue: messageQueues.value,
-        atomicCounter,
-        stateManager: InventoryStateManager
+        atomicCounter
       };
     }
   } catch (_) {
@@ -1043,12 +848,10 @@ export function initInventoryHandlers() {
 
   return {
     handleRFIDTags,
-    handleInventoryResult,
     mqttTagMessageCount,
     messageQueues,
     processingFlags,
-    atomicCounter,
-    InventoryStateManager
+    atomicCounter
   };
 }
 

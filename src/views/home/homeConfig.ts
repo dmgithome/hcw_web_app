@@ -42,8 +42,7 @@ import ErrorRecord from '@/views/system/error/index.vue';
 import SystemLog from '@/views/system/log/index.vue';
 import readerReturnManagement from '@/views/management/readerOrderReturn/index.vue';
 import DisabledAlert from '@/views/_builtin/blank-page/index.vue';
-import OperationMode from '~/src/views/surgery/operation/OperationMaterial.vue';
-import OperationReturn from '~/src/views/surgery/surgeryreturn/index.vue';
+// 已移除手术模式相关页面
 import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
 import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
 import readerPutManagement from '~/src/views/management/readerOrder/index.vue';
@@ -398,34 +397,7 @@ export const functions = [
       permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
     }
   },
-  // 手术模式模块
-  {
-    name: 'operation_mode',
-    meta: {
-      title: '手术模式',
-      icon: DesktopOutlined,
-      component: 'OperationModeIndex',
-      permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-    },
-    children: [
-      {
-        name: 'operation_mode',
-        meta: {
-          title: '手术模式取用',
-          component: OperationMode,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      },
-      {
-        name: 'operation_return',
-        meta: {
-          title: '手术模式归还',
-          component: OperationReturn,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      }
-    ]
-  },
+  // 手术模式模块已移除
   // 取还页模块
   {
     name: 'take_return_page',

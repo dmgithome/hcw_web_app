@@ -924,9 +924,7 @@ onMounted(async () => {
 
   systemStore.updateInventoryType('home');
   // 每秒仅执行业务轮询，避免在主页组件内更新时钟引起整页重渲染
-  timer = setInterval(() => {
-    inventoryStore.autoSubmitTakeOrResult();
-  }, 1000);
+  // 已移除自动提交逻辑：仅保留人工提交
 
   handleMqttMessage(); // 监听mqtt盘点消息
 
@@ -1092,7 +1090,7 @@ const activeComponent = computed(() => {
 });
 // 实时时间显示
 // 移除主页组件内的时钟响应式状态（时间显示在 Header 组件内独立维护）
-let timer: NodeJS.Timer;
+// 已移除自动提交定时器
 // 移除原有的lowValueTimer，使用统一定时器
 
 // 统一的接口调用函数
@@ -1483,11 +1481,10 @@ function backHome() {
 // fetchAlertNumberFunc函数已移除，逻辑已整合到统一定时器的callApiByScene函数中
 
 // 初始化MQTT消息处理器参数
-const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
+const { handleRFIDTags } = initInventoryHandlers();
 
 function handleMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, handleInventoryResult);
 }
 
 // 第二个onMounted已合并到第一个onMounted中
@@ -1498,7 +1495,7 @@ function handleMqttMessage() {
 
 onBeforeUnmount(() => {
   // 将 timer 显式转换为 number 类型
-  clearInterval(timer as unknown as number);
+  // 无自动提交定时器可清理
   if (testTimer) {
     clearInterval(testTimer);
   }

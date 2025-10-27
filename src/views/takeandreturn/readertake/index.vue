@@ -180,7 +180,7 @@ function handletMqttMessage() {
 
   // 订阅库存盘点开始消息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    if (systemStore.inventoryType === 'surgeryMode') {
+    if (systemStore.inventoryType === 'other') {
       const { EPC: rawEPC, IP: MAC } = payload;
 
       // 新增数据处理逻辑
@@ -291,7 +291,7 @@ watch(
 
 onMounted(async () => {
   // returnData.value = []
-  systemStore.updateInventoryType('surgeryMode');
+  systemStore.updateInventoryType('other');
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
