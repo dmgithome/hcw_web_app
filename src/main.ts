@@ -76,18 +76,16 @@ async function setupApp() {
   (window as any).mqttStore = mqttStore;
 
   // 初始化库存处理器并暴露相关组件
-  const { atomicCounter, InventoryStateManager, messageQueues } = await import('./mqtt').then(m => {
+  const { atomicCounter, messageQueues } = await import('./mqtt').then(m => {
     const handlers = m.initInventoryHandlers();
     return {
       atomicCounter: handlers.atomicCounter,
-      InventoryStateManager: handlers.InventoryStateManager,
       messageQueues: handlers.messageQueues
     };
   });
 
   // 暴露MQTT相关组件到window对象
   (window as any).atomicCounter = atomicCounter;
-  (window as any).InventoryStateManager = InventoryStateManager;
   (window as any).messageQueues = messageQueues;
 
   // 启动异常恢复机制
