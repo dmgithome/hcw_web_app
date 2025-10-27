@@ -9,7 +9,6 @@ import {
   fetchSettings,
   fetchLoginByFace,
   nfcLogin,
-  openDoor,
   fingerLogin,
   faceLogin,
   isFirstLogin,
@@ -190,26 +189,9 @@ export const useAuthStore = defineStore('auth-store', {
       }
 
       // 统一处理开门逻辑
-      const handleOpenDoor = async () => {
-        const currentDevice = deviceStore.getMainCabinet;
-        console.log('*********************当前主货柜信息***********************', currentDevice);
-        if (!currentDevice?.ipAddress) {
-          console.log('*********************当前没有主货柜信息***********************');
-          return;
-        }
-        try {
-          console.log('*********************当前主货柜ipAddress***********************', currentDevice.ipAddress);
-          await openDoor(currentDevice.ipAddress);
-        } catch (error) {
-          window.$message?.error('开门失败');
-        }
-      };
+      // 已移除开门能力
       // 修改：添加系统设置loginDefaultOpen的检查
-      if (type && ['password', 'face', 'nfc', 'vein'].includes(type) && systemStore.systemSettings?.loginDefaultOpen) {
-        console.log('*********************系统设置loginDefaultOpen***********************');
-        // 所有需要开门的登录方式统一处理
-        handleOpenDoor();
-      }
+      // 无开门能力，不再根据 loginDefaultOpen 开门
 
       const route = useRouteStore();
       this.ensureNetworkWatcher();

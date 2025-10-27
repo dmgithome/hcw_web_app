@@ -6,8 +6,7 @@ import {
   AppstoreOutlined,
   SettingFilled,
   SafetyCertificateFilled,
-  DesktopOutlined,
-  UnlockFilled
+  DesktopOutlined
 } from '@vicons/antd';
 import TakeRecord from '@/views/record/take/index.vue';
 import ReturnRecord from '@/views/record/return/index.vue';
@@ -16,7 +15,7 @@ import ReturnStockRecord from '@/views/record/returnStock/index.vue';
 import ApplyRecord from '@/views/record/apply/index.vue';
 import TraceRecord from '@/views/record/trace/index.vue';
 import overtakeHandleRecord from '@/views/record/overtakeHandle/index.vue';
-import callInventoryErrorHandleRecord from '@/views/record/callInventoryErrorHandle/index.vue';
+// 已移除盘点异常处理记录页面
 import takeOrReturnConfirm from '@/views/record/takeOrReturnConfirm/index.vue';
 import SubcodeQuery from '@/views/inventory/subcode/index.vue';
 import BatchQuery from '@/views/inventory/batch/index.vue';
@@ -136,14 +135,7 @@ export const functions = [
           permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
         }
       },
-      {
-        name: 'record_callInventoryErrorHandle',
-        meta: {
-          title: '盘点异常处理记录',
-          component: callInventoryErrorHandleRecord,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      },
+      // 已移除：盘点异常处理记录
       { name: 'record_takeOrReturnConfirm', meta: { title: '取用归还确认记录', component: takeOrReturnConfirm } },
       {
         name: 'record_apply',
@@ -387,16 +379,7 @@ export const functions = [
     ]
   },
 
-  // 开门模块放在右下角
-  {
-    name: 'open',
-    meta: {
-      title: '开门',
-      icon: UnlockFilled,
-      component: 'OpenIndex',
-      permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-    }
-  },
+  // 已移除：开门模块
   // 手术模式模块已移除
   // 取还页模块
   {

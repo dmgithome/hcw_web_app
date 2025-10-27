@@ -38,7 +38,7 @@ import { NDataTable, NButton, useMessage } from 'naive-ui';
 import { debounce } from 'lodash-es';
 import { useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { ManagementInventory } from '@/typings/stock.d';
-import { batchInventoryAPI, stockCheckApi } from '@/service/api';
+import { stockCheckApi } from '@/service/api';
 import { createTableHeader } from '@/composables/table-header';
 import StocktakingDialog from './component/stocktaking.vue';
 import Dialog from './component/dialog.vue';

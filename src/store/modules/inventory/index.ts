@@ -2,12 +2,7 @@ import { defineStore } from 'pinia';
 import { useMessage } from 'naive-ui';
 import type { DebouncedFunc } from 'lodash-es';
 import dayjs from 'dayjs';
-import {
-  consumeOrReturnConsumablesApi,
-  batchInventoryAPI,
-  highFrequencyInventoryAPI,
-  createTakeAndReturnLogApi
-} from '@/service/api';
+import { consumeOrReturnConsumablesApi, createTakeAndReturnLogApi } from '@/service/api';
 import type { ManagementTakeOrReturn } from '@/typings/stock.d';
 import { speakText } from '~/src/utils/speechUtils';
 import { useAuthStore } from '../auth';
@@ -506,17 +501,10 @@ export const useInventoryStore = defineStore('inventory', {
       this.inventoryInfo[MAC].isInventory = true;
       const duration = systemStore.systemSettings?.inventoryCountingTime || 5;
 
-      try {
-        const response = await batchInventoryAPI(device.ipAddress as string, duration);
-        return true;
-      } catch (e) {
-        const errMsg = `启动盘点失败: ${(e as any)?.message || e}`;
-        console.error('启动盘点失败:', e);
-        window.$message?.error(errMsg);
-        return false;
-      } finally {
-        this.inventoryInfo[MAC].isInventory = false;
-      }
+      // 已移除全盘控制：不再下发指令，仅复位会话状态，由页面收集标签
+      window.$message?.info('已开始读码盘点，请将耗材置于读区');
+      this.inventoryInfo[MAC].isInventory = false;
+      return true;
     },
     // 超高频停止盘点接口
     async stopInventory(MAC: string) {
@@ -595,21 +583,14 @@ export const useInventoryStore = defineStore('inventory', {
 
       this.inventoryInfo[MAC].isInventory = true;
 
-      try {
-        const response = await highFrequencyInventoryAPI(device.ipAddress as string, type);
-        return true;
-      } catch (e) {
-        const errMsg = `高频启动盘点失败: ${(e as any)?.message || e}`;
-        console.error('启动盘点失败:', e);
-        window.$message?.error(errMsg);
-        return false;
-      } finally {
-        this.inventoryInfo[MAC].isInventory = false;
-        // 释放锁
-        if (this.lockManager) {
-          this.lockManager.release(MAC);
-        }
+      // 已移除高频盘点能力：直接返回false
+      this.inventoryInfo[MAC].isInventory = false;
+      // 释放锁
+      if (this.lockManager) {
+        this.lockManager.release(MAC);
       }
+      window.$message?.warning('当前设备不支持高频盘点');
+      return false;
     },
     // 高频停止盘点接口
     async stopHighFrequencyInventory(MAC: string) {

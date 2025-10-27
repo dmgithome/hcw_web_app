@@ -7,7 +7,7 @@
           Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
         }}个
       </h2>
-      <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
+      <!-- 已移除开门控件 -->
       <div class="flex gap-2" style="width: 40%">
         <n-input
           v-if="showScannerInput"

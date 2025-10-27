@@ -161,14 +161,7 @@
           <div v-if="headerRef?.isLoggedIn" class="bottom-menu">
             <template v-for="(func, index) in functions" :key="index">
               <button
-                v-if="
-                  func.meta.permissions.includes(currentUserRole) &&
-                  !(
-                    currentScene === 'lowValueCabinet' &&
-                    ['operation_mode', 'take_return_page', 'inventory_count'].includes(func.name)
-                  ) &&
-                  !(func.name === 'open' && !systemStore.systemSettings?.homepageOpenButton)
-                "
+                v-if="func.meta.permissions.includes(currentUserRole)"
                 class="menu-btn"
                 @click="handleFunctionClick(func)"
               >
@@ -792,7 +785,7 @@
     />
     <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
     <TakeConfirm />
-    <HightRfidReturnTipDialog />
+    
   </n-layout>
 </template>
 
@@ -808,15 +801,7 @@ const handleOrientationChange = debounce(() => {
   isLandscape.value = window.innerWidth > window.innerHeight;
 }, 150);
 
-// 模拟按钮显示状态（从localStorage读取）
-const isSimulateDoorButtonVisible = ref(JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false'));
-
-// 监听localStorage变化，实时更新显示状态
-const handleStorageChange = (e: StorageEvent) => {
-  if (e.key === 'homepageSimulateDoorButton') {
-    isSimulateDoorButtonVisible.value = JSON.parse(e.newValue || 'false');
-  }
-};
+// 已移除开关门模拟按钮相关逻辑
 
 // 响应式卡片样式计算
 const getCardClasses = (landscapeClass: string, portraitClass: string) => {
@@ -831,8 +816,7 @@ const highValueCardStyles = computed(() => ({
   medium: isLandscape.value ? 'w-[15vw] h-[39vh]' : 'w-[30vw] h-[25vh]',
   // 预警卡片
   alert: isLandscape.value ? 'w-[42vw] h-[11vh]' : 'w-[80vw] h-[8vh]',
-  // 开门按钮
-  door: isLandscape.value ? 'w-[12vw] h-[12vw]' : 'w-[20vw] h-[20vw]'
+  
 }));
 
 // 低值柜卡片样式
@@ -862,7 +846,7 @@ import dayjs from 'dayjs';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
 import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
 // import { useThemeStore } from '@/store';
-import { openDoor } from '@/service/api/door';
+// 已移除开门API
 import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
@@ -875,7 +859,7 @@ import LoadingDialog from './component/loadingDialog.vue'; // 新增导入
 import Header from './component/Header.vue';
 import InventoryDialog from './component/inventoryDialog.vue';
 import { functions } from './homeConfig';
-import HightRfidReturnTipDialog from './component/hightRfidReturnTipDialog.vue';
+// 已移除高频RFID提示对话框组件
 
 // 订阅mqtt 消息
 const mqttStore = useMqttStore();
@@ -1319,35 +1303,7 @@ const handleFunctionClick = (item: any, child?: any) => {
     window.$message?.warning('请先登录！');
     return;
   }
-  if (item.name === 'open') {
-    // 获取设备store实例
-    const deviceStore = useDeviceStore();
-    const onlineDevices = deviceStore.devices.filter(device => true);
-
-    if (onlineDevices.length === 0) {
-      message.warning('货柜组中暂无货柜设备在线或货柜组中未添加设备...');
-      return;
-    }
-
-    // 批量调用开门接口
-    Promise.all(
-      onlineDevices.map(device =>
-        openDoor(device.ipAddress)
-          .then(() => ({ success: true, device }))
-          .catch(() => ({ success: false, device }))
-      )
-    ).then(results => {
-      const successCount = results.filter(r => r.success).length;
-      const errorCount = results.length - successCount;
-
-      if (errorCount === 0) {
-        message.success(`成功发送${successCount}个设备开门指令`);
-      } else {
-        message.error(`成功${successCount}个，失败${errorCount}个设备开门指令`);
-      }
-    });
-    return;
-  }
+  // 已移除 'open' 相关功能
   activeFunction.value = item;
   if (child) {
     activeTab.value = child.name;
@@ -1358,68 +1314,7 @@ const handleFunctionClick = (item: any, child?: any) => {
   showDrawer.value = true;
 };
 
-// 模拟开关门状态功能
-const handleSimulateDoorStatus = async () => {
-  if (!headerRef.value?.isLoggedIn) {
-    window.$message?.warning('请先登录！');
-    return;
-  }
-
-  // 获取设备store实例
-  const deviceStore = useDeviceStore();
-  const onlineDevices = deviceStore.devices.filter(device => true);
-
-  if (onlineDevices.length === 0) {
-    message.error('货柜组中暂无货柜设备在线或货柜组中未添加设备...');
-    return;
-  }
-
-  // 获取第一个在线设备的信息作为readerId
-  const firstDevice = onlineDevices[0];
-  const readerId = firstDevice.macAddress;
-
-  if (!readerId) {
-    message.error('无法获取设备MAC地址');
-    return;
-  }
-
-  try {
-    // 构造开门消息payload
-    const openPayload = {
-      ReaderId: readerId, // 设备的CPU序列号，这里使用MAC地址
-      MacAddress: readerId, // 设备的CPU序列号，这里使用MAC地址
-      IpAddress: firstDevice.ipAddress || '192.168.1.100', // 设备的当前IP地址
-      NetworkAdapter: 'eth0', // 网络适配器名称
-      Timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'), // 消息发送时的时间戳
-      Status: 'opened'
-    };
-
-    // 构造关门消息payload
-    const closePayload = {
-      ReaderId: readerId,
-      MacAddress: readerId,
-      IpAddress: firstDevice.ipAddress || '192.168.1.100',
-      NetworkAdapter: 'eth0',
-      Timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-      Status: 'closed'
-    };
-
-    // 发送开门消息
-    const openTopic = `zk_cabinet/door_status/${readerId}`;
-    mqttStore.client?.publish(openTopic, openPayload);
-    message.info('已发送开门模拟信号');
-
-    // 1秒后发送关门消息
-    setTimeout(() => {
-      closePayload.Timestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
-      mqttStore.client?.publish(openTopic, closePayload);
-      message.info('已发送关门模拟信号');
-    }, 1000);
-  } catch (error) {
-    console.error('发送模拟开关门信号失败:', error);
-    message.error('发送模拟开关门信号失败');
-  }
-};
+// 已移除模拟开关门功能
 
 // 接收预警组件传递的数据
 const handleMaterialSelect = (params: { type: string; material?: any; isRecordValue?: number }) => {

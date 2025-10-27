@@ -27,7 +27,7 @@ import { debounce } from 'lodash';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
-import { batchInventoryAPI, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import { getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 import { speakText } from '~/src/utils';
 import { Dialog } from './component/dialog.vue';
 
@@ -96,20 +96,8 @@ const showScannerInput = computed(() => {
 const handleStartReturn = async () => {
   // 显示弹窗
   showDialog.value = true;
-  //  调用盘点接口
-  const duration = systemStore.systemSettings?.inventoryCountingTime || 5;
-  const deviceStore = useDeviceStore();
-  const device = deviceStore.devices[0];
-
-  try {
-    const response = await batchInventoryAPI(device.ipAddress as string, duration);
-    if (response.error) {
-      // message.error(response.message + "")
-    }
-  } catch (e) {
-    console.error('启动盘点失败:', e);
-    return false;
-  }
+  // 统一按码流程：仅展示弹窗并开始收集 fast_tag，不再下发全盘指令
+  message.info('已开始读码盘点，请将耗材置于读区');
 };
 
 const debouncedProcess = debounce(async MAC => {

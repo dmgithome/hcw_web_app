@@ -27,7 +27,7 @@ import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
-import openOrder from '~/src/components/common/open-order.vue';
+// 已移除开门控件
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
 

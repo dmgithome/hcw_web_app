@@ -58,7 +58,7 @@ import {
   hasOrderInboundApi,
   queryStock
 } from '~/src/service/api';
-import openOrder from '~/src/components/common/open-order.vue';
+// 已移除开门控件
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
 import { generateMockConsumables } from './utils';
