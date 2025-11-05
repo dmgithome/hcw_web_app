@@ -4,6 +4,7 @@ import { getServiceEnvConfig } from './.env-config';
 
 export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as ImportMetaEnv;
+  const isBuild = configEnv.command === 'build';
 
   const rootPath = getRootPath();
   const srcPath = getSrcPath();
@@ -24,7 +25,7 @@ export default defineConfig(configEnv => {
     esbuild: {
       drop: ['console', 'debugger']
     },
-    plugins: setupVitePlugins(viteEnv),
+    plugins: setupVitePlugins(viteEnv, isBuild),
     css: {
       preprocessorOptions: {
         scss: {
@@ -76,6 +77,7 @@ export default defineConfig(configEnv => {
               // 其余三方依赖归入 vendor
               return 'vendor';
             }
+            return undefined;
           }
         }
       }

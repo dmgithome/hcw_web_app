@@ -125,6 +125,19 @@
               </div>
             </div>
           </div>
+
+          <!-- NFC 设置入口 -->
+          <div class="mb-10">
+            <div class="p-4 rounded border border-gray-300 dark:border-gray-600 inline-block">
+              <label class="text-gray-600 dark:text-gray-200 mr-20">NFC 设置：</label>
+              <n-button type="primary" class="w-48" @click="handleOpenDrawer('nfcSetting')">
+                打开NFC设置
+              </n-button>
+              <div class="text-gray-500 mt-2" style="font-size: 12px">
+                支持“nfc格式转换”与“转换失败强约束”。示例：020910AC9B78045203 → 取 AC9B7804 → 2895869956
+              </div>
+            </div>
+          </div>
           <div>
             <n-form-item
               style="margin: 0; padding: 0"

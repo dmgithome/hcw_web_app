@@ -34,6 +34,7 @@
       class="flex-1 p-4 min-h-[calc(100vh-4rem)]"
       style="background: linear-gradient(135deg, #02122a 0%, #031939 100%)"
     >
+      
       <div v-if="currentScene === 'lowValueCabinet'">
         <!-- 低值柜首页布局 -->
         <div style="margin-top: 7vh; height: 60vh">
@@ -159,16 +160,9 @@
 
           <!-- 底部菜单栏 -->
           <div v-if="headerRef?.isLoggedIn" class="bottom-menu">
-            <template v-for="(func, index) in functions" :key="index">
+            <template v-for="(func, index) in menuFunctions" :key="index">
               <button
-                v-if="
-                  func.meta.permissions.includes(currentUserRole) &&
-                  !(
-                    currentScene === 'lowValueCabinet' &&
-                    ['operation_mode', 'take_return_page', 'inventory_count'].includes(func.name)
-                  ) &&
-                  !(func.name === 'open' && !systemStore.systemSettings?.homepageOpenButton)
-                "
+                v-if="func.meta.permissions.includes(currentUserRole)"
                 class="menu-btn"
                 @click="handleFunctionClick(func)"
               >
@@ -630,7 +624,7 @@
               margin-right: auto;
             "
           >
-            <template v-for="(func, index) in functions" :key="index">
+            <template v-for="(func, index) in menuFunctions" :key="index">
               <div
                 v-if="
                   isCardVisible(index) &&
@@ -638,11 +632,7 @@
                   !(
                     func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn'
                   ) &&
-                  !(func.name === 'inventory_count' && systemStore.systemSettings?.fullInventoryMode !== 'Reader') &&
-                  !(
-                    func.name === 'take_return_page' &&
-                    systemStore.systemSettings?.takeReturnPage !== 'ReadertakeReturn'
-                  )
+                  true
                 "
                 class="menu-btn"
                 :class="{ 'cursor-not-allowed': !headerRef?.isLoggedIn }"
@@ -792,7 +782,7 @@
     />
     <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
     <TakeConfirm />
-    <HightRfidReturnTipDialog />
+    
   </n-layout>
 </template>
 
@@ -808,15 +798,7 @@ const handleOrientationChange = debounce(() => {
   isLandscape.value = window.innerWidth > window.innerHeight;
 }, 150);
 
-// 模拟按钮显示状态（从localStorage读取）
-const isSimulateDoorButtonVisible = ref(JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false'));
-
-// 监听localStorage变化，实时更新显示状态
-const handleStorageChange = (e: StorageEvent) => {
-  if (e.key === 'homepageSimulateDoorButton') {
-    isSimulateDoorButtonVisible.value = JSON.parse(e.newValue || 'false');
-  }
-};
+// 已移除开关门模拟按钮相关逻辑
 
 // 响应式卡片样式计算
 const getCardClasses = (landscapeClass: string, portraitClass: string) => {
@@ -831,8 +813,7 @@ const highValueCardStyles = computed(() => ({
   medium: isLandscape.value ? 'w-[15vw] h-[39vh]' : 'w-[30vw] h-[25vh]',
   // 预警卡片
   alert: isLandscape.value ? 'w-[42vw] h-[11vh]' : 'w-[80vw] h-[8vh]',
-  // 开门按钮
-  door: isLandscape.value ? 'w-[12vw] h-[12vw]' : 'w-[20vw] h-[20vw]'
+  
 }));
 
 // 低值柜卡片样式
@@ -860,9 +841,9 @@ import {
 import { ArrowUndoSharp } from '@vicons/ionicons5';
 import dayjs from 'dayjs';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
-import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
+import { inventoryApiByIP, nfcLogin } from '@/service/api';
 // import { useThemeStore } from '@/store';
-import { openDoor } from '@/service/api/door';
+// 已移除开门API
 import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
 import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
@@ -875,13 +856,22 @@ import LoadingDialog from './component/loadingDialog.vue'; // 新增导入
 import Header from './component/Header.vue';
 import InventoryDialog from './component/inventoryDialog.vue';
 import { functions } from './homeConfig';
-import HightRfidReturnTipDialog from './component/hightRfidReturnTipDialog.vue';
+// 首页内直接嵌入 读码取用/读码归还 两个页面作为 Tab
+// 已移除高频RFID提示对话框组件
 
 // 订阅mqtt 消息
 const mqttStore = useMqttStore();
 const systemStore = useSystemStore();
 const authStore = useAuthStore();
 const message = useMessage();
+// 首页菜单功能顺序（优先展示：耗材取用、耗材归还）
+const menuFunctions = computed(() => {
+  const first = ['take_read', 'return_read'];
+  const map = new Map(functions.map(f => [f.name, f] as const));
+  const head = first.map(n => map.get(n)).filter(Boolean) as any[];
+  const tail = functions.filter(f => !first.includes(f.name));
+  return [...head, ...tail];
+});
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
 // 监听当前场景变化
@@ -900,6 +890,22 @@ watch(currentScene, newScene => {
 let unifiedTimer: NodeJS.Timeout | null = null;
 // 当前接口请求的AbortController
 let currentAbortController: AbortController | null = null;
+
+// 监听 localStorage 变更（跨标签/窗口同步系统设置等）
+const handleStorageChange = (e: StorageEvent) => {
+  try {
+    if (e.key === 'systemSettings') {
+      // 强制刷新系统设置并同步请求基址/标题
+      systemStore.initSystemSettings({ force: true });
+      const next = e.newValue ? JSON.parse(e.newValue) : null;
+      if (next && next.systemName) {
+        document.title = next.systemName;
+      }
+    }
+  } catch (err) {
+    console.warn('处理 localStorage 变更失败: ', err);
+  }
+};
 
 onMounted(async () => {
   console.log('🚀 首页组件挂载开始');
@@ -924,9 +930,7 @@ onMounted(async () => {
 
   systemStore.updateInventoryType('home');
   // 每秒仅执行业务轮询，避免在主页组件内更新时钟引起整页重渲染
-  timer = setInterval(() => {
-    inventoryStore.autoSubmitTakeOrResult();
-  }, 1000);
+  // 已移除自动提交逻辑：仅保留人工提交
 
   handleMqttMessage(); // 监听mqtt盘点消息
 
@@ -1092,7 +1096,7 @@ const activeComponent = computed(() => {
 });
 // 实时时间显示
 // 移除主页组件内的时钟响应式状态（时间显示在 Header 组件内独立维护）
-let timer: NodeJS.Timer;
+// 已移除自动提交定时器
 // 移除原有的lowValueTimer，使用统一定时器
 
 // 统一的接口调用函数
@@ -1321,35 +1325,7 @@ const handleFunctionClick = (item: any, child?: any) => {
     window.$message?.warning('请先登录！');
     return;
   }
-  if (item.name === 'open') {
-    // 获取设备store实例
-    const deviceStore = useDeviceStore();
-    const onlineDevices = deviceStore.devices.filter(device => true);
-
-    if (onlineDevices.length === 0) {
-      message.warning('货柜组中暂无货柜设备在线或货柜组中未添加设备...');
-      return;
-    }
-
-    // 批量调用开门接口
-    Promise.all(
-      onlineDevices.map(device =>
-        openDoor(device.ipAddress)
-          .then(() => ({ success: true, device }))
-          .catch(() => ({ success: false, device }))
-      )
-    ).then(results => {
-      const successCount = results.filter(r => r.success).length;
-      const errorCount = results.length - successCount;
-
-      if (errorCount === 0) {
-        message.success(`成功发送${successCount}个设备开门指令`);
-      } else {
-        message.error(`成功${successCount}个，失败${errorCount}个设备开门指令`);
-      }
-    });
-    return;
-  }
+  // 已移除 'open' 相关功能
   activeFunction.value = item;
   if (child) {
     activeTab.value = child.name;
@@ -1360,68 +1336,7 @@ const handleFunctionClick = (item: any, child?: any) => {
   showDrawer.value = true;
 };
 
-// 模拟开关门状态功能
-const handleSimulateDoorStatus = async () => {
-  if (!headerRef.value?.isLoggedIn) {
-    window.$message?.warning('请先登录！');
-    return;
-  }
-
-  // 获取设备store实例
-  const deviceStore = useDeviceStore();
-  const onlineDevices = deviceStore.devices.filter(device => true);
-
-  if (onlineDevices.length === 0) {
-    message.error('货柜组中暂无货柜设备在线或货柜组中未添加设备...');
-    return;
-  }
-
-  // 获取第一个在线设备的信息作为readerId
-  const firstDevice = onlineDevices[0];
-  const readerId = firstDevice.macAddress;
-
-  if (!readerId) {
-    message.error('无法获取设备MAC地址');
-    return;
-  }
-
-  try {
-    // 构造开门消息payload
-    const openPayload = {
-      ReaderId: readerId, // 设备的CPU序列号，这里使用MAC地址
-      MacAddress: readerId, // 设备的CPU序列号，这里使用MAC地址
-      IpAddress: firstDevice.ipAddress || '192.168.1.100', // 设备的当前IP地址
-      NetworkAdapter: 'eth0', // 网络适配器名称
-      Timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'), // 消息发送时的时间戳
-      Status: 'opened'
-    };
-
-    // 构造关门消息payload
-    const closePayload = {
-      ReaderId: readerId,
-      MacAddress: readerId,
-      IpAddress: firstDevice.ipAddress || '192.168.1.100',
-      NetworkAdapter: 'eth0',
-      Timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-      Status: 'closed'
-    };
-
-    // 发送开门消息
-    const openTopic = `zk_cabinet/door_status/${readerId}`;
-    mqttStore.client?.publish(openTopic, openPayload);
-    message.info('已发送开门模拟信号');
-
-    // 1秒后发送关门消息
-    setTimeout(() => {
-      closePayload.Timestamp = dayjs().format('YYYY-MM-DD HH:mm:ss');
-      mqttStore.client?.publish(openTopic, closePayload);
-      message.info('已发送关门模拟信号');
-    }, 1000);
-  } catch (error) {
-    console.error('发送模拟开关门信号失败:', error);
-    message.error('发送模拟开关门信号失败');
-  }
-};
+// 已移除模拟开关门功能
 
 // 接收预警组件传递的数据
 const handleMaterialSelect = (params: { type: string; material?: any; isRecordValue?: number }) => {
@@ -1483,11 +1398,10 @@ function backHome() {
 // fetchAlertNumberFunc函数已移除，逻辑已整合到统一定时器的callApiByScene函数中
 
 // 初始化MQTT消息处理器参数
-const { handleRFIDTags, handleInventoryResult } = initInventoryHandlers();
+const { handleRFIDTags } = initInventoryHandlers();
 
 function handleMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, handleInventoryResult);
 }
 
 // 第二个onMounted已合并到第一个onMounted中
@@ -1498,7 +1412,7 @@ function handleMqttMessage() {
 
 onBeforeUnmount(() => {
   // 将 timer 显式转换为 number 类型
-  clearInterval(timer as unknown as number);
+  // 无自动提交定时器可清理
   if (testTimer) {
     clearInterval(testTimer);
   }

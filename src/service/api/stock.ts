@@ -32,10 +32,33 @@ export async function stockCheckApi(params: ManagementInventory.InventoryApiPara
   return await request.post<ManagementInventory.InventoryResult>('/api/stock/stockCheck', params);
 }
 
-// 根据货柜IP调用盘点接口
-export const inventoryApiByIP = async (params: { cabinetIPList: string[] }) => {
-  const data = await request.post('/api/inventory/batchInventory', params);
-  return data;
+// 根据货柜IP调用盘点接口（逐IP触发定时盘点）
+export const inventoryApiByIP = async (
+  params: { cabinetIPList: string[] }
+): Promise<Service.RequestResult<any>> => {
+  const ips = params?.cabinetIPList?.filter(Boolean) ?? [];
+  if (ips.length === 0) {
+    return {
+      data: null,
+      error: { type: 'backend', code: 400, msg: 'cabinetIPList 不能为空' }
+    };
+  }
+
+  // 并发逐个请求已存在的后端接口：GET /api/inventory/callInventory?IP=<ip>
+  const results = await Promise.all(
+    ips.map(IP => request.get<any>('/api/inventory/callInventory', { params: { IP } }))
+  );
+
+  const failed = results.filter(r => r && (r as Service.FailedResult).error) as Service.FailedResult[];
+  if (failed.length > 0) {
+    const msg = failed
+      .map(f => (f?.error?.msg ? String(f.error.msg) : '未知错误'))
+      .join('; ');
+    return { data: null, error: { type: 'backend', code: 500, msg } };
+  }
+
+  // 成功：返回每个IP的原始返回数据数组，保持调用方解构 { data, error } 习惯
+  return { data: results.map((r, i) => ({ IP: ips[i], data: (r as Service.SuccessResult).data })), error: null };
 };
 
 // 根据耗材ID处理校正库存盘点结果
@@ -53,16 +76,6 @@ export const handleInventoryApi = async (params: {
   return data;
 };
 
-// 获取取用归还耗材信息接口（盘点）
-export const consumeOrReturnConsumablesApi = async (
-  params: ManagementTakeOrReturn.consumeOrReturnConsumablesRequestParams
-) => {
-  const data = await request.post<ManagementTakeOrReturn.TakeAndReturnResponse>(
-    '/api/stock/consumeOrReturnConsumables',
-    params
-  );
-  return data;
-};
 
 // 获取取用归还耗材信息接口（扫码）
 export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataList: Array<string> }) => {

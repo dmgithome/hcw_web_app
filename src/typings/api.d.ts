@@ -151,6 +151,19 @@ declare namespace SystemManagement {
     takeReturnPage: string; // 取用归还页面
     cameraDirection: string; // 相机方向
     imageDirection: string; // 图片方向 left 左 right 右 up上 down下
+    /**
+     * nfc格式转换（默认开启）
+     * - true: 开启（默认），将Value按“第7位起8位HEX→10位十进制”转换
+     * - false: 关闭，直接使用设备上报的Value
+     *   示例：原始 020910AC9B78045203 → 取段 AC9B7804 → 转换 2895869956
+     */
+    nfcFormatTransform?: boolean;
+    /**
+     * nfc格式转换-严格模式（默认开启）
+     * - true: 转换失败时提示并拒绝注册/登录流程
+     * - false: 转换失败时回退为原 Value 继续流程
+     */
+    nfcFormatTransformStrict?: boolean;
   }
 
   // 获取 接口管理列表

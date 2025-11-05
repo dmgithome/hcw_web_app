@@ -54,7 +54,13 @@
         <div class="text-sm text-gray-500 mt-1">提示：扫描条码后按回车键或点击添加按钮，只能扫描当前退库单中的耗材</div>
       </div>
 
-      <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table" />
+      <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table">
+        <template #empty>
+          <div class="py-10 text-center text-gray-400">
+            暂无可提交项，请先扫码或通过 RFID 读码添加
+          </div>
+        </template>
+      </n-data-table>
 
       <!-- 添加取消和确认退库按钮到表格右下角 -->
       <div class="flex justify-end mt-4 space-x-3">

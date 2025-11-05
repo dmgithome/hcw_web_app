@@ -1,11 +1,9 @@
 // MQTT主题常量
 export const MQTT_TOPICS = {
   RFID_TAGS: 'table/rfid/fast_tag/#', // 使用+匹配单级主题
-  RFID_INVENTORY_RESULT: 'table/rfid/fast_inventory/#', // 盘点结束消息主题
-  // 盘点结束消息主题
-  RFID_INVENTORY_END: 'table/rfid/inventory_status/#',
-  //  柜门状态 zk_cabinet/door_status
-  CABINET_DOOR_STATUS: 'zk_cabinet/door_status/#',
+  RFID_INVENTORY_RESULT: 'table/rfid/fast_inventory/#', // 盘点结束消息主题（保留但当前不使用）
+  // 盘点状态：开始/结束 提示用，不参与解析
+  RFID_INVENTORY_STATUS: 'table/rfid/inventory_status/#',
   // 检测设备心跳cabinet/heartbeat/#
   CABINET_HEARTBEAT: 'cabinet/heartbeat',
   // 货柜报警信息 zk_cabinet/alarm

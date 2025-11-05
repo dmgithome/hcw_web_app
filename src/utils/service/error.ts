@@ -39,7 +39,7 @@ export function handleAxiosError(axiosError: AxiosError) {
     message: string;
   };
   const yaoError: YaoErrorType = axiosError.response?.data as YaoErrorType;
-  if (axiosError.response?.status && axiosError.response?.status === 403) {
+  if (axiosError.response?.status && (axiosError.response?.status === 403 || axiosError.response?.status === 401)) {
     // 避免未登录场景下形成刷新死循环
     const hadToken = Boolean(getToken());
     clearAuthStorage();
@@ -47,14 +47,26 @@ export function handleAxiosError(axiosError: AxiosError) {
       window.location.reload();
     }
   }
+  const isNetworkErrorText = axiosError.message === 'Network Error';
   const actions: Common.StrategyAction[] = [
     [
-      // 网路错误
-      !window.navigator.onLine || axiosError.message === 'Network Error',
+      // 设备离线：仅根据浏览器在线状态判断
+      !window.navigator.onLine,
       () => {
         Object.assign(error, {
           code: NETWORK_ERROR_CODE,
           msg: NETWORK_ERROR_MSG
+        });
+      }
+    ],
+    [
+      // 服务器不可达（CORS、目标主机拒绝连接等会被Axios归为 Network Error）
+      window.navigator.onLine && isNetworkErrorText,
+      () => {
+        Object.assign(error, {
+          // 使用自定义code，避免被当作“设备离线”
+          code: 'SERVER_UNREACHABLE',
+          msg: '服务器不可达~'
         });
       }
     ],
@@ -93,6 +105,8 @@ export function handleAxiosError(axiosError: AxiosError) {
     networkStore?.markOffline('browser');
   } else if (error.code === REQUEST_TIMEOUT_CODE) {
     networkStore?.markOffline('request-timeout');
+  } else if (window.navigator.onLine && isNetworkErrorText) {
+    networkStore?.markOffline('server');
   }
 
   showErrorMsg(error);

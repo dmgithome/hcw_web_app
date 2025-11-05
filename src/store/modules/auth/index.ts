@@ -9,7 +9,6 @@ import {
   fetchSettings,
   fetchLoginByFace,
   nfcLogin,
-  openDoor,
   fingerLogin,
   faceLogin,
   isFirstLogin,
@@ -183,33 +182,12 @@ export const useAuthStore = defineStore('auth-store', {
      */
     async handleActionAfterLogin(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
       const deviceStore = useDeviceStore();
-      const systemStore = useSystemStore(); // 新增：导入系统store
-
-      if (systemStore.systemSettings === null) {
-        await systemStore.initSystemSettings();
-      }
+      const systemStore = useSystemStore();
 
       // 统一处理开门逻辑
-      const handleOpenDoor = async () => {
-        const currentDevice = deviceStore.getMainCabinet;
-        console.log('*********************当前主货柜信息***********************', currentDevice);
-        if (!currentDevice?.ipAddress) {
-          console.log('*********************当前没有主货柜信息***********************');
-          return;
-        }
-        try {
-          console.log('*********************当前主货柜ipAddress***********************', currentDevice.ipAddress);
-          await openDoor(currentDevice.ipAddress);
-        } catch (error) {
-          window.$message?.error('开门失败');
-        }
-      };
+      // 已移除开门能力
       // 修改：添加系统设置loginDefaultOpen的检查
-      if (type && ['password', 'face', 'nfc', 'vein'].includes(type) && systemStore.systemSettings?.loginDefaultOpen) {
-        console.log('*********************系统设置loginDefaultOpen***********************');
-        // 所有需要开门的登录方式统一处理
-        handleOpenDoor();
-      }
+      // 无开门能力，不再根据 loginDefaultOpen 开门
 
       const route = useRouteStore();
       this.ensureNetworkWatcher();
@@ -217,6 +195,9 @@ export const useAuthStore = defineStore('auth-store', {
       const loginSuccess = await this.loginByToken(backendToken, type, loginMac);
 
       if (loginSuccess) {
+        // 登录成功后强制刷新系统/业务配置，确保基址与菜单数据最新
+        await systemStore.initSystemSettings({ force: true });
+        await systemStore.initBusinessSettings();
         // 新增：确保用户信息已同步到库存模块
         await nextTick();
         await route.initAuthRoute();
@@ -235,7 +216,6 @@ export const useAuthStore = defineStore('auth-store', {
         // 判断用户是否有超时未归还耗材 /api/unreturn/getOverTimeUnreturnNumberByID
 
         // 判断是否是当天第一个登录的用户
-        const systemStore = useSystemStore();
         const takeConfirmStore = useTakeConfirmStore();
 
         if (systemStore.systemSettings?.previousDayTakeConfirm) {

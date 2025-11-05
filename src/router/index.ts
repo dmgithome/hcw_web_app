@@ -7,9 +7,13 @@ import { scrollBehavior } from './helpers';
 import { createRouterGuard } from './guard';
 
 const { VITE_HASH_ROUTE = 'N', VITE_BASE_URL } = import.meta.env;
+// Android 端统一使用 Hash 路由，降低 WebView 在 history 模式下的抖动与回退异常
+const isAndroidMode = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+const useHash = isAndroidMode || VITE_HASH_ROUTE === 'Y';
+const base = (VITE_BASE_URL as any) || '/';
 
 export const router = createRouter({
-  history: VITE_HASH_ROUTE === 'Y' ? createWebHashHistory(VITE_BASE_URL) : createWebHistory(VITE_BASE_URL),
+  history: useHash ? createWebHashHistory(base) : createWebHistory(base),
   routes: transformAuthRouteToVueRoutes(constantRoutes),
   scrollBehavior
 });

@@ -7,7 +7,7 @@
           Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
         }}个
       </h2>
-      <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
+      <!-- 已移除开门控件 -->
       <div class="flex gap-2" style="width: 40%">
         <n-input
           v-if="showScannerInput"
@@ -406,34 +406,14 @@ function subscribeMQTT() {
       // if (!showModal.value && EPCList.value.length > 0) {
       //   showModal.value = true;
       // }
-      const decodedEPC =
-        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
-          ? TranscodingUtils.asciiToString(EPC)
-          : EPC;
+      const decodedEPC = EPC;
       handleTagData({ ...payload, EPC: decodedEPC }); // 改为调用封装后的方法
     }
   });
 
   // 停止盘点
   // // 监听停止盘点消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, async payload => {
-    // 增加存在性检查
-    const { ReaderId: MAC, IsStopped = '' } = payload;
-    if (IsStopped !== '' && IsStopped === false) {
-      showModal.value = false;
-      currentCount.value = 0;
-    } else if (IsStopped === true) {
-      message.warning(`盘点被中断，有可能是因为柜门被打开！`);
-      showModal.value = false;
-      currentCount.value = 0;
-    } else {
-      // 开始盘点
-      // 显示加载框
-      message.info(`准备开始盘点...`);
-      showModal.value = true;
-      currentCount.value = 0;
-    }
-  });
+  // 已移除全盘盘点结束监听
 }
 
 // 新增：模拟queryStock接口的方法

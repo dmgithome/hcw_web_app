@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia';
 import dayjs from 'dayjs';
 import { addErrorLogApi, fetchDevicesApi } from '@/service/api'; // 假设已存在设备接口
-import { consumeOrReturnConsumablesApi } from '@/service/api'; // 假设已存在设备接口
 import { updateCabinetInfoByID } from '~/src/service/api/deptcabinetgroup';
 import { useVeinStore } from '../vein';
 

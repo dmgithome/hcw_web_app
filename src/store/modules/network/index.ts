@@ -13,13 +13,19 @@ interface ConnectivityResult {
 
 const REQUEST_TIMEOUT = 10_000;
 
-function buildTestUrls(baseUrl: string) {
+/**
+ * 组装连通性探测URL
+ * - 开发环境且启用代理(VITE_HTTP_PROXY=Y)，统一走 Vite 代理前缀，避免 Windows→WSL 直连导致跨域/不可达
+ * - Android 构建禁止使用代理
+ */
+function buildTestUrls(baseUrl: string, useProxy: boolean) {
+  if (useProxy) {
+    const prefix = '/proxy-pattern';
+    // 仅使用 version 接口进行探测，避免无意义的 404/跨域噪音
+    return [`${prefix}/api/v1/system/util/version`];
+  }
   const normalized = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-  return [
-    `${normalized}/api/v1/system/util/version`,
-    `${normalized}/api/hv3/system/getSystemSettingList`,
-    `${normalized}/`
-  ];
+  return [`${normalized}/api/v1/system/util/version`];
 }
 
 type PingResult = { ok: true } | { ok: false; reason: 'timeout' | 'error' };
@@ -130,12 +136,16 @@ export const useNetworkStore = defineStore('network', () => {
       const defaultBase = getServiceEnvConfig(import.meta.env).url;
       const base = customBase && customBase.trim().length > 0 ? customBase.trim() : defaultBase;
 
+      // 开发环境（非 Android）并且开启代理时，探测也走代理
+      const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+      const shouldUseProxy = import.meta.env.VITE_HTTP_PROXY === 'Y' && !isAndroidBuild;
+
       const cachedSettings = localStorage.getItem('systemSettings');
       if (cachedSettings) {
         try {
           const parsed = JSON.parse(cachedSettings);
           if (parsed?.serverAddress && typeof parsed.serverAddress === 'string' && parsed.serverAddress.trim().length > 0) {
-            const urls = buildTestUrls(parsed.serverAddress.trim());
+            const urls = buildTestUrls(parsed.serverAddress.trim(), shouldUseProxy);
             const pingResult = await pingUrls(urls, timeoutMs ?? REQUEST_TIMEOUT);
             if (pingResult.ok) {
               markOnline();
@@ -147,7 +157,7 @@ export const useNetworkStore = defineStore('network', () => {
         }
       }
 
-      const urls = buildTestUrls(base);
+      const urls = buildTestUrls(base, shouldUseProxy);
       const reachable = await pingUrls(urls, timeoutMs ?? REQUEST_TIMEOUT);
       if (reachable.ok) {
         markOnline();

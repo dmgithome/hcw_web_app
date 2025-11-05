@@ -6,8 +6,7 @@ import {
   AppstoreOutlined,
   SettingFilled,
   SafetyCertificateFilled,
-  DesktopOutlined,
-  UnlockFilled
+  DesktopOutlined
 } from '@vicons/antd';
 import TakeRecord from '@/views/record/take/index.vue';
 import ReturnRecord from '@/views/record/return/index.vue';
@@ -16,7 +15,7 @@ import ReturnStockRecord from '@/views/record/returnStock/index.vue';
 import ApplyRecord from '@/views/record/apply/index.vue';
 import TraceRecord from '@/views/record/trace/index.vue';
 import overtakeHandleRecord from '@/views/record/overtakeHandle/index.vue';
-import callInventoryErrorHandleRecord from '@/views/record/callInventoryErrorHandle/index.vue';
+// 已移除盘点异常处理记录页面
 import takeOrReturnConfirm from '@/views/record/takeOrReturnConfirm/index.vue';
 import SubcodeQuery from '@/views/inventory/subcode/index.vue';
 import BatchQuery from '@/views/inventory/batch/index.vue';
@@ -42,12 +41,11 @@ import ErrorRecord from '@/views/system/error/index.vue';
 import SystemLog from '@/views/system/log/index.vue';
 import readerReturnManagement from '@/views/management/readerOrderReturn/index.vue';
 import DisabledAlert from '@/views/_builtin/blank-page/index.vue';
-import OperationMode from '~/src/views/surgery/operation/OperationMaterial.vue';
-import OperationReturn from '~/src/views/surgery/surgeryreturn/index.vue';
+// 已移除手术模式相关页面
 import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
 import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
 import readerPutManagement from '~/src/views/management/readerOrder/index.vue';
-import ReaderInventoryCount from '~/src/views/Inventorycount/reader/index.vue';
+// 移除库存盘点页面引用
 
 export const functions = [
   // 第一行
@@ -137,14 +135,7 @@ export const functions = [
           permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
         }
       },
-      {
-        name: 'record_callInventoryErrorHandle',
-        meta: {
-          title: '盘点异常处理记录',
-          component: callInventoryErrorHandleRecord,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      },
+      // 已移除：盘点异常处理记录
       { name: 'record_takeOrReturnConfirm', meta: { title: '取用归还确认记录', component: takeOrReturnConfirm } },
       {
         name: 'record_apply',
@@ -388,90 +379,26 @@ export const functions = [
     ]
   },
 
-  // 开门模块放在右下角
+  // 已移除：开门模块
+  // 手术模式模块已移除
+  // 取用/归还：两个独立入口（首页菜单按钮）
   {
-    name: 'open',
+    name: 'take_read',
     meta: {
-      title: '开门',
-      icon: UnlockFilled,
-      component: 'OpenIndex',
+      title: '耗材取用',
+      icon: DesktopOutlined,
+      component: TakeReturnPageTake,
       permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
     }
   },
-  // 手术模式模块
   {
-    name: 'operation_mode',
+    name: 'return_read',
     meta: {
-      title: '手术模式',
+      title: '耗材归还',
       icon: DesktopOutlined,
-      component: 'OperationModeIndex',
+      component: TakeReturnPageReturn,
       permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-    },
-    children: [
-      {
-        name: 'operation_mode',
-        meta: {
-          title: '手术模式取用',
-          component: OperationMode,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      },
-      {
-        name: 'operation_return',
-        meta: {
-          title: '手术模式归还',
-          component: OperationReturn,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      }
-    ]
+    }
   },
-  // 取还页模块
-  {
-    name: 'take_return_page',
-    meta: {
-      title: '取用归还',
-      icon: DesktopOutlined,
-      component: 'TakeReturnPageIndex',
-      permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-    },
-    children: [
-      {
-        name: 'take_return_page_take',
-        meta: {
-          title: '读码取用',
-          component: TakeReturnPageTake,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      },
-      {
-        name: 'take_return_page_return',
-        meta: {
-          title: '读码归还',
-          component: TakeReturnPageReturn,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      }
-    ]
-  },
-  // 库存盘点
-  {
-    name: 'inventory_count',
-    meta: {
-      title: '库存盘点',
-      icon: DesktopOutlined,
-      component: 'TakeReturnPageIndex',
-      permissions: ['admin', '管理员', '运维人员', '库管员']
-    },
-    children: [
-      {
-        name: 'inventory_count_reader',
-        meta: {
-          title: '读码盘点',
-          component: ReaderInventoryCount,
-          permissions: ['admin', '管理员', '运维人员', '库管员']
-        }
-      }
-    ]
-  }
+  // 库存盘点 已移除
 ];

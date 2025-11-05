@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
 
+// 读取签名配置（优先 android/signing.properties，其次环境变量）
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('android/signing.properties')
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
 android {
     namespace "com.hv.cabinet"
     compileSdk rootProject.ext.compileSdkVersion
@@ -17,10 +24,29 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // keystore 路径：优先 properties/环境变量；否则默认仓库根目录下的 keystore
+            def storeFilePath = keystoreProps['STORE_FILE'] ?: System.getenv('RELEASE_STORE_FILE') ?: '../../hv-cabinet-release.keystore'
+            storeFile file(storeFilePath)
+            storePassword keystoreProps['STORE_PASSWORD'] ?: System.getenv('RELEASE_STORE_PASSWORD') ?: ''
+            keyAlias keystoreProps['KEY_ALIAS'] ?: System.getenv('RELEASE_KEY_ALIAS') ?: ''
+            keyPassword keystoreProps['KEY_PASSWORD'] ?: System.getenv('RELEASE_KEY_PASSWORD') ?: ''
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // 若签名信息完整，则启用 release 签名
+            if (signingConfigs.release.storeFile != null 
+                && signingConfigs.release.storePassword != '' 
+                && signingConfigs.release.keyAlias != '' 
+                && signingConfigs.release.keyPassword != '') {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

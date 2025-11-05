@@ -1,5 +1,12 @@
 import { defineStore } from 'pinia';
 import { fetchBusinessSettingList, fetchSystemSettingList } from '@/service/api/system';
+import type { MqttConfig } from '@/utils/mqtt/configStorage';
+import {
+  loadStoredMqttConfig,
+  loadDefaultMqttConfig,
+  saveMqttConfig as persistMqttConfig,
+  sanitizeMqttConfig
+} from '@/utils/mqtt/configStorage';
 
 function readCachedSystemSettings(): SystemSettings {
   try {
@@ -15,17 +22,25 @@ function readCachedSystemSettings(): SystemSettings {
 async function syncRequestBaseURL(settings: SystemSettings) {
   const { updateRequestBaseURL } = await import('@/service/request');
   const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
-  if (usingProxy) {
+  const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+  const customAddress = settings?.serverAddress && settings.serverAddress.trim().length > 0
+    ? settings.serverAddress.trim()
+    : undefined;
+
+  if (!isAndroidBuild && usingProxy) {
     updateRequestBaseURL();
-  } else if (settings?.serverAddress && settings.serverAddress.trim().length > 0) {
-    updateRequestBaseURL(settings.serverAddress.trim());
+    return;
+  }
+
+  if (customAddress) {
+    updateRequestBaseURL(customAddress);
   } else {
     updateRequestBaseURL();
   }
 }
 
 interface SystemState {
-  inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | 'home' | 'hasReturn' | 'surgeryMode';
+  inventoryType: 'inbound' | 'outbound' | 'other' | 'validate' | 'home' | 'hasReturn';
   nfcAuthStatus: 'logging' | 'registering';
   nfcCardNumber: string;
   systemSettings: {
@@ -56,7 +71,12 @@ interface SystemState {
     cameraDirection: string; // 相机方向 up上 down下 left 左 right 右
     imageDirection: string; // 图片方向 left 左 right 右 up上 down下
     serverAddress?: string; // 后端服务器地址（可选，用于前端动态配置）
+    // 新增：NFC 格式转换开关（当为 true 时，按“第7位起8位HEX→10位十进制”的规则转换 Value）
+    nfcFormatTransform?: boolean;
+    // 新增：NFC 格式转换严格模式（转换失败时提示并拒绝流程），默认开启
+    nfcFormatTransformStrict?: boolean;
   } | null; // 允许为null
+  mqttConfig: MqttConfig | null;
   businessSettings: {
     isEnableAutoApplication: boolean;
     isEnableExpiryWarning: boolean;
@@ -78,6 +98,7 @@ export const useSystemStore = defineStore('system', {
     nfcAuthStatus: 'logging',
     nfcCardNumber: '',
     systemSettings: null, // 初始化为null
+    mqttConfig: null,
     businessSettings: null
   }),
   getters: {
@@ -100,6 +121,9 @@ export const useSystemStore = defineStore('system', {
     // 获取配置的服务器地址
     getServerAddress(): string | null {
       return this.systemSettings?.serverAddress || null;
+    },
+    getMqttConfig(): MqttConfig | null {
+      return this.mqttConfig;
     }
   },
 
@@ -130,35 +154,69 @@ export const useSystemStore = defineStore('system', {
         (async () => {
           try {
             const slow = fetchSystemSettingList();
-            const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+            const fastTimeout = new Promise<null>(resolve => {
+              setTimeout(() => resolve(null), timeoutMs);
+            });
             const res = (await Promise.race([slow as any, fastTimeout])) as any;
             if (res && res.data) {
-              this.systemSettings = res.data;
-              localStorage.setItem('systemSettings', JSON.stringify(res.data));
-              await syncRequestBaseURL(res.data);
+              // 合并本地缓存中的自定义扩展字段（后端未下发时保留本地配置）
+              const cachedLocal = readCachedSystemSettings();
+              const merged = { ...res.data } as any;
+              if (cachedLocal && typeof cachedLocal === 'object') {
+                if (merged.serverAddress === undefined && cachedLocal.serverAddress !== undefined) {
+                  merged.serverAddress = cachedLocal.serverAddress;
+                }
+                if (merged.nfcFormatTransform === undefined && cachedLocal.nfcFormatTransform !== undefined) {
+                  merged.nfcFormatTransform = cachedLocal.nfcFormatTransform;
+                }
+                if (merged.nfcFormatTransformStrict === undefined && cachedLocal.nfcFormatTransformStrict !== undefined) {
+                  merged.nfcFormatTransformStrict = cachedLocal.nfcFormatTransformStrict;
+                }
+              }
+              this.systemSettings = merged;
+              localStorage.setItem('systemSettings', JSON.stringify(merged));
+              await syncRequestBaseURL(merged);
             }
           } catch (_) {
             // ignore background failures
           }
         })();
+        await this.initMqttConfig();
         return this.systemSettings;
       }
 
       if (!options?.force && this.systemSettings) {
+        await this.initMqttConfig();
         return this.systemSettings;
       }
 
       // No cache available or forced: try with short timeout, then fallback to cache
       try {
         const slow = fetchSystemSettingList();
-        const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+        const fastTimeout = new Promise<null>(resolve => {
+          setTimeout(() => resolve(null), timeoutMs);
+        });
         const res = (await Promise.race([slow as any, fastTimeout])) as any;
         if (res && res.error) throw res.error;
         if (res && res.data) {
-          this.systemSettings = res.data;
-          localStorage.setItem('systemSettings', JSON.stringify(res.data));
-          await syncRequestBaseURL(res.data);
-          return res.data;
+          const cachedLocal = readCachedSystemSettings();
+          const merged = { ...res.data } as any;
+          if (cachedLocal && typeof cachedLocal === 'object') {
+            if (merged.serverAddress === undefined && cachedLocal.serverAddress !== undefined) {
+              merged.serverAddress = cachedLocal.serverAddress;
+            }
+            if (merged.nfcFormatTransform === undefined && cachedLocal.nfcFormatTransform !== undefined) {
+              merged.nfcFormatTransform = cachedLocal.nfcFormatTransform;
+            }
+            if (merged.nfcFormatTransformStrict === undefined && cachedLocal.nfcFormatTransformStrict !== undefined) {
+              merged.nfcFormatTransformStrict = cachedLocal.nfcFormatTransformStrict;
+            }
+          }
+          this.systemSettings = merged;
+          localStorage.setItem('systemSettings', JSON.stringify(merged));
+          await syncRequestBaseURL(merged);
+          await this.initMqttConfig();
+          return merged;
         }
       } catch (error) {
         console.error('Failed to load system settings:', error);
@@ -167,8 +225,10 @@ export const useSystemStore = defineStore('system', {
       if (cached) {
         this.systemSettings = cached;
         await syncRequestBaseURL(cached);
+        await this.initMqttConfig();
         return cached;
       }
+      await this.initMqttConfig();
       return null;
     },
     async initBusinessSettings() {
@@ -178,6 +238,38 @@ export const useSystemStore = defineStore('system', {
       } catch (error) {
         console.error('Failed to load business settings:', error);
       }
+    },
+    async initMqttConfig(options?: { force?: boolean; baseUrl?: string }) {
+      if (this.mqttConfig && !options?.force) return this.mqttConfig;
+      const stored = await loadStoredMqttConfig();
+      if (stored) {
+        const sanitized = sanitizeMqttConfig(stored);
+        this.mqttConfig = sanitized;
+        return sanitized;
+      }
+      const defaults = await loadDefaultMqttConfig(options?.baseUrl);
+      if (defaults) {
+        const sanitized = sanitizeMqttConfig(defaults);
+        await persistMqttConfig(sanitized);
+        this.mqttConfig = sanitized;
+        return sanitized;
+      }
+      return null;
+    },
+    async saveMqttConfig(config: MqttConfig) {
+      const sanitized = sanitizeMqttConfig(config);
+      if (!sanitized.host) throw new Error('MQTT host 不能为空');
+      await persistMqttConfig(sanitized);
+      this.mqttConfig = sanitized;
+      return sanitized;
+    },
+    async resetMqttConfig(options?: { baseUrl?: string }) {
+      const defaults = await loadDefaultMqttConfig(options?.baseUrl);
+      if (!defaults) return null;
+      const sanitized = sanitizeMqttConfig(defaults);
+      await persistMqttConfig(sanitized);
+      this.mqttConfig = sanitized;
+      return sanitized;
     }
   }
 });

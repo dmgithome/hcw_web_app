@@ -26,8 +26,8 @@ import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
-import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
-import openOrder from '~/src/components/common/open-order.vue';
+import { getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+// 已移除开门控件
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
 
@@ -113,8 +113,7 @@ const debouncedProcess = debounce(async MAC => {
       return;
     }
 
-    const { data } = await consumeOrReturnConsumablesApi({
-      cabinetID,
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
       dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : []
     });
 
@@ -183,10 +182,7 @@ function handletMqttMessage() {
       //   showModal.value = true;
       // }
       // 将信息保存到inStockCabinet
-      const decodedEPC =
-        systemStore.systemSettings?.inventoryCountingMethod === 'ultraHighFrequencyRFID'
-          ? TranscodingUtils.asciiToString(EPC)
-          : EPC;
+      const decodedEPC = EPC;
 
       if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
         inventoryData.value[MAC].RFID.push(decodedEPC);
@@ -205,28 +201,7 @@ function handletMqttMessage() {
     }
   });
 
-  // 订阅库存盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_END, payload => {
-    const { ReaderId: MAC, IsStopped = '' } = payload;
-    if (IsStopped !== '' && IsStopped === false) {
-      if (!inventoryData.value[MAC]) {
-        inventoryData.value[MAC] = {
-          MAC,
-          RFID: [],
-          isStopInventory: false
-        };
-      }
-      debouncedProcess(MAC); // 直接调用外层防抖函数
-    } else if (IsStopped === true) {
-      message.warning(`盘点被中断，有可能是因为柜门被打开！`);
-      showModal.value = false;
-      currentCount.value = 0;
-    } else {
-      message.info('盘点开始...');
-      showModal.value = true;
-      currentCount.value = 0;
-    }
-  });
+  // 已移除全盘盘点结果监听
 }
 
 // 添加confirm事件处理函数

@@ -146,7 +146,7 @@ import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
 import { debounce } from 'lodash'; // 新增lodash防抖函数
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi, queryStock } from '@/service/api';
-import { openDoor } from '@/service/api/door'; // 导入开门API - 从首页index.vue迁移开门功能
+// 已移除开门API
 import { useDeviceStore, useInventoryStore, useAuthStore } from '~/src/store';
 import type { ManagementTakeOrReturn } from '~/src/typings/stock';
 
@@ -245,16 +245,12 @@ const statisticsInfo = computed(() => {
 const currentSteps = computed(() => {
   return activeStep.value === 'take'
     ? [
-        { title: '开门', description: '打开柜门取用', key: 'take_openDoor' },
         { title: '取用', description: '取出耗材', key: 'take_take' },
-        { title: '扫码', description: '扫描待取用耗材', key: 'take_scan' },
-        { title: '关门', description: '完成操作关闭柜门', key: 'take_closeDoor' }
+        { title: '扫码', description: '扫描待取用耗材', key: 'take_scan' }
       ]
     : [
-        { title: '开门', description: '打开柜门准备归还', key: 'return_openDoor' },
         { title: '扫码', description: '扫描待归还耗材', key: 'return_scan' },
-        { title: '归还', description: '确认归还', key: 'return_return' },
-        { title: '关门', description: '确认归还关闭柜门', key: 'return_closeDoor' }
+        { title: '归还', description: '确认归还', key: 'return_return' }
       ];
 });
 
@@ -527,26 +523,8 @@ const handleOpenDoor = () => {
     return;
   }
 
-  // 批量调用开门接口，使用Promise.all并行处理所有设备
-  Promise.all(
-    onlineDevices.map(
-      device =>
-        openDoor(device.ipAddress) // 调用开门API
-          .then(() => ({ success: true, device })) // 成功时返回成功标记
-          .catch(() => ({ success: false, device })) // 失败时返回失败标记
-    )
-  ).then(results => {
-    // 统计成功和失败的数量
-    const successCount = results.filter(r => r.success).length;
-    const errorCount = results.length - successCount;
-
-    // 根据结果显示相应的提示信息
-    if (errorCount === 0) {
-      message.success(`成功发送${successCount}个设备开门指令`);
-    } else {
-      message.error(`成功${successCount}个，失败${errorCount}个设备开门指令`);
-    }
-  });
+  // 无开门能力，直接进入下一步
+  message.info('当前设备不支持开门，已跳过');
 };
 
 const handleSubmit = async () => {

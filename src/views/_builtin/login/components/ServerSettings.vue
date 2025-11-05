@@ -96,6 +96,7 @@ import { ref, computed, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { useNetworkStore } from '@/store/modules/network';
 import { getServiceEnvConfig } from '~/.env-config';
+import { validateServerAddress } from '@/utils/serverAddress';
 
 interface Props {
   visible: boolean;
@@ -184,29 +185,6 @@ watch(
     }
   }
 );
-
-/**
- * 验证服务器地址格式
- */
-const validateServerAddress = (address: string): { valid: boolean; message?: string } => {
-  if (!address || !address.trim()) {
-    return { valid: true }; // 空地址是允许的，表示使用默认配置
-  }
-
-  // URL格式验证
-  const urlPattern = /^https?:\/\/[^\s/$.?#].[^\s]*$/;
-  if (!urlPattern.test(address)) {
-    return { valid: false, message: '服务器地址格式不正确，请使用 http:// 或 https:// 开头' };
-  }
-
-  // 检查是否包含端口号
-  const hasPort = /:\d+/.test(address);
-  if (!hasPort) {
-    return { valid: false, message: '建议包含端口号，例如: http://192.168.1.100:5099' };
-  }
-
-  return { valid: true };
-};
 
 /**
  * 验证服务器地址输入

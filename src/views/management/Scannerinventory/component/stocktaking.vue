@@ -44,7 +44,13 @@
       :virtual-scroll="true"
       class="fixed-header-table"
       style="width: 100%"
-    />
+    >
+      <template #empty>
+        <div class="py-10 text-center text-gray-400">
+          暂无可提交项，请先扫码或通过 RFID 读码添加
+        </div>
+      </template>
+    </n-data-table>
 
     <div class="flex justify-end mt-4 space-x-3">
       <n-button type="primary" :disabled="formData.items.length <= 0" @click="handleConfirmReturn">扫码结束</n-button>

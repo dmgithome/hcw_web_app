@@ -20,6 +20,10 @@
         class="px-16"
       >
         <div class="space-y-1">
+          <div class="flex gap-8 items-end flex-wrap">
+            
+          </div>
+
           <!-- 按顺序排列的两列布局 -->
           <!-- 第一行：系统名称 和 系统首页 -->
           <div class="flex gap-8">
@@ -124,37 +128,14 @@
           </div>
 
           <div class="flex gap-8">
-            <n-form-item label="首页开门按钮" class="flex-1">
-              <n-radio-group v-model:value="formData.homepageOpenButton">
-                <n-radio :value="true">启用</n-radio>
-                <n-radio :value="false">停用</n-radio>
-              </n-radio-group>
-            </n-form-item>
-
-            <n-form-item label="登录时默认开门" class="flex-1">
-              <n-radio-group v-model:value="formData.loginDefaultOpen">
-                <n-radio :value="true">启用</n-radio>
-                <n-radio :value="false">停用</n-radio>
-              </n-radio-group>
-            </n-form-item>
+            <!-- 已移除开关门相关设置 -->
           </div>
 
-          <div class="flex gap-8">
-            <n-form-item label="首页开关门模拟按钮" class="flex-1">
-              <n-radio-group v-model:value="formData.homepageSimulateDoorButton">
-                <n-radio :value="true">显示</n-radio>
-                <n-radio :value="false">隐藏</n-radio>
-              </n-radio-group>
-            </n-form-item>
-
-            <div class="flex-1">
-              <!-- 占位，保持布局对齐 -->
-            </div>
-          </div>
+          <!-- 已移除开关门模拟按钮设置 -->
           <!-- 第四行：盘点方式 和 库存盘点轮次 -->
           <div class="flex gap-8">
             <n-form-item label="盘点方式" class="flex-1">
-              <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 RFIDReader-RFID读码器 -->
+              <!-- 仅保留：scanner-扫码器、RFIDReader-RFID读码器 -->
               <n-select
                 v-model:value="formData.inventoryCountingMethod"
                 :options="inventoryCountingMethodOptions"
@@ -367,12 +348,7 @@
 
           <div class="flex gap-8">
             <div class="flex-1">
-              <n-form-item label="是否显示高频盘点无操作提示确认框" class="flex-1">
-                <n-radio-group v-model:value="formData.isShowHighFrequencyInventoryConfirm">
-                  <n-radio :value="true">显示</n-radio>
-                  <n-radio :value="false">隐藏</n-radio>
-                </n-radio-group>
-              </n-form-item>
+              <!-- 已移除高频盘点提示框设置 -->
             </div>
 
             <div class="flex-1">
@@ -411,6 +387,62 @@
             </n-form-item>
           </div>
 
+          <div class="pt-6 mt-6 border-t border-gray-200 dark:border-gray-600">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-lg font-semibold">MQTT 配置</h2>
+              <n-button size="small" secondary :loading="restoringMqtt" @click="handleRestoreMqtt">
+                恢复默认
+              </n-button>
+            </div>
+
+            <div class="flex gap-8">
+              <n-form-item label="主机地址" class="flex-1">
+                <n-input v-model:value="mqttForm.host" placeholder="例如 192.168.0.10" />
+              </n-form-item>
+
+              <n-form-item label="端口" class="flex-1">
+                <div class="flex items-center">
+                  <n-input-number
+                    v-model:value="mqttForm.port"
+                    :min="1"
+                    :max="65535"
+                    :step="1"
+                    class="w-full max-w-[180px]"
+                  />
+                  <span class="hint-text ml-3">默认 8083</span>
+                </div>
+              </n-form-item>
+            </div>
+
+            <div class="flex gap-8">
+              <n-form-item label="连接路径" class="flex-1">
+                <div class="flex items-center">
+                  <n-input v-model:value="mqttForm.path" placeholder="/mqtt" />
+                  <span class="hint-text ml-3">自动补齐前导斜杠</span>
+                </div>
+              </n-form-item>
+
+              <n-form-item label="客户端 ID" class="flex-1">
+                <n-input v-model:value="mqttForm.clientId" placeholder="可留空自动生成" />
+              </n-form-item>
+            </div>
+
+            <div class="flex gap-8">
+              <n-form-item label="用户名" class="flex-1">
+                <n-input v-model:value="mqttForm.username" placeholder="可选" />
+              </n-form-item>
+
+              <n-form-item label="密码" class="flex-1">
+                <n-input
+                  v-model:value="mqttForm.password"
+                  type="password"
+                  show-password-on="click"
+                  placeholder="可选"
+                />
+              </n-form-item>
+            </div>
+          </div>
+
           <!-- 操作按钮 -->
           <div class="pt-6 flex justify-end">
             <n-button type="primary" class="w-[120px]" @click="handleSave">保存</n-button>
@@ -430,28 +462,93 @@ import { useSystemStore } from '@/store';
 import { fetchSystemSettingList, updateSystemSettingList } from '@/service/api/system';
 // 引入系统状态管理
 import { useVeinStore } from '@/store/modules/vein';
+import { useMqttStore } from '@/store/mqtt';
+import type { MqttConfig } from '@/utils/mqtt/configStorage';
+import { sanitizeMqttConfig } from '@/utils/mqtt/configStorage';
 const message = useMessage();
 const systemStore = useSystemStore(); // 初始化系统状态管理
+const mqttStore = useMqttStore();
 
 // 测试连接状态
 const testingConnection = ref(false);
 
 // 盘点方式选项
 const inventoryCountingMethodOptions = [
-  { label: '超高频RFID盘点', value: 'ultraHighFrequencyRFID' },
-  { label: '高频RFID盘点', value: 'highFrequencyRFID' },
   { label: '扫码枪', value: 'scanner' },
   { label: 'RFID读码器', value: 'RFIDReader' }
 ];
 
 // 取还页选项
 const takeReturnPageOptions = [
-  { label: 'RFID取用归还', value: 'RFIDtakeReturn' },
   { label: '扫码取用归还', value: 'scantakeReturn' },
-  { label: '手术模式取用归还', value: 'surgerytakeReturn' },
   { label: '读码器取用归还', value: 'ReadertakeReturn' }
 ];
 const veinStore = useVeinStore(); // 初始化指静脉状态管理
+
+type MqttFormState = {
+  host: string;
+  port: number | null;
+  path: string;
+  username: string;
+  password: string;
+  clientId: string;
+};
+
+const baseUrl = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+
+const defaultMqttForm: MqttFormState = {
+  host: '',
+  port: 8083,
+  path: '/mqtt',
+  username: '',
+  password: '',
+  clientId: ''
+};
+
+const mqttForm = ref<MqttFormState>({ ...defaultMqttForm });
+const restoringMqtt = ref(false);
+
+
+function populateMqttForm(config: MqttConfig | null) {
+  const merged: MqttFormState = {
+    ...defaultMqttForm,
+    ...(config || {})
+  } as MqttFormState;
+  const portValue = merged.port ?? defaultMqttForm.port;
+  mqttForm.value = {
+    host: merged.host ?? '',
+    port: typeof portValue === 'number' && !Number.isNaN(portValue) ? portValue : defaultMqttForm.port,
+    path: merged.path && merged.path.length > 0 ? merged.path : defaultMqttForm.path,
+    username: merged.username ?? '',
+    password: merged.password ?? '',
+    clientId: merged.clientId ?? ''
+  };
+}
+
+//
+
+async function loadMqttConfigIntoForm() {
+  const config = await systemStore.initMqttConfig({ baseUrl });
+  populateMqttForm(config ?? null);
+}
+
+function buildMqttConfigFromForm(): MqttConfig {
+  const sanitized = sanitizeMqttConfig({
+    host: mqttForm.value.host,
+    port: mqttForm.value.port ?? undefined,
+    path: mqttForm.value.path,
+    username: mqttForm.value.username,
+    password: mqttForm.value.password,
+    clientId: mqttForm.value.clientId
+  });
+  if (!sanitized.port || Number.isNaN(sanitized.port) || sanitized.port <= 0) {
+    sanitized.port = defaultMqttForm.port;
+  }
+  if (!sanitized.path || sanitized.path.length === 0) {
+    sanitized.path = defaultMqttForm.path;
+  }
+  return sanitized;
+}
 
 // 第一个输入框的引用
 const firstInputRef = ref();
@@ -467,7 +564,7 @@ const formData = ref({
   systemLoginMethods: [], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
   noOperationExitLoginWaitTime: 0, // 无操作时退出登录等待时长
   systemExitLoginDisplayPage: '登录页', // 系统退出登录后显示页：登录页、首页
-  inventoryCountingMethod: 'ultraHighFrequencyRFID', // 盘点方式：ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器
+  inventoryCountingMethod: 'RFIDReader', // 仅保留：RFID读码器、扫码枪
   inventoryCountingCycle: 0, // 库存盘点轮次
   inventoryCountingTime: 0, // 库存盘点时长
   fullInventoryMode: '', // 整库盘点模式
@@ -483,13 +580,11 @@ const formData = ref({
   pendingTime: 0, // 获取待上架单的时间间隔，单位：分钟
   takeOrReturnConfirmTime: '00:00' as string | null, // 设定更新取用归还确认时间
   spdinterfaceType: 0, // 设定更新取用归还确认时间
-  isShowHighFrequencyInventoryConfirm: false, // 是否显示高频盘点无操作提示确认框
-  homepageOpenButton: false, // 首页开门按钮
-  loginDefaultOpen: false, // 登录时默认开门
+  // 已移除高频盘点确认与开关门相关设置
   veinDetectionInterval: 1000, // 指静脉检测轮询间隔（毫秒）
-  takeReturnPage: 'surgerytakeReturn', // 取用归还页面
+  takeReturnPage: 'ReadertakeReturn', // 取用归还页面
   cameraDirection: 'up', // 摄像头方向
-  homepageSimulateDoorButton: false // 首页开关门模拟按钮（保存在localStorage）
+  // 已移除首页开关门模拟按钮
 });
 
 // 处理第一个输入框聚焦事件 - 防止安卓系统自动弹出软键盘
@@ -516,6 +611,25 @@ const handleFirstInputBlur = () => {
   }
 };
 
+const handleRestoreMqtt = async () => {
+  try {
+    restoringMqtt.value = true;
+    const defaults = await systemStore.resetMqttConfig({ baseUrl });
+    if (!defaults) {
+      message.error('未找到默认 MQTT 配置文件');
+      return;
+    }
+    populateMqttForm(defaults);
+    await mqttStore.applyConfig(defaults);
+    message.success('已恢复默认 MQTT 配置并重新连接');
+  } catch (error) {
+    console.error('恢复 MQTT 默认配置失败:', error);
+    message.error('恢复 MQTT 默认配置失败');
+  } finally {
+    restoringMqtt.value = false;
+  }
+};
+
 // 在页面加载时调用 fetchSystemSettingList 方法
 onMounted(async () => {
   try {
@@ -524,12 +638,13 @@ onMounted(async () => {
     if (response.data) {
       // 更新表单数据，保持向后兼容
       formData.value = {
+        ...formData.value,
         systemName: response.data!.systemName || '', // 新增字段
         systemApplicationScene: response.data!.systemApplicationScene || '显示功能模块', // 新增字段
         systemLoginMethods: response.data!.systemLoginMethods || [], // 新增字段
         noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
         systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段
-        inventoryCountingMethod: response.data!.inventoryCountingMethod || 'RFID', // 新增字段
+        inventoryCountingMethod: response.data!.inventoryCountingMethod || 'RFIDReader', // 仅保留RFIDReader/Scanner
         fullInventoryMode: response.data!.fullInventoryMode || '', // 新增字段
         inventoryCountingCycle: response.data!.inventoryCountingCycle,
         inventoryCountingTime: response.data!.inventoryCountingTime,
@@ -545,35 +660,35 @@ onMounted(async () => {
         pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
         takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
         spdinterfaceType: response.data!.spdinterfaceType || 0, // 设定更新取用归还确认时间
-        isShowHighFrequencyInventoryConfirm: response.data!.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
-        homepageOpenButton: response.data!.homepageOpenButton, // 首页开门按钮
-        loginDefaultOpen: response.data!.loginDefaultOpen, // 登录时默认开门
+        // 已移除高频盘点确认与开关门相关设置
         veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
-        takeReturnPage: response.data!.takeReturnPage || 'surgerytakeReturn', // 取用归还页面
+        takeReturnPage: response.data!.takeReturnPage || 'ReadertakeReturn', // 取用归还页面
         cameraDirection: response.data!.cameraDirection || 'up', // 摄像头方向
-        // 从localStorage读取模拟按钮显示状态
-        homepageSimulateDoorButton: JSON.parse(localStorage.getItem('homepageSimulateDoorButton') || 'false')
+
       };
     }
   } catch (error) {
     console.log('获取系统设置列表失败:', error);
-    // 即使后端请求失败，也要从localStorage读取本地设置
-    formData.value.homepageSimulateDoorButton = JSON.parse(
-      localStorage.getItem('homepageSimulateDoorButton') || 'false'
-    );
+  // 即使后端请求失败，也继续保留当前设置
   }
+
+  await loadMqttConfigIntoForm();
 });
 
 const handleSave = async () => {
   try {
-    // 先保存本地设置到localStorage
-    localStorage.setItem('homepageSimulateDoorButton', JSON.stringify(formData.value.homepageSimulateDoorButton));
-    console.log('本地设置已保存到localStorage:', {
-      homepageSimulateDoorButton: formData.value.homepageSimulateDoorButton
-    });
+    const mqttConfig = buildMqttConfigFromForm();
+    if (!mqttConfig.host) {
+      message.error('请填写 MQTT 主机地址');
+      return;
+    }
+    if (mqttConfig.port! < 1 || mqttConfig.port! > 65535) {
+      message.error('MQTT 端口需在 1-65535 之间');
+      return;
+    }
 
-    // 从请求数据中排除localStorage字段，只发送后端需要的字段
-    const { homepageSimulateDoorButton, ...backendData } = formData.value;
+    // 从请求数据中排除本地字段，只发送后端需要的字段
+    const backendData = formData.value;
     const requestData = {
       systemName: backendData.systemName, // 新增字段
       systemApplicationScene: backendData.systemApplicationScene, // 新增字段
@@ -595,9 +710,7 @@ const handleSave = async () => {
       pendingTime: backendData.pendingTime, // 获取待上架单的时间间隔，单位：分钟
       takeOrReturnConfirmTime: backendData.takeOrReturnConfirmTime ? backendData.takeOrReturnConfirmTime : null, // 设定更新取用归还确认时间
       spdinterfaceType: backendData.spdinterfaceType, // 对接接口
-      isShowHighFrequencyInventoryConfirm: backendData.isShowHighFrequencyInventoryConfirm, // 是否显示高频盘点无操作提示确认框
-      homepageOpenButton: backendData.homepageOpenButton, // 首页开门按钮
-      loginDefaultOpen: backendData.loginDefaultOpen, // 登录时默认开门
+      // 已移除高频盘点确认与开关门相关设置
       veinDetectionInterval: backendData.veinDetectionInterval, // 指静脉检测轮询间隔（毫秒）
       takeReturnPage: backendData.takeReturnPage, // 取用归还页面
       cameraDirection: backendData.cameraDirection // 摄像头方向
@@ -607,18 +720,27 @@ const handleSave = async () => {
       message.error(`修改系统设置失败,错误信息:${data}`);
       return;
     }
-    message.success('修改系统设置成功');
+
+    // 服务器地址维护不在此处处理，统一在登录页“服务器设置”维护
+
+    // 保存 MQTT 配置并立即生效
+    const persistedMqtt = await systemStore.saveMqttConfig(mqttConfig);
+    populateMqttForm(persistedMqtt);
+    await mqttStore.applyConfig(persistedMqtt);
 
     // 保存成功后，更新全局系统设置
-    await systemStore.initSystemSettings();
+    await systemStore.initSystemSettings({ force: true });
 
     // 实时更新指静脉检测配置
     veinStore.updateDetectionConfig(formData.value.veinDetectionInterval);
 
     // 实时更新登录方式配置
     veinStore.updateLoginMethodsConfig(formData.value.systemLoginMethods);
+
+    message.success('设置保存成功，MQTT 配置已刷新');
   } catch (error) {
     console.error('更新系统设置失败:', error);
+    message.error('保存失败，请检查控制台日志');
   }
 };
 </script>

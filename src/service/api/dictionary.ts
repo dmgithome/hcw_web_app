@@ -9,6 +9,9 @@ type responseType = {
   total: number;
 };
 // 获取所有耗材字典列表
+// 一键从库存添加到本地耗材字典（默认全量）
+export const syncInventoryToLocalDictionary = (data?: Record<string, any>) =>
+  request.post('/api/hv3/dictionary/syncInventoryToLocalDictionary', data || {});
 export const fetchConsumableDictionaryList = async (data: CabinetManagement.ConsumablesDictionarySearchParams) => {
   const response = await request.post<responseType>('/api/dictionary/getAllConsumables', data);
 

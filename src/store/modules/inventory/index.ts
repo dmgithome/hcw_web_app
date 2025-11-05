@@ -2,12 +2,7 @@ import { defineStore } from 'pinia';
 import { useMessage } from 'naive-ui';
 import type { DebouncedFunc } from 'lodash-es';
 import dayjs from 'dayjs';
-import {
-  consumeOrReturnConsumablesApi,
-  batchInventoryAPI,
-  highFrequencyInventoryAPI,
-  createTakeAndReturnLogApi
-} from '@/service/api';
+import { getConsumeOrReturnConsumablesByBarcodeApi, createTakeAndReturnLogApi } from '@/service/api';
 import type { ManagementTakeOrReturn } from '@/typings/stock.d';
 import { speakText } from '~/src/utils/speechUtils';
 import { useAuthStore } from '../auth';
@@ -291,13 +286,8 @@ export const useInventoryStore = defineStore('inventory', {
           // 这里可以调用自动提交API
 
           const { cabinetId, userId, RFID, closeDoorTime } = this.inventoryInfo[MAC];
-          if (cabinetId && RFID.length > 0) {
-            consumeOrReturnConsumablesApi({
-              cabinetID: Number(cabinetId),
-              userID: Number(userId),
-              dataList: RFID,
-              closeDoorTime: closeDoorTime || new Date().toISOString()
-            })
+          if (RFID.length > 0) {
+            getConsumeOrReturnConsumablesByBarcodeApi({ dataList: RFID })
               .then(() => {
                 console.log('自动提交成功');
               })
@@ -353,10 +343,7 @@ export const useInventoryStore = defineStore('inventory', {
 
       try {
         // 调用API获取盘点结果
-        const { error, data } = await consumeOrReturnConsumablesApi({
-          cabinetID: _cabinet.id!,
-          dataList: RFID
-        });
+        const { error, data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: RFID });
 
         if (error) {
           const errMsg = `获取盘点结果失败: ${error}`;
@@ -403,18 +390,8 @@ export const useInventoryStore = defineStore('inventory', {
           // 新增清理inStockCabinet
           return true;
         }
-        // 判断本次盘点方式是高频还是超高频？
-        if (
-          systemStore.systemSettings?.inventoryCountingMethod === 'highFrequencyRFID' &&
-          systemStore.systemSettings.isShowHighFrequencyInventoryConfirm
-        ) {
-          // 高频无取用提示弹窗
-          this.showHighFrequencyInventoryDialog = true;
-          speakText('本次无取用操作,请确认本次是否需要归还耗材');
-          window.$message?.info('本次无取用操作,请确认本次是否需要归还耗材');
-        } else {
-          speakText('本次无取用归还耗材');
-        }
+        // 已移除高频/超高频相关提示
+        speakText('本次无取用归还耗材');
         this.inventoryInfo[MAC] = {
           ...this.inventoryInfo[MAC],
           consumables: {
@@ -516,17 +493,10 @@ export const useInventoryStore = defineStore('inventory', {
       this.inventoryInfo[MAC].isInventory = true;
       const duration = systemStore.systemSettings?.inventoryCountingTime || 5;
 
-      try {
-        const response = await batchInventoryAPI(device.ipAddress as string, duration);
-        return true;
-      } catch (e) {
-        const errMsg = `启动盘点失败: ${(e as any)?.message || e}`;
-        console.error('启动盘点失败:', e);
-        window.$message?.error(errMsg);
-        return false;
-      } finally {
-        this.inventoryInfo[MAC].isInventory = false;
-      }
+      // 已移除全盘控制：不再下发指令，仅复位会话状态，由页面收集标签
+      window.$message?.info('已开始读码盘点，请将耗材置于读区');
+      this.inventoryInfo[MAC].isInventory = false;
+      return true;
     },
     // 超高频停止盘点接口
     async stopInventory(MAC: string) {
@@ -605,21 +575,14 @@ export const useInventoryStore = defineStore('inventory', {
 
       this.inventoryInfo[MAC].isInventory = true;
 
-      try {
-        const response = await highFrequencyInventoryAPI(device.ipAddress as string, type);
-        return true;
-      } catch (e) {
-        const errMsg = `高频启动盘点失败: ${(e as any)?.message || e}`;
-        console.error('启动盘点失败:', e);
-        window.$message?.error(errMsg);
-        return false;
-      } finally {
-        this.inventoryInfo[MAC].isInventory = false;
-        // 释放锁
-        if (this.lockManager) {
-          this.lockManager.release(MAC);
-        }
+      // 已移除高频盘点能力：直接返回false
+      this.inventoryInfo[MAC].isInventory = false;
+      // 释放锁
+      if (this.lockManager) {
+        this.lockManager.release(MAC);
       }
+      window.$message?.warning('当前设备不支持高频盘点');
+      return false;
     },
     // 高频停止盘点接口
     async stopHighFrequencyInventory(MAC: string) {

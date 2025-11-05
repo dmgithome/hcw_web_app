@@ -42,7 +42,8 @@ const visible = ref<boolean>(false);
 const componentMap = {
   inventorySetting: defineAsyncComponent(() => import('./inventory-setting/index.vue')),
   expirySetting: defineAsyncComponent(() => import('./expiry-setting/index.vue')),
-  autoApplySetting: defineAsyncComponent(() => import('./auto-apply-setting/index.vue'))
+  autoApplySetting: defineAsyncComponent(() => import('./auto-apply-setting/index.vue')),
+  nfcSetting: defineAsyncComponent(() => import('./nfc-setting/index.vue'))
 };
 
 // 当前显示组件
@@ -58,7 +59,8 @@ const drawerTitle = computed(() => {
   const titles = {
     inventoryAlert: '库存预警设置',
     expiryAlert: '效期预警设置',
-    autoApply: '自动申领设置'
+    autoApply: '自动申领设置',
+    nfcSetting: 'NFC 设置'
   };
   // 定义 titles 对象键的类型
   type TitlesKey = keyof typeof titles;

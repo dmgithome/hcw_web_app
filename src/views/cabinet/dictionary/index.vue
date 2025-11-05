@@ -43,6 +43,7 @@
     <!-- 功能按钮 -->
     <div class="mb-4 flex gap-2 justify-end">
       <template v-if="activeView === 'local'">
+        <n-button :loading="isSyncingFromInventory" type="primary" tertiary @click="handleSyncFromInventory">添加在库耗材到本地字典</n-button>
         <n-button type="primary" @click="handleAdd">添加</n-button>
         <n-button type="error" @click="handleDelete">删除</n-button>
       </template>
@@ -83,7 +84,8 @@ import {
   UpdateConsumableDictionaryList,
   clearConsumableDictionaryList,
   fetchLocalConsumableDictionaryList,
-  deleteLocalConsumableDictionaryList
+  deleteLocalConsumableDictionaryList,
+  syncInventoryToLocalDictionary
 } from '@/service/api/dictionary';
 import { createTableHeader } from '@/composables/table-header';
 import { isArray } from '~/src/utils';
@@ -91,6 +93,24 @@ import TablePaginate from '~/src/components/common/table-paginate.vue';
 import AddDialog from './component/addDialog.vue';
 
 const activeView = ref<'local' | 'all'>('local');
+
+// 一键从库存添加：加载状态与处理函数
+const isSyncingFromInventory = ref(false);
+const handleSyncFromInventory = async () => {
+  try {
+    isSyncingFromInventory.value = true;
+    const { data, error } = await syncInventoryToLocalDictionary();
+    if (error) return;
+    const text = typeof data === 'string' ? data : (data?.message || `新增:${data?.added ?? '-'} 跳过:${data?.skipped ?? '-'} 未命中:${data?.notMatched ?? '-'}`);
+    window.$message?.success(text);
+    await loadData();
+  } catch (e) {
+    console.error('同步库存到本地字典失败:', e);
+    window.$message?.error('同步库存到本地字典失败');
+  } finally {
+    isSyncingFromInventory.value = false;
+  }
+};
 
 // 分页配置
 const pagination = ref({
