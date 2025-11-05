@@ -45,7 +45,7 @@ import DisabledAlert from '@/views/_builtin/blank-page/index.vue';
 import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
 import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
 import readerPutManagement from '~/src/views/management/readerOrder/index.vue';
-import ReaderInventoryCount from '~/src/views/Inventorycount/reader/index.vue';
+// 移除库存盘点页面引用
 
 export const functions = [
   // 第一行
@@ -381,52 +381,24 @@ export const functions = [
 
   // 已移除：开门模块
   // 手术模式模块已移除
-  // 取还页模块
+  // 取用/归还：两个独立入口（首页菜单按钮）
   {
-    name: 'take_return_page',
+    name: 'take_read',
     meta: {
-      title: '取用归还',
+      title: '耗材取用',
       icon: DesktopOutlined,
-      component: 'TakeReturnPageIndex',
+      component: TakeReturnPageTake,
       permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-    },
-    children: [
-      {
-        name: 'take_return_page_take',
-        meta: {
-          title: '读码取用',
-          component: TakeReturnPageTake,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      },
-      {
-        name: 'take_return_page_return',
-        meta: {
-          title: '读码归还',
-          component: TakeReturnPageReturn,
-          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
-        }
-      }
-    ]
+    }
   },
-  // 库存盘点
   {
-    name: 'inventory_count',
+    name: 'return_read',
     meta: {
-      title: '库存盘点',
+      title: '耗材归还',
       icon: DesktopOutlined,
-      component: 'TakeReturnPageIndex',
-      permissions: ['admin', '管理员', '运维人员', '库管员']
-    },
-    children: [
-      {
-        name: 'inventory_count_reader',
-        meta: {
-          title: '读码盘点',
-          component: ReaderInventoryCount,
-          permissions: ['admin', '管理员', '运维人员', '库管员']
-        }
-      }
-    ]
-  }
+      component: TakeReturnPageReturn,
+      permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
+    }
+  },
+  // 库存盘点 已移除
 ];

@@ -182,11 +182,7 @@ export const useAuthStore = defineStore('auth-store', {
      */
     async handleActionAfterLogin(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
       const deviceStore = useDeviceStore();
-      const systemStore = useSystemStore(); // 新增：导入系统store
-
-      if (systemStore.systemSettings === null) {
-        await systemStore.initSystemSettings();
-      }
+      const systemStore = useSystemStore();
 
       // 统一处理开门逻辑
       // 已移除开门能力
@@ -199,6 +195,9 @@ export const useAuthStore = defineStore('auth-store', {
       const loginSuccess = await this.loginByToken(backendToken, type, loginMac);
 
       if (loginSuccess) {
+        // 登录成功后强制刷新系统/业务配置，确保基址与菜单数据最新
+        await systemStore.initSystemSettings({ force: true });
+        await systemStore.initBusinessSettings();
         // 新增：确保用户信息已同步到库存模块
         await nextTick();
         await route.initAuthRoute();
@@ -217,7 +216,6 @@ export const useAuthStore = defineStore('auth-store', {
         // 判断用户是否有超时未归还耗材 /api/unreturn/getOverTimeUnreturnNumberByID
 
         // 判断是否是当天第一个登录的用户
-        const systemStore = useSystemStore();
         const takeConfirmStore = useTakeConfirmStore();
 
         if (systemStore.systemSettings?.previousDayTakeConfirm) {

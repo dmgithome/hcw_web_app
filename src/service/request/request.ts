@@ -385,7 +385,28 @@ async function getRequestResponse(params: {
         code: isTimeout ? REQUEST_TIMEOUT_CODE : err?.code || err?.status || NETWORK_ERROR_CODE,
         msg: isTimeout ? REQUEST_TIMEOUT_MSG : err?.message || NETWORK_ERROR_MSG
       };
-      networkStore?.markOffline(isTimeout ? 'request-timeout' : 'browser');
+      // 智能离线判定：先快速探测再决定是否标记离线
+      try {
+        const probe = await networkStore?.retryConnectivity?.(undefined, 2500);
+        if (probe?.success) {
+          networkStore?.markOnline();
+        } else if (probe) {
+          switch (probe.status) {
+            case 'timeout':
+              networkStore?.markOffline('request-timeout');
+              break;
+            case 'network-offline':
+              networkStore?.markOffline('browser');
+              break;
+            default:
+              networkStore?.markOffline('server');
+          }
+        } else {
+          networkStore?.markOffline(isTimeout ? 'request-timeout' : 'browser');
+        }
+      } catch (_) {
+        networkStore?.markOffline(isTimeout ? 'request-timeout' : 'browser');
+      }
       return {
         error: errorResult,
         status: errorResult.code,
@@ -409,7 +430,28 @@ async function getRequestResponse(params: {
     networkStore?.markOnline();
     return res;
   } catch (error) {
-    networkStore?.markOffline(window.navigator.onLine ? 'request-timeout' : 'browser');
+    // 智能离线判定：仅在探测失败时才标记离线
+    try {
+      const probe = await networkStore?.retryConnectivity?.(undefined, 2500);
+      if (probe?.success) {
+        networkStore?.markOnline();
+      } else if (probe) {
+        switch (probe.status) {
+          case 'timeout':
+            networkStore?.markOffline('request-timeout');
+            break;
+          case 'network-offline':
+            networkStore?.markOffline('browser');
+            break;
+          default:
+            networkStore?.markOffline('server');
+        }
+      } else {
+        networkStore?.markOffline(window.navigator.onLine ? 'request-timeout' : 'browser');
+      }
+    } catch (_) {
+      networkStore?.markOffline(window.navigator.onLine ? 'request-timeout' : 'browser');
+    }
     throw error;
   }
 }

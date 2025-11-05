@@ -16,6 +16,7 @@ const getMessage = () => {
 const isDev = import.meta.env.DEV;
 // 已移除与高频/全盘/开关门相关的依赖
 import { speakText } from './utils/speechUtils';
+import { transformNfcValueRule } from './utils/nfc';
 import { debounce } from 'lodash-es';
 
 export let checkInterval: number | null = null; // 明确类型声明
@@ -27,16 +28,24 @@ export const initMqttConnection = () => {
   initHeartbeatEvent(); // 心跳事件
   initVeinLoginEvent(); // 指静脉登录事件
   initFaceLoginEvent(); // 人脸识别登录事件
-
-  const { handleRFIDTags } = initInventoryHandlers();
-
-  const mqttStore = useMqttStore();
-
-  // 订阅RFID标签
-  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
+  // 保留连接治理与登录/设备类消息；RFID 标签解析下沉到业务页面
+  // 注意：不在此处订阅 MQTT_TOPICS.RFID_TAGS，避免与页面内订阅互相覆盖
 };
 
 // Move store initializations inside functions NFC
+// 将转换逻辑独立封装，便于单元测试与灰度启停
+function transformNfcIfNeeded(raw: string | undefined | null, enabled: boolean): string | null {
+  try {
+    if (!raw || typeof raw !== 'string') return null;
+    const src = raw.trim();
+    if (!enabled) return src; // 未开启开关，直接返回原值
+    return transformNfcValueRule(src);
+  } catch (e) {
+    console.warn('[NFC] transformNfcIfNeeded 解析失败, raw=', raw, e);
+    return null;
+  }
+}
+
 export const initNFCListener = () => {
   const mqttStore = useMqttStore();
   const deviceStore = useDeviceStore();
@@ -48,16 +57,32 @@ export const initNFCListener = () => {
     const authStore = useAuthStore();
 
     if (systemStore.getNfcAuthStatus === 'registering') {
-      // 假设卡号在 payload 中，根据实际情况修改为您的卡号字段名称或路径
-      const { Value: cardNumber } = payload;
-      if (cardNumber) {
-        systemStore.setNfcCardNumber(cardNumber);
-        // if (typeof window.$message !== 'undefined') {
-        //     // window.$message.success(`检测到新卡号: ${cardNumber}`);
-        // }
+      // 读取 Value 并按开关决定是否转换
+      const { Value } = payload || {};
+      // 默认开启：仅当显式为 false 时关闭
+      const enableTransform = systemStore.systemSettings?.nfcFormatTransform !== false;
+      const strictMode = (systemStore.systemSettings?.nfcFormatTransformStrict !== false); // 默认开启严格
+      const transformed = transformNfcIfNeeded(Value, enableTransform);
+      if (enableTransform) {
+        if (transformed) {
+          systemStore.setNfcCardNumber(transformed);
+        } else if (strictMode) {
+          const m = getMessage();
+          m.error('NFC格式转换失败：请检查设备上报的Value是否满足转换规则');
+          return; // 严格模式：拒绝继续
+        } else if (typeof Value === 'string' && Value) {
+          systemStore.setNfcCardNumber(Value);
+        }
+      } else if (typeof Value === 'string' && Value) {
+        systemStore.setNfcCardNumber(Value);
       }
     } else if (systemStore.getNfcAuthStatus === 'logging') {
-      const { ReaderId: MAC, Value: cardNumber } = payload;
+      const { ReaderId: MAC, Value } = payload || {};
+      // 默认开启：仅当显式为 false 时关闭
+      const enableTransform = systemStore.systemSettings?.nfcFormatTransform !== false;
+      const strictMode = (systemStore.systemSettings?.nfcFormatTransformStrict !== false);
+      const transformed = transformNfcIfNeeded(Value, enableTransform);
+      const cardNumber = transformed ?? (typeof Value === 'string' ? Value : '');
       const now = Date.now();
 
       // 防抖检查
@@ -72,6 +97,11 @@ export const initNFCListener = () => {
         if (typeof window.$message !== 'undefined') {
           window.$message.error('未找到改地址对应的设备信息，请先将设备添加到系统中');
         }
+      }
+      if (enableTransform && !transformed && strictMode) {
+        const m = getMessage();
+        m.error('NFC格式转换失败：请检查设备上报的Value是否满足转换规则');
+        return; // 严格模式：拒绝继续
       }
       if (cardNumber) {
         authStore.loginByNFC(device.ipAddress!, cardNumber, MAC);

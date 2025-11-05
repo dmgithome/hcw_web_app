@@ -111,7 +111,6 @@ import { createTableHeader } from '@/composables/table-header';
 import type { ManagementOutbound } from '~/src/typings/stock';
 import {
   getHasOrderReturnDetailApi,
-  consumeOrReturnConsumablesApi,
   getConsumeOrReturnConsumablesByBarcodeApi,
   submitHasOrderReturnApi,
   queryStock
@@ -567,10 +566,9 @@ const debouncedProcess = debounce(async (MAC: string) => {
     //   return;
     // }
 
-    // 调用API获取RFID对应的耗材信息
-    const response = await consumeOrReturnConsumablesApi({
-      dataList: inventoryData.value[MAC].RFID,
-      cabinetID
+    // 调用API获取RFID对应的耗材信息（统一走条码解析接口）
+    const response = await getConsumeOrReturnConsumablesByBarcodeApi({
+      dataList: inventoryData.value[MAC].RFID
     });
 
     // 处理API返回的耗材数据

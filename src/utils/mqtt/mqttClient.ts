@@ -12,6 +12,7 @@ interface MQTTConfig {
   clientId?: string;
   reconnectInterval?: number;
   maxReconnectAttempts?: number;
+  useTLS?: boolean;
 }
 
 // 在类声明中添加事件接口
@@ -41,8 +42,12 @@ class MQTTClient {
 
   // 连接服务
   connect() {
-    // 构建完整的 WebSocket URL
-    const wsUrl = `ws://${this.config.host}:${this.config.port}${this.config.path}`;
+    // 构建完整的 WebSocket URL（按配置或常见端口自动选择 ws/wss）
+    const port = this.config.port ?? 1883;
+    // 在未显式指定 useTLS 时，仅对常见 WSS 端口（443/8085）启用 TLS；8084 在你的环境是明文 WS
+    const guessTLS = this.config.useTLS ?? [443, 8085].includes(port);
+    const scheme = guessTLS ? 'wss' : 'ws';
+    const wsUrl = `${scheme}://${this.config.host}:${port}${this.config.path}`;
     console.log('MQTT 连接 URL:', wsUrl);
 
     this.client = mqtt.connect(wsUrl, {

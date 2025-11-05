@@ -128,7 +128,7 @@ export default class CustomAxiosInstance {
             // return handleServiceResult(null, backend[dataKey]);
           }
           // token失效
-          if (backend?.code === 403) {
+          if (backend?.code === 403 || backend?.code === 401) {
             // 仅在已有登录态时触发整页刷新，避免未登录时在登录页形成刷新死循环
             const hadToken = Boolean(getToken());
             clearAuthStorage();

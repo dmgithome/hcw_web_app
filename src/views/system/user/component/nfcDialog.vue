@@ -54,8 +54,9 @@ const systemStore = useSystemStore();
 const authStore = useAuthStore();
 
 const handleNfcMessage = (payload: any) => {
-  const cardNumber = payload.toString();
-  const device = deviceStore.getDeviceBymac(payload.ReaderId);
+  // 兼容旧代码：保留但当前页面已改为从系统store读取卡号
+  const cardNumber = (payload?.Value ?? '').toString();
+  const device = deviceStore.getDeviceBymac(payload?.ReaderId);
 
   if (systemStore.nfcAuthStatus === 'registering') {
     // 注册模式处理

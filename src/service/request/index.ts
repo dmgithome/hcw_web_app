@@ -15,9 +15,15 @@ function shouldUseProxy(): boolean {
 }
 
 function computeBaseURL(custom?: string): string {
-  if (custom && custom.trim()) return custom.trim();
-  if (isAndroidBuild) return url;
-  return shouldUseProxy() ? proxyPattern : url;
+  if (custom && custom.trim()) {
+    return custom.trim();
+  }
+
+  if (!isAndroidBuild && shouldUseProxy()) {
+    return proxyPattern;
+  }
+
+  return url;
 }
 
 // 创建可热更新的请求实例（避免对只读导出对象赋值）

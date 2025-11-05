@@ -34,6 +34,7 @@
       class="flex-1 p-4 min-h-[calc(100vh-4rem)]"
       style="background: linear-gradient(135deg, #02122a 0%, #031939 100%)"
     >
+      
       <div v-if="currentScene === 'lowValueCabinet'">
         <!-- 低值柜首页布局 -->
         <div style="margin-top: 7vh; height: 60vh">
@@ -159,7 +160,7 @@
 
           <!-- 底部菜单栏 -->
           <div v-if="headerRef?.isLoggedIn" class="bottom-menu">
-            <template v-for="(func, index) in functions" :key="index">
+            <template v-for="(func, index) in menuFunctions" :key="index">
               <button
                 v-if="func.meta.permissions.includes(currentUserRole)"
                 class="menu-btn"
@@ -623,7 +624,7 @@
               margin-right: auto;
             "
           >
-            <template v-for="(func, index) in functions" :key="index">
+            <template v-for="(func, index) in menuFunctions" :key="index">
               <div
                 v-if="
                   isCardVisible(index) &&
@@ -631,11 +632,7 @@
                   !(
                     func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn'
                   ) &&
-                  !(func.name === 'inventory_count' && systemStore.systemSettings?.fullInventoryMode !== 'Reader') &&
-                  !(
-                    func.name === 'take_return_page' &&
-                    systemStore.systemSettings?.takeReturnPage !== 'ReadertakeReturn'
-                  )
+                  true
                 "
                 class="menu-btn"
                 :class="{ 'cursor-not-allowed': !headerRef?.isLoggedIn }"
@@ -844,7 +841,7 @@ import {
 import { ArrowUndoSharp } from '@vicons/ionicons5';
 import dayjs from 'dayjs';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
-import { inventoryApiByIP, consumeOrReturnConsumablesApi, nfcLogin } from '@/service/api';
+import { inventoryApiByIP, nfcLogin } from '@/service/api';
 // import { useThemeStore } from '@/store';
 // 已移除开门API
 import { initInventoryHandlers } from '@/mqtt';
@@ -859,6 +856,7 @@ import LoadingDialog from './component/loadingDialog.vue'; // 新增导入
 import Header from './component/Header.vue';
 import InventoryDialog from './component/inventoryDialog.vue';
 import { functions } from './homeConfig';
+// 首页内直接嵌入 读码取用/读码归还 两个页面作为 Tab
 // 已移除高频RFID提示对话框组件
 
 // 订阅mqtt 消息
@@ -866,6 +864,14 @@ const mqttStore = useMqttStore();
 const systemStore = useSystemStore();
 const authStore = useAuthStore();
 const message = useMessage();
+// 首页菜单功能顺序（优先展示：耗材取用、耗材归还）
+const menuFunctions = computed(() => {
+  const first = ['take_read', 'return_read'];
+  const map = new Map(functions.map(f => [f.name, f] as const));
+  const head = first.map(n => map.get(n)).filter(Boolean) as any[];
+  const tail = functions.filter(f => !first.includes(f.name));
+  return [...head, ...tail];
+});
 // 获取当前应用场景
 const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
 // 监听当前场景变化
@@ -884,6 +890,22 @@ watch(currentScene, newScene => {
 let unifiedTimer: NodeJS.Timeout | null = null;
 // 当前接口请求的AbortController
 let currentAbortController: AbortController | null = null;
+
+// 监听 localStorage 变更（跨标签/窗口同步系统设置等）
+const handleStorageChange = (e: StorageEvent) => {
+  try {
+    if (e.key === 'systemSettings') {
+      // 强制刷新系统设置并同步请求基址/标题
+      systemStore.initSystemSettings({ force: true });
+      const next = e.newValue ? JSON.parse(e.newValue) : null;
+      if (next && next.systemName) {
+        document.title = next.systemName;
+      }
+    }
+  } catch (err) {
+    console.warn('处理 localStorage 变更失败: ', err);
+  }
+};
 
 onMounted(async () => {
   console.log('🚀 首页组件挂载开始');

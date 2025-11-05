@@ -26,7 +26,7 @@ import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
-import { consumeOrReturnConsumablesApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import { getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 // 已移除开门控件
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
@@ -113,8 +113,7 @@ const debouncedProcess = debounce(async MAC => {
       return;
     }
 
-    const { data } = await consumeOrReturnConsumablesApi({
-      cabinetID,
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
       dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : []
     });
 

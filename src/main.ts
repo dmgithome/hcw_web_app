@@ -6,7 +6,7 @@ import AppLoading from './components/common/app-loading.vue';
 import { setupDirectives } from './directives';
 import { setupRouter } from './router';
 import { setupAssets } from './plugins';
-import { setupStore, useNetworkStore } from './store';
+import { setupStore, useNetworkStore, useSystemStore } from './store';
 import { setupI18n } from './locales';
 import { useInventoryStore } from './store/modules/inventory';
 
@@ -25,29 +25,29 @@ async function setupApp() {
   setupStore(app);
   const networkStore = useNetworkStore();
   networkStore.initialize();
+  const systemStore = useSystemStore();
 
   // 运行时读取本地保存的后端地址，优先于构建时默认值
   try {
-    // Android 构建下锁定使用环境配置的地址，避免被历史的 localhost/127.0.0.1 等覆盖
-    const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
-    if (isAndroidBuild) {
-      updateRequestBaseURL();
-    } else {
-      const saved = localStorage.getItem('systemSettings');
-      if (saved) {
-        const obj = JSON.parse(saved);
-        const addr = obj?.serverAddress;
-        const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
-        if (!usingProxy && typeof addr === 'string' && addr.trim().length > 0) {
-          updateRequestBaseURL(addr.trim());
-        } else if (usingProxy) {
-          // 开发环境走代理，保持默认基址
-          updateRequestBaseURL();
-        }
+    const saved = localStorage.getItem('systemSettings');
+    const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
+    let appliedCustom = false;
+
+    if (saved) {
+      const obj = JSON.parse(saved);
+      const addr = obj?.serverAddress;
+      if (!usingProxy && typeof addr === 'string' && addr.trim().length > 0) {
+        updateRequestBaseURL(addr.trim());
+        appliedCustom = true;
       }
+    }
+
+    if (!appliedCustom) {
+      updateRequestBaseURL();
     }
   } catch (e) {
     // ignore
+    updateRequestBaseURL();
   }
 
   // 取消主动连通性探测：不在挂载前/后做网络预检查，保持登录页单页承载
@@ -69,8 +69,14 @@ async function setupApp() {
   // 初始化MQTT
   const mqttStore = useMqttStore();
   const baseUrl = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
-  const mqttConfig = await fetch(`${baseUrl}mqtt.json`).then(res => res.json());
-  mqttStore.initialize(mqttConfig);
+  await systemStore.initMqttConfig({ baseUrl });
+  // Pinia getters 在选项式写法中以属性访问，不是函数调用
+  const mqttConfig = systemStore.getMqttConfig;
+  if (mqttConfig) {
+    mqttStore.initialize(mqttConfig);
+  } else {
+    console.error('[MQTT] 未能加载 MQTT 配置，请检查系统设置或默认配置文件');
+  }
 
   // 将MQTT store暴露到window对象，用于异常恢复
   (window as any).mqttStore = mqttStore;

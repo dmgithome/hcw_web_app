@@ -53,7 +53,6 @@ import { paginateSize } from '@/settings/table-paginate';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { createTableHeader } from '@/composables/table-header';
 import {
-  consumeOrReturnConsumablesApi,
   getConsumeOrReturnConsumablesByBarcodeApi,
   hasOrderInboundApi,
   queryStock
@@ -240,10 +239,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     const { data, error } = await (async () => {
       // 添加300ms延迟
       await new Promise(resolve => setTimeout(resolve, 300));
-      return consumeOrReturnConsumablesApi({
-        cabinetID,
-        dataList: inStockCabinet.value[MAC].RFID
-      });
+      return getConsumeOrReturnConsumablesByBarcodeApi({ dataList: inStockCabinet.value[MAC].RFID });
     })();
     if (error) {
       return;

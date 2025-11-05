@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { useMessage } from 'naive-ui';
 import type { DebouncedFunc } from 'lodash-es';
 import dayjs from 'dayjs';
-import { consumeOrReturnConsumablesApi, createTakeAndReturnLogApi } from '@/service/api';
+import { getConsumeOrReturnConsumablesByBarcodeApi, createTakeAndReturnLogApi } from '@/service/api';
 import type { ManagementTakeOrReturn } from '@/typings/stock.d';
 import { speakText } from '~/src/utils/speechUtils';
 import { useAuthStore } from '../auth';
@@ -286,13 +286,8 @@ export const useInventoryStore = defineStore('inventory', {
           // 这里可以调用自动提交API
 
           const { cabinetId, userId, RFID, closeDoorTime } = this.inventoryInfo[MAC];
-          if (cabinetId && RFID.length > 0) {
-            consumeOrReturnConsumablesApi({
-              cabinetID: Number(cabinetId),
-              userID: Number(userId),
-              dataList: RFID,
-              closeDoorTime: closeDoorTime || new Date().toISOString()
-            })
+          if (RFID.length > 0) {
+            getConsumeOrReturnConsumablesByBarcodeApi({ dataList: RFID })
               .then(() => {
                 console.log('自动提交成功');
               })
@@ -348,10 +343,7 @@ export const useInventoryStore = defineStore('inventory', {
 
       try {
         // 调用API获取盘点结果
-        const { error, data } = await consumeOrReturnConsumablesApi({
-          cabinetID: _cabinet.id!,
-          dataList: RFID
-        });
+        const { error, data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: RFID });
 
         if (error) {
           const errMsg = `获取盘点结果失败: ${error}`;

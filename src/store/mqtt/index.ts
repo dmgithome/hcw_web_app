@@ -2,6 +2,8 @@ import { defineStore } from 'pinia';
 import MQTTClient from '@/utils/mqtt/mqttClient';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { inventoryApiByIP } from '@/service/api';
+import type { MqttConfig } from '@/utils/mqtt/configStorage';
+import { sanitizeMqttConfig } from '@/utils/mqtt/configStorage';
 
 interface Subscription {
   topic: string;
@@ -24,30 +26,69 @@ export const useMqttStore = defineStore('mqtt', {
   state: () => ({
     client: null as MQTTClient | null,
     subscriptions: [] as Subscription[],
-    isConnected: false
+    isConnected: false,
+    config: null as MqttConfig | null
   }),
   actions: {
     // 由于找不到 MQTTConfig 类型，暂时使用 any 类型替代
-    initialize(config: any) {
-      this.client = new MQTTClient(config);
-      this.client.connect();
+    initialize(config: MqttConfig) {
+      const sanitized = sanitizeMqttConfig(config);
+      if (!sanitized.host) {
+        console.error('[MQTT] 初始化失败：host 不能为空');
+        return;
+      }
+
+      const existingSubscriptions = [...this.subscriptions];
+
+      if (this.client) {
+        try {
+          this.client.disconnect();
+        } catch (error) {
+          console.warn('[MQTT] 断开旧连接失败:', error);
+        }
+      }
+
+      this.config = sanitized;
+      this.isConnected = false;
+      this.client = new MQTTClient({
+        ...sanitized,
+        port: sanitized.port ?? 1883,
+        path: sanitized.path ?? '/mqtt'
+      });
+      const currentClient = this.client;
 
       // 全局订阅柜门状态主题
-      this.client.onConnect(() => {
+      currentClient.onConnect(() => {
         this.isConnected = true;
         console.log('MQTT连接已建立'); // 增加日志
+        this.resubscribeAll(existingSubscriptions);
       });
-      this.client.onClose(() => {
+      currentClient.onClose(() => {
         this.isConnected = false;
       });
+      currentClient.connect();
+    },
+    async applyConfig(config: MqttConfig) {
+      this.initialize(config);
+    },
+    async reloadStoredConfig(loader: () => Promise<MqttConfig | null>) {
+      const next = await loader();
+      if (next) {
+        this.initialize(next);
+      }
     },
     subscribe(topic: string, callback: (payload: any, topic: string) => void) {
-      if (!this.client) return;
       // 避免重复订阅
       const exists = this.subscriptions.some(sub => sub.topic === topic);
       if (!exists) {
-        this.client.subscribe(topic, (payload, t) => callback(payload, t));
         this.subscriptions.push({ topic, callback });
+      } else {
+        this.subscriptions = this.subscriptions.map(sub =>
+          sub.topic === topic ? { ...sub, callback } : sub
+        );
+      }
+      if (this.client) {
+        this.client.subscribe(topic, (payload, t) => callback(payload, t));
       }
     },
     unsubscribe(topic: string) {
@@ -55,6 +96,12 @@ export const useMqttStore = defineStore('mqtt', {
 
       this.client.unsubscribe(topic);
       this.subscriptions = this.subscriptions.filter(sub => sub.topic !== topic);
+    },
+    resubscribeAll(subscriptions: Subscription[] = this.subscriptions) {
+      if (!this.client) return;
+      subscriptions.forEach(sub => {
+        this.client?.subscribe(sub.topic, (payload, topic) => sub.callback(payload, topic));
+      });
     },
     // 柜门状态处理方法
     async handleDoorStatus(payload: { IP: string; Status: 'opened' | 'closed'; Timestamp: string }) {
