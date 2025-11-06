@@ -6,7 +6,7 @@
         <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important">上架入库</h1>
       </div>
       <!-- 顶部操作区：开始盘点 + 确认上架 并排 -->
-      <div class="absolute top-0 right-4 flex items-center gap-2">
+      <div class="absolute top-0 right-4 flex items-center gap-2 z-20">
         <n-tooltip v-if="startDisabledReason" trigger="click">
           <template #trigger>
             <span>
@@ -80,7 +80,7 @@
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
     </div>
-    <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
+    <!-- 取消开门控件，避免与顶栏操作区叠加遮挡，保持与读码取用一致布局 -->
     <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
     <!-- 添加分页组件 -->
     <TablePaginate
