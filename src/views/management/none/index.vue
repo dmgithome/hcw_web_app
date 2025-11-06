@@ -1,28 +1,83 @@
 <template>
   <div>
-    <!-- 添加上架入库图标、文字和无单入库标题 -->
-    <div class="center-title">
+    <!-- 标题与右上角操作区（与读码取用保持一致的布局） -->
+    <div class="center-title relative">
       <div class="stock-in">
         <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important">上架入库</h1>
       </div>
+      <!-- 顶部操作区：开始盘点 + 确认上架 并排 -->
+      <div class="absolute top-0 right-4 flex items-center gap-2">
+        <n-tooltip v-if="startDisabledReason" trigger="click">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="isInventoryBusy || isStarting"
+                :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+                @click="handleStartInventory"
+                @keydown.enter.prevent.stop
+              >
+                {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+              </n-button>
+            </span>
+          </template>
+          {{ startDisabledReason }}
+        </n-tooltip>
+        <n-tooltip v-else trigger="hover">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="isInventoryBusy || isStarting"
+                @click="handleStartInventory"
+                @keydown.enter.prevent.stop
+              >
+                {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+              </n-button>
+            </span>
+          </template>
+          开始盘点
+        </n-tooltip>
+
+        <n-tooltip v-if="submitDisabledReason" trigger="click">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="!dialogHasData || isSubmitting"
+                :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+                @click="handleParentConfirm"
+              >
+                确认上架
+              </n-button>
+            </span>
+          </template>
+          {{ submitDisabledReason }}
+        </n-tooltip>
+        <n-tooltip v-else trigger="hover">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="!dialogHasData || isSubmitting"
+                @click="handleParentConfirm"
+              >
+                确认上架
+              </n-button>
+            </span>
+          </template>
+          确认上架
+        </n-tooltip>
+      </div>
     </div>
-    <!-- 添加显示数量的文字 -->
+    <!-- 统计信息 -->
     <div class="mt-2 mb-2 flex justify-between items-center">
       <div class="text-gray-400" style="font-size: 20px !important">
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
-      </div>
-      <div v-if="showScannerInput" class="flex gap-2" style="width: 50%">
-        <n-input
-          ref="inputRef"
-          v-model:value.trim="searchBarcode"
-          placeholder="请输入院内码或条形码"
-          clearable
-          class="flex-1"
-          @keyup.enter="handleSearch"
-          @focus="handleInputFocus"
-          @blur="handleInputBlur"
-        />
-        <n-button type="primary" @click="handleSearch">添加</n-button>
       </div>
     </div>
     <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-11' : 'top-19']" />
@@ -34,11 +89,35 @@
       :current-page="pagination.currentPage"
       @page-change="handlePageChange"
     />
-    <div class="flex justify-center mt-4">
-      <n-button type="primary" @click="handleConfirm">确定上架</n-button>
-    </div>
+    <!-- 底部集中确认按钮移除：由右上角统一控制 -->
     <!-- 替换原有n-modal为公共组件 -->
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
+
+    <!-- RFID 批量异常提示弹窗（与读码取用一致的汇总呈现） -->
+    <n-modal
+      :show="showExceptionDialog"
+      preset="dialog"
+      type="warning"
+      title="耗材异常提示"
+      style="width: auto"
+      @update:show="showExceptionDialog = $event"
+    >
+      <n-card title="" style="min-width: 45vw; max-width: 50vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-if="exceptionSummary.modeConflicts.length > 0" class="mb-2">
+          <div class="font-bold mb-1">取用未归还/已出库的耗材</div>
+          <div v-for="(item, i) in exceptionSummary.modeConflicts" :key="i">{{ item }}</div>
+        </div>
+        <div v-if="exceptionSummary.errorData.length > 0">
+          <div class="font-bold mb-1">异常耗材</div>
+          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-'+i">{{ item }}</div>
+        </div>
+        <template #footer>
+          <div class="flex justify-end">
+            <n-button type="primary" @click="showExceptionDialog = false">确认</n-button>
+          </div>
+        </template>
+      </n-card>
+    </n-modal>
   </div>
 </template>
 
@@ -55,6 +134,7 @@ import { createTableHeader } from '@/composables/table-header';
 import {
   getConsumeOrReturnConsumablesByBarcodeApi,
   hasOrderInboundApi,
+  inventoryApiByIP,
   queryStock
 } from '~/src/service/api';
 // 已移除开门控件
@@ -92,6 +172,16 @@ const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
 const showModal = ref<boolean>(false); // 加载状态
 const currentCount = ref<number>(0);
+const isStarting = ref(false);
+const isInventoryBusy = ref(false);
+const isSubmitting = ref(false);
+// 异常弹窗与缓冲
+const showExceptionDialog = ref(false);
+const exceptionSummary = ref<{ modeConflicts: string[]; errorData: string[] }>({ modeConflicts: [], errorData: [] });
+const exceptionBuffer = ref<{ modeConflicts: Set<string>; errorData: Set<string> }>(
+  { modeConflicts: new Set<string>(), errorData: new Set<string>() }
+);
+const exceptionDialogShownInSession = ref(false);
 // 表格数据，这里使用模拟数据
 const tableData = ref<Array<TableDataItem>>([]);
 const searchBarcode = ref('');
@@ -101,6 +191,15 @@ const inputRef = ref<HTMLInputElement>(); // 添加输入框引用
 const showScannerInput = computed(() => {
   return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
 });
+
+// 顶部按钮禁用理由（与读码取用一致）
+const dialogHasData = computed(() => tableData.value.length > 0);
+const startDisabledReason = computed(() =>
+  isInventoryBusy.value ? '盘点进行中，请稍后' : isStarting.value ? '正在启动盘点…' : ''
+);
+const submitDisabledReason = computed(() =>
+  isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
+);
 
 // 定义取消方法
 const handleCancel = (row: any) => {
@@ -244,7 +343,11 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     if (error) {
       return;
     }
-    const { notInStockData } = data;
+    const { notInStockData, errorData, returnList } = data as any;
+    // 异常聚合：入库场景下，未入库是正常可上架；error/return 归入异常
+    if (Array.isArray(errorData)) errorData.forEach((s: any) => exceptionBuffer.value.errorData.add(String(s)));
+    if (Array.isArray(returnList))
+      returnList.forEach((it: any) => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
     // 这些数据需要获取耗材信息
     if (notInStockData.length > 0) {
       // 将数组转换成字符串，用逗号分隔
@@ -334,7 +437,30 @@ function handletMqttMessage() {
     }
   });
 
-  // 已移除全盘盘点结束监听
+  // 盘点状态：开始/结束
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, (payload, topic) => {
+    const t = payload?.Type;
+    if (t === 'fast_inventory_start') {
+      isInventoryBusy.value = true;
+      // 会话开始：复位缓冲与弹窗开关
+      exceptionBuffer.value.modeConflicts.clear();
+      exceptionBuffer.value.errorData.clear();
+      exceptionDialogShownInSession.value = false;
+      showExceptionDialog.value = false;
+    }
+    if (t === 'fast_inventory_end') {
+      isInventoryBusy.value = false;
+      if (!exceptionDialogShownInSession.value) {
+        const mc = Array.from(exceptionBuffer.value.modeConflicts);
+        const er = Array.from(exceptionBuffer.value.errorData);
+        if (mc.length || er.length) {
+          exceptionSummary.value = { modeConflicts: mc, errorData: er } as any;
+          showExceptionDialog.value = true;
+          exceptionDialogShownInSession.value = true;
+        }
+      }
+    }
+  });
 }
 
 // 扫码查询处理方法
@@ -504,9 +630,9 @@ onMounted(() => {
   currentCount.value = 0;
 
   inStockCabinet.value = {};
-  if (!showScannerInput.value) {
-    handletMqttMessage();
-  } else {
+  // 始终初始化订阅：内部会根据 inventoryType 判断
+  handletMqttMessage();
+  if (showScannerInput.value) {
     // 添加全局键盘事件监听
     window.addEventListener('keydown', handleGlobalKeydown);
     handleInputBlur();
@@ -517,10 +643,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   systemStore.updateInventoryType('other');
-  if (!showScannerInput.value) {
-    mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
-    // 无需取消盘点结束监听
-  }
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS);
   if (showScannerInput.value) {
     // 移除全局键盘事件监听
     window.removeEventListener('keydown', handleGlobalKeydown);
@@ -617,3 +741,38 @@ onUnmounted(() => {
 }
 </style>
 import InventoryLoading from '@/components/common/inventory-loading.vue';
+// 顶部“确认上架”按钮回调（复用现有提交函数）
+const handleParentConfirm = () => {
+  isSubmitting.value = true;
+  Promise.resolve(handleConfirm())
+    .catch(() => {})
+    .finally(() => (isSubmitting.value = false));
+};
+
+// 顶部“开始盘点”按钮回调
+const handleStartInventory = async () => {
+  (document.activeElement as HTMLElement)?.blur?.();
+  if (isStarting.value || isInventoryBusy.value) return;
+  isStarting.value = true;
+  try {
+    const mainIP = deviceStore.getMainCabinet?.ipAddress;
+    const cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
+    if (!cabinetIPList.length) {
+      message.error('未获取到货柜IP，无法启动读码盘点');
+      return;
+    }
+    isInventoryBusy.value = true;
+    const { error } = await inventoryApiByIP({ cabinetIPList });
+    if (error) {
+      message.error(`启动读码盘点失败：${error}`);
+      isInventoryBusy.value = false;
+      return;
+    }
+    message.info('已开始读码盘点，请将耗材置于读区');
+  } catch (e) {
+    console.error('启动读码盘点失败:', e);
+    message.error('启动读码盘点失败，请检查网络或设备状态');
+  } finally {
+    isStarting.value = false;
+  }
+};
