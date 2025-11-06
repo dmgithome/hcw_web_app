@@ -141,6 +141,8 @@ import {
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
 import { generateMockConsumables } from './utils';
+import InventoryLoading from '@/components/common/inventory-loading.vue';
+import { normalizeEpc } from '@/utils/epc';
 import { normalizeEpc } from '@/utils/epc';
 
 type TableDataItem = {
@@ -662,6 +664,49 @@ onUnmounted(() => {
     window.removeEventListener('keydown', handleGlobalKeydown);
   }
 });
+
+// 顶部“确认上架”按钮回调（复用现有提交函数）
+const handleParentConfirm = () => {
+  isSubmitting.value = true;
+  Promise.resolve(handleConfirm())
+    .catch(() => {})
+    .finally(() => (isSubmitting.value = false));
+};
+
+// 顶部“开始盘点”按钮回调（与读码取用一致的触发路径）
+const handleStartInventory = async () => {
+  (document.activeElement as HTMLElement)?.blur?.();
+  if (isStarting.value || isInventoryBusy.value) return;
+  isStarting.value = true;
+  try {
+    // 确保设备列表已初始化（只存在主柜也可）
+    if (!deviceStore.devices || deviceStore.devices.length === 0) {
+      await deviceStore.fetchDevices?.();
+    }
+
+    // 1) 主柜 IP 优先；2) 回退所有设备 IP
+    const mainIP = deviceStore.getMainCabinet?.ipAddress;
+    const cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
+    if (!cabinetIPList.length) {
+      message.error('未获取到货柜IP，无法启动读码盘点');
+      return;
+    }
+
+    isInventoryBusy.value = true;
+    const { error } = await inventoryApiByIP({ cabinetIPList });
+    if (error) {
+      message.error(`启动读码盘点失败：${error.msg || error}`);
+      isInventoryBusy.value = false;
+      return;
+    }
+    message.info('已开始读码盘点，请将耗材置于读区');
+  } catch (e) {
+    console.error('启动读码盘点失败:', e);
+    message.error('启动读码盘点失败，请检查网络或设备状态');
+  } finally {
+    isStarting.value = false;
+  }
+};
 </script>
 
 <style scoped>
@@ -752,53 +797,3 @@ onUnmounted(() => {
   }
 }
 </style>
-import InventoryLoading from '@/components/common/inventory-loading.vue';
-// 顶部“确认上架”按钮回调（复用现有提交函数）
-const handleParentConfirm = () => {
-  isSubmitting.value = true;
-  Promise.resolve(handleConfirm())
-    .catch(() => {})
-    .finally(() => (isSubmitting.value = false));
-};
-
-// 顶部“开始盘点”按钮回调
-const handleStartInventory = async () => {
-  (document.activeElement as HTMLElement)?.blur?.();
-  if (isStarting.value || isInventoryBusy.value) return;
-  isStarting.value = true;
-  try {
-    // 确保设备列表已初始化
-    if (!deviceStore.devices || deviceStore.devices.length === 0) {
-      await deviceStore.fetchDevices?.();
-    }
-
-    // 1) 优先使用心跳设备（更实时）
-    const hb = deviceStore.getHeartbeatDevices;
-    let cabinetIPList = hb && Object.keys(hb).length
-      ? (Object.values(hb).map((d: any) => d.ipAddress).filter(Boolean) as string[])
-      : [];
-
-    // 2) 退化为主柜 IP；3) 再退化为所有设备 IP
-    if (cabinetIPList.length === 0) {
-      const mainIP = deviceStore.getMainCabinet?.ipAddress;
-      cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
-    }
-    if (!cabinetIPList.length) {
-      message.error('未获取到货柜IP，无法启动读码盘点');
-      return;
-    }
-    isInventoryBusy.value = true;
-    const { error } = await inventoryApiByIP({ cabinetIPList });
-    if (error) {
-      message.error(`启动读码盘点失败：${error}`);
-      isInventoryBusy.value = false;
-      return;
-    }
-    message.info('已开始读码盘点，请将耗材置于读区');
-  } catch (e) {
-    console.error('启动读码盘点失败:', e);
-    message.error('启动读码盘点失败，请检查网络或设备状态');
-  } finally {
-    isStarting.value = false;
-  }
-};
