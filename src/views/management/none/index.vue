@@ -141,6 +141,7 @@ import {
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
 import { generateMockConsumables } from './utils';
+import { normalizeEpc } from '@/utils/epc';
 
 type TableDataItem = {
   batch: string;
@@ -172,6 +173,8 @@ const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
 const showModal = ref<boolean>(false); // 加载状态
 const currentCount = ref<number>(0);
+// 与读码取用对齐：EPC 待处理集合
+const pendingEPCs = ref<Set<string>>(new Set());
 const isStarting = ref(false);
 const isInventoryBusy = ref(false);
 const isSubmitting = ref(false);
@@ -393,48 +396,15 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
 function handletMqttMessage() {
   // 在这里处理接收到的 MQTT 消息
   // 监听盘点结果消息
-  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    console.log('收到盘点结果消息:', payload);
-    if (systemStore.inventoryType === 'inbound') {
-      const { EPC: rawEPC, IP: MAC } = payload;
-      console.log('EPC:', rawEPC);
-      // 新增数据处理逻辑
-      const EPC = rawEPC.replace(/\s+/g, ''); // 去除所有空格
-
-      // 注意！！！临时移除
-      // if (EPC.startsWith('E')) {
-      //   console.error('检测到异常标签:', EPC);
-      //   return;
-      // }
-
-      if (EPCList.value.includes(EPC)) {
-        return;
-      }
-      EPCList.value.push(EPC);
-      // 将信息保存到inStockCabinet
-      const decodedEPC = EPC;
-
-      if (inStockCabinet.value && inStockCabinet.value[MAC]) {
-        if (!inStockCabinet.value[MAC].RFID.includes(decodedEPC)) {
-          inStockCabinet.value[MAC].RFID.push(decodedEPC);
-        }
-      } else {
-        // 检查 inStockCabinet.value 是否为 undefined，如果是则初始化为一个空对象
-        if (!inStockCabinet.value[MAC]) {
-          inStockCabinet.value[MAC] = {
-            MAC,
-            RFID: [decodedEPC],
-            isStopInventory: false
-          };
-        }
-      }
-
-      // 实时更新计数
-      currentCount.value = EPCList.value.length;
-      // if (!showModal.value && EPCList.value.length > 0) {
-      //   showModal.value = true;
-      // }
-    }
+  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, _topic) => {
+    if (systemStore.inventoryType !== 'inbound') return;
+    const raw = String(payload?.EPC ?? '');
+    const EPC = normalizeEpc(raw);
+    if (!EPC) return;
+    if (pendingEPCs.value.has(EPC)) return;
+    pendingEPCs.value.add(EPC);
+    currentCount.value = pendingEPCs.value.size;
+    debouncedProcess();
   });
 
   // 盘点状态：开始/结束
@@ -462,6 +432,48 @@ function handletMqttMessage() {
     }
   });
 }
+
+// 与取用对齐：EPC 微批解析（防抖，统一在此批处理）
+const debouncedProcess = debounce(async () => {
+  try {
+    const batch = Array.from(pendingEPCs.value);
+    if (batch.length === 0) return;
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: batch });
+
+    const notInStock = Array.isArray(data?.notInStockData) ? (data!.notInStockData as string[]) : [];
+    const errorArr = Array.isArray(data?.errorData) ? (data!.errorData as any[]) : [];
+    const returnArr = Array.isArray(data?.returnList) ? (data!.returnList as any[]) : [];
+
+    // 异常聚合：error/return 仅提示
+    errorArr.forEach(it => exceptionBuffer.value.errorData.add(String(typeof it === 'string' ? it : it?.rfid || '')));
+    returnArr.forEach(it => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
+
+    // notInStock → 查询 SPD 明细后入表
+    if (notInStock.length > 0) {
+      const RFIDString = notInStock.join(',');
+      const { data: stockData } = (await queryStock(RFIDString)) as { data: { items: any[] } };
+      const items = stockData?.items || [];
+      if (Array.isArray(items) && items.length > 0) {
+        const defaultCabinetName = deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || '';
+        const newOnes = items.filter(newItem => !tableData.value.some(existing => existing.rfid === newItem.rfid));
+        if (newOnes.length > 0) {
+          tableData.value.unshift(
+            ...newOnes.map(newItem => ({ ...newItem, cabinetName: defaultCabinetName }))
+          );
+          message.success(`已获取到${newOnes.length}条库存数据`);
+        }
+      } else {
+        message.info('暂无要上架入库的耗材信息！');
+      }
+    }
+  } catch (e) {
+    console.error('处理失败:', e);
+  } finally {
+    showModal.value = false;
+    currentCount.value = 0;
+    pendingEPCs.value.clear();
+  }
+}, 400);
 
 // 扫码查询处理方法
 const handleSearch = async () => {
