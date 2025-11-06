@@ -5,7 +5,7 @@
       <div class="stock-in">
         <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important">上架入库</h1>
       </div>
-      <!-- 顶部操作区：开始盘点 + 确认上架 并排 -->
+      <!-- 顶部操作区：开始盘点 + 确认上架 并排（绝对定位版本） -->
       <div class="absolute top-0 right-4 flex items-center gap-2 z-20">
         <n-tooltip v-if="startDisabledReason" trigger="click">
           <template #trigger>
@@ -74,6 +74,7 @@
         </n-tooltip>
       </div>
     </div>
+    
     <!-- 统计信息 -->
     <div class="mt-2 mb-2 flex justify-between items-center">
       <div class="text-gray-400" style="font-size: 20px !important">
@@ -142,7 +143,6 @@ import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
 import { generateMockConsumables } from './utils';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
-import { normalizeEpc } from '@/utils/epc';
 import { normalizeEpc } from '@/utils/epc';
 
 type TableDataItem = {
