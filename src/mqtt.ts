@@ -18,6 +18,7 @@ const isDev = import.meta.env.DEV;
 import { speakText } from './utils/speechUtils';
 import { transformNfcValueRule } from './utils/nfc';
 import { debounce } from 'lodash-es';
+import { normalizeEpc as normalizeEPC } from '@/utils/epc';
 
 export let checkInterval: number | null = null; // 明确类型声明
 
@@ -299,25 +300,7 @@ export function initInventoryHandlers() {
 
   // === 性能优化：批量计数更新（已简化） ===
 
-  // === EPC 规范化：根据用户规则实现 ===
-  const normalizeEPC = (raw: any): string => {
-    try {
-      let s = String(raw ?? '').replace(/\s+/g, '');
-      // 规则A：若以0开头，则删除最多6个前导0（满足“删除6个0”的要求；不足6个则删尽）
-      if (s.startsWith('0')) {
-        s = s.replace(/^0{1,6}/, '');
-      }
-      // 规则B（原有）：若以“00”结尾，去掉一组末尾00
-      s = s.replace(/0{2}$/, '');
-      // 规则C：长度统一为18位；过长取末18位，过短左侧补0
-      if (s.length > 18) s = s.slice(-18);
-      if (s.length < 18) s = s.padStart(18, '0');
-      return s;
-    } catch (e) {
-      console.warn('[MQTT][normalizeEPC] 规范化失败，返回原值', raw, e);
-      return String(raw ?? '');
-    }
-  };
+  // EPC 规范化：改为使用统一工具函数（仅两种合规格式，其它原样返回）
 
   // 原子化计数器管理器
   class AtomicCounter {

@@ -186,6 +186,13 @@ const exceptionSummary = ref({
   notInStockData: [] as string[],
   errorData: [] as string[]
 });
+// 新增：异常结果缓冲（会话内聚合），仅在盘点结束后统一弹窗
+const exceptionBuffer = ref({
+  modeConflicts: new Set<string>(),
+  notInStockData: new Set<string>(),
+  errorData: new Set<string>()
+});
+const exceptionDialogShownInSession = ref(false);
 const exposedData = {
   showPopover: ref(false),
   handleUpdateShow(show: boolean) {
@@ -278,13 +285,11 @@ const debouncedProcess = debounce(async () => {
           typeof it === 'string' ? it : `${it?.name ?? ''} (${it?.rfid ?? it?.code ?? ''})`
         )
       : [];
+    // 批处理阶段仅累加异常，不立即弹窗，等盘点结束统一展示
     if (modeConflicts.length || notInStock.length || errorArr.length) {
-      exceptionSummary.value = {
-        modeConflicts,
-        notInStockData: notInStock,
-        errorData: errorArr
-      };
-      showExceptionDialog.value = true;
+      modeConflicts.forEach(s => exceptionBuffer.value.modeConflicts.add(s));
+      notInStock.forEach(s => exceptionBuffer.value.notInStockData.add(String(s)));
+      errorArr.forEach(s => exceptionBuffer.value.errorData.add(s));
     }
   } catch (e) {
     console.error('处理失败:', e);
@@ -320,10 +325,27 @@ function handletMqttMessage() {
     if (t === 'fast_inventory_start') {
       isInventoryBusy.value = true;
       message.info('盘点开始');
+      // 会话开始：复位缓冲与弹窗开关
+      exceptionBuffer.value.modeConflicts.clear();
+      exceptionBuffer.value.notInStockData.clear();
+      exceptionBuffer.value.errorData.clear();
+      exceptionDialogShownInSession.value = false;
+      showExceptionDialog.value = false;
     }
     if (t === 'fast_inventory_end') {
       isInventoryBusy.value = false;
       message.success('盘点结束');
+      // 会话结束：若存在异常，合并一次性弹窗
+      if (!exceptionDialogShownInSession.value) {
+        const mc = Array.from(exceptionBuffer.value.modeConflicts);
+        const ns = Array.from(exceptionBuffer.value.notInStockData);
+        const er = Array.from(exceptionBuffer.value.errorData);
+        if (mc.length || ns.length || er.length) {
+          exceptionSummary.value = { modeConflicts: mc, notInStockData: ns, errorData: er };
+          showExceptionDialog.value = true;
+          exceptionDialogShownInSession.value = true;
+        }
+      }
     }
   });
 }
