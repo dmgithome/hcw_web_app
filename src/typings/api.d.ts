@@ -484,8 +484,8 @@ declare namespace CabinetManagement {
     isEnableStockWarning: boolean; // 是否启用库存预警
     isEnableTakeUnreturnWarning: boolean; // 是否启用取用未归还预警
     isShowInventoryResult: boolean; // 是否显示库存结果
-    onShelfInboundMethod: string; // 上架入库方式
-    outboundMethod: string; // 退库方式
+    onShelfInboundMethod?: 'hasOrder' | 'noOrder'; // 上架入库方式
+    outboundMethod?: 'hasOrder' | 'noOrder'; // 退库方式
     setTakeUnconsumedPromptTime: number; // 设置取用未消费提示时间
   }
 

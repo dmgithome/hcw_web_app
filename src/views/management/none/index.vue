@@ -123,7 +123,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, h, onMounted, onUnmounted, watch, onActivated, onDeactivated } from 'vue';
 import { NDataTable, NButton, useMessage } from 'naive-ui';
 import { debounce } from 'lodash';
 import dayjs from 'dayjs';
@@ -414,6 +414,8 @@ function handletMqttMessage() {
     const t = payload?.Type;
     if (t === 'fast_inventory_start') {
       isInventoryBusy.value = true;
+      // 与读码取用对齐：盘点开始提示
+      message.info('盘点开始');
       // 会话开始：复位缓冲与弹窗开关
       exceptionBuffer.value.modeConflicts.clear();
       exceptionBuffer.value.errorData.clear();
@@ -422,6 +424,8 @@ function handletMqttMessage() {
     }
     if (t === 'fast_inventory_end') {
       isInventoryBusy.value = false;
+      // 与读码取用对齐：盘点结束提示
+      message.success('盘点结束');
       if (!exceptionDialogShownInSession.value) {
         const mc = Array.from(exceptionBuffer.value.modeConflicts);
         const er = Array.from(exceptionBuffer.value.errorData);
@@ -653,6 +657,19 @@ onMounted(() => {
   }
 
   handlePageChange(pagination.value.currentPage);
+});
+
+// keep-alive 场景：tab 切换仅触发 activated/deactivated，不会触发 unmounted/mounted。
+// 因此前后切换后需恢复正确的 inventoryType，保证 RFID 事件不过滤。
+onActivated(() => {
+  systemStore.updateInventoryType('inbound');
+  // 重新注册回调，确保本页成为当前主题处理者（mqttStore仅保存单一回调/主题）
+  handletMqttMessage();
+});
+
+onDeactivated(() => {
+  // 退出当前tab时置为中性，防止其它页面收到本页条件误判
+  systemStore.updateInventoryType('other');
 });
 
 onUnmounted(() => {

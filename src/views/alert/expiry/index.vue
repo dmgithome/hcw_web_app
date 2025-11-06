@@ -118,13 +118,8 @@ const search = async () => {
 };
 
 function handleReturnStock(row: Record<string, any>) {
-  // 需要判断当前退库模式是有单退库还是无单退库
-  if (systemStore.businessSettings?.outboundMethod === 'hasOrder') {
-    emit('apply-stock', { type: 'management_hasOrderReturn', material: row });
-  } else {
-    // 无单
-    emit('apply-stock', { type: 'management_return', material: row });
-  }
+  // 直接跳转到无单退库
+  emit('apply-stock', { type: 'management_return', material: row });
 }
 
 const emit = defineEmits(['apply-stock']);

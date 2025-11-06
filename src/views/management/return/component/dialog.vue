@@ -51,14 +51,6 @@
       :current-page="pagination.currentPage"
       @page-change="handlePageChange"
     />
-    <div class="flex justify-end mt-4 space-x-4 pr-4 pb-4">
-      <!-- <n-button @click="handleCancel">取消</n-button> -->
-      <n-button :disabled="tableData.length <= 0" type="primary" @click="handleSubmit">提交退库单</n-button>
-    </div>
-    <open-order
-      class="fixed top-20 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
-      style="transition-duration: 4s"
-    />
   </div>
 </template>
 
@@ -105,6 +97,29 @@ const inputRef = ref<HTMLInputElement>();
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
+
+// 退库数据表格
+const tableData = ref<
+  {
+    id: number;
+    rfid: string;
+    number: number;
+    cabinetID: number;
+    name: string;
+    code: string;
+    brand: string;
+    spec: string;
+    manufacture: string;
+    cabinetName: string;
+  }[]
+>([]);
+
+// 分页配置
+const pagination = ref({
+  totalItems: 0,
+  pageSize: paginateSize,
+  currentPage: 1
+});
 
 // 定义查询参数
 const searchParams = ref({
@@ -267,6 +282,7 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'cancel'): void;
   (e: 'confirm'): void; // 新增事件
+  (e: 'has-data-change', value: boolean): void; // 子向父同步是否有数据
 }>();
 
 // 定义行选择配置
@@ -339,7 +355,14 @@ onMounted(async () => {
   // 添加分页初始化
   pagination.value.totalItems = tableData.value.length;
   pagination.value.currentPage = 1;
+  emit('has-data-change', tableData.value.length > 0);
 });
+
+// 同步父组件：表格数据变化时更新是否有数据
+watch(
+  () => tableData.value.length,
+  () => emit('has-data-change', tableData.value.length > 0)
+);
 
 // 处理表格行选择变化
 // 由于row-key返回string类型，这里的keys应该都是string类型
@@ -347,30 +370,6 @@ onMounted(async () => {
 const handleCheck = (keys: (string | number)[]) => {
   checkedRowKeys.value = keys.map(key => String(key));
 };
-// 添加模拟数据
-const tableData = ref<
-  {
-    id: number;
-    rfid: string;
-    number: number;
-    cabinetID: number;
-    name: string;
-    code: string;
-    brand: string;
-    spec: string;
-    manufacture: string;
-    cabinetName: string; // 新增缺失的cabinetName属性
-  }[]
->([
-  // 可以根据需要添加更多模拟数据
-]);
-
-// 分页配置
-const pagination = ref({
-  totalItems: tableData.value.length, // 修改为动态获取数据长度
-  pageSize: paginateSize,
-  currentPage: 1
-});
 
 // 添加分页数据计算
 const paginatedData = computed(() => {
@@ -484,6 +483,13 @@ watch(
   },
   { deep: true, immediate: true }
 );
+
+// 对外暴露提交方法与状态，供父级并排按钮调用
+defineExpose({
+  submit: handleSubmit,
+  hasData: computed(() => tableData.value.length > 0),
+  selectedCount: computed(() => checkedRowKeys.value.length)
+});
 </script>
 
 <script lang="ts">

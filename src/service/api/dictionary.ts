@@ -1,6 +1,4 @@
-import { adapter } from '~/src/utils';
 import { request } from '../request';
-import { adapterOfFetchDictionaryList, adapterOfFetchLocalDictionaryList } from './dictionary.adapter';
 
 type responseType = {
   items: Array<CabinetManagement.DictionItemsParams>;
@@ -11,7 +9,10 @@ type responseType = {
 // 获取所有耗材字典列表
 // 一键从库存添加到本地耗材字典（默认全量）
 export const syncInventoryToLocalDictionary = (data?: Record<string, any>) =>
-  request.post('/api/hv3/dictionary/syncInventoryToLocalDictionary', data || {});
+  request.post('/api/dictionary/syncInventoryToLocalDictionary', {
+    from: 'inventory',
+    ...(data || {})
+  });
 export const fetchConsumableDictionaryList = async (data: CabinetManagement.ConsumablesDictionarySearchParams) => {
   const response = await request.post<responseType>('/api/dictionary/getAllConsumables', data);
 

@@ -30,25 +30,7 @@
             </n-radio-group>
           </n-form-item>
 
-          <!-- 上架入库方式 -->
-          <n-form-item label="上架入库方式：" path="onShelfInboundMethod">
-            <n-radio-group v-model:value="formData.onShelfInboundMethod">
-              <n-space>
-                <n-radio value="hasOrder" label="有单入库上架" />
-                <n-radio value="noOrder" label="无单入库上架" />
-              </n-space>
-            </n-radio-group>
-          </n-form-item>
-
-          <!-- 退库方式 -->
-          <n-form-item label="退库方式：" path="outboundMethod">
-            <n-radio-group v-model:value="formData.outboundMethod">
-              <n-space>
-                <n-radio value="hasOrder" label="有单退库" />
-                <n-radio value="noOrder" label="无单退库" />
-              </n-space>
-            </n-radio-group>
-          </n-form-item>
+          
 
           <!-- 预警设置-取用未归还 -->
           <n-form-item label="是否开启取用未归还预警：" path="isEnableTakeUnreturnWarning">
@@ -206,8 +188,6 @@ const currentSetting = ref<string>('');
 // 表单数据结构
 interface SettingForm {
   isShowInventoryResult: boolean;
-  onShelfInboundMethod: string;
-  outboundMethod: string;
   isEnableTakeUnreturnWarning: boolean;
   isEnableOverprivilegeWarning: boolean;
   isEnableStockWarning: boolean;
@@ -219,8 +199,6 @@ interface SettingForm {
 // 初始化表单数据
 const formData = ref<SettingForm>({
   isShowInventoryResult: true,
-  onShelfInboundMethod: 'hasOrder',
-  outboundMethod: 'hasOrder',
   isEnableTakeUnreturnWarning: true,
   isEnableOverprivilegeWarning: true,
   isEnableStockWarning: true,

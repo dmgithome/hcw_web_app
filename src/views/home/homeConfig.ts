@@ -28,10 +28,8 @@ import ApplyIndex from '@/views/apply/index.vue';
 import DepartmentCabinet from '@/views/cabinet/department/index.vue';
 import BusinessSetting from '@/views/cabinet/setting/index.vue';
 import ConsumableDictionary from '@/views/cabinet/dictionary/index.vue';
-import SinglePutManagement from '@/views/management/single/index.vue';
 import NonePutManagement from '@/views/management/none/index.vue';
 import ReturnManagement from '@/views/management/return/index.vue';
-import hasOrderReturnManagement from '@/views/management/hasOrderReturn/index.vue';
 import InventoryManagement from '@/views/management/inventory/index.vue';
 import ScannerInventoryManagement from '@/views/management/Scannerinventory/index.vue';
 import SystemSetting from '@/views/system/setting/index.vue';
@@ -220,7 +218,7 @@ export const functions = [
   // 第三行
   {
     name: 'management',
-    redirect: 'management_single',
+    redirect: 'management_none',
     meta: {
       title: '入库退库',
       icon: AppstoreOutlined,
@@ -228,14 +226,6 @@ export const functions = [
       permissions: ['admin', '管理员', '运维人员', '库管员']
     },
     children: [
-      {
-        name: 'management_single',
-        meta: {
-          title: '有单入库',
-          component: SinglePutManagement,
-          permissions: ['admin', '管理员', '运维人员', '库管员']
-        }
-      },
       {
         name: 'management_none',
         meta: {
@@ -247,14 +237,6 @@ export const functions = [
       {
         name: 'management_return',
         meta: { title: '无单退库', component: ReturnManagement, permissions: ['admin', '管理员', '运维人员', '库管员'] }
-      },
-      {
-        name: 'management_hasOrderReturn',
-        meta: {
-          title: '有单退库',
-          component: hasOrderReturnManagement,
-          permissions: ['admin', '管理员', '运维人员', '库管员']
-        }
       },
       {
         name: 'management_readerOrder',

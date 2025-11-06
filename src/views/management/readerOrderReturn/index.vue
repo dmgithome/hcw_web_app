@@ -1,103 +1,193 @@
 <template>
-  <div>
-    <!-- 添加标题和图标 -->
-    <div class="flex items-center mb-2">
-      <h2 class="text-xl font-bold">有单读码退库</h2>
+  <div class="flex h-screen flex-col relative">
+    <h1 class="text-xl font-bold mb-4">有单读码退库</h1>
+    <div class="absolute top-0 right-4 flex items-center gap-2">
+      <n-tooltip v-if="startDisabledReason" trigger="click">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="isInventoryBusy || isStarting"
+              :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+              @click="handleStartReturn"
+              @keydown.enter.prevent.stop
+            >
+              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+            </n-button>
+          </span>
+        </template>
+        {{ startDisabledReason }}
+      </n-tooltip>
+      <n-tooltip v-else trigger="hover">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="isInventoryBusy || isStarting"
+              @click="handleStartReturn"
+              @keydown.enter.prevent.stop
+            >
+              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+            </n-button>
+          </span>
+        </template>
+        开始盘点
+      </n-tooltip>
+
+      <n-tooltip v-if="submitDisabledReason" trigger="click">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="!hasAddedItems || isSubmitting"
+              :class="{ 'pointer-events-none': !hasAddedItems || isSubmitting }"
+              @click="handleConfirmReturn"
+            >
+              确认退库
+            </n-button>
+          </span>
+        </template>
+        {{ submitDisabledReason }}
+      </n-tooltip>
+      <n-tooltip v-else trigger="hover">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="!hasAddedItems || isSubmitting"
+              @click="handleConfirmReturn"
+            >
+              确认退库
+            </n-button>
+          </span>
+        </template>
+        确认退库
+      </n-tooltip>
     </div>
-    <n-spin :show="showLoading" description="正在关联耗材数据...">
-      <!-- 添加统计信息提示 -->
-      <div class="text-[16px] text-gray-400 mb-4">
-        涉及退库单数：{{ statisticsData.returnOrderCount }}个，退库货柜数：{{
-          statisticsData.cabinetCount
-        }}个，待退货耗材总数：{{ statisticsData.materialCount }}个
+
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-sm text-gray-400 flex-1">
+        退库涉及订单数：{{ returnOrderList.length }}个，退库货柜数：{{ statisticsData.cabinetCount }}个，退库耗材数：{{
+          statisticsData.materialCount
+        }}个
+      </h2>
+      <div class="flex gap-2" style="width: 40%">
+        <n-input
+          v-if="showScannerInput"
+          ref="scannerInputRef"
+          v-model:value.trim="scannerInput"
+          placeholder="请输入院内码或条形码"
+          clearable
+          class="flex-1"
+          @keyup.enter="handleScannerInput"
+          @focus="handleInputFocus"
+          @blur="handleInputBlur"
+        />
+        <n-button v-if="showScannerInput" type="primary" @click="handleScannerInput">添加</n-button>
       </div>
-      <!-- <open-order :class="['fixed', 'right-4', 'z-10', showScannerInput ? 'top-19' : 'top-19']" /> -->
-      <!-- 添加分割线 -->
-      <n-divider />
+    </div>
 
-      <!-- 添加步骤组件 -->
-      <n-space vertical :size="16" class="mb-6">
-        <n-steps :current="stepCurrentStep">
-          <n-step
-            v-for="step in stepCurrentSteps"
-            :key="step.title"
-            :title="step.title"
-            :description="step.description"
-          />
-        </n-steps>
-      </n-space>
+    <div v-show="returnOrderList.length === 0">
+      <p class="text-center text-2xl text-gray-400">暂无退库单数据...</p>
+    </div>
 
-      <!-- 添加分段类型的标签页 - 动态生成 -->
-      <n-tabs
-        v-if="returnOrderList.length > 0"
-        v-model:value="activeTab"
-        type="line"
-        class="mb-4"
-        @update:value="handleTabChange"
-      >
-        <n-tab-pane v-for="order in returnOrderList" :key="order.id" :name="order.id" :tab="order.name">
-          <div class="mb-4 flex justify-between items-start">
-            <div class="text-[18px]">
-              <span class="text-gray-400">退库单号：{{ tabDataMap[order.id]?.orderNo || '' }}</span>
-              <span class="text-gray-400 ml-6">生成时间：{{ tabDataMap[order.id]?.time || '' }}</span>
-              <span class="text-gray-400 ml-6">退回仓库：{{ warehouseMap[order.id] || '' }}</span>
+    <div v-if="returnOrderList.length > 0" class="flex h-full">
+      <div class="w-1/5 p-4 rounded border border-gray-300 dark:border-gray-700 overflow-y-auto h-full">
+        <ul>
+          <li
+            v-for="order in returnOrderList"
+            :key="order.id"
+            class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer border-b border-gray-300 dark:border-gray-600"
+            :class="{
+              'bg-blue-50 text-blue-600 dark:bg-[#1E2A44] dark:text-blue-300': order.id === activeTab
+            }"
+            style="
+              font-size: 16px;
+              text-align: center;
+              width: 100%;
+              padding-bottom: 4px;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            "
+            @click="handleTabChange(order.id)"
+          >
+            {{ order.name }}
+          </li>
+        </ul>
+      </div>
+      <div class="w-4/5 rounded border border-gray-300 dark:border-gray-700 p-4 flex flex-col justify-between h-full">
+        <div class="flex-1 overflow-y-auto">
+          <div v-if="formData.items.length > 0" class="space-y-3">
+            <div
+              v-for="(item, index) in formData.items"
+              :key="item.rfid || index"
+              class="border border-gray-200 dark:border-gray-700 rounded-md p-3"
+            >
+              <div class="flex justify-between items-center mb-2">
+                <span class="font-medium text-lg">{{ item.name || '未命名耗材' }}</span>
+                <span
+                  v-if="item.status"
+                  class="text-xs text-green-600 bg-green-100 px-2 py-1 rounded dark:text-green-200 dark:bg-green-800"
+                >
+                  已确认
+                </span>
+              </div>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-gray-500 dark:text-gray-300">
+                <span><strong>唯一码：</strong>{{ item.rfid }}</span>
+                <span><strong>耗材子编码：</strong>{{ item.code }}</span>
+                <span><strong>批号：</strong>{{ item.batch }}</span>
+                <span><strong>数量：</strong>{{ item.number }}</span>
+                <span><strong>规格型号：</strong>{{ item.spec }}</span>
+                <span><strong>品牌：</strong>{{ item.brand }}</span>
+                <span><strong>生产厂家：</strong>{{ item.manufacturer }}</span>
+                <span><strong>退库仓柜：</strong>{{ item.cabinet?.name || '未知货柜' }}</span>
+              </div>
             </div>
-            <n-button type="primary" :disabled="!hasAddedItems" @click="handleConfirmReturn">提交退库单</n-button>
           </div>
-        </n-tab-pane>
-      </n-tabs>
-
-      <!-- 当没有退库单数据时显示提示 -->
-      <div v-else class="text-center py-8 text-gray-500">
-        <n-empty description="暂无退库单数据" />
-      </div>
-    </n-spin>
-    <!-- 当没有退库单数据时，不显示数据表格 -->
-    <n-card v-if="returnOrderList.length > 0" id="content">
-      <div v-if="showScannerInput" class="mb-4">
-        <div class="flex items-center justify-end gap-4">
-          <span class="mr-2">扫码输入:</span>
-          <!-- 使用普通输入框，支持全局扫码监听和软键盘禁用 -->
-          <n-input
-            ref="scannerInputRef"
-            v-model:value.trim="scannerInput"
-            placeholder="请输入院内码"
-            clearable
-            style="width: 300px"
-            @keyup.enter="handleScannerInput"
-            @focus="handleInputFocus"
-            @blur="handleInputBlur"
-          />
-          <n-button type="primary" @click="handleScannerInput">添加</n-button>
+          <n-empty v-else description="当前退库单暂无耗材" />
         </div>
       </div>
-      <n-data-table
-        :columns="columns"
-        :data="formData.items"
-        :max-height="415"
-        :virtual-scroll="true"
-        class="fixed-header-table"
-        :row-class-name="rowClassName"
-      />
-    </n-card>
-    <!-- 加载模态框 -->
-    <!-- 添加库存加载组件 -->
+    </div>
+
+    <n-modal
+      :show="showExceptionDialog"
+      preset="dialog"
+      type="warning"
+      title="耗材异常提示"
+      style="width: auto"
+      @update:show="showExceptionDialog = $event"
+    >
+      <n-card title="" style="min-width: 45vw; max-width: 50vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-if="unknownRFIDs.size > 0">
+          <div class="font-bold mb-1">不在退库单中的标签</div>
+          <div v-for="(item, i) in Array.from(unknownRFIDs)" :key="i">{{ item }}</div>
+        </div>
+        <template #footer>
+          <div class="flex justify-end">
+            <n-button type="primary" @click="showExceptionDialog = false">确认</n-button>
+          </div>
+        </template>
+      </n-card>
+    </n-modal>
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
   </div>
 </template>
 
 <script setup lang="ts">
 // 导入所需的组件和API
-import { ref, onMounted, onUnmounted, watch, h } from 'vue';
+import { ref, onMounted, onUnmounted, watch, onActivated, onDeactivated } from 'vue';
 import { computed } from 'vue';
-import { NTag, useDialog, useMessage } from 'naive-ui'; // 导入消息组件
-import type { StepsProps } from 'naive-ui'; // 导入步骤组件类型
-import { ShoppingOutlined } from '@vicons/antd';
+import { useMessage } from 'naive-ui';
 import { debounce } from 'lodash'; // 导入防抖函数
 import { MQTT_TOPICS } from '@/settings/mqttTopic'; // 导入MQTT主题
+import { inventoryApiByIP } from '@/service/api';
 import InventoryLoading from '@/components/common/inventory-loading.vue'; // 导入加载组件
 import { useInventoryStore } from '@/store/modules/inventory';
-import { createTableHeader } from '@/composables/table-header';
 import type { ManagementOutbound } from '~/src/typings/stock';
 import {
   getHasOrderReturnDetailApi,
@@ -107,7 +197,6 @@ import {
 import { useSystemStore, useMqttStore, useDeviceStore, useAuthStore } from '~/src/store'; // 导入store
 
 const inventoryStore = useInventoryStore();
-const showLoading = ref(false);
 
 type orderItem = {
   id?: number;
@@ -157,6 +246,17 @@ const inventoryData = ref<
 >({}); // key: 货柜MAC地址
 const showModal = ref(false); // 控制加载模态框显示
 const currentCount = ref(0); // 当前扫描到的耗材数量
+const isStarting = ref(false);
+const isInventoryBusy = ref(false);
+const isSubmitting = ref(false);
+const startDisabledReason = computed(() =>
+  isInventoryBusy.value ? '盘点进行中，请稍后' : isStarting.value ? '正在启动盘点…' : ''
+);
+const submitDisabledReason = computed(() =>
+  isSubmitting.value ? '正在提交…' : !hasAddedItems.value ? '请先扫码或选择耗材后再确认' : ''
+);
+const unknownRFIDs = ref<Set<string>>(new Set());
+const showExceptionDialog = ref(false);
 
 // API数据相关的响应式变量
 // 统计信息数据
@@ -174,7 +274,6 @@ const scannerInput = ref('');
 const scannerInputRef = ref<HTMLInputElement>();
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
-const dialog = useDialog();
 
 // 带退库单数据
 const formData = ref<{
@@ -191,20 +290,10 @@ const formData = ref<{
   items: []
 });
 
-// 仓库信息映射（用于动态显示退回仓库）
-const warehouseMap = ref<Record<string, string>>({});
-
-// 当前选中的仓库名称
-const warehouseName = computed(() => {
-  return warehouseMap.value[activeTab.value] || '未知仓库';
-});
-
 // 退库单列表（用于动态生成标签页）
 const returnOrderList = ref<Array<{ id: string; name: string }>>([]);
 // 动态生成的标签页数据
 const tabDataMap = ref<Record<string, any>>({});
-// 步骤组件相关数据 - 每个标签页独立的步骤状态
-const tabStepStatus = ref<Record<string, { currentStep: number; stepStatus: StepsProps['status'] }>>({});
 // 标签页相关数据
 const activeTab = ref(''); // 当前激活的标签页，初始为空
 
@@ -213,45 +302,23 @@ watch(
   () => props.selectedMaterial,
   (newVal: any) => {
     if (newVal && newVal.rfid) {
-      try {
-        // showLoading.value = true;
-        // 新增逻辑：检查耗材是否在退库单中
+      setTimeout(() => {
+        const targetOrder = Object.values(tabDataMap.value).find(order =>
+          order.items.some((item: any) => item.rfid === newVal.rfid)
+        );
 
-        setTimeout(() => {
-          const targetOrder = Object.values(tabDataMap.value).find(order => {
-            return order.items.some((item: any) => {
-              return item.rfid === newVal.rfid;
-            });
-          });
-          console.log('dialog', targetOrder);
-          if (targetOrder) {
-            // 激活对应标签页
-            const tabKey = Object.keys(tabDataMap.value).find(
-              key => tabDataMap.value[key].orderNo === targetOrder.orderNo
-            );
-
-            if (tabKey) {
-              activeTab.value = tabKey;
-              // 更新表格数据
-              formData.value.items = targetOrder.items;
-              // 将选中耗材添加到处理数据中
-              // scannerInput.value = newVal.rfid;
-              // handleScannerInput();
-            }
-          } else {
-            message.warning(`${newVal.rfid} 耗材不在任何退库单中，无法进行退库操作。`);
-            // dialog.create({
-            //   type: 'warning',
-            //   title: '提示',
-            //   content: `${newVal.rfid} 耗材不在任何退库单中，无法进行退库操作。`,
-            //   positiveText: '确定',
-            // });
+        if (targetOrder) {
+          const tabKey = Object.keys(tabDataMap.value).find(
+            key => tabDataMap.value[key].orderNo === targetOrder.orderNo
+          );
+          if (tabKey) {
+            activeTab.value = tabKey;
+            formData.value.items = targetOrder.items;
           }
-          // showLoading.value = false;
-        }, 500);
-      } finally {
-        showLoading.value = false;
-      }
+        } else {
+          message.warning(`${newVal.rfid} 耗材不在任何退库单中，无法进行退库操作。`);
+        }
+      }, 300);
     }
   },
   {
@@ -259,30 +326,6 @@ watch(
     deep: true
   }
 );
-const stepCurrentSteps = computed(() => {
-  return [
-    {
-      title: '选择退库单',
-      description: '请选择要退库的退库单'
-    },
-    {
-      title: '开门取货',
-      description: '请打开门，准备取货'
-    },
-    {
-      title: '关门',
-      description: '请关闭门，完成取货'
-    },
-    {
-      title: '确认退库',
-      description: '请确认退库信息'
-    }
-  ];
-});
-const stepCurrentStep = computed(() => {
-  return inventoryStore.scanProgress || 0;
-});
-
 // API接口函数
 // 获取退库单详情的API函数
 const fetchReturnOrderDetail = async (type?: string) => {
@@ -290,8 +333,6 @@ const fetchReturnOrderDetail = async (type?: string) => {
     // 清空现有数据，确保刷新时数据正确
     returnOrderList.value = [];
     tabDataMap.value = {};
-    warehouseMap.value = {};
-    tabStepStatus.value = {};
     activeTab.value = '';
     formData.value.items = [];
 
@@ -317,9 +358,7 @@ const fetchReturnOrderDetail = async (type?: string) => {
 
       // 动态生成标签页数据
       tabDataMap.value = {};
-      warehouseMap.value = {};
       returnOrderList.value = [];
-      tabStepStatus.value = {};
 
       orders.forEach((order, index) => {
         const tabKey = order.orderNo || `退库单${index + 1}`;
@@ -342,14 +381,6 @@ const fetchReturnOrderDetail = async (type?: string) => {
             status: false // 初始状态为未获取
           }))
         };
-        // 设置仓库映射
-        warehouseMap.value[tabKey] = order.warehouse || '未知仓库';
-
-        // 初始化步骤状态
-        tabStepStatus.value[tabKey] = {
-          currentStep: 1,
-          stepStatus: 'process' as StepsProps['status']
-        };
       });
 
       // 设置默认激活的标签页为第一个
@@ -359,42 +390,32 @@ const fetchReturnOrderDetail = async (type?: string) => {
 
       // 更新当前显示的表格数据
       const currentTabData = tabDataMap.value[activeTab.value];
-      if (currentTabData) {
-        formData.value.items = currentTabData.items;
-      }
-    } else {
-      message.warning('暂无退库单');
+    if (currentTabData) {
+      formData.value.items = currentTabData.items;
     }
-  } catch (error) {
-    console.error('获取退库单详情失败:', error);
-    message.error('获取退库单详情失败');
+  } else {
+    message.warning('暂无退库单');
+    statisticsData.value = {
+      returnOrderCount: 0,
+      cabinetCount: 0,
+      materialCount: 0
+    };
   }
+} catch (error) {
+  console.error('获取退库单详情失败:', error);
+  message.error('获取退库单详情失败');
+  statisticsData.value = {
+    returnOrderCount: 0,
+    cabinetCount: 0,
+    materialCount: 0
+  };
+}
 };
 
 // 初始化数据的函数
 const initializeData = async () => {
   await fetchReturnOrderDetail();
 };
-
-// 定义记录项类型
-interface InboundOrReturnOrderRecordItem {
-  id: string;
-  key: string;
-  index: number;
-  user: {
-    name: string;
-  };
-  cabinet: {
-    name: string;
-  };
-  orderNo: string;
-  orderType: string;
-  reason: string;
-  time: string;
-}
-
-// 当前选中的行数据
-const currentRow = ref<InboundOrReturnOrderRecordItem | null>(null);
 
 // const dialogVisible = ref(false); // 已移除，使用showModal
 // const currentDialogData = ref<any>({}); // 已移除，直接使用formData
@@ -449,91 +470,12 @@ const handleTabChange = (value: string) => {
       ...item,
       status: false // 确保status属性存在
     }));
-    // 更新当前行数据
-    currentRow.value = {
-      id: selectedData.orderNo,
-      key: selectedData.orderNo,
-      index: 1,
-      user: selectedData.user,
-      cabinet: selectedData.items[0]?.cabinet || { name: '' },
-      orderNo: selectedData.orderNo,
-      orderType: selectedData.orderType,
-      reason: selectedData.reason,
-      time: selectedData.time
-    } as InboundOrReturnOrderRecordItem;
   } else {
     console.error('未找到标签页数据:', value);
   }
 };
 
 // 定义表格列
-const columns = [
-  {
-    title: () => createTableHeader('序号'),
-    key: 'index',
-    render: (row: any, index: number) => index + 1
-  },
-  {
-    title: () => createTableHeader('耗材子编码'),
-    key: 'code'
-  },
-  {
-    title: () => createTableHeader('耗材名称'),
-    key: 'name'
-  },
-  {
-    title: () => createTableHeader('规格型号'),
-    key: 'spec'
-  },
-  {
-    title: () => createTableHeader('生产厂家'),
-    key: 'manufacturer'
-  },
-  {
-    title: () => createTableHeader('品牌'),
-    key: 'brand'
-  },
-  {
-    title: () => createTableHeader('单位'),
-    key: 'unit'
-  },
-  {
-    title: () => createTableHeader('唯一码'),
-    key: 'rfid'
-  },
-  {
-    title: () => createTableHeader('批号'),
-    key: 'batch'
-  },
-  {
-    title: () => createTableHeader('退库数量'),
-    key: 'number'
-  },
-  {
-    title: () => createTableHeader('状态'),
-    key: 'status',
-    render: (row: { status: boolean }) => {
-      const isAdded = row.status === true;
-      return h(
-        NTag,
-        {
-          type: isAdded ? 'primary' : 'default',
-          style: {
-            color: isAdded ? 'var(--primary-color)' : '#9ca3af',
-            border: isAdded ? '1px solid var(--primary-color)' : '1px solid #e5e7eb',
-            borderRadius: '4px'
-          }
-        },
-        { default: () => (isAdded ? '已添加' : '待添加') }
-      );
-    }
-  }
-];
-
-const rowClassName = (row: orderItem) => {
-  return row.status ? 'highlighted-row' : 'gray-row';
-};
-
 const debouncedProcess = debounce(async (MAC: string) => {
   try {
     // 标记当前货柜已停止盘点，避免重复处理
@@ -591,31 +533,21 @@ const debouncedProcess = debounce(async (MAC: string) => {
       }
       // 循环结束后统一提示
       if (notInFormDataCodes.length > 0 || notInStockItems.length > 0 || returnItems.length > 0) {
-        dialog.destroyAll(); // 添加关闭所有对话框
-        dialog.create({
-          type: 'warning',
-          title: '未登记耗材确认',
-          style: {
-            width: '60%'
-          },
-          content: `${notInFormDataCodes.length > 0 ? `非本退库单耗材:${notInFormDataCodes.join(', ')} \n` : ''} ${
-            notInStockItems.length > 0 ? `未入库耗材:${notInStockItems.join(', ')} \n` : ''
-          } ${
-            returnItems.length > 0
-              ? `取用未归还耗材:${returnItems.reduce((pre, cur) => {
-                  return `${pre}, ${cur.rfid}`;
-                }, '')} `
-              : ''
-          }`,
-          positiveText: '继续',
-          negativeText: '取消',
-          onPositiveClick: () => {
-            console.log('用户确认继续操作');
-          },
-          onNegativeClick: () => {
-            console.log('用户取消操作');
-          }
-        });
+        const warningParts: string[] = [];
+        if (notInFormDataCodes.length > 0) {
+          warningParts.push(`非本退库单耗材: ${notInFormDataCodes.join(', ')}`);
+        }
+        if (notInStockItems.length > 0) {
+          warningParts.push(`未入库耗材: ${notInStockItems.join(', ')}`);
+        }
+        if (returnItems.length > 0) {
+          warningParts.push(
+            `取用未归还耗材: ${returnItems.map((item: any) => item.rfid).filter(Boolean).join(', ')}`
+          );
+        }
+        if (warningParts.length > 0) {
+          message.warning(warningParts.join('；'));
+        }
       }
     }
   } catch (e) {
@@ -672,11 +604,26 @@ function handleMqttMessage() {
             isStopInventory: false
           };
         }
+        // 未匹配到退库单的标签，汇总异常
+        unknownRFIDs.value.add(EPC);
       }
     }
   });
-
-  // 已移除全盘盘点结束监听
+  // 盘点开始/结束
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, payload => {
+    const t = payload?.Type;
+    if (t === 'fast_inventory_start') {
+      isInventoryBusy.value = true;
+      unknownRFIDs.value.clear();
+      showExceptionDialog.value = false;
+      message.info('盘点开始');
+    }
+    if (t === 'fast_inventory_end') {
+      isInventoryBusy.value = false;
+      message.success('盘点结束');
+      if (unknownRFIDs.value.size > 0) showExceptionDialog.value = true;
+    }
+  });
 }
 
 // 全局扫码监听方法
@@ -886,10 +833,51 @@ onUnmounted(() => {
   emit('clear-stock');
   // 清理MQTT订阅
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS);
   // 无需取消盘点结束监听
 
   inventoryStore.scanProgress = 0;
 });
+
+// keep-alive
+onActivated(() => {
+  systemStore.updateInventoryType('hasReturn');
+  if (!showScannerInput.value) handleMqttMessage();
+});
+onDeactivated(() => {
+  systemStore.updateInventoryType('other');
+});
+
+// 顶部“开始盘点”
+const handleStartReturn = async () => {
+  (document.activeElement as HTMLElement)?.blur?.();
+  if (isStarting.value || isInventoryBusy.value) return;
+  isStarting.value = true;
+  try {
+    if (!deviceStore.devices || deviceStore.devices.length === 0) {
+      await deviceStore.fetchDevices?.();
+    }
+    const mainIP = deviceStore.getMainCabinet?.ipAddress;
+    const cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
+    if (!cabinetIPList.length) {
+      message.error('未获取到货柜IP，无法启动读码盘点');
+      return;
+    }
+    isInventoryBusy.value = true;
+    const { error } = await inventoryApiByIP({ cabinetIPList });
+    if (error) {
+      message.error(`启动读码盘点失败：${error}`);
+      isInventoryBusy.value = false;
+      return;
+    }
+    message.info('已开始读码盘点，请将耗材置于读区');
+  } catch (e) {
+    console.error('启动读码盘点失败:', e);
+    message.error('启动读码盘点失败，请检查网络或设备状态');
+  } finally {
+    isStarting.value = false;
+  }
+};
 
 const emit = defineEmits(['clear-stock']);
 </script>

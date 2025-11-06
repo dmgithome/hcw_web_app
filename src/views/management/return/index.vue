@@ -1,35 +1,133 @@
 <template>
   <div class="table-container mt-4 relative">
-    <!-- 添加提示文字 -->
-    <!-- <div class="mb-4 ml-2">无单退库操作：打开柜门，取出所有需要退库的耗材，关闭柜门，核对退库的耗材信息，确认无误后点击"提交退库单"按钮</div> -->
     <div class="center-title">
       <div class="stock-in">
         <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important; margin-top: -16px">无单退库</h1>
       </div>
     </div>
+    <!-- 顶部操作区：开始盘点 + 确认退库 并排 -->
+    <div class="absolute top-0 right-4 flex items-center gap-2">
+      <n-tooltip v-if="startDisabledReason" trigger="click">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="isInventoryBusy || isStarting"
+              :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+              @click="handleStartReturn"
+              @keydown.enter.prevent.stop
+            >
+              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+            </n-button>
+          </span>
+        </template>
+        {{ startDisabledReason }}
+      </n-tooltip>
+      <n-tooltip v-else trigger="hover">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="isInventoryBusy || isStarting"
+              @click="handleStartReturn"
+              @keydown.enter.prevent.stop
+            >
+              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+            </n-button>
+          </span>
+        </template>
+        开始盘点
+      </n-tooltip>
+
+      <n-tooltip v-if="submitDisabledReason" trigger="click">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="!dialogHasData || isSubmitting"
+              :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+              @click="handleParentSubmit"
+            >
+              确认退库
+            </n-button>
+          </span>
+        </template>
+        {{ submitDisabledReason }}
+      </n-tooltip>
+      <n-tooltip v-else trigger="hover">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="!dialogHasData || isSubmitting"
+              @click="handleParentSubmit"
+            >
+              确认退库
+            </n-button>
+          </span>
+        </template>
+        确认退库
+      </n-tooltip>
+    </div>
     <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
     <Dialog
+      ref="dialogRef"
       :visible="showDialog"
       :row-data="returnData"
       @update:visible="showDialog = $event"
       @confirm="handleConfirm"
+      @has-data-change="childHasData = $event"
     />
+    <!-- RFID 批量异常提示弹窗 -->
+    <n-modal
+      :show="showExceptionDialog"
+      preset="dialog"
+      type="warning"
+      title="耗材异常提示"
+      style="width: auto"
+      @update:show="showExceptionDialog = $event"
+    >
+      <n-card title="" style="min-width: 45vw; max-width: 50vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-if="exceptionSummary.modeConflicts.length > 0" class="mb-2">
+          <div class="font-bold mb-1">不可退库耗材</div>
+          <div v-for="(item, i) in exceptionSummary.modeConflicts" :key="i">{{ item }}</div>
+        </div>
+        <div v-if="exceptionSummary.notInStockData.length > 0" class="mb-2">
+          <div class="font-bold mb-1">未入库耗材</div>
+          <div v-for="(item, i) in exceptionSummary.notInStockData" :key="'n-'+i">{{ item }}</div>
+        </div>
+        <div v-if="exceptionSummary.errorData.length > 0">
+          <div class="font-bold mb-1">异常耗材</div>
+          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-'+i">{{ item }}</div>
+        </div>
+        <template #footer>
+          <div class="flex justify-end">
+            <n-button type="primary" @click="showExceptionDialog = false">确认</n-button>
+          </div>
+        </template>
+      </n-card>
+    </n-modal>
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import { ref, onMounted, onUnmounted, watch, computed, onActivated, onDeactivated } from 'vue';
 import { useMessage } from 'naive-ui';
 import { debounce } from 'lodash';
 import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
-import { getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import { getConsumeOrReturnConsumablesByBarcodeApi, inventoryApiByIP } from '~/src/service';
 // 已移除开门控件
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
+import { normalizeEpc } from '@/utils/epc';
 
 const props = defineProps({
   selectedMaterial: {
@@ -53,7 +151,8 @@ const inventoryData = ref<
     }
   >
 >({}); // key-userID： 货柜MAC地址-userID
-const showDialog = ref<boolean>(false);
+const showDialog = ref<boolean>(true);
+const dialogRef = ref<any>();
 const returnData = ref<
   {
     id: number;
@@ -71,6 +170,31 @@ const returnData = ref<
 
 const showModal = ref(false);
 const currentCount = ref(0);
+const isStarting = ref(false);
+const isInventoryBusy = ref(false);
+const isSubmitting = ref(false);
+const childHasData = ref(false);
+const dialogHasData = computed(() => returnData.value.length > 0 || childHasData.value);
+const startDisabledReason = computed(() =>
+  isInventoryBusy.value ? '盘点进行中，请稍后' : isStarting.value ? '正在启动盘点…' : ''
+);
+const submitDisabledReason = computed(() =>
+  isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
+);
+
+// 异常汇总
+const showExceptionDialog = ref(false);
+const exceptionSummary = ref({
+  modeConflicts: [] as string[],
+  notInStockData: [] as string[],
+  errorData: [] as string[]
+});
+const exceptionBuffer = ref({
+  modeConflicts: new Set<string>(),
+  notInStockData: new Set<string>(),
+  errorData: new Set<string>()
+});
+const exceptionDialogShownInSession = ref(false);
 const exposedData = {
   showPopover: ref(false),
   handleUpdateShow(show: boolean) {
@@ -93,64 +217,81 @@ const showScannerInput = computed(() => {
 // 注释：移除父组件的扫码查询函数，该功能已移至弹窗组件中处理
 
 // 开始退库按钮点击事件处理函数
-const handleStartReturn = () => {
-  // 显示弹窗
-  showDialog.value = true;
-  if (showScannerInput.value) {
-    message.info('请使用扫码枪扫描要退库的耗材条码');
-  } else {
-    message.info('请打开柜门,取出要退库的耗材');
+const handleStartReturn = async () => {
+  (document.activeElement as HTMLElement)?.blur?.();
+  if (isStarting.value || isInventoryBusy.value) return;
+  isStarting.value = true;
+  try {
+    // 确保设备列表已初始化
+    if (!deviceStore.devices || deviceStore.devices.length === 0) {
+      await deviceStore.fetchDevices?.();
+    }
+    const mainIP = deviceStore.getMainCabinet?.ipAddress;
+    const cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
+    if (!cabinetIPList.length) {
+      message.error('未获取到货柜IP，无法启动读码盘点');
+      return;
+    }
+    isInventoryBusy.value = true;
+    const { error } = await inventoryApiByIP({ cabinetIPList });
+    if (error) {
+      message.error(`启动读码盘点失败：${error}`);
+      isInventoryBusy.value = false;
+      return;
+    }
+    showDialog.value = true;
+    message.info('已开始读码盘点，请取出要退库的耗材');
+  } catch (e) {
+    console.error('启动读码盘点失败:', e);
+    message.error('启动读码盘点失败，请检查网络或设备状态');
+  } finally {
+    isStarting.value = false;
   }
 };
 
-const debouncedProcess = debounce(async MAC => {
+// 统一 EPC 微批解析（与取用一致）
+const pendingEPCs = ref<Set<string>>(new Set());
+const debouncedProcess = debounce(async () => {
   try {
-    // inventoryData.value[MAC].isStopInventory = true;
-    const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
-
-    if (!cabinetID) {
-      message.error(`未找到对应的货柜ID`);
-      return;
-    }
-
-    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-      dataList: inventoryData.value[MAC] ? inventoryData.value[MAC].RFID : []
-    });
-
-    if (data?.takeList && data.takeList.length > 0) {
-      const _rs = data.takeList
-        .map((item: any) => {
-          return {
-            rfid: item.rfid,
-            id: item.id,
-            number: 1,
-            name: item.name,
-            code: item.code,
-            spec: item.spec,
-            batch: item.batch,
-            manufacture: item.manufacture,
-            unit: item.unit,
-            brand: item.brand,
-            cabinetID: deviceStore.getDeviceBymac(MAC).id!
-          };
-        })
+    const batch = Array.from(pendingEPCs.value);
+    if (batch.length === 0) return;
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: batch });
+    const list = data?.takeList || [];
+    if (list.length > 0) {
+      const items = list
+        .map((item: any) => ({
+          rfid: item.rfid,
+          id: item.id,
+          number: 1,
+          name: item.name,
+          code: item.code,
+          spec: item.spec,
+          batch: item.batch,
+          manufacture: item.manufacture,
+          unit: item.unit,
+          brand: item.brand,
+          cabinetID: item.cabinetID,
+          addedAt: dayjs().format('YYYY-MM-DD HH:mm:ss')
+        }))
         .filter(newItem => !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid));
-      returnData.value.push(..._rs);
-    } else if (data?.takeList && data.takeList.length === 0) {
-      message.warning('没有找到对应的耗材信息，请检查！');
-      // speakText("本次无退库耗材，请检查！")
+      returnData.value.push(...items);
     }
+    const notInStock = Array.isArray(data?.notInStockData) ? data!.notInStockData : [];
+    const errorArr = Array.isArray(data?.errorData)
+      ? (data!.errorData as any[]).map(it =>
+          typeof it === 'string' ? it : `${it?.name ?? ''} (${it?.rfid ?? it?.code ?? ''})`
+        )
+      : [];
+    notInStock.forEach(s => exceptionBuffer.value.notInStockData.add(String(s)));
+    errorArr.forEach(s => exceptionBuffer.value.errorData.add(s));
   } catch (e) {
     console.error('处理失败:', e);
   } finally {
-    // inventoryData.value[MAC].isStopInventory = false;
     showModal.value = false;
     currentCount.value = 0;
-    EPCList.value = [];
-    inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
-    debouncedProcess.cancel();
+    pendingEPCs.value.clear();
   }
-}, 500);
+}, 400);
 
 // 处理监听事件
 function handletMqttMessage() {
@@ -164,44 +305,45 @@ function handletMqttMessage() {
     return;
   }
 
-  // 订阅库存盘点开始消息
+  // 订阅标签 EPC（与取用一致的微批策略）
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    if (systemStore.inventoryType === 'outbound') {
-      const { EPC: rawEPC, IP: MAC } = payload;
-      // 新增数据处理逻辑
-      console.log('收到库存盘点开始消息：', rawEPC);
-      const EPC = rawEPC.replace(/\s+/g, ''); // 去除所有空格
-
-      if (EPCList.value.includes(EPC)) {
-        return;
-      }
-      EPCList.value.push(EPC);
-      currentCount.value++;
-
-      // if (!showModal.value && EPCList.value.length > 0) {
-      //   showModal.value = true;
-      // }
-      // 将信息保存到inStockCabinet
-      const decodedEPC = EPC;
-
-      if (inventoryData.value && inventoryData.value[MAC] && !inventoryData.value[MAC].RFID.includes(decodedEPC)) {
-        inventoryData.value[MAC].RFID.push(decodedEPC);
-      } else {
-        // 检查 inventoryData.value 是否为 undefined，如果是则初始化为一个空对象
-        if (!inventoryData.value[MAC]) {
-          inventoryData.value[MAC] = {
-            MAC,
-            RFID: [decodedEPC],
-            isStopInventory: false
-          };
-        }
-      }
-
-      console.log('当前库存盘点数据：', inventoryData.value);
-    }
+    if (systemStore.inventoryType !== 'outbound') return;
+    const raw = String(payload?.EPC ?? '');
+    const EPC = normalizeEpc(raw);
+    if (!EPC) return;
+    if (pendingEPCs.value.has(EPC)) return;
+    pendingEPCs.value.add(EPC);
+    currentCount.value = pendingEPCs.value.size;
+    debouncedProcess();
   });
 
-  // 已移除全盘盘点结果监听
+  // 订阅盘点状态用于提示与异常汇总
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, (payload, topic) => {
+    const t = payload?.Type;
+    if (t === 'fast_inventory_start') {
+      isInventoryBusy.value = true;
+      message.info('盘点开始');
+      exceptionBuffer.value.notInStockData.clear();
+      exceptionBuffer.value.errorData.clear();
+      exceptionBuffer.value.modeConflicts.clear();
+      exceptionDialogShownInSession.value = false;
+      showExceptionDialog.value = false;
+    }
+    if (t === 'fast_inventory_end') {
+      isInventoryBusy.value = false;
+      message.success('盘点结束');
+      if (!exceptionDialogShownInSession.value) {
+        const ns = Array.from(exceptionBuffer.value.notInStockData);
+        const er = Array.from(exceptionBuffer.value.errorData);
+        const mc = Array.from(exceptionBuffer.value.modeConflicts);
+        if (mc.length || ns.length || er.length) {
+          exceptionSummary.value = { modeConflicts: mc, notInStockData: ns, errorData: er } as any;
+          showExceptionDialog.value = true;
+          exceptionDialogShownInSession.value = true;
+        }
+      }
+    }
+  });
 }
 
 // 添加confirm事件处理函数
@@ -260,6 +402,19 @@ onMounted(async () => {
   // 注释：移除扫码模式的全局键盘监听，改为在弹窗组件中处理
 });
 
+// keep-alive: 在 tab 切换回本页时恢复 inventoryType，离开时置为中性，避免影响其他页的条件判断
+onActivated(() => {
+  systemStore.updateInventoryType('outbound');
+  // 重新注册回调，确保当前tab激活后可接收RFID标签
+  if (systemStore.systemSettings?.inventoryCountingMethod !== 'scanner') {
+    handletMqttMessage();
+  }
+});
+
+onDeactivated(() => {
+  systemStore.updateInventoryType('other');
+});
+
 onUnmounted(() => {
   systemStore.updateInventoryType('other');
   // 注释：移除扫码模式的全局键盘监听移除逻辑，现在在弹窗组件中处理
@@ -267,6 +422,18 @@ onUnmounted(() => {
 });
 
 const emit = defineEmits(['clear-stock']);
+
+// 顶部“确认退库”按钮回调，调用子组件 submit
+const handleParentSubmit = () => {
+  if ((dialogRef as any)?.value?.submit) {
+    isSubmitting.value = true;
+    Promise.resolve((dialogRef as any).value.submit())
+      .catch(() => {})
+      .finally(() => (isSubmitting.value = false));
+  } else {
+    showDialog.value = true;
+  }
+};
 </script>
 
 <style scoped></style>

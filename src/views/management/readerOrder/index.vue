@@ -1,6 +1,74 @@
 <template>
-  <div class="flex h-screen flex-col">
+  <div class="flex h-screen flex-col relative">
     <h1 class="text-xl font-bold mb-4">有单读码入库</h1>
+    <!-- 顶部操作区：开始盘点 + 确认上架 并排 -->
+    <div class="absolute top-0 right-4 flex items-center gap-2">
+      <n-tooltip v-if="startDisabledReason" trigger="click">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="isInventoryBusy || isStarting"
+              :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+              @click="handleStartInventory"
+              @keydown.enter.prevent.stop
+            >
+              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+            </n-button>
+          </span>
+        </template>
+        {{ startDisabledReason }}
+      </n-tooltip>
+      <n-tooltip v-else trigger="hover">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="isInventoryBusy || isStarting"
+              @click="handleStartInventory"
+              @keydown.enter.prevent.stop
+            >
+              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+            </n-button>
+          </span>
+        </template>
+        开始盘点
+      </n-tooltip>
+
+      <n-tooltip v-if="submitDisabledReason" trigger="click">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="!dialogHasData || isSubmitting"
+              :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+              @click="confirmShelving"
+            >
+              确认上架
+            </n-button>
+          </span>
+        </template>
+        {{ submitDisabledReason }}
+      </n-tooltip>
+      <n-tooltip v-else trigger="hover">
+        <template #trigger>
+          <span>
+            <n-button
+              attr-type="button"
+              type="primary"
+              :disabled="!dialogHasData || isSubmitting"
+              @click="confirmShelving"
+            >
+              确认上架
+            </n-button>
+          </span>
+        </template>
+        确认上架
+      </n-tooltip>
+    </div>
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-sm text-gray-400 flex-1">
         上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{
@@ -120,20 +188,38 @@
             </n-collapse-item>
           </n-collapse>
         </div>
-        <!-- 修改此处样式，让按钮居中并位于底部 -->
-        <div class="mt-3 flex justify-center items-center h-3">
-          <n-button type="primary" @click="confirmShelving">确认上架</n-button>
-        </div>
       </div>
     </div>
     <!-- 添加弹窗组件 -->
     <warning-dialog :error-tags="errorTags" @confirm="handleErrorConfirm" />
+
+    <!-- RFID 批量异常提示弹窗（未在待上架单中的标签） -->
+    <n-modal
+      :show="showExceptionDialog"
+      preset="dialog"
+      type="warning"
+      title="耗材异常提示"
+      style="width: auto"
+      @update:show="showExceptionDialog = $event"
+    >
+      <n-card title="" style="min-width: 45vw; max-width: 50vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-if="errorTags.length > 0">
+          <div class="font-bold mb-1">不在待上架单中的标签</div>
+          <div v-for="(it, i) in errorTags" :key="i">{{ it.RFID }}（{{ it.CabinetName || '未知货柜' }}）</div>
+        </div>
+        <template #footer>
+          <div class="flex justify-end">
+            <n-button type="primary" @click="handleErrorConfirm">确认</n-button>
+          </div>
+        </template>
+      </n-card>
+    </n-modal>
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
   </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, onActivated, onDeactivated } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
 import dayjs from 'dayjs';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
@@ -145,6 +231,7 @@ import {
 } from '@/service/api';
 import type { ApiWarehousingOrder } from '@/typings/stock'; // 新增类型导入
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { inventoryApiByIP } from '@/service/api';
 import type { ManagementSingle } from '@/typings/stock.d';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import WarningDialog from './components/warningDialog.vue'; // 新增导入
@@ -161,7 +248,7 @@ const message = useMessage();
 const systemStore = useSystemStore();
 
 // 模拟待上架订单数据
-const orders = ref<Array<any>>();
+const orders = ref<Array<any>>([]);
 const EPCList = ref<string[]>([]); // 新增EPC列表
 const cabinet = ref<{ number: number; cabinetlist: Array<string> }>({
   number: 0, // 货柜数
@@ -170,14 +257,25 @@ const cabinet = ref<{ number: number; cabinetlist: Array<string> }>({
 
 const inboundData = ref<Record<string, OrderInboundData>>({});
 const cabinetList = ref(deviceStore.getDevicesObj); // 新增货柜列表
-const rfidMap = ref();
+const rfidMap = ref(new Map<string, any>());
 // 异常标签
 const errorTags = ref<{ RFID: string; CabinetName: string }[]>([]);
 const showModal = ref(false);
 const currentCount = ref(0);
+const isStarting = ref(false);
+const isInventoryBusy = ref(false);
+const isSubmitting = ref(false);
+const dialogHasData = computed(() => Object.keys(inboundData.value).length > 0);
+const startDisabledReason = computed(() =>
+  isInventoryBusy.value ? '盘点进行中，请稍后' : isStarting.value ? '正在启动盘点…' : ''
+);
+const submitDisabledReason = computed(() =>
+  isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
+);
+const showExceptionDialog = ref(false);
 // 修改类型定义
-const activeOrder = ref<string[]>(); // 严格使用字符串类型匹配订单号
-const activeItem = ref<number>(); // 使用数字类型匹配子项索引
+const activeOrder = ref<string[]>([]); // 严格使用字符串类型匹配订单号
+const activeItem = ref<number | null>(null); // 使用数字类型匹配子项索引
 const selectedOrder = ref<ApiWarehousingOrder.Datum>(); // 选中的订单
 const showScannerInput = computed(() => {
   return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
@@ -351,9 +449,22 @@ function subscribeMQTT() {
     }
   });
 
-  // 停止盘点
-  // // 监听停止盘点消息
-  // 已移除全盘盘点结束监听
+  // 盘点开始/结束
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, payload => {
+    const t = payload?.Type;
+    if (t === 'fast_inventory_start') {
+      isInventoryBusy.value = true;
+      // 会话开始：清空上次异常
+      errorTags.value = [];
+      showExceptionDialog.value = false;
+      message.info('盘点开始');
+    }
+    if (t === 'fast_inventory_end') {
+      isInventoryBusy.value = false;
+      message.success('盘点结束');
+      if (errorTags.value.length > 0) showExceptionDialog.value = true;
+    }
+  });
 }
 
 // 扫码有单入库
@@ -521,6 +632,48 @@ onUnmounted(() => {
   systemStore.updateInventoryType('other');
   inboundData.value = {};
 });
+
+// keep-alive：切换激活恢复
+onActivated(() => {
+  systemStore.updateInventoryType('inbound');
+  if (!showScannerInput.value) {
+    subscribeMQTT();
+  }
+});
+onDeactivated(() => {
+  systemStore.updateInventoryType('other');
+});
+
+// 顶部“开始盘点”
+const handleStartInventory = async () => {
+  (document.activeElement as HTMLElement)?.blur?.();
+  if (isStarting.value || isInventoryBusy.value) return;
+  isStarting.value = true;
+  try {
+    if (!deviceStore.devices || deviceStore.devices.length === 0) {
+      await deviceStore.fetchDevices?.();
+    }
+    const mainIP = deviceStore.getMainCabinet?.ipAddress;
+    const cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
+    if (!cabinetIPList.length) {
+      message.error('未获取到货柜IP，无法启动读码盘点');
+      return;
+    }
+    isInventoryBusy.value = true;
+    const { error } = await inventoryApiByIP({ cabinetIPList });
+    if (error) {
+      message.error(`启动读码盘点失败：${error}`);
+      isInventoryBusy.value = false;
+      return;
+    }
+    message.info('已开始读码盘点，请将耗材置于读区');
+  } catch (e) {
+    console.error('启动读码盘点失败:', e);
+    message.error('启动读码盘点失败，请检查网络或设备状态');
+  } finally {
+    isStarting.value = false;
+  }
+};
 </script>
 
 <style scoped>
