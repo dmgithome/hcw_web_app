@@ -755,8 +755,22 @@ const handleStartInventory = async () => {
   if (isStarting.value || isInventoryBusy.value) return;
   isStarting.value = true;
   try {
-    const mainIP = deviceStore.getMainCabinet?.ipAddress;
-    const cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
+    // 确保设备列表已初始化
+    if (!deviceStore.devices || deviceStore.devices.length === 0) {
+      await deviceStore.fetchDevices?.();
+    }
+
+    // 1) 优先使用心跳设备（更实时）
+    const hb = deviceStore.getHeartbeatDevices;
+    let cabinetIPList = hb && Object.keys(hb).length
+      ? (Object.values(hb).map((d: any) => d.ipAddress).filter(Boolean) as string[])
+      : [];
+
+    // 2) 退化为主柜 IP；3) 再退化为所有设备 IP
+    if (cabinetIPList.length === 0) {
+      const mainIP = deviceStore.getMainCabinet?.ipAddress;
+      cabinetIPList = (mainIP ? [mainIP] : deviceStore.devices.map(d => d.ipAddress).filter(Boolean)) as string[];
+    }
     if (!cabinetIPList.length) {
       message.error('未获取到货柜IP，无法启动读码盘点');
       return;
