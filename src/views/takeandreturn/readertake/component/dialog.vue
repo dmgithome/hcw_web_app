@@ -1,17 +1,5 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
-    <!-- 扫码模式下的扫码输入框 -->
-    <!-- <div v-if="showScannerInput" class="mb-4">
-      <div>
-        <div class="flex items-center justify-end gap-4 mr-2" style="margin-right: 0px">
-          <span class="mr-2 whitespace-nowrap">输入唯一码:</span>
-          <n-input ref="inputRef" v-model:value.trim="searchBarcode" placeholder="请输入院内码或条形码" clearable
-            style="width: 300px;" @keyup.enter="handleSearch"
-            @focus="handleInputFocus" @blur="handleInputBlur" />
-          <n-button class="ml-3" type="primary" @click="handleSearch">添加</n-button>
-        </div>
-      </div>
-    </div> -->
     <n-data-table
       :columns="createColumns()"
       :row-key="row => String(row.id)"
@@ -29,9 +17,7 @@
       :current-page="pagination.currentPage"
       @page-change="handlePageChange"
     />
-    <!-- 确认按钮移至父页面统一控制，子组件不再渲染本地提交按钮 -->
-    <!-- <open-order class="fixed top-20 right-4 z-50 hover:scale-110 active:scale-95 transition-transform shadow-lg"
-      style="transition-duration: 4s" /> -->
+    
   </div>
 </template>
 
