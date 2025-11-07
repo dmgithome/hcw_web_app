@@ -20,6 +20,15 @@
           label-width="auto"
           require-mark-placement="right-hanging"
         >
+          <!-- 入/退库菜单模式：有单/无单（互斥） -->
+          <n-form-item label="入/退库菜单模式：" path="menuMode">
+            <n-radio-group v-model:value="formData.menuMode">
+              <n-space>
+                <n-radio value="hasOrder" label="有单模式（仅显示有单读码入库/退库）" />
+                <n-radio value="noOrder" label="无单模式（仅显示无单入库/退库）" />
+              </n-space>
+            </n-radio-group>
+          </n-form-item>
           <!-- 关门盘点设置 -->
           <n-form-item label="关门盘点是否显示结果：" path="isShowInventoryResult">
             <n-radio-group v-model:value="formData.isShowInventoryResult">
@@ -175,26 +184,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { SettingsSharp } from '@vicons/ionicons5';
 import { useSystemStore } from '@/store';
-import { fetchBusinessSettingList, updateBusinessSettingList } from '@/service/api/system';
+import { fetchBusinessSettingListUI, updateBusinessSettingListUI } from '@/service/api/system';
 import SettingDrawer from './component/index.vue';
+import { useDialog } from 'naive-ui';
 
 const systemStore = useSystemStore();
+const dialog = useDialog();
 // 抽屉组件
 const settingDrawerRef = ref<InstanceType<typeof SettingDrawer>>();
 const currentSetting = ref<string>('');
 // 表单数据结构
-interface SettingForm {
-  isShowInventoryResult: boolean;
-  isEnableTakeUnreturnWarning: boolean;
-  isEnableOverprivilegeWarning: boolean;
-  isEnableStockWarning: boolean;
-  isEnableExpiryWarning: boolean;
-  isEnableAutoApplication: boolean;
-  setTakeUnconsumedPromptTime: number;
-}
+  interface SettingForm {
+    isShowInventoryResult: boolean;
+    isEnableTakeUnreturnWarning: boolean;
+    isEnableOverprivilegeWarning: boolean;
+    isEnableStockWarning: boolean;
+    isEnableExpiryWarning: boolean;
+    isEnableAutoApplication: boolean;
+    setTakeUnconsumedPromptTime: number;
+    menuMode: 'hasOrder' | 'noOrder';
+  }
 
 // 初始化表单数据
 const formData = ref<SettingForm>({
@@ -204,16 +216,34 @@ const formData = ref<SettingForm>({
   isEnableStockWarning: true,
   isEnableExpiryWarning: true,
   isEnableAutoApplication: true,
-  setTakeUnconsumedPromptTime: 7
+  setTakeUnconsumedPromptTime: 7,
+  menuMode: 'hasOrder'
 });
 
 async function submitForm() {
   try {
-    const { data } = await updateBusinessSettingList(formData.value);
+    const { data } = await updateBusinessSettingListUI(formData.value as any);
     if (data) {
       window.$message?.success('保存成功');
+      // 立即生效：直接刷新 store 与本地缓存（不依赖强制重新拉取）
+      const applied = {
+        ...data,
+        onShelfInboundMethod: formData.value.menuMode,
+        outboundMethod: formData.value.menuMode,
+        isShowInventoryResult: formData.value.isShowInventoryResult,
+        isEnableTakeUnreturnWarning: formData.value.isEnableTakeUnreturnWarning,
+        isEnableOverprivilegeWarning: formData.value.isEnableOverprivilegeWarning,
+        isEnableStockWarning: formData.value.isEnableStockWarning,
+        isEnableExpiryWarning: formData.value.isEnableExpiryWarning,
+        isEnableAutoApplication: formData.value.isEnableAutoApplication,
+        setTakeUnconsumedPromptTime: formData.value.setTakeUnconsumedPromptTime,
+        menuMode: formData.value.menuMode
+      } as any;
+      systemStore.businessSettings = applied;
+      try {
+        localStorage.setItem('businessSettings', JSON.stringify(applied));
+      } catch (_) {}
     }
-    systemStore.initBusinessSettings();
   } catch (error) {
     console.error('保存业务设置失败:', error);
     window.$message?.error('保存失败，请重试');
@@ -226,11 +256,12 @@ const isLoading = ref(true);
 onMounted(async () => {
   try {
     isLoading.value = true; // 开始加载
-    const response = await fetchBusinessSettingList();
+    const response = await fetchBusinessSettingListUI();
     if (response.data) {
       formData.value = {
-        ...response.data,
-        setTakeUnconsumedPromptTime: response.data.setTakeUnconsumedPromptTime || 7
+        ...(response.data as any),
+        setTakeUnconsumedPromptTime: (response.data as any).setTakeUnconsumedPromptTime || 7,
+        menuMode: (response.data as any).menuMode || 'hasOrder'
       };
     }
   } catch (error) {
@@ -254,6 +285,31 @@ onMounted(() => {
 onUnmounted(() => {
   // 可以在组件卸载时执行一些清理操作
 });
+
+// 切换为“无单模式”时进行风险提示确认
+let lastMenuMode: 'hasOrder' | 'noOrder' = 'hasOrder';
+watch(
+  () => formData.value.menuMode,
+  newVal => {
+    if (newVal === 'noOrder') {
+      dialog.warning({
+        title: '风险确认',
+        content:
+          '无单模式入库或退库的耗材不会匹配 SPD 相应单据，仅适用于不经过 SPD 系统的耗材。请谨慎操作。',
+        positiveText: '我已知晓，继续',
+        negativeText: '取消',
+        onNegativeClick: () => {
+          formData.value.menuMode = lastMenuMode;
+        },
+        onPositiveClick: () => {
+          lastMenuMode = 'noOrder';
+        }
+      });
+    } else {
+      lastMenuMode = 'hasOrder';
+    }
+  }
+);
 </script>
 
 <style scoped>

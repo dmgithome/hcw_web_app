@@ -78,3 +78,49 @@ export function adapterOfFetchUserInfoList(response: {
 
   return { items: processedItems, page, total, pagesize };
 }
+
+/**
+ * 业务设置 UI 模型：引入单一来源字段 menuMode
+ * - menuMode: 'hasOrder' | 'noOrder'，统一控制入/退库菜单展示
+ */
+export type BusinessSettingsUI = CabinetManagement.BusinessManagement & {
+  menuMode: 'hasOrder' | 'noOrder';
+};
+
+/**
+ * 将后端 BusinessManagement 适配为前端 UI 模型（含 menuMode）
+ */
+export function adapterOfFetchBusinessSetting(
+  data: CabinetManagement.BusinessManagement | null
+): BusinessSettingsUI | null {
+  if (!data) return null;
+
+  const inbound = data.onShelfInboundMethod ?? undefined;
+  const outbound = data.outboundMethod ?? undefined;
+
+  let menuMode: 'hasOrder' | 'noOrder' = 'hasOrder';
+  if (inbound === 'noOrder' && outbound === 'noOrder') menuMode = 'noOrder';
+  else if (inbound === 'hasOrder' && outbound === 'hasOrder') menuMode = 'hasOrder';
+  else if (inbound === 'noOrder' || outbound === 'noOrder') menuMode = 'noOrder';
+
+  return { ...data, menuMode };
+}
+
+/**
+ * 将 UI 模型（menuMode）映射回后端 BusinessManagement 入参
+ */
+export function mapBusinessSettingForUpdate(
+  ui: BusinessSettingsUI
+): CabinetManagement.BusinessManagement {
+  return {
+    isEnableAutoApplication: ui.isEnableAutoApplication,
+    isEnableExpiryWarning: ui.isEnableExpiryWarning,
+    isEnableOverprivilegeWarning: ui.isEnableOverprivilegeWarning,
+    isEnableStockWarning: ui.isEnableStockWarning,
+    isEnableTakeUnreturnWarning: ui.isEnableTakeUnreturnWarning,
+    isShowInventoryResult: ui.isShowInventoryResult,
+    setTakeUnconsumedPromptTime: ui.setTakeUnconsumedPromptTime,
+    onShelfInboundMethod: ui.menuMode,
+    outboundMethod: ui.menuMode
+  };
+}

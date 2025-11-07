@@ -5,6 +5,11 @@ import {
   adapterOfFetchUserInfoList,
   adapterOfFetchAutoApplyRule
 } from './system.adapter';
+import {
+  adapterOfFetchBusinessSetting,
+  mapBusinessSettingForUpdate,
+  type BusinessSettingsUI
+} from './system.adapter';
 
 type responseType = { items: Array<any>; page: number; pagesize: number; total: number };
 
@@ -17,6 +22,24 @@ export const fetchBusinessSettingList = () => {
 // 更新业务设置列表
 export const updateBusinessSettingList = (data: CabinetManagement.BusinessManagement) => {
   return request.post<CabinetManagement.BusinessManagement>('/api/system/updateBusinessSettingList', data);
+};
+
+/**
+ * UI 友好的业务设置获取：包含 menuMode 字段
+ */
+export const fetchBusinessSettingListUI = async () => {
+  const res = await request.get<CabinetManagement.BusinessManagement>('/api/system/getBusinessSettingList');
+  if ((res as any).error) return res as Service.RequestResult<BusinessSettingsUI | null>;
+  const mapped = adapterOfFetchBusinessSetting((res as any).data ?? null);
+  return { ...(res as any), data: mapped } as Service.RequestResult<BusinessSettingsUI | null>;
+};
+
+/**
+ * UI 友好的业务设置更新：接受含 menuMode 的 UI 模型
+ */
+export const updateBusinessSettingListUI = async (data: BusinessSettingsUI) => {
+  const payload = mapBusinessSettingForUpdate(data);
+  return request.post<CabinetManagement.BusinessManagement>('/api/system/updateBusinessSettingList', payload);
 };
 
 // 获取系统设置列表
