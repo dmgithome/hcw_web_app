@@ -1002,8 +1002,15 @@ const subMenus = computed(() => {
       management_return: outboundMethod === 'noOrder' ? 'management_return' : '',
       management_inventory: fullInventoryMode === 'RFID' ? 'management_inventory' : '',
       management_scanner_inventory: fullInventoryMode === 'scanner' ? 'management_scanner_inventory' : '',
-      management_readerOrder: inventoryCountingMethod === 'RFIDReader' ? 'management_readerOrder' : '',
-      management_readerOrderReturn: inventoryCountingMethod === 'RFIDReader' ? 'management_readerOrderReturn' : ''
+      // 有单读码入库/退库 仅在“有单模式”且设备为读码器模式时展示
+      management_readerOrder:
+        onShelfInboundMethod === 'hasOrder' && inventoryCountingMethod === 'RFIDReader'
+          ? 'management_readerOrder'
+          : '',
+      management_readerOrderReturn:
+        outboundMethod === 'hasOrder' && inventoryCountingMethod === 'RFIDReader'
+          ? 'management_readerOrderReturn'
+          : ''
     };
 
     subMenus =

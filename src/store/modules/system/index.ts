@@ -87,6 +87,10 @@ interface SystemState {
     onShelfInboundMethod: string;
     outboundMethod: string;
     setTakeUnconsumedPromptTime: number;
+    /**
+     * UI 单一来源：菜单模式（派生自 onShelfInboundMethod/outboundMethod，缓存时一并保存）
+     */
+    menuMode?: 'hasOrder' | 'noOrder';
   } | null;
 }
 
@@ -231,13 +235,73 @@ export const useSystemStore = defineStore('system', {
       await this.initMqttConfig();
       return null;
     },
-    async initBusinessSettings() {
+    async initBusinessSettings(options?: { force?: boolean; timeoutMs?: number }) {
+      const timeoutMs = options?.timeoutMs ?? 1500;
+      function readCachedBusinessSettings(): SystemState['businessSettings'] {
+        try {
+          const cached = localStorage.getItem('businessSettings');
+          if (!cached) return null;
+          return JSON.parse(cached);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      const enrichMenuMode = (data: SystemState['businessSettings']) => {
+        if (!data) return data;
+        const inbound = data.onShelfInboundMethod;
+        const outbound = data.outboundMethod;
+        let menuMode: 'hasOrder' | 'noOrder' = 'hasOrder';
+        if (inbound === 'noOrder' && outbound === 'noOrder') menuMode = 'noOrder';
+        else if (inbound === 'hasOrder' && outbound === 'hasOrder') menuMode = 'hasOrder';
+        else if (inbound === 'noOrder' || outbound === 'noOrder') menuMode = 'noOrder';
+        return { ...data, menuMode } as SystemState['businessSettings'];
+      };
+
+      const cached = readCachedBusinessSettings();
+      if (!options?.force && cached && !this.businessSettings) {
+        this.businessSettings = enrichMenuMode(cached);
+        // 背景刷新（软超时）
+        (async () => {
+          try {
+            const slow = fetchBusinessSettingList();
+            const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+            const res = (await Promise.race([slow as any, fastTimeout])) as any;
+            if (res && res.data) {
+              const merged = enrichMenuMode(res.data);
+              this.businessSettings = merged;
+              localStorage.setItem('businessSettings', JSON.stringify(merged));
+            }
+          } catch (_) {
+            // 忽略后台失败
+          }
+        })();
+        return this.businessSettings;
+      }
+
+      if (!options?.force && this.businessSettings) return this.businessSettings;
+
       try {
-        const res = await fetchBusinessSettingList();
-        this.businessSettings = res.data;
+        const slow = fetchBusinessSettingList();
+        const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+        const res = (await Promise.race([slow as any, fastTimeout])) as any;
+        if (res && res.data) {
+          const merged = enrichMenuMode(res.data);
+          this.businessSettings = merged;
+          localStorage.setItem('businessSettings', JSON.stringify(merged));
+          return merged;
+        }
       } catch (error) {
         console.error('Failed to load business settings:', error);
       }
+
+      if (cached) {
+        const merged = enrichMenuMode(cached);
+        this.businessSettings = merged;
+        localStorage.setItem('businessSettings', JSON.stringify(merged));
+        return merged;
+      }
+      return null;
     },
     async initMqttConfig(options?: { force?: boolean; baseUrl?: string }) {
       if (this.mqttConfig && !options?.force) return this.mqttConfig;
