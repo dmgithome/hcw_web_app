@@ -8,11 +8,14 @@ type responseType = {
 };
 // 获取所有耗材字典列表
 // 一键从库存添加到本地耗材字典（默认全量）
-export const syncInventoryToLocalDictionary = (data?: Record<string, any>) =>
-  request.post('/api/dictionary/syncInventoryToLocalDictionary', {
-    from: 'inventory',
-    ...(data || {})
-  });
+// 后端定义要求 from/query 存于查询参数，故此处直拼 query，避免 JSON body 被忽略
+export const syncInventoryToLocalDictionary = (params?: { from?: string; query?: string }) => {
+  const search = new URLSearchParams();
+  search.set('from', params?.from ?? 'inventory');
+  if (params?.query) search.set('query', params.query);
+  const url = `/api/dictionary/syncInventoryToLocalDictionary?${search.toString()}`;
+  return request.post(url, {});
+};
 export const fetchConsumableDictionaryList = async (data: CabinetManagement.ConsumablesDictionarySearchParams) => {
   const response = await request.post<responseType>('/api/dictionary/getAllConsumables', data);
 
