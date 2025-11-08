@@ -37,6 +37,19 @@ export const useMqttStore = defineStore('mqtt', {
         console.error('[MQTT] 初始化失败：host 不能为空');
         return;
       }
+      if (!sanitized.username || !sanitized.password) {
+        console.error('[MQTT] 初始化失败：必须填写用户名与密码');
+        return;
+      }
+      // 强制持久会话：若未指定，则默认 cleanSession=false
+      if (sanitized.cleanSession === undefined || sanitized.cleanSession === null) {
+        (sanitized as any).cleanSession = false;
+      }
+      // clientId 若为空，交由 system store 生成并持久化；此处仅兜底防止随机
+      if (!sanitized.clientId || sanitized.clientId.length === 0) {
+        const fallbackId = `hv_${Date.now().toString(36)}_${Math.random().toString(16).slice(2, 8)}`;
+        (sanitized as any).clientId = fallbackId;
+      }
 
       const existingSubscriptions = [...this.subscriptions];
 

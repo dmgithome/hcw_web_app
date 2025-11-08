@@ -1,7 +1,6 @@
 import { EventEmitter } from 'events';
 import type { MqttClient } from 'mqtt';
 import mqtt from 'mqtt';
-import { initMqttConnection } from '~/src/mqtt';
 
 interface MQTTConfig {
   host: string;
@@ -13,6 +12,9 @@ interface MQTTConfig {
   reconnectInterval?: number;
   maxReconnectAttempts?: number;
   useTLS?: boolean;
+  // 新增：透传配置
+  keepAlive?: number;
+  cleanSession?: boolean; // 对应 mqtt.js 的 clean
 }
 
 // 在类声明中添加事件接口
@@ -25,6 +27,7 @@ class MQTTClient {
 
   private topics = new Map<string, (payload: any, topic: string) => void>(); // 添加topic参数
 
+  // remove custom reconnect attempts; rely on mqtt.js internal reconnect
   private reconnectAttempts = 0;
 
   private config: MQTTConfig;
@@ -42,37 +45,38 @@ class MQTTClient {
 
   // 连接服务
   connect() {
-    // 构建完整的 WebSocket URL（按配置或常见端口自动选择 ws/wss）
     const port = this.config.port ?? 1883;
-    // 在未显式指定 useTLS 时，仅对常见 WSS 端口（443/8085）启用 TLS；8084 在你的环境是明文 WS
-    const guessTLS = this.config.useTLS ?? [443, 8085].includes(port);
-    const scheme = guessTLS ? 'wss' : 'ws';
+    const useTLS = this.config.useTLS ?? [443, 8085].includes(port);
+    const scheme = useTLS ? 'wss' : 'ws';
     const wsUrl = `${scheme}://${this.config.host}:${port}${this.config.path}`;
     console.log('MQTT 连接 URL:', wsUrl);
+
+    // 强制要求用户名与密码
+    if (!this.config.username || !this.config.password) {
+      console.error('[MQTT] 缺少用户名或密码，已阻止连接');
+      return;
+    }
+
+    // 禁止随机 clientId：应由上层配置生成并持久化
+    const clientId = this.config.clientId;
 
     this.client = mqtt.connect(wsUrl, {
       username: this.config.username,
       password: this.config.password,
-      clientId: this.config.clientId || `mqtt_${Math.random().toString(16).substr(2, 8)}`,
-      clean: true,
-      keepalive: 30,
-      reconnectPeriod: 5000,
+      clientId,
+      clean: this.config.cleanSession !== undefined ? Boolean(this.config.cleanSession) : false,
+      keepalive: this.config.keepAlive ?? 30,
+      reconnectPeriod: this.config.reconnectInterval ?? 5000,
       connectTimeout: 30000
     });
 
+    // 以明确方式设置选项（避免上方占位影响可读性）
+    // v5 客户端会按照 options 接受上述属性；保持简单以提高兼容性
+
     // 连接成功
     this.client.on('connect', () => {
-      this.reconnectAttempts = 0;
       console.log('MQTT Connected');
-
-      // 自动订阅已注册主题
-      this.topics.forEach((callback, topic) => {
-        this.client?.subscribe(topic);
-      });
-
-      // 立即添加全局连接监听
-      initMqttConnection();
-      // 对外抛出连接事件
+      // 对外抛出连接事件；订阅恢复交由 Store 统一处理（避免重复订阅）
       this.emitter.emit('connect');
     });
 
@@ -84,15 +88,14 @@ class MQTTClient {
     // 连接断开
     this.client.on('close', () => {
       console.log('MQTT Disconnected');
-      this.handleReconnect();
-      // 对外抛出断开事件
       this.emitter.emit('close');
+      // 依赖 mqtt.js 内置 reconnectPeriod 自动重连
     });
 
     // 错误处理
     this.client.on('error', err => {
       console.error('MQTT Error:', err);
-      this.handleReconnect();
+      // 不再触发自定义重连，交给 mqtt.js
     });
   }
 
@@ -129,17 +132,7 @@ class MQTTClient {
     this.client?.end(true);
   }
 
-  // 自动重连逻辑
-  private handleReconnect() {
-    if (this.reconnectAttempts < this.config.maxReconnectAttempts!) {
-      this.reconnectAttempts++;
-      console.log(`Reconnecting in ${this.config.reconnectInterval}ms...`);
-
-      setTimeout(() => {
-        this.connect();
-      }, this.config.reconnectInterval);
-    }
-  }
+  // 已删除：自定义自动重连逻辑，改为依赖 mqtt.js reconnectPeriod
 
   // 消息处理
   private handleMessage(topic: string, payload: Buffer) {

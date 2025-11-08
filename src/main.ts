@@ -74,6 +74,9 @@ async function setupApp() {
   const mqttConfig = systemStore.getMqttConfig;
   if (mqttConfig) {
     mqttStore.initialize(mqttConfig);
+    // 仅初始化一次业务级 MQTT 订阅，避免在客户端 connect 回调里重复注册
+    const { initMqttConnection } = await import('./mqtt');
+    initMqttConnection();
   } else {
     console.error('[MQTT] 未能加载 MQTT 配置，请检查系统设置或默认配置文件');
   }

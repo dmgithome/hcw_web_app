@@ -308,12 +308,22 @@ export const useSystemStore = defineStore('system', {
       const stored = await loadStoredMqttConfig();
       if (stored) {
         const sanitized = sanitizeMqttConfig(stored);
+        // 若没有稳定 clientId，则生成一次并持久化
+        if (!sanitized.clientId || sanitized.clientId.length === 0) {
+          const genId = `hv_${Date.now().toString(36)}_${Math.random().toString(16).slice(2, 8)}`;
+          sanitized.clientId = genId;
+          await persistMqttConfig(sanitized);
+        }
         this.mqttConfig = sanitized;
         return sanitized;
       }
       const defaults = await loadDefaultMqttConfig(options?.baseUrl);
       if (defaults) {
         const sanitized = sanitizeMqttConfig(defaults);
+        if (!sanitized.clientId || sanitized.clientId.length === 0) {
+          const genId = `hv_${Date.now().toString(36)}_${Math.random().toString(16).slice(2, 8)}`;
+          sanitized.clientId = genId;
+        }
         await persistMqttConfig(sanitized);
         this.mqttConfig = sanitized;
         return sanitized;
@@ -323,6 +333,13 @@ export const useSystemStore = defineStore('system', {
     async saveMqttConfig(config: MqttConfig) {
       const sanitized = sanitizeMqttConfig(config);
       if (!sanitized.host) throw new Error('MQTT host 不能为空');
+      if (!sanitized.username || !sanitized.password) {
+        throw new Error('MQTT 用户名与密码不能为空');
+      }
+      if (!sanitized.clientId || sanitized.clientId.length === 0) {
+        const genId = `hv_${Date.now().toString(36)}_${Math.random().toString(16).slice(2, 8)}`;
+        sanitized.clientId = genId;
+      }
       await persistMqttConfig(sanitized);
       this.mqttConfig = sanitized;
       return sanitized;

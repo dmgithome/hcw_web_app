@@ -677,15 +677,19 @@ onMounted(async () => {
 
 const handleSave = async () => {
   try {
-    const mqttConfig = buildMqttConfigFromForm();
-    if (!mqttConfig.host) {
-      message.error('请填写 MQTT 主机地址');
-      return;
-    }
-    if (mqttConfig.port! < 1 || mqttConfig.port! > 65535) {
-      message.error('MQTT 端口需在 1-65535 之间');
-      return;
-    }
+  const mqttConfig = buildMqttConfigFromForm();
+  if (!mqttConfig.host) {
+    message.error('请填写 MQTT 主机地址');
+    return;
+  }
+  if (mqttConfig.port! < 1 || mqttConfig.port! > 65535) {
+    message.error('MQTT 端口需在 1-65535 之间');
+    return;
+  }
+  if (!mqttConfig.username || !mqttConfig.password) {
+    message.error('请填写 MQTT 用户名与密码');
+    return;
+  }
 
     // 从请求数据中排除本地字段，只发送后端需要的字段
     const backendData = formData.value;
