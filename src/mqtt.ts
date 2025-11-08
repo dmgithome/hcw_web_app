@@ -18,11 +18,15 @@ const getMessage = () => {
 
 const isDev = import.meta.env.DEV;
 // checkInterval 改为内部变量，提供访问器避免导出可变绑定
+// eslint-disable-next-line import/no-mutable-exports
 let checkInterval: number | null = null;
 export const getCheckInterval = () => checkInterval;
 export const setCheckInterval = (v: number | null) => {
   checkInterval = v;
 };
+// 兼容旧代码：按名导出可变绑定
+// eslint-disable-next-line import/no-mutable-exports
+export { checkInterval };
 
 // 新增全局连接监听（挪至文件末定义，避免 use-before-define）
 
