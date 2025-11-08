@@ -1,7 +1,10 @@
 import { ref, watch } from 'vue';
+import { debounce } from 'lodash-es';
+import { normalizeEpc as normalizeEPC } from '@/utils/epc';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { useMqttStore, useAuthStore, useDeviceStore, useInventoryStore, useSystemStore } from '~/src/store';
-
+import { speakText } from './utils/speechUtils';
+import { transformNfcValueRule } from './utils/nfc';
 // 初始化消息提示 - 在非组件环境中只使用 window.$message，避免 inject() 警告
 const getMessage = () => {
   const anyWin = typeof window !== 'undefined' ? (window as any) : undefined;
@@ -14,24 +17,14 @@ const getMessage = () => {
 };
 
 const isDev = import.meta.env.DEV;
-// 已移除与高频/全盘/开关门相关的依赖
-import { speakText } from './utils/speechUtils';
-import { transformNfcValueRule } from './utils/nfc';
-import { debounce } from 'lodash-es';
-import { normalizeEpc as normalizeEPC } from '@/utils/epc';
-
-export let checkInterval: number | null = null; // 明确类型声明
-
-// 新增全局连接监听
-export const initMqttConnection = () => {
-  initNFCListener();
-  initCabinetAlarm();
-  initHeartbeatEvent(); // 心跳事件
-  initVeinLoginEvent(); // 指静脉登录事件
-  initFaceLoginEvent(); // 人脸识别登录事件
-  // 保留连接治理与登录/设备类消息；RFID 标签解析下沉到业务页面
-  // 注意：不在此处订阅 MQTT_TOPICS.RFID_TAGS，避免与页面内订阅互相覆盖
+// checkInterval 改为内部变量，提供访问器避免导出可变绑定
+let checkInterval: number | null = null;
+export const getCheckInterval = () => checkInterval;
+export const setCheckInterval = (v: number | null) => {
+  checkInterval = v;
 };
+
+// 新增全局连接监听（挪至文件末定义，避免 use-before-define）
 
 // Move store initializations inside functions NFC
 // 将转换逻辑独立封装，便于单元测试与灰度启停
@@ -52,7 +45,9 @@ export const initNFCListener = () => {
   const deviceStore = useDeviceStore();
   const lastLoginTimestamps = ref<Record<string, number>>({}); // 新增防抖记录
 
-  return mqttStore.subscribe(MQTT_TOPICS.NFC_CARD, async (payload, topic) => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  /* eslint-disable complexity */
+  return mqttStore.subscribe(MQTT_TOPICS.NFC_CARD, async (payload, _topic) => {
     if (isDev) console.log('收到nfc消息：', payload);
     const systemStore = useSystemStore();
     const authStore = useAuthStore();
@@ -62,7 +57,7 @@ export const initNFCListener = () => {
       const { Value } = payload || {};
       // 默认开启：仅当显式为 false 时关闭
       const enableTransform = systemStore.systemSettings?.nfcFormatTransform !== false;
-      const strictMode = (systemStore.systemSettings?.nfcFormatTransformStrict !== false); // 默认开启严格
+      const strictMode = systemStore.systemSettings?.nfcFormatTransformStrict !== false; // 默认开启严格
       const transformed = transformNfcIfNeeded(Value, enableTransform);
       if (enableTransform) {
         if (transformed) {
@@ -70,7 +65,6 @@ export const initNFCListener = () => {
         } else if (strictMode) {
           const m = getMessage();
           m.error('NFC格式转换失败：请检查设备上报的Value是否满足转换规则');
-          return; // 严格模式：拒绝继续
         } else if (typeof Value === 'string' && Value) {
           systemStore.setNfcCardNumber(Value);
         }
@@ -81,7 +75,7 @@ export const initNFCListener = () => {
       const { ReaderId: MAC, Value } = payload || {};
       // 默认开启：仅当显式为 false 时关闭
       const enableTransform = systemStore.systemSettings?.nfcFormatTransform !== false;
-      const strictMode = (systemStore.systemSettings?.nfcFormatTransformStrict !== false);
+      const strictMode = systemStore.systemSettings?.nfcFormatTransformStrict !== false;
       const transformed = transformNfcIfNeeded(Value, enableTransform);
       const cardNumber = transformed ?? (typeof Value === 'string' ? Value : '');
       const now = Date.now();
@@ -116,6 +110,7 @@ export const initNFCListener = () => {
       }
     }
   });
+  /* eslint-enable complexity */
 };
 // 取消订阅nfc 事件
 export const uninitNFCListener = () => {
@@ -125,7 +120,8 @@ export const uninitNFCListener = () => {
 // 监听货柜报警信息
 export const initCabinetAlarm = () => {
   const mqttStore = useMqttStore();
-  return mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload, topic) => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  return mqttStore.subscribe(MQTT_TOPICS.CABINET_ALARM, (payload, _topic) => {
     if (isDev) console.log('收到货柜报警消息：', payload);
     if (typeof window.$message !== 'undefined') {
       // window.$message.error("货柜报警");
@@ -148,27 +144,29 @@ export function initHeartbeatEvent() {
   const deviceStore = useDeviceStore();
 
   // 保持原有心跳扫描频率，避免改变业务时序
-  checkInterval = window.setInterval(() => {
-    const now = Date.now();
-    deviceStore.devices.forEach(device => {
-      if (now - device.lastHeartbeat > 30000) {
-        // 30秒未收到心跳
-        if (device.status === 'online') {
-          // 仅在当前在线时更新
+  setCheckInterval(
+    window.setInterval(() => {
+      const now = Date.now();
+      deviceStore.devices.forEach(device => {
+        if (now - device.lastHeartbeat > 30000) {
+          // 30秒未收到心跳
+          if (device.status === 'online') {
+            // 仅在当前在线时更新
+            deviceStore.updateDevice({
+              mac: device.macAddress,
+              status: 'offline'
+            });
+          }
+        } else if (device.status === 'offline') {
+          // 仅在当前离线时更新
           deviceStore.updateDevice({
             mac: device.macAddress,
-            status: 'offline'
+            status: 'online'
           });
         }
-      } else if (device.status === 'offline') {
-        // 仅在当前离线时更新
-        deviceStore.updateDevice({
-          mac: device.macAddress,
-          status: 'online'
-        });
-      }
-    });
-  }, 1000);
+      });
+    }, 1000)
+  );
 
   return mqttStore.subscribe(MQTT_TOPICS.CABINET_TEMPERATURE, payload => {
     const { MacAddress, IpAddress } = payload;
@@ -384,12 +382,14 @@ export function initInventoryHandlers() {
     processingFlags.value[MAC] = true;
 
     try {
+      /* eslint-disable no-await-in-loop */
       while (queue.length > 0) {
-        const message = queue.shift();
-        if (message) {
-          await processRFIDTagMessage(message.payload, message.topic);
+        const item = queue.shift();
+        if (item) {
+          await processRFIDTagMessage(item.payload, item.topic);
         }
       }
+      /* eslint-enable no-await-in-loop */
     } catch (error) {
       console.error(`处理MAC ${MAC} 的消息队列时发生错误:`, error);
     } finally {
@@ -397,8 +397,8 @@ export function initInventoryHandlers() {
     }
   };
 
-  // 处理单个RFID标签消息的函数
-  const processRFIDTagMessage = async (payload: any, topic: string) => {
+  // 处理单个RFID标签消息的函数（使用函数声明以避免 use-before-define）
+  async function processRFIDTagMessage(payload: any, _topic: string) {
     const rawEPC = payload?.EPC;
     const MAC = resolveMAC(payload);
 
@@ -409,13 +409,12 @@ export function initInventoryHandlers() {
     }
 
     // 使用缓存的条件检查结果
-    const shouldProcess =
-      conditionalCache.get(MAC) ??
-      ((
-        systemStore.inventoryType === 'home' ||
-        systemStore.inventoryType === 'other' ||
-        systemStore.inventoryType === 'hasReturn'
-      ) && systemStore.systemSettings?.inventoryCountingMethod === 'RFIDReader');
+    const isRightInventory =
+      systemStore.inventoryType === 'home' ||
+      systemStore.inventoryType === 'other' ||
+      systemStore.inventoryType === 'hasReturn';
+    const isRFIDMode = systemStore.systemSettings?.inventoryCountingMethod === 'RFIDReader';
+    const shouldProcess = conditionalCache.get(MAC) ?? (isRightInventory && isRFIDMode);
 
     if (!shouldProcess) return;
 
@@ -440,30 +439,30 @@ export function initInventoryHandlers() {
       const cabinet = inventoryStore.inStockCabinet[MAC];
 
       // 关键修复：检查Set和数组是否同步
-      if (!cabinet._rfidSet) {
-        cabinet._rfidSet = new Set(cabinet.RFID);
-      } else if (cabinet._rfidSet.size !== cabinet.RFID.length) {
+      if (!cabinet.rfidSet) {
+        cabinet.rfidSet = new Set(cabinet.RFID);
+      } else if (cabinet.rfidSet.size !== cabinet.RFID.length) {
         console.warn(
-          `Set和数组不同步，重建Set - MAC: ${MAC}, Set大小: ${cabinet._rfidSet.size}, 数组长度: ${cabinet.RFID.length}`
+          `Set和数组不同步，重建Set - MAC: ${MAC}, Set大小: ${cabinet.rfidSet.size}, 数组长度: ${cabinet.RFID.length}`
         );
-        cabinet._rfidSet = new Set(cabinet.RFID);
+        cabinet.rfidSet = new Set(cabinet.RFID);
       }
 
       // 使用Set进行O(1)去重检查
-      if (!cabinet._rfidSet.has(EPC)) {
-        cabinet._rfidSet.add(EPC);
+      if (!cabinet.rfidSet.has(EPC)) {
+        cabinet.rfidSet.add(EPC);
         cabinet.RFID.push(EPC); // 保持数组同步
-        batchUpdates.currentRFIDCount++;
+        batchUpdates.currentRFIDCount += 1;
         debouncedBatchUpdate(); // 触发防抖批量更新
       }
     }
 
     // 同步原子化计数器到响应式变量（用于调试显示）
     mqttTagMessageCount.value[MAC] = mqttCount;
-  };
+  }
 
   // 处理RFID标签消息（入队）
-  const handleRFIDTags = (payload: any, topic: string) => {
+  const handleRFIDTags = (payload: any, _topic: string) => {
     const MAC = resolveMAC(payload);
 
     if (!MAC) {
@@ -494,12 +493,12 @@ export function initInventoryHandlers() {
 
   // 已移除盘点开始/等待队列/清空数据等全盘辅助函数
 
-  // 重置计数器
-  const resetInventoryCounters = (MAC: string) => {
-    atomicCounter.reset(MAC);
-    mqttTagMessageCount.value[MAC] = 0;
-    // 不清空消息队列，让剩余的消息继续处理
-  };
+  // 重置计数器（保留实现以备后续调试复用）
+  // function resetInventoryCounters(MAC: string) {
+  //   atomicCounter.reset(MAC);
+  //   mqttTagMessageCount.value[MAC] = 0;
+  //   // 不清空消息队列，让剩余的消息继续处理
+  // }
 
   // 暴露全局调试对象，便于在控制台排查（不会影响业务逻辑）
   try {
@@ -561,3 +560,14 @@ export function initFaceLoginEvent() {
     )
   ); // 配置防抖参数
 }
+
+// 新增全局连接监听（位于文件末尾，避免 use-before-define）
+export const initMqttConnection = () => {
+  initNFCListener();
+  initCabinetAlarm();
+  initHeartbeatEvent(); // 心跳事件
+  initVeinLoginEvent(); // 指静脉登录事件
+  initFaceLoginEvent(); // 人脸识别登录事件
+  // 保留连接治理与登录/设备类消息；RFID 标签解析下沉到业务页面
+  // 注意：不在此处订阅 MQTT_TOPICS.RFID_TAGS，避免与页面内订阅互相覆盖
+};
