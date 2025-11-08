@@ -572,6 +572,29 @@ export const initMqttConnection = () => {
   initHeartbeatEvent(); // 心跳事件
   initVeinLoginEvent(); // 指静脉登录事件
   initFaceLoginEvent(); // 人脸识别登录事件
+  initDeviceDriverStatusEvent(); // 设备驱动状态
   // 保留连接治理与登录/设备类消息；RFID 标签解析下沉到业务页面
   // 注意：不在此处订阅 MQTT_TOPICS.RFID_TAGS，避免与页面内订阅互相覆盖
 };
+
+// 订阅设备驱动连接状态 device/connection/status/#
+export function initDeviceDriverStatusEvent() {
+  const mqttStore = useMqttStore();
+  const deviceStore = useDeviceStore();
+  // 统一解析 MAC（允许从 topic 或 payload 解析）
+  const parseMacFromTopic = (topic: string) => {
+    const parts = topic.split('/');
+    return parts[parts.length - 1] || '';
+  };
+  return mqttStore.subscribe(MQTT_TOPICS.DEVICE_STATUS, (payload: any, topic: string) => {
+    const mac = payload?.ReaderId || parseMacFromTopic(topic);
+    if (!mac) return;
+    const ts = typeof payload?.Timestamp === 'number' ? payload.Timestamp : Date.now();
+    deviceStore.updateDeviceDriverStatus(mac, {
+      timestamp: ts,
+      mqtt: payload?.mqtt,
+      mcnfc: payload?.mcnfc,
+      xinlian: payload?.xinlian
+    });
+  });
+}

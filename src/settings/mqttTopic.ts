@@ -4,6 +4,8 @@ export const MQTT_TOPICS = {
   RFID_INVENTORY_RESULT: 'table/rfid/fast_inventory/#', // 盘点结束消息主题（保留但当前不使用）
   // 盘点状态：开始/结束 提示用，不参与解析
   RFID_INVENTORY_STATUS: 'table/rfid/inventory_status/#',
+  // 设备/驱动连接状态
+  DEVICE_STATUS: 'device/connection/status/#',
   // 检测设备心跳cabinet/heartbeat/#
   CABINET_HEARTBEAT: 'cabinet/heartbeat',
   // 货柜报警信息 zk_cabinet/alarm

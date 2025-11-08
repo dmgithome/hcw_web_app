@@ -29,7 +29,17 @@ export const useDeviceStore = defineStore('device', {
     // 货柜登录信息列表
     cabinetLoginInfo: {} as Record<string, CabinetLoginInfo>, // key是MAC 地址
     // 记录那些柜子出发生物/账号登录验证
-    heartbeatDevices: {} as Record<string, ApiDevice> // 心跳设备存储
+    heartbeatDevices: {} as Record<string, ApiDevice>, // 心跳设备存储
+    // 设备驱动状态：按 MAC 聚合 mqtt/mcnfc/芯联的连接与激活状态
+    deviceDriverStatus: {} as Record<
+      string,
+      {
+        lastSeen: number;
+        mqtt?: { connected?: boolean };
+        mcnfc?: { activated?: boolean; connected?: boolean };
+        xinlian?: { activated?: boolean; connected?: boolean };
+      }
+    >
   }),
 
   actions: {
@@ -133,6 +143,29 @@ export const useDeviceStore = defineStore('device', {
         status: actualDevice?.status || 'offline', // 同步实际状态
         lastHeartbeat: Date.now()
       };
+    },
+    /**
+     * 更新设备驱动状态（由 MQTT device/connection/status/# 上报）
+     * 幂等：按 Timestamp 丢弃旧消息
+     */
+    updateDeviceDriverStatus(
+      mac: string,
+      patch: {
+        timestamp?: number;
+        mqtt?: { connected?: boolean };
+        mcnfc?: { activated?: boolean; connected?: boolean };
+        xinlian?: { activated?: boolean; connected?: boolean };
+      }
+    ) {
+      const current = this.deviceDriverStatus[mac];
+      const ts = patch.timestamp ?? Date.now();
+      if (current && current.lastSeen && ts < current.lastSeen) return; // 丢弃旧消息
+      this.deviceDriverStatus[mac] = {
+        lastSeen: ts,
+        mqtt: { ...(current?.mqtt || {}), ...(patch.mqtt || {}) },
+        mcnfc: { ...(current?.mcnfc || {}), ...(patch.mcnfc || {}) },
+        xinlian: { ...(current?.xinlian || {}), ...(patch.xinlian || {}) }
+      };
     }
   },
 
@@ -141,13 +174,13 @@ export const useDeviceStore = defineStore('device', {
     getHeartbeatDevices: state => state.heartbeatDevices,
     // 新增主柜获取方法
     getMainCabinet: state => {
-      const _device = state.devices.find(device => device.type === 'main');
+      const mainDevice = state.devices.find(device => device.type === 'main');
       return {
-        ipAddress: _device?.ipAddress,
-        macAddress: _device?.macAddress,
-        name: _device?.name,
-        type: _device?.type,
-        id: _device?.id
+        ipAddress: mainDevice?.ipAddress,
+        macAddress: mainDevice?.macAddress,
+        name: mainDevice?.name,
+        type: mainDevice?.type,
+        id: mainDevice?.id
       };
     },
     getDeviceBymac: state => (mac: string) => {
@@ -175,6 +208,13 @@ export const useDeviceStore = defineStore('device', {
     //
     getCabinetLoginInfo: state => (mac: string) => {
       return state.cabinetLoginInfo[mac];
-    }
+    },
+    // 列出设备驱动状态，按最近上报时间倒序
+    listDeviceDriverStatus: state => () =>
+      Object.entries(state.deviceDriverStatus)
+        .map(([mac, status]) => ({ mac, ...status }))
+        .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)),
+    // 按 MAC 获取驱动状态
+    getDeviceDriverStatus: state => (mac: string) => state.deviceDriverStatus[mac]
   }
 });

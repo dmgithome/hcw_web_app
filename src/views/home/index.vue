@@ -34,6 +34,8 @@
       class="flex-1 p-4 min-h-[calc(100vh-4rem)]"
       style="background: linear-gradient(135deg, #02122a 0%, #031939 100%)"
     >
+      <!-- 系统状态（右侧固定展示） -->
+      <SystemStatus />
       
       <div v-if="currentScene === 'lowValueCabinet'">
         <!-- 低值柜首页布局 -->
@@ -852,6 +854,7 @@ import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventor
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import ScanDialog from './component/scanDialog.vue';
 import TakeConfirm from './takeConfirm/index.vue';
+import SystemStatus from './component/SystemStatus.vue';
 import LoadingDialog from './component/loadingDialog.vue'; // 新增导入
 import Header from './component/Header.vue';
 import InventoryDialog from './component/inventoryDialog.vue';
