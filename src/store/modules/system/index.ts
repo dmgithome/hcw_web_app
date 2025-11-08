@@ -23,9 +23,8 @@ async function syncRequestBaseURL(settings: SystemSettings) {
   const { updateRequestBaseURL } = await import('@/service/request');
   const usingProxy = import.meta.env.VITE_HTTP_PROXY === 'Y';
   const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
-  const customAddress = settings?.serverAddress && settings.serverAddress.trim().length > 0
-    ? settings.serverAddress.trim()
-    : undefined;
+  const customAddress =
+    settings?.serverAddress && settings.serverAddress.trim().length > 0 ? settings.serverAddress.trim() : undefined;
 
   if (!isAndroidBuild && usingProxy) {
     updateRequestBaseURL();
@@ -146,6 +145,7 @@ export const useSystemStore = defineStore('system', {
       this.nfcCardNumber = '';
       this.nfcAuthStatus = 'logging';
     },
+    /* eslint-disable complexity */
     async initSystemSettings(options?: { force?: boolean; timeoutMs?: number }) {
       const cached = readCachedSystemSettings();
       const timeoutMs = options?.timeoutMs ?? 1500;
@@ -173,7 +173,10 @@ export const useSystemStore = defineStore('system', {
                 if (merged.nfcFormatTransform === undefined && cachedLocal.nfcFormatTransform !== undefined) {
                   merged.nfcFormatTransform = cachedLocal.nfcFormatTransform;
                 }
-                if (merged.nfcFormatTransformStrict === undefined && cachedLocal.nfcFormatTransformStrict !== undefined) {
+                if (
+                  merged.nfcFormatTransformStrict === undefined &&
+                  cachedLocal.nfcFormatTransformStrict !== undefined
+                ) {
                   merged.nfcFormatTransformStrict = cachedLocal.nfcFormatTransformStrict;
                 }
               }
@@ -235,6 +238,7 @@ export const useSystemStore = defineStore('system', {
       await this.initMqttConfig();
       return null;
     },
+    /* eslint-enable complexity */
     async initBusinessSettings(options?: { force?: boolean; timeoutMs?: number }) {
       const timeoutMs = options?.timeoutMs ?? 1500;
       function readCachedBusinessSettings(): SystemState['businessSettings'] {
@@ -265,7 +269,9 @@ export const useSystemStore = defineStore('system', {
         (async () => {
           try {
             const slow = fetchBusinessSettingList();
-            const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+            const fastTimeout = new Promise<null>(resolve => {
+              setTimeout(() => resolve(null), timeoutMs);
+            });
             const res = (await Promise.race([slow as any, fastTimeout])) as any;
             if (res && res.data) {
               const merged = enrichMenuMode(res.data);
@@ -283,7 +289,9 @@ export const useSystemStore = defineStore('system', {
 
       try {
         const slow = fetchBusinessSettingList();
-        const fastTimeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
+        const fastTimeout = new Promise<null>(resolve => {
+          setTimeout(() => resolve(null), timeoutMs);
+        });
         const res = (await Promise.race([slow as any, fastTimeout])) as any;
         if (res && res.data) {
           const merged = enrichMenuMode(res.data);

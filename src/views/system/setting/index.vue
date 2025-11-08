@@ -20,9 +20,7 @@
         class="px-16"
       >
         <div class="space-y-1">
-          <div class="flex gap-8 items-end flex-wrap">
-            
-          </div>
+          <div class="flex gap-8 items-end flex-wrap"></div>
 
           <!-- 按顺序排列的两列布局 -->
           <!-- 第一行：系统名称 和 系统首页 -->
@@ -390,9 +388,7 @@
           <div class="pt-6 mt-6 border-t border-gray-200 dark:border-gray-600">
             <div class="flex items-center justify-between mb-4">
               <h2 class="text-lg font-semibold">MQTT 配置</h2>
-              <n-button size="small" secondary :loading="restoringMqtt" @click="handleRestoreMqtt">
-                恢复默认
-              </n-button>
+              <n-button size="small" secondary :loading="restoringMqtt" @click="handleRestoreMqtt">恢复默认</n-button>
             </div>
 
             <div class="flex gap-8">
@@ -470,7 +466,6 @@ const systemStore = useSystemStore(); // 初始化系统状态管理
 const mqttStore = useMqttStore();
 
 // 测试连接状态
-const testingConnection = ref(false);
 
 // 盘点方式选项
 const inventoryCountingMethodOptions = [
@@ -507,7 +502,6 @@ const defaultMqttForm: MqttFormState = {
 
 const mqttForm = ref<MqttFormState>({ ...defaultMqttForm });
 const restoringMqtt = ref(false);
-
 
 function populateMqttForm(config: MqttConfig | null) {
   const merged: MqttFormState = {
@@ -583,7 +577,7 @@ const formData = ref({
   // 已移除高频盘点确认与开关门相关设置
   veinDetectionInterval: 1000, // 指静脉检测轮询间隔（毫秒）
   takeReturnPage: 'ReadertakeReturn', // 取用归还页面
-  cameraDirection: 'up', // 摄像头方向
+  cameraDirection: 'up' // 摄像头方向
   // 已移除首页开关门模拟按钮
 });
 
@@ -663,13 +657,12 @@ onMounted(async () => {
         // 已移除高频盘点确认与开关门相关设置
         veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
         takeReturnPage: response.data!.takeReturnPage || 'ReadertakeReturn', // 取用归还页面
-        cameraDirection: response.data!.cameraDirection || 'up', // 摄像头方向
-
+        cameraDirection: response.data!.cameraDirection || 'up' // 摄像头方向
       };
     }
   } catch (error) {
     console.log('获取系统设置列表失败:', error);
-  // 即使后端请求失败，也继续保留当前设置
+    // 即使后端请求失败，也继续保留当前设置
   }
 
   await loadMqttConfigIntoForm();
@@ -677,19 +670,19 @@ onMounted(async () => {
 
 const handleSave = async () => {
   try {
-  const mqttConfig = buildMqttConfigFromForm();
-  if (!mqttConfig.host) {
-    message.error('请填写 MQTT 主机地址');
-    return;
-  }
-  if (mqttConfig.port! < 1 || mqttConfig.port! > 65535) {
-    message.error('MQTT 端口需在 1-65535 之间');
-    return;
-  }
-  if (!mqttConfig.username || !mqttConfig.password) {
-    message.error('请填写 MQTT 用户名与密码');
-    return;
-  }
+    const mqttConfig = buildMqttConfigFromForm();
+    if (!mqttConfig.host) {
+      message.error('请填写 MQTT 主机地址');
+      return;
+    }
+    if (mqttConfig.port! < 1 || mqttConfig.port! > 65535) {
+      message.error('MQTT 端口需在 1-65535 之间');
+      return;
+    }
+    if (!mqttConfig.username || !mqttConfig.password) {
+      message.error('请填写 MQTT 用户名与密码');
+      return;
+    }
 
     // 从请求数据中排除本地字段，只发送后端需要的字段
     const backendData = formData.value;

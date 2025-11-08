@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import MQTTClient from '@/utils/mqtt/mqttClient';
-import { MQTT_TOPICS } from '@/settings/mqttTopic';
+// import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { inventoryApiByIP } from '@/service/api';
 import type { MqttConfig } from '@/utils/mqtt/configStorage';
 import { sanitizeMqttConfig } from '@/utils/mqtt/configStorage';
@@ -96,9 +96,7 @@ export const useMqttStore = defineStore('mqtt', {
       if (!exists) {
         this.subscriptions.push({ topic, callback });
       } else {
-        this.subscriptions = this.subscriptions.map(sub =>
-          sub.topic === topic ? { ...sub, callback } : sub
-        );
+        this.subscriptions = this.subscriptions.map(sub => (sub.topic === topic ? { ...sub, callback } : sub));
       }
       if (this.client) {
         this.client.subscribe(topic, (payload, t) => callback(payload, t));
@@ -120,7 +118,7 @@ export const useMqttStore = defineStore('mqtt', {
     async handleDoorStatus(payload: { IP: string; Status: 'opened' | 'closed'; Timestamp: string }) {
       console.log('handleDoorStatus', payload);
 
-      const { IP, Status, Timestamp } = payload;
+      const { IP, Status } = payload;
       // 记录该货柜关门时间
 
       // 处理柜门关闭事件

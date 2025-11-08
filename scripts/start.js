@@ -7,7 +7,6 @@
  */
 
 const { execSync } = require('child_process');
-const os = require('os');
 const readline = require('readline');
 
 const colors = {
@@ -66,6 +65,8 @@ function startAndroid() {
     env: { ...process.env, VITE_SERVICE_ENV: 'android' },
     detached: true
   });
+  // 使变量被显式使用，并允许子进程在主进程退出后继续运行
+  if (typeof vite.unref === 'function') vite.unref();
 
   // Give Vite a moment to boot, then launch Capacitor run with live reload against localhost
   const CAP_URL = 'http://localhost:3200';
@@ -78,7 +79,7 @@ function startAndroid() {
 async function main() {
   const choice = (process.argv[2] || '').toLowerCase();
   if (['web', 'desktop', 'android'].includes(choice)) {
-    return ({ web: startWeb, desktop: startDesktop, android: startAndroid })[choice]();
+    return { web: startWeb, desktop: startDesktop, android: startAndroid }[choice]();
   }
 
   log('Select a target to start:', 'yellow');
@@ -86,23 +87,26 @@ async function main() {
   log('  2) Desktop (Tauri dev)', 'reset');
   log('  3) Android (Capacitor dev)', 'reset');
 
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  rl.question('Enter choice [1-3]: ', answer => {
-    rl.close();
-    switch (String(answer).trim()) {
-      case '1':
-        startWeb();
-        break;
-      case '2':
-        startDesktop();
-        break;
-      case '3':
-        startAndroid();
-        break;
-      default:
-        log('Invalid choice. Run with: pnpm start [web|desktop|android]', 'red');
-        process.exit(1);
-    }
+  return new Promise(resolve => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.question('Enter choice [1-3]: ', answer => {
+      rl.close();
+      switch (String(answer).trim()) {
+        case '1':
+          startWeb();
+          break;
+        case '2':
+          startDesktop();
+          break;
+        case '3':
+          startAndroid();
+          break;
+        default:
+          log('Invalid choice. Run with: pnpm start [web|desktop|android]', 'red');
+          process.exit(1);
+      }
+      resolve();
+    });
   });
 }
 

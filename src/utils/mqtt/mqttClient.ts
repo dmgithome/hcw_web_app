@@ -18,9 +18,6 @@ interface MQTTConfig {
 }
 
 // 在类声明中添加事件接口
-declare interface MQTTClient {
-  on(event: 'connect' | 'close', callback: () => void): this;
-}
 
 class MQTTClient {
   private client: MqttClient | null = null;
@@ -28,7 +25,7 @@ class MQTTClient {
   private topics = new Map<string, (payload: any, topic: string) => void>(); // 添加topic参数
 
   // remove custom reconnect attempts; rely on mqtt.js internal reconnect
-  private reconnectAttempts = 0;
+  // 依赖 mqtt.js 内置重连策略；不维护本地计数
 
   private config: MQTTConfig;
 
@@ -138,7 +135,7 @@ class MQTTClient {
   private handleMessage(topic: string, payload: Buffer) {
     try {
       this.topics.forEach((callback, subscribedTopic) => {
-        if (this.matchTopic(topic, subscribedTopic)) {
+        if (MQTTClient.matchTopic(topic, subscribedTopic)) {
           try {
             const data = JSON.parse(payload.toString());
             callback(data, topic); // 添加topic参数传递
@@ -153,11 +150,11 @@ class MQTTClient {
   }
 
   // 新增通配符匹配方法 <mcreference link="https://blog.csdn.net/weixin_42028153/article/details/146984847" index="0">0</mcreference>
-  private matchTopic(topic: string, pattern: string): boolean {
+  private static matchTopic(topic: string, pattern: string): boolean {
     const patternSegments = pattern.split('/');
     const topicSegments = topic.split('/');
 
-    for (let i = 0; i < patternSegments.length; i++) {
+    for (let i = 0; i < patternSegments.length; i += 1) {
       const patternSegment = patternSegments[i];
       if (patternSegment === '#') {
         return true;
