@@ -106,25 +106,23 @@ const objectionDialogVisible = ref(false);
 const signatureDialogVisible = ref(false);
 
 watch(
-  () =>
-    computed({
-      get: () => takeConfirmStore.showDrawer,
-      set: value => takeConfirmStore.toggleDrawer(value)
-    }),
+  () => takeConfirmStore.showDrawer,
   newVal => {
     if (newVal) {
-      setTimeout(() => {
-        console.log('弹窗打开');
-        fetchUnconfirmedRecords();
-      }, 100);
+      // 仅在登录状态、抽屉真正打开时触发
+      if (authStore.isLogin) {
+        setTimeout(() => {
+          fetchUnconfirmedRecords();
+        }, 100);
+      }
     } else {
-      // 可选：关闭时重置数据
+      // 抽屉关闭时重置数据
       tableData.value = [];
       pagination.value.currentPage = 1;
     }
   },
   {
-    immediate: true
+    immediate: false
   }
 );
 
