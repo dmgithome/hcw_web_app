@@ -102,6 +102,8 @@ export const createTakeAndReturnLogApi = async (params: {
     pentientId: string;
     patientName: string;
   };
+  from_location_id?: string;
+  to_location_id?: string;
 }) => {
   const data = await request.post('/api/stock/createTakeAndReturnLog', params);
   return data;

@@ -87,6 +87,11 @@
             </div>
           </div>
 
+          <!-- 目标位置选择（取用/归还的 to_location） -->
+          <div class="mb-2">
+            <LocationSelect v-model="toLocationId" />
+          </div>
+
           <!-- 底部按钮区域 - 调整布局：左侧为取用/归还按钮，右侧为确认提交和开门按钮 -->
           <!-- 模仿首页底部菜单栏样式，添加倒角、悬停效果和渐变背景 -->
           <div class="mt-4 flex justify-between">
@@ -146,6 +151,7 @@ import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
 import { debounce } from 'lodash'; // 新增lodash防抖函数
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi, queryStock } from '@/service/api';
+import LocationSelect from '@/components/location/LocationSelect.vue';
 // 已移除开门API
 import { useDeviceStore, useInventoryStore, useAuthStore } from '~/src/store';
 import type { ManagementTakeOrReturn } from '~/src/typings/stock';
@@ -527,6 +533,7 @@ const handleOpenDoor = () => {
   message.info('当前设备不支持开门，已跳过');
 };
 
+const toLocationId = ref<string>('');
 const handleSubmit = async () => {
   try {
     const takeList = tableData.value
@@ -574,7 +581,9 @@ const handleSubmit = async () => {
       closeDoorTime:
         inventoryStore.inventoryInfo[mainCabinet.macAddress!]?.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
       takeList,
-      returnList
+      returnList,
+      from_location_id: String(mainCabinet.id || ''),
+      to_location_id: toLocationId.value
     });
 
     window.$message?.success('提交成功');

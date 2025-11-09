@@ -1,5 +1,8 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
+    <div class="mb-2">
+      <LocationSelect v-model="targetLocationId" />
+    </div>
     <n-data-table
       :columns="createColumns()"
       :row-key="row => String(row.id)"
@@ -383,6 +386,10 @@ const macAddress = mainCabinet?.macAddress || '';
 const openDoorTime = inventoryStore.inventoryInfo[macAddress]?.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss');
 const closeDoorTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
+// 目标位置选择（归还到的位置）
+import LocationSelect from '@/components/location/LocationSelect.vue';
+const targetLocationId = ref<string>('');
+
 // 定义提交归还记录方法（按柜分组提交）
 const handleSubmit = async () => {
   try {
@@ -429,7 +436,9 @@ const handleSubmit = async () => {
         openDoorTime: earliest,
         closeDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
         takeList: [],
-        returnList
+        returnList,
+        from_location_id: String(cid),
+        to_location_id: targetLocationId
       });
       if (error) {
         message.error(`提交柜体(${cid})失败：${error}`);
