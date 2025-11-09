@@ -42,7 +42,7 @@
             <n-button
               attr-type="button"
               type="primary"
-              :disabled="!hasAddedItems || isSubmitting"
+              :disabled="!hasAddedItems || isSubmitting || !targetLocationId"
               :class="{ 'pointer-events-none': !hasAddedItems || isSubmitting }"
               @click="handleConfirmReturn"
             >

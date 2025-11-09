@@ -222,9 +222,15 @@ const startDisabledReason = computed(() =>
         ? '正在等待设备响应…'
         : ''
 );
-const submitDisabledReason = computed(() =>
-  isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
-);
+const submitDisabledReason = computed(() => (
+  isSubmitting.value
+    ? '正在提交…'
+    : !dialogHasData.value
+      ? '请先扫码或选择耗材后再确认'
+      : !targetLocationId.value
+        ? '请选择目标位置'
+        : ''
+));
 
 // 定义取消方法
 const handleCancel = (row: any) => {

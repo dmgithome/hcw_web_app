@@ -43,7 +43,7 @@
             <n-button
               attr-type="button"
               type="primary"
-              :disabled="!dialogHasData || isSubmitting"
+              :disabled="!dialogHasData || isSubmitting || !targetLocationId"
               :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
               @click="confirmShelving"
             >
@@ -287,7 +287,13 @@ const startDisabledReason = computed(() =>
         : ''
 );
 const submitDisabledReason = computed(() =>
-  isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
+  isSubmitting.value
+    ? '正在提交…'
+    : !dialogHasData.value
+      ? '请先扫码或选择耗材后再确认'
+      : !targetLocationId.value
+        ? '请选择目标位置'
+        : ''
 );
 const showExceptionDialog = ref(false);
 // 修改类型定义
