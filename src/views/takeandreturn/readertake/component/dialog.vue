@@ -418,6 +418,11 @@ const handleSubmit = async () => {
         .filter(Boolean)
         .sort()[0] || dayjs().format('YYYY-MM-DD HH:mm:ss');
 
+      if (!targetLocationId.value) {
+        message.error('请选择目标位置');
+        loading.value = false;
+        return;
+      }
       const { error } = await createTakeAndReturnLogApi({
         cabinetID: cid,
         userID,

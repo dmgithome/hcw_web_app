@@ -572,8 +572,14 @@ const handleSubmit = async () => {
     // 获取当前设备信息（根据实际场景调整）
     const mainCabinet = deviceStore.getMainCabinet;
 
+    // 位置必填校验
+    if (!toLocationId.value) {
+      message.error('请选择目标位置');
+      return;
+    }
+
     // 调用API
-    const { data } = await createTakeAndReturnLogApi({
+    const { data, error } = await createTakeAndReturnLogApi({
       cabinetID: mainCabinet.id!,
       userID,
       openDoorTime:
@@ -585,6 +591,12 @@ const handleSubmit = async () => {
       from_location_id: String(mainCabinet.id || ''),
       to_location_id: toLocationId.value
     });
+
+    if (error) {
+      // 409 from/to 与快照不一致等
+      window.$message?.error(error.msg || '提交失败');
+      return;
+    }
 
     window.$message?.success('提交成功');
     tableData.value = []; // 清空表格数据
