@@ -52,7 +52,8 @@
         {{ systemName }}
       </h1>
 
-      <div class="flex-1 flex justify-end">
+      <div class="flex-1 flex items-center justify-end gap-4">
+        <TopStatusBar />
         <n-text :class="textClass" style="font-size: 18px">{{ currentTime }}</n-text>
       </div>
     </n-layout-header>
@@ -68,6 +69,7 @@ import { useThemeStore, useAuthStore, useSystemStore } from '@/store';
 import { useIconRender } from '@/composables';
 // 添加路由引入
 import DarkModeContainer from '@/components/common/dark-mode-container.vue';
+import TopStatusBar from '@/components/common/top-status-bar.vue';
 
 const router = useRouter();
 // 添加当前路由对象

@@ -583,10 +583,16 @@ export function initDeviceDriverStatusEvent() {
   const deviceStore = useDeviceStore();
   // 统一解析 MAC（允许从 topic 或 payload 解析）
   const parseMacFromTopic = (topic: string) => {
-    const parts = topic.split('/');
-    return parts[parts.length - 1] || '';
+    // 兼容两种路径：device/connection/<mac> 或 device/connection/status/<mac>
+    const parts = topic.split('/').filter(Boolean);
+    if (parts.length >= 3 && parts[0] === 'device' && parts[1] === 'connection') {
+      // 优先最后一段
+      return parts[parts.length - 1] || '';
+    }
+    return '';
   };
   return mqttStore.subscribe(MQTT_TOPICS.DEVICE_STATUS, (payload: any, topic: string) => {
+    if (isDev) console.log('[MQTT][DEVICE_STATUS] recv', topic, payload);
     const mac = payload?.ReaderId || parseMacFromTopic(topic);
     if (!mac) return;
     const ts = typeof payload?.Timestamp === 'number' ? payload.Timestamp : Date.now();

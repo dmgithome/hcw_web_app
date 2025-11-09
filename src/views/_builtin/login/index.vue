@@ -12,6 +12,10 @@
       class="absolute left-48px top-24px z-10 text-20px"
       @update:dark="theme.setDarkMode"
     />
+    <!-- 顶部状态条：登录页放在右上角按钮左侧 -->
+    <div class="absolute right-160px top-24px z-10">
+      <TopStatusBar />
+    </div>
     <div class="flex flex-col items-center gap-4 z-4">
         <!-- 服务器设置按钮（右上角） -->
         <n-button
@@ -172,6 +176,7 @@ import { useNetworkStore } from '@/store/modules/network';
 import { $t } from '@/locales';
 import { PwdLogin, ResetPwd, FaceLogin, FingerprintLogin, FingermarkLogin, NFCLogin } from './components';
 import ServerSettings from './components/ServerSettings.vue';
+import TopStatusBar from '@/components/common/top-status-bar.vue';
 const router = useRouter();
 
 interface Props {

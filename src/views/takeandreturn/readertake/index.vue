@@ -125,6 +125,7 @@ import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { getConsumeOrReturnConsumablesByBarcodeApi, inventoryApiByIP } from '~/src/service';
 import { speakText } from '~/src/utils';
+import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import { Dialog } from './component/dialog.vue';
 import dayjs from 'dayjs';
 
@@ -170,13 +171,27 @@ const showModal = ref(false);
 const currentCount = ref(0);
 const isStarting = ref(false);
 const isInventoryBusy = ref(false);
+const { isAwaitingStartAck, begin: beginAck, ack: ackStart } = useInventoryStartAck({
+  onTimeout: () => {
+    if (!isInventoryBusy.value) {
+      message.warning('盘点命令发送成功，但未接收到MQTT消息');
+      isStarting.value = false;
+    }
+  }
+});
 const isSubmitting = ref(false);
 const childHasData = ref(false);
 const dialogRef = ref<any>();
 // 同时兼容父级（RFID批量）与子组件（扫码添加）的数据源
 const dialogHasData = computed(() => returnData.value.length > 0 || childHasData.value);
 const startDisabledReason = computed(() =>
-  isInventoryBusy.value ? '盘点进行中，请稍后' : isStarting.value ? '正在启动盘点…' : ''
+  isInventoryBusy.value
+    ? '盘点进行中，请稍后'
+    : isStarting.value
+      ? '正在启动盘点…'
+      : isAwaitingStartAck.value
+        ? '正在等待设备响应…'
+        : ''
 );
 const submitDisabledReason = computed(() =>
   isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
@@ -232,21 +247,24 @@ const handleStartReturn = async () => {
       return;
     }
 
-    isInventoryBusy.value = true;
     const { error } = await inventoryApiByIP({ cabinetIPList });
     if (error) {
       message.error(`启动读码盘点失败：${error}`);
       isInventoryBusy.value = false;
       return;
     }
+    // 接口成功：进入等待设备响应阶段（3s）
+    beginAck();
     message.info('已开始读码盘点，请将耗材置于读区');
   } catch (e) {
     console.error('启动读码盘点失败:', e);
     message.error('启动读码盘点失败，请检查网络或设备状态');
   }
   finally {
-    // 起步阶段的重入锁释放（盘点进行中仍禁用由 isInventoryBusy 控制）
-    isStarting.value = false;
+    // 若进入等待响应/已置忙，则保持禁用；否则释放
+    if (!isAwaitingStartAck.value && !isInventoryBusy.value) {
+      isStarting.value = false;
+    }
   }
 };
 
@@ -329,6 +347,7 @@ function handletMqttMessage() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, (payload, topic) => {
     const t = payload?.Type;
     if (t === 'fast_inventory_start') {
+      if (isAwaitingStartAck.value) ackStart();
       isInventoryBusy.value = true;
       message.info('盘点开始');
       // 会话开始：复位缓冲与弹窗开关

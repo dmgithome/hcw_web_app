@@ -5,6 +5,7 @@ export const MQTT_TOPICS = {
   // 盘点状态：开始/结束 提示用，不参与解析
   RFID_INVENTORY_STATUS: 'table/rfid/inventory_status/#',
   // 设备/驱动连接状态
+  // 后端上报：device/connection/status/<ReaderId>
   DEVICE_STATUS: 'device/connection/status/#',
   // 检测设备心跳cabinet/heartbeat/#
   CABINET_HEARTBEAT: 'cabinet/heartbeat',

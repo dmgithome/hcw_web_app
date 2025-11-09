@@ -221,6 +221,7 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed, onActivated, onDeactivated } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
+import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import dayjs from 'dayjs';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import {
@@ -264,10 +265,24 @@ const showModal = ref(false);
 const currentCount = ref(0);
 const isStarting = ref(false);
 const isInventoryBusy = ref(false);
+const { isAwaitingStartAck, begin: beginAck, ack: ackStart } = useInventoryStartAck({
+  onTimeout: () => {
+    if (!isInventoryBusy.value) {
+      message.warning('盘点命令发送成功，但未接收到MQTT消息');
+      isStarting.value = false;
+    }
+  }
+});
 const isSubmitting = ref(false);
 const dialogHasData = computed(() => Object.keys(inboundData.value).length > 0);
 const startDisabledReason = computed(() =>
-  isInventoryBusy.value ? '盘点进行中，请稍后' : isStarting.value ? '正在启动盘点…' : ''
+  isInventoryBusy.value
+    ? '盘点进行中，请稍后'
+    : isStarting.value
+      ? '正在启动盘点…'
+      : isAwaitingStartAck.value
+        ? '正在等待设备响应…'
+        : ''
 );
 const submitDisabledReason = computed(() =>
   isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
@@ -453,6 +468,7 @@ function subscribeMQTT() {
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, payload => {
     const t = payload?.Type;
     if (t === 'fast_inventory_start') {
+      if (isAwaitingStartAck.value) ackStart();
       isInventoryBusy.value = true;
       // 会话开始：清空上次异常
       errorTags.value = [];
@@ -659,19 +675,21 @@ const handleStartInventory = async () => {
       message.error('未获取到货柜IP，无法启动读码盘点');
       return;
     }
-    isInventoryBusy.value = true;
     const { error } = await inventoryApiByIP({ cabinetIPList });
     if (error) {
       message.error(`启动读码盘点失败：${error}`);
       isInventoryBusy.value = false;
       return;
     }
+    beginAck();
     message.info('已开始读码盘点，请将耗材置于读区');
   } catch (e) {
     console.error('启动读码盘点失败:', e);
     message.error('启动读码盘点失败，请检查网络或设备状态');
   } finally {
-    isStarting.value = false;
+    if (!isAwaitingStartAck.value && !isInventoryBusy.value) {
+      isStarting.value = false;
+    }
   }
 };
 </script>

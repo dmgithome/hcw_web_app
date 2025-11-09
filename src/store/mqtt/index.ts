@@ -51,7 +51,8 @@ export const useMqttStore = defineStore('mqtt', {
         (sanitized as any).clientId = fallbackId;
       }
 
-      const existingSubscriptions = [...this.subscriptions];
+      // 不再使用初始化时的快照；改为在 onConnect 中基于当前 subscriptions 重新订阅，
+      // 以解决“初始化后新增订阅但 connect 才触发”的订阅丢失问题。
 
       if (this.client) {
         try {
@@ -70,11 +71,11 @@ export const useMqttStore = defineStore('mqtt', {
       });
       const currentClient = this.client;
 
-      // 全局订阅柜门状态主题
+      // 连接成功后按当前 subscriptions 全量重订阅（含连接前新增的订阅）
       currentClient.onConnect(() => {
         this.isConnected = true;
-        console.log('MQTT连接已建立'); // 增加日志
-        this.resubscribeAll(existingSubscriptions);
+        console.log('MQTT连接已建立');
+        this.resubscribeAll();
       });
       currentClient.onClose(() => {
         this.isConnected = false;

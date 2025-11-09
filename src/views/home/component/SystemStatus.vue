@@ -17,34 +17,29 @@
       </div>
     </div>
 
-    <n-space class="mb-2" align="center">
-      <n-input v-model:value="keyword" placeholder="搜索MAC/别名" size="small" style="width: 160px" />
-      <n-checkbox v-model:checked="onlyAbnormal" size="small">仅异常</n-checkbox>
-    </n-space>
-
-    <n-scrollbar style="max-height: 300px">
-      <n-empty v-if="filteredList.length === 0" description="暂无设备状态" size="small" />
+    <n-scrollbar style="max-height: 260px">
+      <n-empty v-if="!single" description="暂无设备状态" size="small" />
       <n-list v-else size="small" :bordered="false">
-        <n-list-item v-for="item in filteredList" :key="item.mac">
+        <n-list-item :key="single.mac">
           <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between">
-              <span class="font-mono text-xs">{{ item.mac }}</span>
-              <span class="text-xs text-gray-400">{{ formatAgo(item.lastSeen) }}</span>
+              <span class="font-mono text-xs">{{ single.mac }}</span>
+              <span class="text-xs text-gray-400">{{ formatAgo(single.lastSeen) }}</span>
             </div>
             <div class="flex gap-3 text-xs">
               <span>
-                <n-badge :type="item.mqtt?.connected ? 'success' : 'error'" dot />
+                <n-badge :type="single.mqtt?.connected ? 'success' : 'error'" dot />
                 MQTT
               </span>
               <span>
-                <n-badge :type="item.mcnfc?.connected ? 'success' : 'error'" dot />
+                <n-badge :type="single.mcnfc?.connected ? 'success' : 'error'" dot />
                 MCNFC
-                <span v-if="item.mcnfc && item.mcnfc.activated === false" class="text-yellow-500">(未激活)</span>
+                <span v-if="single.mcnfc && single.mcnfc.activated === false" class="text-yellow-500">(未激活)</span>
               </span>
               <span>
-                <n-badge :type="item.xinlian?.connected ? 'success' : 'error'" dot />
+                <n-badge :type="single.xinlian?.connected ? 'success' : 'error'" dot />
                 芯联
-                <span v-if="item.xinlian && item.xinlian.activated === false" class="text-yellow-500">(未激活)</span>
+                <span v-if="single.xinlian && single.xinlian.activated === false" class="text-yellow-500">(未激活)</span>
               </span>
             </div>
           </div>
@@ -61,13 +56,11 @@ import {
   NCard,
   NEmpty,
   NIcon,
-  NInput,
   NList,
   NListItem,
   NSpace,
   NScrollbar,
-  NTooltip,
-  NCheckbox
+  NTooltip
 } from 'naive-ui';
 import { InformationCircleOutline } from '@vicons/ionicons5';
 import { useMqttStore, useSystemStore } from '@/store';
@@ -85,29 +78,8 @@ const endpoint = computed(() => {
   return `${scheme}://${cfg.host}:${cfg.port ?? 1883}${cfg.path ?? '/mqtt'}`;
 });
 
-const keyword = ref('');
-const onlyAbnormal = ref(false);
-
 const deviceList = computed(() => deviceStore.listDeviceDriverStatus());
-
-function isAbnormal(item: any) {
-  const ok = (b: unknown) => b === true;
-  const allOk = ok(item?.mqtt?.connected) && ok(item?.mcnfc?.connected) && ok(item?.xinlian?.connected);
-  return !allOk;
-}
-
-const filteredList = computed(() => {
-  const kw = keyword.value.trim().toLowerCase();
-  let list = deviceList.value as any[];
-  if (kw)
-    list = list.filter(i =>
-      String(i.mac || '')
-        .toLowerCase()
-        .includes(kw)
-    );
-  if (onlyAbnormal.value) list = list.filter(isAbnormal);
-  return list;
-});
+const single = computed(() => (deviceList.value?.[0] as any) || null);
 
 function formatAgo(ts?: number) {
   if (!ts) return '-';
