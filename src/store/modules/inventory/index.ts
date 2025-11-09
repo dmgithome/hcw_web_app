@@ -635,7 +635,7 @@ export const useInventoryStore = defineStore('inventory', {
       });
     },
     // 手动提交盘点结果
-    async submitTakeOrResult(MAC?: string) {
+    async submitTakeOrResult(MAC?: string, opts?: { to_location_id?: string }) {
       // 修改参数为可选
       const authStore = useAuthStore();
       const deviceStore = useDeviceStore();
@@ -648,7 +648,7 @@ export const useInventoryStore = defineStore('inventory', {
           window.$message?.error(`提交取用归还记录失败，货柜 ${device?.name} 数据不存在`);
           return;
         }
-        const params = {
+        const params: any = {
           cabinetID: Number(value.cabinetID || device?.id),
           userID: Number(authStore.userInfo?.userId),
           userName: value.userName || authStore.userInfo?.userName || '未知',
@@ -657,6 +657,11 @@ export const useInventoryStore = defineStore('inventory', {
           takeList: value.takeList || [],
           returnList: value.returnList || []
         };
+        // 注入 from/to 位置（from 取柜体ID，to 由调用方传入）
+        if (opts?.to_location_id) {
+          params.from_location_id = String(params.cabinetID)
+          params.to_location_id = String(opts.to_location_id)
+        }
         try {
           const { error } = await createTakeAndReturnLogApi(params);
           if (!error) {
