@@ -80,6 +80,9 @@
       <div class="text-gray-400" style="font-size: 20px !important">
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
+      <div class="flex items-center gap-2" style="width: 40%">
+        <LocationSelect v-model="targetLocationId" />
+      </div>
     </div>
     <!-- 取消开门控件，避免与顶栏操作区叠加遮挡，保持与读码取用一致布局 -->
     <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
@@ -145,6 +148,7 @@ import { TranscodingUtils } from '~/src/utils/transcoding';
 import { generateMockConsumables } from './utils';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { normalizeEpc } from '@/utils/epc';
+import LocationSelect from '@/components/location/LocationSelect.vue';
 
 type TableDataItem = {
   batch: string;
@@ -174,6 +178,7 @@ const message = useMessage();
 const authStore = useAuthStore();
 const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
+const targetLocationId = ref<string>('');
 const showModal = ref<boolean>(false); // 加载状态
 const currentCount = ref<number>(0);
 // 与读码取用对齐：EPC 待处理集合
@@ -564,11 +569,12 @@ const handleSearch = async () => {
 const handleConfirm = async () => {
   try {
     // 转换数据格式并调用hasOrderInboundApi
-    const params = {
-      userID: Number(authStore.userInfo.userId),
-      type: 'noOrder',
-      timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-      items: tableData.value.map(
+  const params = {
+    userID: Number(authStore.userInfo.userId),
+    type: 'noOrder',
+    timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    target_location_id: targetLocationId.value,
+    items: tableData.value.map(
         (item: {
           code: any;
           name: any;

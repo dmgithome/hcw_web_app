@@ -76,6 +76,7 @@
         }}个
       </h2>
       <div class="flex gap-2" style="width: 40%">
+        <LocationSelect v-model="targetLocationId" />
         <n-input
           v-if="showScannerInput"
           ref="scannerInputRef"
@@ -195,6 +196,7 @@ import {
   submitHasOrderReturnApi
 } from '~/src/service'; // 导入API函数
 import { useSystemStore, useMqttStore, useDeviceStore, useAuthStore } from '~/src/store'; // 导入store
+import LocationSelect from '@/components/location/LocationSelect.vue';
 
 const inventoryStore = useInventoryStore();
 
@@ -436,6 +438,7 @@ const initializeData = async () => {
 // const currentDialogData = ref<any>({}); // 已移除，直接使用formData
 
 // 处理确认退库按钮点击事件
+const targetLocationId = ref<string>('');
 const handleConfirmReturn = async () => {
   // 需要判断当前的formatData中的每一项的status是否为true，如果有一项为false，则不能提交
   inventoryStore.scanProgress = 4;
@@ -446,10 +449,11 @@ const handleConfirmReturn = async () => {
   }
   // 构建提交参数
 
-  const submitParams: ManagementOutbound.HasOrderReturnParams = {
+  const submitParams: ManagementOutbound.HasOrderReturnParams & { target_location_id: string } = {
     userID: Number(authStore.userInfo.userId),
     orderNo: formData.value.orderNo || activeTab.value,
     type: 'hasOrder',
+    target_location_id: targetLocationId.value,
     items: formData.value.items.map(item => ({
       id: item.id || 0,
       rfid: item.rfid,
