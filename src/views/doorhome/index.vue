@@ -69,10 +69,10 @@ const auth = useAuthStore();
 const showUserDrawer = ref(false);
 const showLogDrawer = ref(false);
 
-// 权限控制逻辑 - 仅管理员和运维可见
+// 权限控制逻辑 - 管理员/运维/super 可见
 const hasPermission = computed(() => {
   const userRole = auth.userInfo?.userRole || '';
-  return ['管理员', '运维人员'].includes(userRole);
+  return ['super', '管理员', '运维人员', 'admin'].includes(userRole);
 
   // 1. 先检查auth.userInfo是否存在
   //   if (!auth.userInfo) {

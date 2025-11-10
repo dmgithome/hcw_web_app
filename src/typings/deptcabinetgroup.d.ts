@@ -48,8 +48,6 @@ declare namespace DeptCabinetGroup {
   // 修改货柜组和科室信息
   export interface UpdateCabinetGroupParams {
     addressIP?: string; // 主柜IP地址
-    deptAddress?: null | string; // 科室地址
-    deptName?: null | string; // 科室名称
     name?: string; // 货柜组名称
     rpId?: number | null; // 仓库ID
     rpName?: string; // 仓库名称

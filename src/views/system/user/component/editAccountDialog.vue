@@ -27,7 +27,10 @@
             <n-input v-model:value="formData.password" placeholder="A123456p+" disabled />
           </n-form-item>
           <n-form-item label="所属科室" required>
-            <n-select v-model:value="formData.deptID" :options="deptOptions" />
+            <div class="flex items-center gap-2">
+              <n-select v-model:value="formData.deptID" :options="deptOptions" style="width: 260px" />
+              <n-button size="small" tertiary @click="openAddDept">新增科室</n-button>
+            </div>
           </n-form-item>
 
           <!-- 耗材取用权限 -->
@@ -82,6 +85,22 @@
           </div>
         </template>
       </n-card>
+      <!-- 新增科室弹窗 -->
+      <n-modal v-model:show="showAddDept">
+        <n-card style="width: 420px" title="新增科室" :mask-closable="false">
+          <n-form :model="addDeptForm" label-placement="left" label-width="82">
+            <n-form-item label="科室名称" required>
+              <n-input v-model:value="addDeptForm.name" placeholder="请输入科室名称" />
+            </n-form-item>
+          </n-form>
+          <template #footer>
+            <div class="flex justify-end gap-3">
+              <n-button @click="showAddDept=false">取消</n-button>
+              <n-button type="primary" :loading="addingDept" @click="submitAddDept">确定</n-button>
+            </div>
+          </template>
+        </n-card>
+      </n-modal>
       <nfc-dialog ref="nfcDialogRef" @save-success="handleNfcUpdate" />
       <face-dialog ref="faceDialogRef" @save-success="handleFaceUpdate" />
       <fingerprint-dialog
@@ -118,6 +137,7 @@ import {
   fetchUserDepartmentList,
   fetchCabinetSelectData
 } from '@/service/api'; // 新增API引入
+import { createDepartment } from '@/service/api/system';
 
 // 新增引入
 import { useDeviceStore } from '~/src/store';
@@ -169,6 +189,38 @@ const formData = ref<{
 const roleOptions = ref<SystemManagement.UserRoleList[]>([]);
 
 const deptOptions = ref<SystemManagement.UserRoleList[]>([]);
+const showAddDept = ref(false);
+const addingDept = ref(false);
+const addDeptForm = ref<{ name: string }>({ name: '' });
+
+const openAddDept = () => {
+  addDeptForm.value = { name: '' };
+  showAddDept.value = true;
+};
+
+const submitAddDept = async () => {
+  const name = addDeptForm.value.name?.trim();
+  if (!name) {
+    message.error('请填写科室名称');
+    return;
+  }
+  try {
+    addingDept.value = true;
+    const { data, error } = await createDepartment({ name, parent: 0 });
+    if (error) return;
+    await fetchDepartmentList();
+    // 选中新创建的科室（按名称匹配）
+    const found = deptOptions.value.find(opt => opt.label === name);
+    if (found) formData.value.deptID = found.value as unknown as number;
+    showAddDept.value = false;
+    message.success('新增科室成功');
+  } catch (e) {
+    console.error('新增科室失败', e);
+    message.error('新增科室失败');
+  } finally {
+    addingDept.value = false;
+  }
+};
 
 const dictionaryManagementPermissionOptions = [
   { label: '货柜组', value: 'cabinetGroup' },

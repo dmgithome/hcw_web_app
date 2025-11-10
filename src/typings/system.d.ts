@@ -16,6 +16,8 @@ declare namespace Service {
     code: string | number;
     /** 错误信息 */
     msg: string;
+    /** 可选的后端附加数据载荷（例如409冲突的RFIDs） */
+    data?: any;
   }
 
   /** 后端接口返回的数据结构配置 */

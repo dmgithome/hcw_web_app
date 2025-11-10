@@ -316,7 +316,7 @@ function handleRemove(row: InventoryItem) {
 async function handleSubmit(mac?: string) {
   try {
     // 将 from/to 注入 store 的提交流程（若 store 内部落到 createTakeAndReturnLogApi）
-    inventoryStore.submitTakeOrResult(mac, { to_location_id: toLocationId.value });
+    await inventoryStore.submitTakeOrResult(mac, { to_location_id: toLocationId.value });
     // 清空表格和计数
     // tableData.value = [];
     // takeCount.value = 0;

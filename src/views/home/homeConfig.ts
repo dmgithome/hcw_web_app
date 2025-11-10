@@ -34,6 +34,7 @@ import InventoryManagement from '@/views/management/inventory/index.vue';
 import ScannerInventoryManagement from '@/views/management/Scannerinventory/index.vue';
 import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
+import ViewManager from '@/views/system/view-manager/index.vue';
 import InterfaceManagement from '@/views/system/interface/index.vue';
 import ErrorRecord from '@/views/system/error/index.vue';
 import SystemLog from '@/views/system/log/index.vue';
@@ -295,6 +296,14 @@ export const functions = [
         meta: {
           title: '用户管理',
           component: UserManagement,
+          permissions: ['admin', '管理员', '运维人员']
+        }
+      },
+      {
+        name: 'system_view',
+        meta: {
+          title: '视图管理',
+          component: ViewManager,
           permissions: ['admin', '管理员', '运维人员']
         }
       },

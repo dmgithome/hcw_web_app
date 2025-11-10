@@ -434,7 +434,13 @@ const handleSubmit = async () => {
         to_location_id: targetLocationId.value
       });
       if (error) {
-        message.error(`提交柜体(${cid})失败：${error}`);
+        if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
+          const rfids: string[] = (error as any).data.rfids;
+          try { await navigator?.clipboard?.writeText?.(rfids.join('\n')); } catch(_) {}
+          message.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
+        } else {
+          message.error(`提交柜体(${cid})失败：${error.msg || ''}`);
+        }
         return;
       }
     }

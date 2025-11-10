@@ -593,8 +593,19 @@ const handleSubmit = async () => {
     });
 
     if (error) {
-      // 409 from/to 与快照不一致等
-      window.$message?.error(error.msg || '提交失败');
+      // 409 from/to 与快照不一致：提供友好提示与一键复制冲突RFID
+      if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
+        const rfids: string[] = (error as any).data.rfids;
+        try {
+          await navigator?.clipboard?.writeText?.(rfids.join('\n'));
+          window.$message?.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
+        } catch (_) {
+          // 复制失败时降级为仅提示
+          window.$message?.error(error.msg || '位置不一致，建议按位置/按柜分批提交');
+        }
+      } else {
+        window.$message?.error(error.msg || '提交失败');
+      }
       return;
     }
 

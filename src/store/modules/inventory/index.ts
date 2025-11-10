@@ -672,6 +672,19 @@ export const useInventoryStore = defineStore('inventory', {
             }
             window.$message?.success(`货柜 ${device?.name} 数据提交成功`);
             console.log(`货柜 ${device?.name} 数据提交成功`);
+          } else {
+            // 409 场景友好提示与复制冲突RFID
+            if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
+              const rfids: string[] = (error as any).data.rfids;
+              try {
+                await navigator?.clipboard?.writeText?.(rfids.join('\n'));
+                window.$message?.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
+              } catch (_) {
+                window.$message?.error(error.msg || '位置不一致，建议按位置/按柜分批提交');
+              }
+            } else {
+              window.$message?.error(`货柜 ${device?.name} 数据提交失败：${error.msg || ''}`);
+            }
           }
         } catch (e) {
           window.$message?.error(`货柜 ${device?.name} 数据提交失败`);

@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
-import { request } from '@/service/request/request'
+import { request } from '@/service/request'
 
 const props = defineProps<{ modelValue?: string }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v?: string): void }>()
@@ -33,4 +33,3 @@ onMounted(async () => {
   }
 })
 </script>
-
