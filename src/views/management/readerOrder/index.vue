@@ -43,7 +43,7 @@
             <n-button
               attr-type="button"
               type="primary"
-              :disabled="!dialogHasData || isSubmitting"
+              :disabled="!dialogHasData || isSubmitting || !targetLocationId"
               :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
               @click="confirmShelving"
             >
@@ -75,8 +75,9 @@
           Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
         }}个
       </h2>
-      <!-- 已移除开门控件 -->
+      <!-- 目标位置选择 + 扫码输入 -->
       <div class="flex gap-2" style="width: 40%">
+        <LocationSelect v-model="targetLocationId" />
         <n-input
           v-if="showScannerInput"
           ref="inputRef"
@@ -230,6 +231,7 @@ import {
   hasOrderInboundApi,
   queryStock
 } from '@/service/api';
+import LocationSelect from '@/components/location/LocationSelect.vue';
 import type { ApiWarehousingOrder } from '@/typings/stock'; // 新增类型导入
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { inventoryApiByIP } from '@/service/api';
@@ -285,13 +287,20 @@ const startDisabledReason = computed(() =>
         : ''
 );
 const submitDisabledReason = computed(() =>
-  isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
+  isSubmitting.value
+    ? '正在提交…'
+    : !dialogHasData.value
+      ? '请先扫码或选择耗材后再确认'
+      : !targetLocationId.value
+        ? '请选择目标位置'
+        : ''
 );
 const showExceptionDialog = ref(false);
 // 修改类型定义
 const activeOrder = ref<string[]>([]); // 严格使用字符串类型匹配订单号
 const activeItem = ref<number | null>(null); // 使用数字类型匹配子项索引
 const selectedOrder = ref<ApiWarehousingOrder.Datum>(); // 选中的订单
+const targetLocationId = ref<string>('');
 const showScannerInput = computed(() => {
   return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
 });
@@ -341,7 +350,8 @@ async function confirmShelving() {
     userID: Number(authStore.userInfo.userId),
     type: 'hasOrder',
     timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    items: allItems
+    items: allItems,
+    target_location_id: targetLocationId.value
   });
 
   if (error) return;

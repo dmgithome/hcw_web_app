@@ -233,7 +233,7 @@ const testServerConnection = async () => {
 
     const testUrls = [
       `${baseUrl}/api/v1/system/util/version`,
-      `${baseUrl}/api/hv3/system/getSystemSettingList`,
+      `${baseUrl}/api/system/getSystemSettingList`,
       `${baseUrl}/`
     ];
 

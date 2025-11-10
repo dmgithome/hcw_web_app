@@ -152,11 +152,13 @@ export function handleResponseError(response: AxiosResponse) {
  * @param backendResult - 后端接口的响应数据
  */
 export function handleBackendError(backendResult: Record<string, any>, config: Service.BackendResultConfig) {
-  const { codeKey, msgKey } = config;
+  const { codeKey, msgKey, dataKey } = config as Service.BackendResultConfig & { dataKey: string };
   const error: Service.RequestError = {
     type: 'backend',
     code: backendResult[codeKey],
-    msg: backendResult[msgKey]
+    msg: backendResult[msgKey],
+    // 透传后端附加数据，便于前端做精细化处理（如409场景携带rfids）
+    data: backendResult?.[dataKey]
   };
 
   showErrorMsg(error);

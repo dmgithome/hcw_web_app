@@ -93,6 +93,25 @@
             </n-form-item>
           </div>
 
+          <!-- 视图获取统一开始时间设置 -->
+          <div class="flex gap-8">
+            <n-form-item label="启用视图获取统一开始时间" class="flex-1">
+              <n-switch v-model:value="viewFetchEnabled" />
+            </n-form-item>
+            <n-form-item label="视图获取开始时刻" class="flex-1">
+              <n-date-picker
+                v-model:formatted-value="viewFetchBeginTime"
+                type="datetime"
+                value-format="yyyy-MM-dd HH:mm:ss"
+                format="yyyy-MM-dd HH:mm:ss"
+                :disabled="!viewFetchEnabled"
+                style="width: 240px"
+              />
+              <n-button type="primary" class="ml-3" @click="handleSaveViewFetchTime">保存</n-button>
+              <span class="hint-text ml-3">用于统一控制待消耗/待上架/退库的首次读取时间</span>
+            </n-form-item>
+          </div>
+
           <!-- 第三行：无操作时退出登录等待时长 和 系统退出登录后显示页 -->
           <div class="flex gap-8">
             <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
@@ -455,7 +474,7 @@ import { useMessage } from 'naive-ui';
 import { Settings } from '@vicons/ionicons5';
 // 引入 API 方法
 import { useSystemStore } from '@/store';
-import { fetchSystemSettingList, updateSystemSettingList } from '@/service/api/system';
+import { fetchSystemSettingList, updateSystemSettingList, getViewFetchBeginTime, setViewFetchBeginTime } from '@/service/api/system';
 // 引入系统状态管理
 import { useVeinStore } from '@/store/modules/vein';
 import { useMqttStore } from '@/store/mqtt';
@@ -502,6 +521,40 @@ const defaultMqttForm: MqttFormState = {
 
 const mqttForm = ref<MqttFormState>({ ...defaultMqttForm });
 const restoringMqtt = ref(false);
+// 视图获取统一开始时间
+const viewFetchEnabled = ref<boolean>(false);
+const viewFetchBeginTime = ref<string | null>(null);
+
+async function loadViewFetchTime() {
+  try {
+    const { data, error } = await getViewFetchBeginTime();
+    if (!error) {
+      const val = (data as any)?.value || '';
+      viewFetchEnabled.value = Boolean(val);
+      viewFetchBeginTime.value = val || null;
+    }
+  } catch (_) {}
+}
+
+async function handleSaveViewFetchTime() {
+  try {
+    if (!viewFetchEnabled.value) {
+      const { error } = await setViewFetchBeginTime({ enabled: false });
+      if (error) return;
+      window.$message?.success('视图获取统一开始时间已关闭');
+      return;
+    }
+    if (!viewFetchBeginTime.value) {
+      window.$message?.warning('请选择开始时刻');
+      return;
+    }
+    const { error } = await setViewFetchBeginTime({ enabled: true, value: viewFetchBeginTime.value });
+    if (error) return;
+    window.$message?.success('视图获取统一开始时间已保存');
+  } catch (e) {
+    window.$message?.error('保存失败');
+  }
+}
 
 function populateMqttForm(config: MqttConfig | null) {
   const merged: MqttFormState = {
@@ -666,6 +719,7 @@ onMounted(async () => {
   }
 
   await loadMqttConfigIntoForm();
+  await loadViewFetchTime();
 });
 
 const handleSave = async () => {

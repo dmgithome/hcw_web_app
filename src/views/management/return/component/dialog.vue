@@ -126,6 +126,7 @@ const searchParams = ref({
   // 修改为新的查询参数
   returnPerson: authStore.userInfo.userName,
   returnNumber: '',
+  target_location_id: '',
   reason: 'nearExpiry'
 });
 
@@ -413,6 +414,7 @@ const handleSubmit = async () => {
       type: 'noOrder',
       timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
       reason: searchParams.value.reason,
+      target_location_id: searchParams.value.target_location_id,
       list: checkedRowKeys.value.map(id => {
         const item = tableData.value.find(i => i.id === Number(id));
         // 确保所有必需字段都不为undefined，符合NoOrderReturnParams接口要求

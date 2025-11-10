@@ -52,6 +52,33 @@ export const updateSystemSettingList = (data: SystemManagement.getSystemSettingL
   return request.post<SystemManagement.getSystemSettingList>('/api/system/updateSystemSettingList', data);
 };
 
+// 视图获取开启时间（统一起始时间）
+export const getViewFetchBeginTime = () => {
+  return request.get<{ value: string }>('/api/system/getViewFetchBeginTime');
+};
+export const setViewFetchBeginTime = (data: { value?: string; enabled: boolean }) => {
+  return request.post<{ value: string }>('/api/system/setViewFetchBeginTime', data);
+};
+
+// 视图游标查询
+export const getViewCursors = () => {
+  return request.get<{ beginTime: string; pending: string; return: string; consume: string }>(
+    '/api/system/getViewCursors'
+  );
+};
+
+// 手动触发一次视图拉取
+export const triggerViewFetch = (data: { types?: Array<'pending' | 'return' | 'consume'>; from?: string }) => {
+  return request.post<{
+    queryBegin: Record<string, string>;
+    items: {
+      pending?: { count: number; list: any[]; error?: string };
+      return?: { count: number; list: any[]; error?: string };
+      consume?: { count: number; list: any[]; handled?: number; error?: string };
+    };
+  }>('/api/system/triggerViewFetch', data);
+};
+
 // 获取 接口管理列表
 export const fetchInterfaceManagementList = () => {
   return request.get<SystemManagement.getInterfaceInfoList>('/api/interface/getInterfaceInfoList');
@@ -155,7 +182,17 @@ export const fetchUserRoleList = () => {
 
 // 获取用户科室下拉列表
 export const fetchUserDepartmentList = () => {
+  // 与后端当前可用路由对齐
   return request.get<SystemManagement.UserRoleList[]>('/api/user/getAllDepartmentSelectData');
+};
+
+// 新增科室（本地维护）
+export const createDepartment = (data: { name: string; parent?: number; address?: string; code?: string }) => {
+  // v1 admin dept add
+  return request.post<{ status: number; message?: string; data?: any }>(
+    '/api/v1/admin/dept/add',
+    data
+  );
 };
 
 // 获取用户信息列表

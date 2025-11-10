@@ -21,6 +21,7 @@ export const hasOrderInboundApi = async (params: {
   type: string;
   timestamp: string;
   items: ManagementSingle.Consumable[];
+  target_location_id: string; // 新增：入库目标位置
 }) => {
   const data = await request.post<string>('/api/stock/hasOrderInbound', params);
   return data;
@@ -101,6 +102,8 @@ export const createTakeAndReturnLogApi = async (params: {
     pentientId: string;
     patientName: string;
   };
+  from_location_id?: string;
+  to_location_id?: string;
 }) => {
   const data = await request.post('/api/stock/createTakeAndReturnLog', params);
   return data;
@@ -120,6 +123,7 @@ export type NoOrderInboundParams = {
     cabinetID: number;
     codeList: string[];
   }>;
+  target_location_id: string; // 新增
 };
 
 // 无单退库接口参数类型定义
@@ -133,6 +137,7 @@ export type NoOrderReturnParams = {
     number: string;
     cabinetID: number;
   }[];
+  target_location_id: string; // 新增：退库目标位置（供应商/逻辑位置）
 };
 
 // 创建退库单 - 无单退库

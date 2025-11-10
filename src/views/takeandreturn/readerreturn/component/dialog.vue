@@ -1,5 +1,8 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
+    <div class="mb-2">
+      <LocationSelect v-model="targetLocationId" />
+    </div>
     <n-data-table
       :columns="createColumns()"
       :row-key="row => String(row.id)"
@@ -383,6 +386,10 @@ const macAddress = mainCabinet?.macAddress || '';
 const openDoorTime = inventoryStore.inventoryInfo[macAddress]?.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss');
 const closeDoorTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
+// 目标位置选择（归还到的位置）
+import LocationSelect from '@/components/location/LocationSelect.vue';
+const targetLocationId = ref<string>('');
+
 // 定义提交归还记录方法（按柜分组提交）
 const handleSubmit = async () => {
   try {
@@ -423,16 +430,29 @@ const handleSubmit = async () => {
         .filter(Boolean)
         .sort()[0] || dayjs().format('YYYY-MM-DD HH:mm:ss');
 
+      if (!targetLocationId.value) {
+        message.error('请选择目标位置');
+        loading.value = false;
+        return;
+      }
       const { error } = await createTakeAndReturnLogApi({
         cabinetID: cid,
         userID,
         openDoorTime: earliest,
         closeDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
         takeList: [],
-        returnList
+        returnList,
+        from_location_id: String(cid),
+        to_location_id: targetLocationId
       });
       if (error) {
-        message.error(`提交柜体(${cid})失败：${error}`);
+        if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
+          const rfids: string[] = (error as any).data.rfids;
+          try { await navigator?.clipboard?.writeText?.(rfids.join('\n')); } catch(_) {}
+          message.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
+        } else {
+          message.error(`提交柜体(${cid})失败：${error.msg || ''}`);
+        }
         return;
       }
     }

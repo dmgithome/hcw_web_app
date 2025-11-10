@@ -87,6 +87,11 @@
             </div>
           </div>
 
+          <!-- 目标位置选择（取用/归还的 to_location） -->
+          <div class="mb-2">
+            <LocationSelect v-model="toLocationId" />
+          </div>
+
           <!-- 底部按钮区域 - 调整布局：左侧为取用/归还按钮，右侧为确认提交和开门按钮 -->
           <!-- 模仿首页底部菜单栏样式，添加倒角、悬停效果和渐变背景 -->
           <div class="mt-4 flex justify-between">
@@ -146,6 +151,7 @@ import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
 import { debounce } from 'lodash'; // 新增lodash防抖函数
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi, queryStock } from '@/service/api';
+import LocationSelect from '@/components/location/LocationSelect.vue';
 // 已移除开门API
 import { useDeviceStore, useInventoryStore, useAuthStore } from '~/src/store';
 import type { ManagementTakeOrReturn } from '~/src/typings/stock';
@@ -527,6 +533,7 @@ const handleOpenDoor = () => {
   message.info('当前设备不支持开门，已跳过');
 };
 
+const toLocationId = ref<string>('');
 const handleSubmit = async () => {
   try {
     const takeList = tableData.value
@@ -565,8 +572,14 @@ const handleSubmit = async () => {
     // 获取当前设备信息（根据实际场景调整）
     const mainCabinet = deviceStore.getMainCabinet;
 
+    // 位置必填校验
+    if (!toLocationId.value) {
+      message.error('请选择目标位置');
+      return;
+    }
+
     // 调用API
-    const { data } = await createTakeAndReturnLogApi({
+    const { data, error } = await createTakeAndReturnLogApi({
       cabinetID: mainCabinet.id!,
       userID,
       openDoorTime:
@@ -574,8 +587,27 @@ const handleSubmit = async () => {
       closeDoorTime:
         inventoryStore.inventoryInfo[mainCabinet.macAddress!]?.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
       takeList,
-      returnList
+      returnList,
+      from_location_id: String(mainCabinet.id || ''),
+      to_location_id: toLocationId.value
     });
+
+    if (error) {
+      // 409 from/to 与快照不一致：提供友好提示与一键复制冲突RFID
+      if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
+        const rfids: string[] = (error as any).data.rfids;
+        try {
+          await navigator?.clipboard?.writeText?.(rfids.join('\n'));
+          window.$message?.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
+        } catch (_) {
+          // 复制失败时降级为仅提示
+          window.$message?.error(error.msg || '位置不一致，建议按位置/按柜分批提交');
+        }
+      } else {
+        window.$message?.error(error.msg || '提交失败');
+      }
+      return;
+    }
 
     window.$message?.success('提交成功');
     tableData.value = []; // 清空表格数据

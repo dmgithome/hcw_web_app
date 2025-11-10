@@ -1310,8 +1310,8 @@ const isCardVisible = (index: number) => {
 
   if (!currentUserRole.value) return false;
 
-  // 管理员和运维人员可见全部
-  if (['admin', '管理员', '运维人员'].includes(currentUserRole.value)) return true;
+  // super/管理员/运维人员 可见全部
+  if (['super', 'admin', '管理员', '运维人员'].includes(currentUserRole.value)) return true;
   const cardPermissions = {
     0: true, // 库存查询
     1: true, // 记录查询

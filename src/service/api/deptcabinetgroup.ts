@@ -15,10 +15,7 @@ export const updateCabinetGroup = (data: DeptCabinetGroup.UpdateCabinetGroupPara
   return request.post<DeptCabinetGroup.UpdateCabinetGroupResponse>('/api/cabinet/updateCabinetGroup', data);
 };
 
-// 获取科室列表
-export const getDepartmentList = () => {
-  return request.post<DeptCabinetGroup.DepartmentList>('/api/cabinet/getDepartmentInfoFromSpd');
-};
+
 
 // (spd)获取仓库列表√
 export const getAllRepositoryTree = () => {
@@ -38,4 +35,13 @@ export const deleteCabinetByID = (params: DeptCabinetGroup.DeleteCabinetInfoPara
 // 设置为主柜
 export const setAsMainCabinet = (params: DeptCabinetGroup.SetMainCabinetParams) => {
   return request.get<DeptCabinetGroup.Response>('/api/cabinet/setAsMainCabinet', { params });
+};
+
+// 解除绑定SPD仓库（走服务端转发，遵循现有SPD分组风格）
+export const unbindSpdWarehouse = (sdCode: string) => {
+  // 与 getAllRepositoryTree 同一分组：/api/spd/*
+  return request.post<{ status: number; message?: string; data?: any }>(
+    '/api/spd/unbindRepository',
+    { sdCode }
+  );
 };

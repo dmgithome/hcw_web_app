@@ -1,5 +1,8 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
+    <div class="mb-2">
+      <LocationSelect v-model="targetLocationId" />
+    </div>
     <n-data-table
       :columns="createColumns()"
       :row-key="row => String(row.id)"
@@ -31,6 +34,7 @@ import { paginateSize } from '@/settings/table-paginate';
 import { createTableHeader } from '@/composables/table-header';
 import { useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
+import LocationSelect from '@/components/location/LocationSelect.vue';
 
 const message = useMessage();
 const authStore = useAuthStore();
@@ -59,6 +63,7 @@ const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
 const loading = ref(false);
+const targetLocationId = ref<string>('');
 // 定义查询参数
 const searchParams = ref({
   // 修改为新的查询参数
@@ -413,16 +418,29 @@ const handleSubmit = async () => {
         .filter(Boolean)
         .sort()[0] || dayjs().format('YYYY-MM-DD HH:mm:ss');
 
+      if (!targetLocationId.value) {
+        message.error('请选择目标位置');
+        loading.value = false;
+        return;
+      }
       const { error } = await createTakeAndReturnLogApi({
         cabinetID: cid,
         userID,
         openDoorTime: earliest,
         closeDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
         takeList,
-        returnList: []
+        returnList: [],
+        from_location_id: String(cid),
+        to_location_id: targetLocationId.value
       });
       if (error) {
-        message.error(`提交柜体(${cid})失败：${error}`);
+        if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
+          const rfids: string[] = (error as any).data.rfids;
+          try { await navigator?.clipboard?.writeText?.(rfids.join('\n')); } catch(_) {}
+          message.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
+        } else {
+          message.error(`提交柜体(${cid})失败：${error.msg || ''}`);
+        }
         return;
       }
     }

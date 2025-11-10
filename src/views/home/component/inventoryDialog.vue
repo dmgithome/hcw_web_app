@@ -51,6 +51,9 @@
             :max-height="'70vh'"
           />
 
+          <div class="mb-3">
+            <LocationSelect v-model="toLocationId" />
+          </div>
           <template #footer>
             <div class="flex justify-between items-center">
               <div v-for="(info, MAC) in inventoryStore.inventoryInfo" :key="MAC" class="flex gap-2">
@@ -127,6 +130,7 @@ import { NButton, useMessage } from 'naive-ui';
 import { debounce } from 'lodash-es';
 import dayjs from 'dayjs';
 import { createTakeAndReturnLogApi } from '@/service/api';
+import LocationSelect from '@/components/location/LocationSelect.vue';
 import { ManagementTakeOrReturn } from '@/typings/stock.d';
 import { useAuthStore, useInventoryStore, useDeviceStore, useSystemStore } from '~/src/store';
 
@@ -149,6 +153,7 @@ const message = useMessage();
 const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
+const toLocationId = ref<string>('');
 // 新增状态
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
 const showNotInStockDialog = ref<boolean>(false);
@@ -310,7 +315,8 @@ function handleRemove(row: InventoryItem) {
 
 async function handleSubmit(mac?: string) {
   try {
-    inventoryStore.submitTakeOrResult(mac);
+    // 将 from/to 注入 store 的提交流程（若 store 内部落到 createTakeAndReturnLogApi）
+    await inventoryStore.submitTakeOrResult(mac, { to_location_id: toLocationId.value });
     // 清空表格和计数
     // tableData.value = [];
     // takeCount.value = 0;
