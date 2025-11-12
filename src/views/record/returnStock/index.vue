@@ -105,8 +105,8 @@ import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/ap
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
-import type { SystemManagement } from '~/src/typings/api';
 import HandleDialog from './component/dialog.vue';
+import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -129,15 +129,11 @@ const searchParams = ref<SearchParams>({
   date: null,
   type: null
 });
-
 // 退库人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
-// 定义获取用户选项方法
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }

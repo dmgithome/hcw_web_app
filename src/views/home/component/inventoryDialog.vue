@@ -52,7 +52,7 @@
           />
 
           <div class="mb-3">
-            <LocationSelect v-model="toLocationId" />
+            <LocationSelect v-model="toLocationId" auto-fill-default />
           </div>
           <template #footer>
             <div class="flex justify-between items-center">

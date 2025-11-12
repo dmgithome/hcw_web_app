@@ -18,7 +18,6 @@
           </div>
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">确认人</label>
-            <!-- 设置下拉框宽度 -->
             <n-select
               v-model:value="searchParams.userID"
               :options="userOptions"
@@ -89,18 +88,19 @@ import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { createTableHeader } from '@/composables/table-header';
 import HandleDialog from './component/dialog.vue';
+import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
   confirmType: string | null; // 改为string类型以兼容n-select组件
-  userID: number | undefined;
+  userID: number | null;
   date: [number, number] | null;
 }
 
 // 搜索参数
 const searchParams = ref<SearchParams>({
   confirmType: null,
-  userID: undefined,
+  userID: null,
   date: null
 });
 
@@ -113,12 +113,9 @@ const ConfirmTypeOptions = ref([
 
 // 确认人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
-// 定义获取用户选项方法
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }
@@ -126,8 +123,6 @@ const fetchUserOptions = async () => {
     console.error('获取用户数据失败:', error);
   }
 };
-
-// 删除货柜选项，因为取用归还确认记录不需要货柜筛选
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
@@ -283,7 +278,7 @@ const search = async () => {
 const resetSearch = () => {
   searchParams.value = {
     confirmType: null,
-    userID: undefined,
+    userID: null,
     date: null
   };
   search();

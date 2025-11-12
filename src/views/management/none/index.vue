@@ -81,7 +81,7 @@
         入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
       </div>
       <div class="flex items-center gap-2" style="width: 40%">
-        <LocationSelect v-model="targetLocationId" />
+        <LocationSelect v-model="targetLocationId" auto-fill-default />
       </div>
     </div>
     <!-- 取消开门控件，避免与顶栏操作区叠加遮挡，保持与读码取用一致布局 -->

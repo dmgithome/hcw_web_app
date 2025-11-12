@@ -42,10 +42,8 @@ interface SearchParams {
    * 耗材名称，名称
    */
   name: string | null;
-  /**
-   * 用户ID
-   */
-  userID: number | null;
+  /** 用户ID */
+  userID?: number | null;
   /**
    * 唯一码
    */
@@ -63,15 +61,11 @@ const searchParams = ref<SearchParams>({
   rfid: null,
   date: null
 });
-
 // 取用人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
-// 定义获取用户选项方法
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }
@@ -79,12 +73,6 @@ const fetchUserOptions = async () => {
     console.error('获取用户数据失败:', error);
   }
 };
-
-// 在组件挂载时调用获取用户选项方法和search方法
-onMounted(async () => {
-  await fetchUserOptions();
-  search();
-});
 // 取用货柜选项
 const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
 
@@ -143,8 +131,8 @@ const search = async () => {
   try {
     const response = await fetchTimeoutUnreturnedConsumables({
       // 左侧的变量名需要和api.d.ts中定义的一样
-      userID: searchParams.value.userID,
       cabinetID: searchParams.value.cabinetID,
+      userID: searchParams.value.userID ?? null,
       name: searchParams.value.name,
       rfid: searchParams.value.rfid,
       date: searchParams.value.date
@@ -181,7 +169,6 @@ const resetSearch = () => {
   searchParams.value = {
     cabinetID: null,
     name: null,
-    userID: null,
     rfid: null,
     date: null
   };

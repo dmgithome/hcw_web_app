@@ -107,10 +107,12 @@ import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/api/record';
-import { fetchUserSelectData } from '@/service/api/system';
+// 移除无用的用户下拉接口调用
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
+import { fetchUserSelectData } from '@/service/api/system';
 import { createTableHeader } from '@/composables/table-header';
 import HandleDialog from './component/dialog.vue';
+import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -135,15 +137,12 @@ const searchParams = ref<SearchParams>({
   date: null,
   type: null
 });
-
 // 入库上架人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
 // 定义获取用户选项方法
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }

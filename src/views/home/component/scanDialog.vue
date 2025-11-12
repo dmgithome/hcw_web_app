@@ -89,7 +89,7 @@
 
           <!-- 目标位置选择（取用/归还的 to_location） -->
           <div class="mb-2">
-            <LocationSelect v-model="toLocationId" />
+            <LocationSelect v-model="toLocationId" auto-fill-default />
           </div>
 
           <!-- 底部按钮区域 - 调整布局：左侧为取用/归还按钮，右侧为确认提交和开门按钮 -->

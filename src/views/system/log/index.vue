@@ -7,7 +7,6 @@
         <div class="grid grid-cols-4 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">操作人</label>
-            <!-- 设置下拉框宽度 -->
             <n-select
               v-model:value="searchParams.userID"
               :options="userOptions"
@@ -128,12 +127,6 @@ const searchParams = ref<SearchParams>({
 // 操作人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 
-// 操作类型选项
-const typeOptions = ref([
-  { label: '登录', value: 'login' },
-  { label: '登出', value: 'logout' }
-]);
-
 // 定义获取用户选项方法
 const fetchUserOptions = async () => {
   try {
@@ -146,6 +139,12 @@ const fetchUserOptions = async () => {
     console.error('获取用户数据失败:', error);
   }
 };
+// 操作类型选项
+const typeOptions = ref([
+  { label: '登录', value: 'login' },
+  { label: '登出', value: 'logout' }
+]);
+
 
 // 操作方式选项
 const wayOptions = ref([
@@ -173,7 +172,6 @@ const wayOptions = ref([
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
   await fetchUserOptions();
-  //   await fetchCabinetOptions();
   search();
 });
 

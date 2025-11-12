@@ -1,7 +1,7 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
     <div class="mb-2">
-      <LocationSelect v-model="targetLocationId" />
+      <LocationSelect v-model="targetLocationId" auto-fill-default />
     </div>
     <n-data-table
       :columns="createColumns()"

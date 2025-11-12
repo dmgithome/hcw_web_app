@@ -6,7 +6,6 @@
         <div class="grid grid-cols-5 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 4rem">取用人</label>
-            <!-- 设置下拉框宽度 -->
             <n-select
               v-model:value="searchParams.userID"
               :options="userOptions"
@@ -87,8 +86,8 @@ import { fetchOutboundRecordList, Type } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
-import type { SystemManagement } from '~/src/typings/api';
 import HandleDialog from './component/dialog.vue';
+import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -105,15 +104,11 @@ const searchParams = ref<SearchParams>({
   recordOrderNumber: null,
   date: null
 });
-
 // 取用人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
-// 定义获取用户选项方法
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
-
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
     }

@@ -6,16 +6,6 @@
         <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
         <div class="grid grid-cols-4 gap-4">
           <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">申领人</label>
-            <!-- 设置下拉框宽度 -->
-            <n-select
-              v-model:value="searchParams.userID"
-              :options="userOptions"
-              placeholder="请选择"
-              style="width: 180px"
-            />
-          </div>
-          <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">申领类型</label>
             <!-- 设置下拉框宽度 -->
             <n-select
@@ -93,14 +83,12 @@ import { paginateSize } from '@/settings/table-paginate';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import type { Type, Result } from '@/service/api/record';
 import { fetchApplicationOrderRecordList } from '@/service/api/record';
-import { fetchUserSelectData } from '@/service/api/system';
+// 移除无用的用户下拉接口调用
 import { createTableHeader } from '@/composables/table-header';
-import type { SystemManagement } from '~/src/typings/api';
 import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
-  userID: number | null;
   type: string | null;
   result: string | null;
   orderNo: string | null;
@@ -109,31 +97,14 @@ interface SearchParams {
 
 // 搜索参数
 const searchParams = ref<SearchParams>({
-  userID: null,
   type: null,
   result: null,
   orderNo: null,
   date: null
 });
 
-// 申领人选项
-const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
-// 定义获取用户选项方法
-const fetchUserOptions = async () => {
-  try {
-    const response = await fetchUserSelectData();
-    if (response.data && Array.isArray(response.data)) {
-      userOptions.value = response.data;
-    }
-  } catch (error) {
-    console.error('获取用户数据失败:', error);
-  }
-};
-
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
-  await fetchUserOptions();
   search();
 });
 
@@ -241,7 +212,6 @@ interface ApplicationRecordItem {
 const search = async () => {
   try {
     const response = await fetchApplicationOrderRecordList({
-      userID: searchParams.value.userID,
       orderNo: searchParams.value.orderNo,
       date: searchParams.value.date
         ? [
@@ -276,7 +246,6 @@ const search = async () => {
 // 重置方法
 const resetSearch = () => {
   searchParams.value = {
-    userID: null,
     type: null,
     result: null,
     orderNo: null,

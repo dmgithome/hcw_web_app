@@ -7,7 +7,6 @@
         <div class="grid grid-cols-4 gap-6">
           <div class="flex items-center">
             <label class="mr-2" style="width: 5rem">取用人</label>
-            <!-- 设置下拉框宽度 -->
             <n-select
               v-model:value="searchParams.userID"
               :options="userOptions"
@@ -115,22 +114,6 @@ const searchParams = ref<SearchParams>({
   date: null
 });
 
-// 取用人选项
-const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
-// 定义获取用户选项方法
-const fetchUserOptions = async () => {
-  try {
-    const response = await fetchUserSelectData();
-
-    if (response.data && Array.isArray(response.data)) {
-      userOptions.value = response.data;
-    }
-  } catch (error) {
-    console.error('获取用户数据失败:', error);
-  }
-};
-
 // 取用货柜选项
 const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
 
@@ -144,6 +127,19 @@ const fetchCabinetOptions = async () => {
     }
   } catch (error) {
     console.error('获取货柜数据失败:', error);
+  }
+};
+
+// 取用人选项与货柜选项
+const userOptions = ref<SystemManagement.UserSelectData[]>([]);
+const fetchUserOptions = async () => {
+  try {
+    const response = await fetchUserSelectData();
+    if (response.data && Array.isArray(response.data)) {
+      userOptions.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取用户数据失败:', error);
   }
 };
 

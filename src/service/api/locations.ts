@@ -5,6 +5,7 @@ export interface LocationItem {
   name: string;
   type?: string | null;
   is_active: boolean;
+  is_default_inbound_return?: boolean;
   description?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -40,4 +41,14 @@ export function updateLocation(
  */
 export function patchLocationStatus(id: string, is_active: boolean) {
   return request.post(`/api/locations/status`, undefined, { params: { id, is_active: is_active ? 1 : 0 } });
+}
+
+/** 设置/取消 全局唯一的默认入库/归还地点 */
+export function setDefaultLocation(body: { location_id: string; enabled: boolean }) {
+  return request.post(`/api/locations/set_default`, body);
+}
+
+/** 获取当前默认入库/归还地点（若无则返回 null） */
+export function getDefaultLocation() {
+  return request.get<{ id: string; name: string } | null>(`/api/locations/default`);
 }

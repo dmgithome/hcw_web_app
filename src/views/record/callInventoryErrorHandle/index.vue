@@ -95,10 +95,9 @@ import dayjs from 'dayjs';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchCallInventoryErrorHandleRecordList } from '@/service/api/record';
-import { fetchUserSelectData } from '@/service/api/system';
+// 移除无用的用户下拉接口调用
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
-import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -123,21 +122,6 @@ const ErrorTypeOptions = ref([
   // 可根据实际情况添加更多选项
 ]);
 
-// 取用人选项
-const userOptions = ref<SystemManagement.UserSelectData[]>([]);
-
-// 定义获取用户选项方法
-const fetchUserOptions = async () => {
-  try {
-    const response = await fetchUserSelectData();
-
-    if (response.data && Array.isArray(response.data)) {
-      userOptions.value = response.data;
-    }
-  } catch (error) {
-    console.error('获取用户数据失败:', error);
-  }
-};
 
 // 取用货柜选项
 const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
@@ -157,7 +141,6 @@ const fetchCabinetOptions = async () => {
 
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
-  await fetchUserOptions();
   await fetchCabinetOptions();
   search();
 });

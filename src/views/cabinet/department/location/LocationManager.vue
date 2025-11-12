@@ -36,7 +36,7 @@
 <script setup lang="ts">
 import { h, onMounted, ref, computed } from 'vue';
 import { useMessage, NButton, NSwitch } from 'naive-ui';
-import { listLocations, createLocation, updateLocation, patchLocationStatus, type LocationItem } from '@/service/api/locations';
+import { listLocations, createLocation, updateLocation, patchLocationStatus, setDefaultLocation, type LocationItem } from '@/service/api/locations';
 
 const message = useMessage();
 
@@ -75,6 +75,26 @@ const columns = [
           }
         }
       });
+    }
+  },
+  {
+    title: '默认入库/归还',
+    key: 'is_default_inbound_return',
+    render(row: LocationItem) {
+      return h(NSwitch, {
+        value: !!row.is_default_inbound_return,
+        async onUpdateValue(v: boolean) {
+          try {
+            // 开启：全局唯一 -> 服务端负责清零其它行
+            await setDefaultLocation({ location_id: row.id, enabled: v });
+            message.success(v ? '已设为默认' : '已取消默认');
+            // 刷新以反映唯一性
+            await fetchList();
+          } catch (e: any) {
+            message.error(e?.msg || '更新默认失败');
+          }
+        }
+      })
     }
   },
   { title: '备注', key: 'description' },
