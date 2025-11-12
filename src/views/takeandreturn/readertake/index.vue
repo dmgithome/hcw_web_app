@@ -348,6 +348,8 @@ function handletMqttMessage() {
     const t = payload?.Type;
     if (t === 'fast_inventory_start') {
       if (isAwaitingStartAck.value) ackStart();
+      // 收到设备确认后，结束“启动中”状态
+      isStarting.value = false;
       isInventoryBusy.value = true;
       message.info('盘点开始');
       // 会话开始：复位缓冲与弹窗开关
@@ -358,7 +360,9 @@ function handletMqttMessage() {
       showExceptionDialog.value = false;
     }
     if (t === 'fast_inventory_end') {
+      // 盘点结束：解除忙态并确保启动态复位
       isInventoryBusy.value = false;
+      isStarting.value = false;
       message.success('盘点结束');
       // 会话结束：若存在异常，合并一次性弹窗
       if (!exceptionDialogShownInSession.value) {

@@ -238,6 +238,7 @@ import { inventoryApiByIP } from '@/service/api';
 import type { ManagementSingle } from '@/typings/stock.d';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import WarningDialog from './components/warningDialog.vue'; // 新增导入
+import { normalizeEpc } from '@/utils/epc';
 
 interface OrderInboundData {
   orderNumber: number;
@@ -301,9 +302,8 @@ const activeOrder = ref<string[]>([]); // 严格使用字符串类型匹配订�
 const activeItem = ref<number | null>(null); // 使用数字类型匹配子项索引
 const selectedOrder = ref<ApiWarehousingOrder.Datum>(); // 选中的订单
 const targetLocationId = ref<string>('');
-const showScannerInput = computed(() => {
-  return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
-});
+// 并存模式：始终允许扫码输入（UI 与监听始终可用）
+const showScannerInput = computed(() => true);
 const searchBarcode = ref('');
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
@@ -460,9 +460,8 @@ function handleTagData(tagData: any) {
 function subscribeMQTT() {
   // 订阅主题
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, payload => {
-    const EPC = payload.EPC.replace(/\s+/g, '') // 去除所有空格
-      .replace(/0{2}$/, '') // 去除最后导零
-      .padStart(18, '0');
+    const raw = String(payload?.EPC ?? '');
+    const EPC = normalizeEpc(raw);
 
     if (EPC && !EPCList.value.includes(EPC)) {
       EPCList.value.push(EPC);
@@ -475,10 +474,14 @@ function subscribeMQTT() {
   });
 
   // 盘点开始/结束
+  // 盘点状态：仅在本页为当前盘点模式时处理，避免多页重复 toast
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, payload => {
     const t = payload?.Type;
+    if (systemStore.inventoryType !== 'inbound') return;
     if (t === 'fast_inventory_start') {
       if (isAwaitingStartAck.value) ackStart();
+      // 收到开始确认，结束“启动中”
+      isStarting.value = false;
       isInventoryBusy.value = true;
       // 会话开始：清空上次异常
       errorTags.value = [];
@@ -486,7 +489,9 @@ function subscribeMQTT() {
       message.info('盘点开始');
     }
     if (t === 'fast_inventory_end') {
+      // 盘点结束：忙态与启动态一并复位
       isInventoryBusy.value = false;
+      isStarting.value = false;
       message.success('盘点结束');
       if (errorTags.value.length > 0) showExceptionDialog.value = true;
     }
@@ -630,6 +635,14 @@ const handleInputBlur = () => {
   }
 };
 
+// 防重复订阅：keep-alive 场景下 activated 多次触发，需保证只订一次
+let mqttBound = false;
+function ensureMqttBound() {
+  if (mqttBound) return;
+  subscribeMQTT();
+  mqttBound = true;
+}
+
 onMounted(async () => {
   systemStore.updateInventoryType('inbound');
   // 清空数据
@@ -639,22 +652,16 @@ onMounted(async () => {
   orders.value = [];
   EPCList.value = [];
   await fetchOrders();
-  // showModal.value = false;
-  if (showScannerInput.value) {
-    // 扫码
-    window.addEventListener('keydown', handleGlobalKeydown);
-    handleInputBlur();
-  } else {
-    subscribeMQTT();
-  }
+  // 启用并存：同时启用扫码监听与MQTT订阅
+  window.addEventListener('keydown', handleGlobalKeydown);
+  handleInputBlur();
+  ensureMqttBound();
 });
 
 onUnmounted(() => {
-  if (showScannerInput.value) {
-    window.removeEventListener('keydown', handleGlobalKeydown);
-  } else {
-    mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
-  }
+  // 并存：统一清理两类监听
+  window.removeEventListener('keydown', handleGlobalKeydown);
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   systemStore.updateInventoryType('other');
   inboundData.value = {};
 });
@@ -662,9 +669,8 @@ onUnmounted(() => {
 // keep-alive：切换激活恢复
 onActivated(() => {
   systemStore.updateInventoryType('inbound');
-  if (!showScannerInput.value) {
-    subscribeMQTT();
-  }
+  // 避免重复订阅
+  ensureMqttBound();
 });
 onDeactivated(() => {
   systemStore.updateInventoryType('other');

@@ -12,6 +12,7 @@ try {
   CapacitorHttp = cap?.CapacitorHttp;
 } catch (_) {}
 import { getToken } from '@/store/modules/auth/helpers';
+import { transformRequestData } from '@/utils';
 import { useBoolean, useLoading } from '@/hooks';
 import { useNetworkStore } from '@/store/modules/network';
 import { getPinia } from '@/store';
@@ -326,6 +327,12 @@ async function getRequestResponse(params: {
     const token = getToken();
     if (token && !headers['Authorization']) headers['Authorization'] = `Bearer ${token}`;
 
+    // 统一在 Native 通路也做一次数据反应式解包与序列化
+    const preparedData =
+      method === 'get' || method === 'delete'
+        ? undefined
+        : await transformRequestData(data, (headers as any)['Content-Type'] as any);
+
     const requestWithTimeout = () =>
       new Promise<any>((resolve, reject) => {
         let settled = false;
@@ -341,7 +348,7 @@ async function getRequestResponse(params: {
           url: fullUrl,
           method: method.toUpperCase(),
           headers,
-          data: method === 'get' || method === 'delete' ? undefined : data,
+          data: preparedData,
           params: config?.params as any,
           timeout: finalTimeout
         })

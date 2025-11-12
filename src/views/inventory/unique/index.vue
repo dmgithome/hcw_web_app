@@ -55,6 +55,31 @@
             />
           </div>
         </div>
+        <!-- 地点与库存状态筛选行（与按批号展示保持一致） -->
+        <div class="grid grid-cols-5 gap-6 mt-4">
+          <div class="flex items-center">
+            <label class="mr-2" style="width: 5rem">存放地点</label>
+            <n-select
+              v-model:value="searchParams.locationIdList"
+              multiple
+              :options="locationFilterOptions"
+              placeholder="请选择地点（默认全部）"
+              style="width: 240px"
+              @update:value="handleLocationSelectChange"
+            />
+          </div>
+          <div class="flex items-center">
+            <label class="mr-2" style="width: 5rem">库存状态</label>
+            <n-select
+              v-model:value="searchParams.statusList"
+              multiple
+              :options="statusFilterOptions"
+              placeholder="请选择库存状态"
+              style="width: 240px"
+              @update:value="handleStatusSelectChange"
+            />
+          </div>
+        </div>
         <div class="flex justify-end mt-18">
           <n-button type="primary" @click="search">查询</n-button>
           <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
@@ -62,7 +87,14 @@
       </n-form>
     </div>
     <!-- 表格区域 -->
-    <n-data-table :columns="columns" :data="inventoryList" :row-key="row => row.id" :virtual-scroll="true" :max-height="'70vh'" @update:sorter="handleSorter" />
+    <n-data-table
+      :columns="columns"
+      :data="inventoryList"
+      :row-key="row => row.id"
+      :virtual-scroll="true"
+      :max-height="'70vh'"
+      @update:sorter="handleSorter"
+    />
   </div>
   <TablePaginate
     :total="pagination.totalItems"
@@ -81,6 +113,7 @@ import { createTableHeader } from '@/composables/table-header';
 import { paginateSize } from '@/settings/table-paginate';
 // 引入 fetchInventoryList 方法
 import { fetchInventoryList } from '@/service/api/inventory';
+import { request } from '@/service/request';
 
 // 耗材状态选项
 const statusOptions = [
@@ -88,6 +121,16 @@ const statusOptions = [
   { label: '效期预警', value: 'nearExpiry' },
   { label: 'spd系统已停用', value: 'stop' }
 ];
+// 库存状态筛选（表单）
+const statusFilterOptions = [
+  { label: '全部', value: 'ALL' },
+  { label: '在库', value: 'inStock' },
+  { label: '取用', value: 'taken' },
+  { label: '已消耗', value: 'consumed' },
+  { label: '消耗退回', value: 'usedReturn' }
+];
+// 地点筛选项
+const locationFilterOptions = ref<{ label: string; value: number | string }[]>([{ label: '全部', value: 'ALL' }]);
 
 // 日期范围选项
 const dateRangeOptions = [
@@ -130,7 +173,9 @@ const searchParams = ref({
   pagesize: pagination.value.pageSize,
   searchType: 'rfid',
   orderbyName: ['code'],
-  orderbyDirection: [0]
+  orderbyDirection: [0],
+  statusList: ['inStock'],
+  locationIdList: [] as number[]
 });
 const handlePageChange = (newPage: number) => {
   pagination.value.currentPage = newPage;
@@ -145,11 +190,7 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
     key: 'index',
     render: (_, index) => index + 1
   },
-  {
-    title: () => createTableHeader('货柜名称'),
-    key: 'cabinet.name',
-    render: row => row.cabinet?.name || '-'
-  },
+  { title: () => createTableHeader('存放地点'), key: 'locationName', render: row => row.locationName || '-' },
   {
     title: () => createTableHeader('耗材子编码'),
     key: 'code',
@@ -157,6 +198,25 @@ const columns: DataTableColumns<InventoryManagement.InventoryTableColumn> = [
       multiple: 1 // 设置排序优先级为最高
     },
     sortOrder: () => getSortOrder('code')
+  },
+  {
+    title: () => createTableHeader('库存状态'),
+    key: 'status',
+    render(row) {
+      const map: Record<string, string> = {
+        inStock: 'background:#18a058;color:#fff',
+        taken: 'background:#2080f0;color:#fff',
+        consumed: 'background:#909399;color:#fff',
+        usedReturn: 'background:#f0a020;color:#fff'
+      };
+      const labelMap: Record<string, string> = {
+        inStock: '在库',
+        taken: '取用',
+        consumed: '已消耗',
+        usedReturn: '消耗退回'
+      };
+      return h('span', { style: `display:inline-block;padding:2px 6px;border-radius:4px;${map[row.status] || ''}` }, labelMap[row.status] || row.status);
+    }
   },
   {
     title: () => createTableHeader('耗材名称'),
@@ -274,7 +334,12 @@ const resetSearch = () => {
     pagesize: pagination.value.pageSize,
     searchType: 'rfid',
     orderbyName: ['code'],
-    orderbyDirection: [0]
+    orderbyDirection: [0],
+    statusList: ['inStock'],
+    // 默认全部地点，避免空数组导致接口查询不到
+    locationIdList: locationFilterOptions.value
+      .filter(o => o.value !== 'ALL')
+      .map(o => o.value as number)
   };
   // 同时重置分页器的当前页
   pagination.value.currentPage = 1;
@@ -282,9 +347,31 @@ const resetSearch = () => {
 };
 // 库存列表
 const inventoryList = ref<InventoryManagement.InventoryTableColumn[]>([]);
-// 在组件挂载时调用 search 方法
-onMounted(() => {
+const handleStatusSelectChange = (vals: any[]) => {
+  const ALL = ['inStock','taken','consumed','usedReturn'];
+  const v = Array.isArray(vals) ? vals.slice() : [];
+  if (v.includes('ALL')) searchParams.value.statusList = ALL;
+  else if (v.length === 0) searchParams.value.statusList = ['inStock'];
+  else searchParams.value.statusList = v as any;
   search();
+};
+
+const handleLocationSelectChange = (vals: Array<number|string>) => {
+  const allIds = locationFilterOptions.value.filter(o => o.value !== 'ALL').map(o => o.value as number);
+  if (Array.isArray(vals) && vals.includes('ALL')) searchParams.value.locationIdList = allIds as any;
+  else if (!vals || vals.length === 0) searchParams.value.locationIdList = allIds as any;
+  else searchParams.value.locationIdList = vals.filter(v => v !== 'ALL');
+  search();
+};
+
+onMounted(() => {
+  request.get<any>('/api/locations/list').then(res => {
+    const items = (res.data?.items || []) as Array<{ id: number; name: string }>;
+    locationFilterOptions.value = [{ label: '全部', value: 'ALL' }].concat(items.map(i => ({ label: i.name, value: i.id })));
+    searchParams.value.locationIdList = items.map(i => i.id);
+  }).finally(() => {
+    search();
+  });
 });
 </script>
 

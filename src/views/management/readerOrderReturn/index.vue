@@ -197,6 +197,7 @@ import {
 } from '~/src/service'; // 导入API函数
 import { useSystemStore, useMqttStore, useDeviceStore, useAuthStore } from '~/src/store'; // 导入store
 import LocationSelect from '@/components/location/LocationSelect.vue';
+import { normalizeEpc } from '@/utils/epc';
 
 const inventoryStore = useInventoryStore();
 
@@ -283,9 +284,8 @@ const statisticsData = ref({
   materialCount: 0 // 退货耗材数
 });
 // 当前盘点方式是否为扫描器
-const showScannerInput = computed(() => {
-  return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
-});
+// 并存模式：始终启用扫码输入
+const showScannerInput = computed(() => true);
 
 const scannerInput = ref('');
 const scannerInputRef = ref<HTMLInputElement>();
@@ -590,19 +590,14 @@ function handleMqttMessage() {
    * 1. RFID模式：通过MQTT监听RFID标签扫描
    * 2. scanner模式：通过手动扫码输入条码
    */
-  if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
-    return;
-  }
+  // 并存：不再基于系统设置早退，始终启用订阅
   // 订阅RFID标签消息，当用户取出耗材时，RFID读取器会发送标签信息
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
     if (systemStore.inventoryType === 'hasReturn') {
       // 确认当前是退库模式
       const { EPC: rawEPC, IP: MAC } = payload;
       // 处理EPC数据格式
-      const EPC = rawEPC
-        .replace(/\s+/g, '') // 去除所有空格
-        .replace(/0{2}$/, '') // 去除前后导零
-        .padStart(18, '0'); // 补充前导零到16位长度
+      const EPC = normalizeEpc(String(rawEPC ?? ''));
 
       // 避免重复添加同一个EPC
       if (EPCList.value.includes(EPC)) {
@@ -629,17 +624,23 @@ function handleMqttMessage() {
     }
   });
   // 盘点开始/结束
+  // 盘点状态：仅在本页为当前盘点模式时处理，避免多页重复 toast
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, payload => {
     const t = payload?.Type;
+    if (systemStore.inventoryType !== 'hasReturn') return;
     if (t === 'fast_inventory_start') {
       if (isAwaitingStartAck.value) ackStart();
+      // 收到开始确认，结束“启动中”
+      isStarting.value = false;
       isInventoryBusy.value = true;
       unknownRFIDs.value.clear();
       showExceptionDialog.value = false;
       message.info('盘点开始');
     }
     if (t === 'fast_inventory_end') {
+      // 盘点结束：忙态与启动态一并复位
       isInventoryBusy.value = false;
+      isStarting.value = false;
       message.success('盘点结束');
       if (unknownRFIDs.value.size > 0) showExceptionDialog.value = true;
     }
@@ -813,6 +814,14 @@ const handleScannerInput = async () => {
 
 // 扫码器模式下的处理逻辑
 
+// 防重复订阅：keep-alive 场景下 activated 多次触发，需保证只订一次
+let mqttBound = false;
+function ensureMqttBound() {
+  if (mqttBound) return;
+  handleMqttMessage();
+  mqttBound = true;
+}
+
 // 组件挂载时的初始化
 onMounted(async () => {
   formData.value = {
@@ -832,37 +841,28 @@ onMounted(async () => {
    * 这是新增功能的关键：需要先获取系统设置中的盘点方式
    * 以决定使用RFID模式还是扫码模式
    */
-  if (!systemStore.systemSettings) {
-    await systemStore.initSystemSettings();
-  }
-  // 判断
-  if (!showScannerInput.value) {
-    handleMqttMessage(); // 调用MQTT监听方法
-  } else {
-    // 添加全局键盘事件监听
-    window.addEventListener('keydown', handleGlobalKeydown);
-    handleInputBlur();
-  }
+  // 并存：同时启用扫码监听与 MQTT 订阅
+  window.addEventListener('keydown', handleGlobalKeydown);
+  handleInputBlur();
+  ensureMqttBound();
 });
 
 // 组件卸载时清理
 onUnmounted(() => {
-  // 重置库存类型
+  // 并存：统一清理
   window.removeEventListener('keydown', handleGlobalKeydown);
   systemStore.updateInventoryType('other');
   emit('clear-stock');
-  // 清理MQTT订阅
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS);
-  // 无需取消盘点结束监听
-
   inventoryStore.scanProgress = 0;
 });
 
 // keep-alive
 onActivated(() => {
   systemStore.updateInventoryType('hasReturn');
-  if (!showScannerInput.value) handleMqttMessage();
+  // 避免重复订阅
+  ensureMqttBound();
 });
 onDeactivated(() => {
   systemStore.updateInventoryType('other');

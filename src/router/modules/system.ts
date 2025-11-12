@@ -23,14 +23,7 @@ const system: AuthRoute.Route = {
       component: 'self',
       meta: { title: 'system_setting', icon: 'mdi:menu' }
     },
-    { name: 'system_user', path: '/system/user', component: 'self', meta: { title: 'system_user', icon: 'mdi:menu' } },
-    {
-      name: 'system_view-manager',
-      path: '/system/view-manager',
-      component: 'self',
-      meta: { title: 'system_view-manager', icon: 'mdi:menu' },
-      children: []
-    }
+    { name: 'system_user', path: '/system/user', component: 'self', meta: { title: 'system_user', icon: 'mdi:menu' } }
   ]
 };
 

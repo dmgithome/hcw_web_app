@@ -5,10 +5,7 @@ import { inventoryApiByIP } from '@/service/api';
 import type { MqttConfig } from '@/utils/mqtt/configStorage';
 import { sanitizeMqttConfig } from '@/utils/mqtt/configStorage';
 
-interface Subscription {
-  topic: string;
-  callback: (payload: any, topic: string) => void; // 添加topic参数
-}
+type MqttCallback = (payload: any, topic: string) => void;
 
 // 在非组件环境通过 window.$message 提示，避免 inject() 警告
 const getMessage = () => {
@@ -25,7 +22,8 @@ const message = getMessage();
 export const useMqttStore = defineStore('mqtt', {
   state: () => ({
     client: null as MQTTClient | null,
-    subscriptions: [] as Subscription[],
+    // 每主题维护一组回调，支持多订阅者并存
+    subscriptions: new Map<string, Set<MqttCallback>>(),
     isConnected: false,
     config: null as MqttConfig | null
   }),
@@ -91,28 +89,30 @@ export const useMqttStore = defineStore('mqtt', {
         this.initialize(next);
       }
     },
-    subscribe(topic: string, callback: (payload: any, topic: string) => void) {
-      // 避免重复订阅
-      const exists = this.subscriptions.some(sub => sub.topic === topic);
-      if (!exists) {
-        this.subscriptions.push({ topic, callback });
-      } else {
-        this.subscriptions = this.subscriptions.map(sub => (sub.topic === topic ? { ...sub, callback } : sub));
-      }
-      if (this.client) {
-        this.client.subscribe(topic, (payload, t) => callback(payload, t));
-      }
+    subscribe(topic: string, callback: MqttCallback) {
+      // 每主题维护回调集合，防止覆盖与重复添加
+      const set = this.subscriptions.get(topic) ?? new Set<MqttCallback>();
+      if (!set.has(callback)) set.add(callback);
+      this.subscriptions.set(topic, set);
+      if (this.client) this.client.subscribe(topic, callback);
     },
     unsubscribe(topic: string) {
       if (!this.client) return;
-
-      this.client.unsubscribe(topic);
-      this.subscriptions = this.subscriptions.filter(sub => sub.topic !== topic);
+      const set = this.subscriptions.get(topic);
+      if (!set || set.size === 0) {
+        // 兼容原语义：仍然尝试退订底层
+        this.client.unsubscribe(topic);
+        this.subscriptions.delete(topic);
+        return;
+      }
+      // 移除该主题下所有已登记回调，并通知底层按回调退订
+      set.forEach(cb => this.client?.unsubscribe(topic, cb));
+      this.subscriptions.delete(topic);
     },
-    resubscribeAll(subscriptions: Subscription[] = this.subscriptions) {
+    resubscribeAll() {
       if (!this.client) return;
-      subscriptions.forEach(sub => {
-        this.client?.subscribe(sub.topic, (payload, topic) => sub.callback(payload, topic));
+      this.subscriptions.forEach((set, topic) => {
+        set.forEach(cb => this.client?.subscribe(topic, cb));
       });
     },
     // 柜门状态处理方法

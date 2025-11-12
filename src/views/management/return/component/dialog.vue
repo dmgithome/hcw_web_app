@@ -51,6 +51,32 @@
       :current-page="pagination.currentPage"
       @page-change="handlePageChange"
     />
+
+    <!-- 异常清单弹窗：与无单入库一致样式（分两组：冲突/异常） -->
+    <n-modal
+      :show="showExceptionDialog"
+      preset="dialog"
+      type="warning"
+      title="耗材异常提示"
+      style="width: auto"
+      @update:show="showExceptionDialog = $event"
+    >
+      <n-card title="" style="min-width: 45vw; max-width: 50vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-if="exceptionSummary.modeConflicts.length > 0" class="mb-2">
+          <div class="font-bold mb-1">取用未归还／不在库（不可退库）</div>
+          <div v-for="(item, i) in exceptionSummary.modeConflicts" :key="i">{{ item }}</div>
+        </div>
+        <div v-if="exceptionSummary.errorData.length > 0">
+          <div class="font-bold mb-1">异常耗材</div>
+          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-'+i">{{ item }}</div>
+        </div>
+        <template #footer>
+          <div class="flex justify-end">
+            <n-button type="primary" @click="showExceptionDialog = false">确认</n-button>
+          </div>
+        </template>
+      </n-card>
+    </n-modal>
   </div>
 </template>
 
@@ -80,23 +106,33 @@ const reasonOptions = ref([
 ]);
 
 // 扫码模式相关变量
-/**
- * 扫码模式功能变量
- * showScannerInput: 是否显示扫码输入框（根据系统设置中的inventoryCountingMethod判断）
- * searchBarcode: 扫码输入框的值
- * inputRef: 扫码输入框的引用，用于自动聚焦和软键盘控制
- * scanBuffer: 扫码缓冲区，用于全局键盘监听
- * isInputFocused: 输入框是否聚焦状态
- * scannedBarcodes: 已扫描的条码列表，用于防重复扫描
- */
-const showScannerInput = computed(() => {
-  return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
-});
+// 并存：始终显示扫码输入框并启用键盘监听
+const showScannerInput = computed(() => true);
 const searchBarcode = ref('');
 const inputRef = ref<HTMLInputElement>();
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
+
+// 异常清单缓冲与弹窗（对齐无单入库）
+const showExceptionDialog = ref(false);
+const exceptionSummary = ref<{ modeConflicts: string[]; errorData: string[] }>({ modeConflicts: [], errorData: [] });
+const exceptionBuffer = ref({
+  modeConflicts: new Set<string>(),
+  errorData: new Set<string>()
+});
+function pushException(opts: { mode?: 'conflict' | 'error'; lines: string[]; openNow?: boolean }) {
+  const { mode = 'error', lines, openNow } = opts;
+  const set = mode === 'conflict' ? exceptionBuffer.value.modeConflicts : exceptionBuffer.value.errorData;
+  lines.filter(Boolean).forEach(l => set.add(l));
+  if (openNow) {
+    exceptionSummary.value = {
+      modeConflicts: Array.from(exceptionBuffer.value.modeConflicts),
+      errorData: Array.from(exceptionBuffer.value.errorData)
+    } as any;
+    showExceptionDialog.value = true;
+  }
+}
 
 // 退库数据表格
 const tableData = ref<
@@ -109,7 +145,7 @@ const tableData = ref<
     code: string;
     brand: string;
     spec: string;
-    manufacture: string;
+    manufacturer: string;
     cabinetName: string;
   }[]
 >([]);
@@ -193,11 +229,7 @@ const handleSearch = async () => {
   const currentBarcode = searchBarcode.value;
   searchBarcode.value = ''; // 清空输入框以便下次扫码
 
-  // 检查是否已经扫描过
-  if (scannedBarcodes.value.includes(currentBarcode)) {
-    message.warning('该耗材已存在，无需重复添加');
-    return;
-  }
+  // 与取用/归还对齐：不基于“条码字符串”去重，改为以表格中的 RFID 去重
 
   try {
     // 调用扫码API
@@ -209,23 +241,27 @@ const handleSearch = async () => {
       // 处理返回的数据
       const { takeList, errorData, notInStockData, returnList } = data;
 
-      // 处理正常的退库数据
+      // 处理正常的退库数据（照抄取用对话框实现）
       if (takeList && takeList.length > 0) {
-        const newItems = takeList
-          .map((item: any) => ({
-            ...item,
-            cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
-            number: 1, // 设置退库数量默认值为1
-            returnQuantity: 1
-          }))
-          .filter(newItem => !tableData.value.some(existingItem => existingItem.rfid === newItem.rfid));
+        const normalized = takeList.map((item: any) => ({
+          id: Number(item.id),
+          rfid: String(item.rfid),
+          number: 1,
+          cabinetID: Number(item.cabinetID),
+          cabinetName: item.cabinetName || deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
+          name: item.name ?? '',
+          code: item.code ?? '',
+          spec: item.spec ?? '',
+          batch: item.batch ?? '',
+          brand: item.brand ?? '',
+          manufacturer: item.manufacturer ?? ''
+        }));
+        const existingRfids = new Set(tableData.value.map(i => String(i.rfid)));
+        const newItems = normalized.filter(n => !existingRfids.has(n.rfid));
 
         if (newItems.length > 0) {
-          tableData.value.unshift(...newItems);
-          scannedBarcodes.value.unshift(currentBarcode);
-          // Scanner模式下自动勾选新添加的耗材
-          // 注意：只有在scanner模式下才会自动勾选，RFID模式下需要手动勾选
-          // 确保row-key返回string类型以匹配checkedRowKeys的string[]类型
+          tableData.value = [...newItems, ...tableData.value];
+          // 扫码模式下自动勾选新添加的耗材
           if (showScannerInput.value) {
             const newItemIds = newItems.map(item => String(item.id));
             checkedRowKeys.value.unshift(...newItemIds);
@@ -237,15 +273,32 @@ const handleSearch = async () => {
           message.warning('该耗材已存在，无需重复添加！');
         }
       }
-      // 处理异常数据提醒
-      if (errorData && errorData.length > 0) {
-        message.warning(`发现 ${errorData.length} 个异常耗材`);
-      }
-      if (notInStockData && notInStockData.length > 0) {
-        message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
-      }
+      // 处理异常清单（与无单入库一致：弹窗一次性展示明细）
       if (returnList && returnList.length > 0) {
-        message.warning(`发现 ${returnList.length} 个取用未归还耗材`);
+        // 取用未归还/不在库 → 不可退库
+        const lines = returnList.map((it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还，不能退库`);
+        pushException({ mode: 'conflict', lines });
+      }
+      if (Array.isArray(notInStockData) && notInStockData.length > 0) {
+        const lines = notInStockData.map(rfid => `${rfid} 未入库，不能退库`);
+        pushException({ mode: 'error', lines });
+      }
+      if (Array.isArray(errorData) && errorData.length > 0) {
+        // errordata：已消耗 / 消耗退回，不可退库
+        const lines = errorData.map(rfid => `${rfid} 已消耗/消耗退回，不能退库`);
+        pushException({ mode: 'error', lines });
+      }
+      // 如存在任意异常，立即打开弹窗一次性展示
+      if (
+        (returnList && returnList.length > 0) ||
+        (Array.isArray(notInStockData) && notInStockData.length > 0) ||
+        (Array.isArray(errorData) && errorData.length > 0)
+      ) {
+        exceptionSummary.value = {
+          modeConflicts: Array.from(exceptionBuffer.value.modeConflicts),
+          errorData: Array.from(exceptionBuffer.value.errorData)
+        } as any;
+        showExceptionDialog.value = true;
       }
       // 如果没有任何有效数据
       if (
@@ -273,7 +326,7 @@ const props = defineProps<{
     code: string;
     brand: string;
     spec: string;
-    manufacture: string;
+    manufacturer: string;
     cabinetName?: string;
     expiryStatus?: string;
   }[];
@@ -302,7 +355,7 @@ type ConsumablesItem = {
   spec: string;
   batch: string;
   brand: string;
-  manufacture: string;
+  manufacturer: string;
 };
 
 const createColumns = (): DataTableColumns<ConsumablesItem> => {
@@ -326,21 +379,17 @@ onMounted(async () => {
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
-  if (showScannerInput.value) {
-    nextTick(() => {
-      initInputReadonly();
-    });
-  }
+  nextTick(() => {
+    initInputReadonly();
+  });
 
   // 根据模式初始化数据
-  if (showScannerInput.value) {
-    // 扫码模式：清空表格数据，等待用户扫码
-    tableData.value = [];
-    scannedBarcodes.value = [];
-    searchBarcode.value = ''; // 清空扫码输入框
-    checkedRowKeys.value = []; // 清空选中状态
-    document.addEventListener('keydown', handleGlobalKeydown);
-  }
+  // 并存：初始化扫码相关状态并挂载监听
+  tableData.value = [];
+  scannedBarcodes.value = [];
+  searchBarcode.value = '';
+  checkedRowKeys.value = [];
+  document.addEventListener('keydown', handleGlobalKeydown);
   if (props.rowData[0]?.expiryStatus) {
     searchParams.value.reason = props.rowData[0]?.expiryStatus;
   }
@@ -391,10 +440,8 @@ const handlePageChange = (newPage: number) => {
 };
 
 onUnmounted(() => {
-  // 组件卸载时移除全局键盘监听（如果存在）
-  if (showScannerInput.value) {
-    document.removeEventListener('keydown', handleGlobalKeydown);
-  }
+  // 并存：统一移除键盘监听
+  document.removeEventListener('keydown', handleGlobalKeydown);
 });
 
 // 定义提交申领单方法

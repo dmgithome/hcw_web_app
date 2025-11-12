@@ -22,7 +22,10 @@ interface MQTTConfig {
 class MQTTClient {
   private client: MqttClient | null = null;
 
-  private topics = new Map<string, (payload: any, topic: string) => void>(); // 添加topic参数
+  // 支持同一主题多回调：每个主题维护一个回调集合
+  private topics = new Map<string, Set<(payload: any, topic: string) => void>>();
+  // 记录已向底层发起订阅的主题，避免重复 subscribe
+  private subscribedTopics = new Set<string>();
 
   // remove custom reconnect attempts; rely on mqtt.js internal reconnect
   // 依赖 mqtt.js 内置重连策略；不维护本地计数
@@ -105,22 +108,41 @@ class MQTTClient {
     this.emitter.on('close', callback);
   }
 
-  // 订阅主题
-  // 订阅主题时添加qos配置
+  // 订阅主题：同一主题允许注册多个回调；底层仅首次真正订阅
   subscribe(topic: string, callback: (payload: any, topic: string) => void) {
-    // 修改参数定义
-    this.topics.set(topic, callback);
-    if (this.client?.connected) {
+    const set = this.topics.get(topic) ?? new Set();
+    if (!set.has(callback)) set.add(callback);
+    this.topics.set(topic, set);
+
+    if (this.client?.connected && !this.subscribedTopics.has(topic)) {
       console.log('订阅主题:', topic);
       this.client.subscribe(topic, { qos: 1 });
+      this.subscribedTopics.add(topic);
     }
   }
 
-  // 取消订阅
-  unsubscribe(topic: string) {
-    this.topics.delete(topic);
-    if (this.client?.connected) {
-      this.client.unsubscribe(topic);
+  // 取消订阅：支持可选按回调移除；若该主题已无回调，则真正退订底层
+  unsubscribe(topic: string, callback?: (payload: any, topic: string) => void) {
+    const set = this.topics.get(topic);
+    if (set) {
+      if (callback) set.delete(callback);
+      else set.clear();
+
+      if (set.size === 0) {
+        this.topics.delete(topic);
+        if (this.client?.connected && this.subscribedTopics.has(topic)) {
+          this.client.unsubscribe(topic);
+          this.subscribedTopics.delete(topic);
+        }
+      } else {
+        this.topics.set(topic, set);
+      }
+    } else {
+      // 无本地记录但仍保护性退订
+      if (this.client?.connected && this.subscribedTopics.has(topic)) {
+        this.client.unsubscribe(topic);
+        this.subscribedTopics.delete(topic);
+      }
     }
   }
 
@@ -134,15 +156,23 @@ class MQTTClient {
   // 消息处理
   private handleMessage(topic: string, payload: Buffer) {
     try {
-      this.topics.forEach((callback, subscribedTopic) => {
-        if (MQTTClient.matchTopic(topic, subscribedTopic)) {
-          try {
-            const data = JSON.parse(payload.toString());
-            callback(data, topic); // 添加topic参数传递
-          } catch (e) {
-            console.error('Message parse error:', e);
-          }
+      this.topics.forEach((callbackSet, subscribedTopic) => {
+        if (!MQTTClient.matchTopic(topic, subscribedTopic)) return;
+        let data: any;
+        try {
+          data = JSON.parse(payload.toString());
+        } catch (e) {
+          console.error('Message parse error:', e);
+          return;
         }
+        // 广播给该主题下的所有回调
+        callbackSet.forEach(cb => {
+          try {
+            cb(data, topic);
+          } catch (err) {
+            console.error('MQTT callback error:', err);
+          }
+        });
       });
     } catch (e) {
       console.error('消息处理流程异常:', e);

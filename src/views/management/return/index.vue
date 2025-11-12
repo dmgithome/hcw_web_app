@@ -222,9 +222,8 @@ const scanBuffer = ref('');
 const scannedBarcodes = ref<string[]>([]);
 
 // 计算属性：判断是否为扫码模式
-const showScannerInput = computed(() => {
-  return systemStore.systemSettings?.inventoryCountingMethod !== 'RFID';
-});
+// 并存：始终允许扫码输入（页面输入或子组件处理）
+const showScannerInput = computed(() => true);
 
 // 注释：移除父组件的全局键盘监听，改为在弹窗组件中处理
 // 这样可以确保只有在弹窗打开时才进行扫码监听，避免在父页面误触发
@@ -318,9 +317,7 @@ function handletMqttMessage() {
    * 1. RFID模式：通过MQTT监听RFID标签扫描
    * 2. scanner模式：通过手动扫码输入条码
    */
-  if (systemStore.systemSettings?.inventoryCountingMethod === 'scanner') {
-    return;
-  }
+  // 并存：不再受系统设置限制，始终订阅
 
   // 订阅标签 EPC（与取用一致的微批策略）
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
@@ -334,11 +331,14 @@ function handletMqttMessage() {
     debouncedProcess();
   });
 
-  // 订阅盘点状态用于提示与异常汇总
+  // 订阅盘点状态用于提示与异常汇总（仅在本页为当前盘点模式时处理，避免多页重复 toast）
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, (payload, topic) => {
     const t = payload?.Type;
+    if (systemStore.inventoryType !== 'outbound') return;
     if (t === 'fast_inventory_start') {
       if (isAwaitingStartAck.value) ackStart();
+      // 收到开始确认，结束“启动中”
+      isStarting.value = false;
       isInventoryBusy.value = true;
       message.info('盘点开始');
       exceptionBuffer.value.notInStockData.clear();
@@ -348,7 +348,9 @@ function handletMqttMessage() {
       showExceptionDialog.value = false;
     }
     if (t === 'fast_inventory_end') {
+      // 盘点结束：忙态与启动态一并复位
       isInventoryBusy.value = false;
+      isStarting.value = false;
       message.success('盘点结束');
       if (!exceptionDialogShownInSession.value) {
         const ns = Array.from(exceptionBuffer.value.notInStockData);
@@ -362,6 +364,14 @@ function handletMqttMessage() {
       }
     }
   });
+}
+
+// 防重复订阅：keep-alive 场景下 activated 多次触发，需保证只订一次
+let mqttBound = false;
+function ensureMqttBound() {
+  if (mqttBound) return;
+  handletMqttMessage();
+  mqttBound = true;
 }
 
 // 添加confirm事件处理函数
@@ -413,20 +423,16 @@ onMounted(async () => {
   if (!systemStore.systemSettings) {
     await systemStore.initSystemSettings();
   }
-  // 根据盘点方式设置不同的监听
-  if (systemStore.systemSettings?.inventoryCountingMethod !== 'scanner') {
-    handletMqttMessage();
-  }
+  // 并存：仅一次绑定订阅
+  ensureMqttBound();
   // 注释：移除扫码模式的全局键盘监听，改为在弹窗组件中处理
 });
 
 // keep-alive: 在 tab 切换回本页时恢复 inventoryType，离开时置为中性，避免影响其他页的条件判断
 onActivated(() => {
   systemStore.updateInventoryType('outbound');
-  // 重新注册回调，确保当前tab激活后可接收RFID标签
-  if (systemStore.systemSettings?.inventoryCountingMethod !== 'scanner') {
-    handletMqttMessage();
-  }
+  // 避免重复订阅
+  ensureMqttBound();
 });
 
 onDeactivated(() => {

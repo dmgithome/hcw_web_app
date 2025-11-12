@@ -443,7 +443,7 @@ const handleSubmit = async () => {
         takeList: [],
         returnList,
         from_location_id: String(cid),
-        to_location_id: targetLocationId
+        to_location_id: String(targetLocationId.value)
       });
       if (error) {
         if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {

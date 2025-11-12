@@ -69,7 +69,7 @@ declare namespace InventoryManagement {
     manufacturer?: string; // 厂家
     batch?: string; // 批号
     brand?: string; // 品牌
-    type?: string | null; // 类型
+    type?: 'normal' | 'nearExpiry' | 'stop' | null; // 耗材状态（运行时计算）
     expiryDateRange: number | null; // 有效期范围
     rfid?: string; // 唯一码
     total?: number; // 总条数
@@ -78,6 +78,8 @@ declare namespace InventoryManagement {
     pagesize: number; // 每页条数
     orderbyName: string[]; // 排序方式,数组包含排序字段，可以是1个或多个：[code,batch,rifd]
     orderbyDirection: number[]; // 排序方向，方向使用0和21表示：0:asc,1:desc,[1,0,0]
+    statusList: ('inStock' | 'taken' | 'consumed' | 'usedReturn')[]; // 库存状态（必传，多选）
+    locationIdList?: number[]; // 存放地点ID多选
   }
   export interface Cabinet {
     name: string; // 货柜名称
@@ -98,6 +100,10 @@ declare namespace InventoryManagement {
     cabinetID?: number; // 摆放货柜ID，*外键，关联货柜表
     code: string; // 耗材子编码，
     cabinet: Cabinet; // 货柜名称，*
+    locationName?: string; // 存放地点名称
+    current_location_id?: number | string; // 存放地点ID
+    status: 'inStock' | 'taken' | 'consumed' | 'usedReturn'; // 库存状态
+    type?: string; // 耗材状态（正常/效期预警/SPD系统已停用）
     dictionaryID: number; // 关联所有字典ID，外键
     expiryDate?: string; // 失效日期，*
     expiryStatus: string; // 效期状态，* nearExpiry-近效期；expired -已过期；normal - 正常

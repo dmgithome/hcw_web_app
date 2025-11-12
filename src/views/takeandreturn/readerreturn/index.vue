@@ -120,6 +120,7 @@ import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
 import { useMessage } from 'naive-ui';
 import { debounce } from 'lodash';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
+import { normalizeEpc } from '@/utils/epc';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { getConsumeOrReturnConsumablesByBarcodeApi, inventoryApiByIP } from '~/src/service';
@@ -327,9 +328,9 @@ function handletMqttMessage() {
    */
   // 订阅标签 EPC
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, (payload, topic) => {
-    const raw = String(payload?.EPC ?? '').trim();
+    const raw = String(payload?.EPC ?? ''); // 不做trim，保持原值
     if (!raw) return;
-    const EPC = raw.replace(/\s+/g, '').replace(/0{2}$/, '').padStart(18, '0');
+    const EPC = normalizeEpc(raw);
     if (pendingEPCs.value.has(EPC)) return;
     pendingEPCs.value.add(EPC);
     currentCount.value = pendingEPCs.value.size;
@@ -341,6 +342,8 @@ function handletMqttMessage() {
     const t = payload?.Type;
     if (t === 'fast_inventory_start') {
       if (isAwaitingStartAck.value) ackStart();
+      // 设备确认开始后，按钮不应再保持“启动中”
+      isStarting.value = false;
       isInventoryBusy.value = true;
       message.info('盘点开始');
       // 会话开始：复位缓冲与弹窗开关
@@ -351,7 +354,9 @@ function handletMqttMessage() {
       showExceptionDialog.value = false;
     }
     if (t === 'fast_inventory_end') {
+      // 盘点结束：解除忙态并确保启动态复位
       isInventoryBusy.value = false;
+      isStarting.value = false;
       message.success('盘点结束');
       // 会话结束：若存在异常，合并一次性弹窗
       if (!exceptionDialogShownInSession.value) {

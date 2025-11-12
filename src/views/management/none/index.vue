@@ -201,15 +201,28 @@ const exceptionBuffer = ref<{ modeConflicts: Set<string>; errorData: Set<string>
   { modeConflicts: new Set<string>(), errorData: new Set<string>() }
 );
 const exceptionDialogShownInSession = ref(false);
+
+// 统一：将异常写入缓冲并（可选）立即弹窗（手动扫码用）
+function pushException(opts: { mode?: 'conflict' | 'error'; lines: string[]; openNow?: boolean }) {
+  const { mode = 'error', lines, openNow } = opts;
+  const set = mode === 'conflict' ? exceptionBuffer.value.modeConflicts : exceptionBuffer.value.errorData;
+  lines.filter(Boolean).forEach(l => set.add(l));
+  if (openNow) {
+    exceptionSummary.value = {
+      modeConflicts: Array.from(exceptionBuffer.value.modeConflicts),
+      errorData: Array.from(exceptionBuffer.value.errorData)
+    } as any;
+    showExceptionDialog.value = true;
+  }
+}
 // 表格数据，这里使用模拟数据
 const tableData = ref<Array<TableDataItem>>([]);
 const searchBarcode = ref('');
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const inputRef = ref<HTMLInputElement>(); // 添加输入框引用
-const showScannerInput = computed(() => {
-  return systemStore.systemSettings?.inventoryCountingMethod === 'scanner';
-});
+// 并存：始终允许扫码输入
+const showScannerInput = computed(() => true);
 
 // 顶部按钮禁用理由（与读码取用一致）
 const dialogHasData = computed(() => tableData.value.length > 0);
@@ -374,21 +387,28 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     if (error) {
       return;
     }
-    const { notInStockData, errorData, returnList } = data as any;
+    const { notInStockData, errorData, returnList, takeList } = data as any;
     // 异常聚合：入库场景下，未入库是正常可上架；error/return 归入异常
     if (Array.isArray(errorData)) errorData.forEach((s: any) => exceptionBuffer.value.errorData.add(String(s)));
     if (Array.isArray(returnList))
       returnList.forEach((it: any) => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
+    if (Array.isArray(takeList) && takeList.length > 0) {
+      takeList.forEach((it: any) => exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`));
+    }
     // 这些数据需要获取耗材信息
     if (notInStockData.length > 0) {
       // 将数组转换成字符串，用逗号分隔
       const RFIDString = notInStockData.join(',');
 
-      const { data: stockData } = (await queryStock(RFIDString)) as { data: { items: { data: any[] } } };
-      //  generateMockConsumables({ rfids: RFIDString })
-      if (stockData && Array.isArray(stockData.items)) {
-        message.success(`已获取到${stockData.items.length}条库存数据`);
-        stockData.items.forEach(newItem => {
+      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString);
+      if (spdError) {
+        notInStockData.forEach((rfid: string) => exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`));
+        return;
+      }
+      const items = spdData?.items as any[] | undefined;
+      if (Array.isArray(items)) {
+        message.success(`已获取到${items.length}条库存数据`);
+        items.forEach(newItem => {
           const existingIndex = tableData.value.findIndex((item: { rfid: any }) => item.rfid === newItem.rfid);
           if (existingIndex > -1) {
             // 更新已存在条目
@@ -405,7 +425,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
           }
         });
       } else {
-        message.error(`未找到对应的库存数据`);
+        notInStockData.forEach((rfid: string) => exceptionBuffer.value.errorData.add(`${rfid} ${spdMsg || '未获取到 SPD 耗材信息'}`));
       }
     } else if (notInStockData.length === 0) {
       message.info(`暂无要上架入库的耗材信息！`);
@@ -435,11 +455,14 @@ function handletMqttMessage() {
     debouncedProcess();
   });
 
-  // 盘点状态：开始/结束
+  // 盘点状态：开始/结束（仅在本页为当前盘点模式时处理，避免多页重复 toast）
   mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, (payload, topic) => {
     const t = payload?.Type;
+    if (systemStore.inventoryType !== 'inbound') return;
     if (t === 'fast_inventory_start') {
       if (isAwaitingStartAck.value) ackStart();
+      // 收到开始确认，结束“启动中”
+      isStarting.value = false;
       isInventoryBusy.value = true;
       // 与读码取用对齐：盘点开始提示
       message.info('盘点开始');
@@ -450,7 +473,9 @@ function handletMqttMessage() {
       showExceptionDialog.value = false;
     }
     if (t === 'fast_inventory_end') {
+      // 盘点结束：忙态与启动态一并复位
       isInventoryBusy.value = false;
+      isStarting.value = false;
       // 与读码取用对齐：盘点结束提示
       message.success('盘点结束');
       if (!exceptionDialogShownInSession.value) {
@@ -466,6 +491,14 @@ function handletMqttMessage() {
   });
 }
 
+// 防重复订阅：keep-alive 场景下 activated 多次触发，需保证只订一次
+let mqttBound = false;
+function ensureMqttBound() {
+  if (mqttBound) return;
+  handletMqttMessage();
+  mqttBound = true;
+}
+
 // 与取用对齐：EPC 微批解析（防抖，统一在此批处理）
 const debouncedProcess = debounce(async () => {
   try {
@@ -476,16 +509,24 @@ const debouncedProcess = debounce(async () => {
     const notInStock = Array.isArray(data?.notInStockData) ? (data!.notInStockData as string[]) : [];
     const errorArr = Array.isArray(data?.errorData) ? (data!.errorData as any[]) : [];
     const returnArr = Array.isArray(data?.returnList) ? (data!.returnList as any[]) : [];
+    const takeArr = Array.isArray((data as any)?.takeList) ? ((data as any).takeList as any[]) : [];
 
-    // 异常聚合：error/return 仅提示
+    // 情况一（批量）：已入库耗材 → 聚合到会话缓冲（不立即弹窗，等待盘点结束统一展示）
+    takeArr.forEach(it => exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`));
+    // 其它异常记录到会话摘要
     errorArr.forEach(it => exceptionBuffer.value.errorData.add(String(typeof it === 'string' ? it : it?.rfid || '')));
     returnArr.forEach(it => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
 
     // notInStock → 查询 SPD 明细后入表
     if (notInStock.length > 0) {
       const RFIDString = notInStock.join(',');
-      const { data: stockData } = (await queryStock(RFIDString)) as { data: { items: any[] } };
-      const items = stockData?.items || [];
+      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString);
+      if (spdError) {
+        // 情况二（批量）：SPD 查询失败或超时 → 将每个 RFID 生成一行错误
+        notInStock.forEach(rfid => exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`));
+        return;
+      }
+      const items = spdData?.items || [];
       if (Array.isArray(items) && items.length > 0) {
         const defaultCabinetName = deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || '';
         const newOnes = items.filter(newItem => !tableData.value.some(existing => existing.rfid === newItem.rfid));
@@ -496,7 +537,8 @@ const debouncedProcess = debounce(async () => {
           message.success(`已获取到${newOnes.length}条库存数据`);
         }
       } else {
-        message.info('暂无要上架入库的耗材信息！');
+        // SPD 成功但无 items：对本批 notInStock 的每个 RFID 给一行提示
+        notInStock.forEach(rfid => exceptionBuffer.value.errorData.add(`${rfid} ${spdMsg || '未获取到 SPD 耗材信息'}`));
       }
     }
   } catch (e) {
@@ -531,29 +573,38 @@ const handleSearch = async () => {
     });
 
     if (data) {
-      if (data.takeList.length > 0) {
-        message.warning('该耗材已在其他货柜入库，无需再次入库！');
+      if (Array.isArray(data.takeList) && data.takeList.length > 0) {
+        // 情况一：已入库 → 聚合到弹窗
+        const lines = data.takeList.map((it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已入库，无法重复入库`);
+        pushException({ mode: 'error', lines, openNow: true });
         return;
-      } else if (data.returnList.length > 0) {
-        message.warning('该耗材已在其他货柜出库，无需再次入库！');
+      }
+      if (Array.isArray(data.returnList) && data.returnList.length > 0) {
+        const lines = data.returnList.map((it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已出库/未归还`);
+        pushException({ mode: 'conflict', lines, openNow: true });
         return;
-      } else if (data.errorData.length > 0) {
-        message.warning('耗材异常！');
+      }
+      if (Array.isArray(data.errorData) && data.errorData.length > 0) {
+        const lines = data.errorData.map((rfid: any) => `${rfid ?? currentBarcode} 异常数据`);
+        pushException({ mode: 'error', lines, openNow: true });
         return;
       }
 
-      //  调用spd 接口查询库存
-      const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: { data: any[] } } };
-      // generateMockConsumables({rfids:currentBarcode})
-      if (stockData && Array.isArray(stockData.items)) {
-        stockData.items.forEach(newItem => {
+      //  调用 SPD 接口查询耗材详细信息
+      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(currentBarcode);
+      if (spdError) {
+        // 情况二：未入过库，但 SPD 查询失败或超时 → 聚合弹窗
+        const errMsg = spdError.msg || 'SPD 接口超时，未获取到耗材信息';
+        pushException({ mode: 'error', lines: [`${currentBarcode} ${errMsg}`], openNow: true });
+        return;
+      }
+
+      const items = spdData?.items as any[] | undefined;
+      if (Array.isArray(items) && items.length > 0) {
+        items.forEach(newItem => {
           const existingIndex = tableData.value.findIndex((item: { rfid: any }) => item.rfid === newItem.rfid);
           if (existingIndex > -1) {
-            // 更新已存在条目
-            // tableData.value[existingIndex] = {
-            //   ...newItem,
-            //   cabinetName: deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || "" //获取主柜信息如果主柜不存在获取第一个
-            // };
+            // 已存在则忽略新增（避免重复）
           } else {
             // 新增条目
             tableData.value.unshift({
@@ -563,7 +614,8 @@ const handleSearch = async () => {
           }
         });
       } else {
-        console.log(`未找到对应的库存数据`);
+        // SPD 成功但无 items：聚合弹窗
+        pushException({ mode: 'error', lines: [`${currentBarcode} ${spdMsg || '未获取到 SPD 耗材信息'}`], openNow: true });
       }
     }
   } catch (error) {
@@ -676,13 +728,10 @@ onMounted(() => {
   currentCount.value = 0;
 
   inStockCabinet.value = {};
-  // 始终初始化订阅：内部会根据 inventoryType 判断
-  handletMqttMessage();
-  if (showScannerInput.value) {
-    // 添加全局键盘事件监听
-    window.addEventListener('keydown', handleGlobalKeydown);
-    handleInputBlur();
-  }
+  // 并存：初始化订阅与扫码监听（仅一次）
+  ensureMqttBound();
+  window.addEventListener('keydown', handleGlobalKeydown);
+  handleInputBlur();
 
   handlePageChange(pagination.value.currentPage);
 });
@@ -691,8 +740,8 @@ onMounted(() => {
 // 因此前后切换后需恢复正确的 inventoryType，保证 RFID 事件不过滤。
 onActivated(() => {
   systemStore.updateInventoryType('inbound');
-  // 重新注册回调，确保本页成为当前主题处理者（mqttStore仅保存单一回调/主题）
-  handletMqttMessage();
+  // 避免重复订阅
+  ensureMqttBound();
 });
 
 onDeactivated(() => {
@@ -704,10 +753,8 @@ onUnmounted(() => {
   systemStore.updateInventoryType('other');
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS);
-  if (showScannerInput.value) {
-    // 移除全局键盘事件监听
-    window.removeEventListener('keydown', handleGlobalKeydown);
-  }
+  // 并存：统一移除全局键盘事件监听
+  window.removeEventListener('keydown', handleGlobalKeydown);
 });
 
 // 顶部“确认上架”按钮回调（复用现有提交函数）
