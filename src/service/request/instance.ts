@@ -106,10 +106,14 @@ export default class CustomAxiosInstance {
               'status' in response.data
             )
           ) {
+            // 将常见的 { code: 0, message, data } 统一映射为 { status: 200, msg, data }
+            const raw = response.data as any;
+            const rawCode = raw?.code ?? raw?.status ?? 0;
+            const isOk = rawCode === 0 || rawCode === 200;
             payload = {
-              status: !response.data.code ? 0 : response.data.code,
-              msg: response.data.message ? response.data.message : '处理成功',
-              data: response.data
+              status: isOk ? 200 : rawCode,
+              msg: raw?.message ?? raw?.msg ?? '处理成功',
+              data: raw
             };
             response.data = payload;
           }

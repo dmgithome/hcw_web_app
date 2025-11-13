@@ -17,6 +17,7 @@ import {
   adapterOfFetchTakeOrReturnConfirmRecordDetail,
   adapterOfFetchPreviousDateTakeAndReturnList
 } from './record.adapter';
+import { adapterOfFetchStockMovementList } from './record.adapter';
 
 /**
  * 操作类型
@@ -236,6 +237,28 @@ export const fetchovertakeHandleRecordList = async (data: OvertakeHandleRecordRe
     data
   );
   return adapter(adapterOfFetchovertakeHandleRecordList, response);
+};
+
+/**
+ * 出入台账（按 RFID + 时间范围）查询请求参数
+ */
+export interface StockMovementLedgerRequest {
+  rfid: string;
+  startTime?: string; // 可选：未传时服务端默认最近7天
+  endTime?: string; // 可选：未传时服务端默认最近7天
+  status?: string; // 可选：按 status_to 过滤
+  operationTypes?: string[]; // 可选
+  page?: number;
+  pagesize?: number;
+}
+
+/**
+ * 查询出入台账列表（分页）
+ * 按 created_at 倒序，展示 stock_movement 原始列
+ */
+export const fetchStockMovementList = async (data: StockMovementLedgerRequest) => {
+  const response = await request.post<any>('/api/record/getStockMovementList', data);
+  return adapter(adapterOfFetchStockMovementList, response);
 };
 
 /**

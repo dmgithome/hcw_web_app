@@ -14,6 +14,7 @@ import PutRecord from '@/views/record/put/index.vue';
 import ReturnStockRecord from '@/views/record/returnStock/index.vue';
 import ApplyRecord from '@/views/record/apply/index.vue';
 import TraceRecord from '@/views/record/trace/index.vue';
+import LedgerRecord from '@/views/record/ledger/index.vue';
 import overtakeHandleRecord from '@/views/record/overtakeHandle/index.vue';
 // 已移除盘点异常处理记录页面
 import takeOrReturnConfirm from '@/views/record/takeOrReturnConfirm/index.vue';
@@ -149,6 +150,15 @@ export const functions = [
         meta: {
           title: '唯一码追溯',
           component: TraceRecord,
+          permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
+        }
+      }
+      ,
+      {
+        name: 'record_ledger',
+        meta: {
+          title: '出入台账',
+          component: LedgerRecord,
           permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
         }
       }

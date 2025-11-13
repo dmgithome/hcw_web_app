@@ -317,8 +317,8 @@ function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
   activeItem.value = 0;
 }
 
-async function confirmShelving() {
-  const pendingOrders: string[] = [];
+  async function confirmShelving() {
+    const pendingOrders: string[] = [];
 
   // 先过滤掉未完成的订单
   const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
@@ -342,6 +342,53 @@ async function confirmShelving() {
 
   const allItems = validEntries.flatMap(([_, data]) => data.list);
 
+  // 提交前：像无单入库一样，直接基于 SPD 返回数据封装明细
+  // 1) 收集本次提交的 RFID 与对应的 cabinetID
+  const rfids = Array.from(new Set(allItems.map(i => i.rfid))).filter(Boolean);
+  if (rfids.length === 0) {
+    message.error('没有可提交的耗材');
+    return;
+  }
+  const cabinetByRfid = new Map<string, number>(allItems.map(i => [i.rfid, i.cabinetID]));
+
+  // 2) 批量查询 SPD（与无单入库一致的接口与用法）
+  const { data: spdRes, error: spdErr } = await queryStock(rfids.join(','));
+  if (spdErr) {
+    message.error(spdErr.msg || 'SPD 接口查询失败，请稍后重试');
+    return;
+  }
+  // 3) 兼容不同返回结构，解析 items 列表
+  const spdItems = (spdRes?.items ?? spdRes?.data?.items ?? spdRes?.items?.data ?? []) as any[];
+  const spdMap = new Map<string, any>(Array.isArray(spdItems) ? spdItems.map((x: any) => [x.rfid, x]) : []);
+
+  // 4) 未命中直接阻断
+  const missing = rfids.filter(r => !spdMap.has(r));
+  if (missing.length > 0) {
+    message.error(`以下 RFID 未从 SPD 获取到信息，已阻止提交：${missing.join(', ')}`);
+    return;
+  }
+
+  // 5) 用 SPD 字段直接封装提交明细（保持每个 RFID 数量为 1，cabinetID 沿用本地映射）
+  const spdItemsForSubmit: ManagementSingle.Consumable[] = rfids.map(rfid => {
+    const s = spdMap.get(rfid) || {};
+    const cabinetID = cabinetByRfid.get(rfid) || 0;
+    return {
+      rfid,
+      cabinetID,
+      name: s.name,
+      batch: s.batch,
+      code: s.code,
+      spec: s.spec,
+      brand: s.brand,
+      manufacturer: s.manufacturer,
+      productionDate: s.productionDate,
+      expiryDate: s.expiryDate,
+      number: 1,
+      unit: s.unit ?? null,
+      price: s.price ?? null
+    } as ManagementSingle.Consumable;
+  });
+
   const {
     data,
     error,
@@ -350,7 +397,7 @@ async function confirmShelving() {
     userID: Number(authStore.userInfo.userId),
     type: 'hasOrder',
     timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    items: allItems,
+    items: spdItemsForSubmit,
     target_location_id: targetLocationId.value
   });
 

@@ -324,6 +324,48 @@ export function adapterOfFetchovertakeHandleRecordList(response: any) {
 }
 
 /**
+ * 出入台账（stock_movement）列表适配器函数
+ * 仅做最小处理：保证 items 为数组，并为每项补充 index/key；保留原始列
+ */
+export function adapterOfFetchStockMovementList(response: any) {
+  // 兼容多种返回：
+  // A) { status:200, data:{ page,pagesize,total,items } }
+  // B) { status:0, msg:'ok', data:{ code:0, message:'ok', data:{ page,pagesize,total,items } } }
+  // C) { data:{ page,pageSize,total,list } } 或 { data:{ records, total } }
+  let payload = response?.data ?? response;
+  if (payload && payload.data && typeof payload.data === 'object' && 'data' in payload.data) {
+    // B) 结构：再剥一层
+    payload = payload.data.data;
+  } else if (payload && typeof payload === 'object' && 'data' in payload && !('items' in payload)) {
+    // A/C) 若当前层不是最终结构，则尝试取其 data
+    payload = payload.data;
+  }
+
+  const actualData = payload;
+  if (!actualData) {
+    return { items: [], page: 1, total: 0, pagesize: 50 };
+  }
+
+  // 统一分页字段名
+  const page = (actualData.page ?? actualData.current ?? 1) as number;
+  const pagesize = (actualData.pagesize ?? actualData.pageSize ?? actualData.size ?? 50) as number;
+  const total = (actualData.total ?? actualData.totalItems ?? actualData.count ?? 0) as number;
+
+  // 统一列表字段名
+  let list = (actualData.items ?? actualData.list ?? actualData.records ?? actualData.rows) as any;
+  if (Array.isArray(actualData) && !list) list = actualData; // 直接是数组
+  if (!Array.isArray(list)) list = [];
+
+  const processedItems = list.map((item: any, index: number) => ({
+    index: index + 1,
+    key: item?.id?.toString?.() || String(index),
+    ...item
+  }));
+
+  return { items: processedItems, page, pagesize, total };
+}
+
+/**
  * 盘点异常处理记录列表适配器函数
  * @param response API响应数据
  * @returns 处理后的数据

@@ -44,6 +44,7 @@ export const views: Record<
   management_single: () => import('./management/single/index.vue'),
   record_apply: () => import('./record/apply/index.vue'),
   record_callInventoryErrorHandle: () => import('./record/callInventoryErrorHandle/index.vue'),
+  record_ledger: () => import('./record/ledger/index.vue'),
   record_overtakeHandle: () => import('./record/overtakeHandle/index.vue'),
   record_put: () => import('./record/put/index.vue'),
   record_return: () => import('./record/return/index.vue'),
