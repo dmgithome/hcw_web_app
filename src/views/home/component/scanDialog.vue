@@ -89,7 +89,7 @@
 
           <!-- 目标位置选择（取用/归还的 to_location） -->
           <div class="mb-2">
-            <LocationSelect v-model="toLocationId" auto-fill-default />
+            <LocationSelect v-model="toLocationId" auto-fill-default only-default-inbound-return />
           </div>
 
           <!-- 底部按钮区域 - 调整布局：左侧为取用/归还按钮，右侧为确认提交和开门按钮 -->
@@ -144,8 +144,7 @@
 
 <script setup lang="ts">
 // 这里复用inventoryDialog.vue的表格配置和数据逻辑
-import { computed, h, nextTick, ref, watch } from 'vue';
-import { onBeforeMount } from 'vue';
+import { computed, h, nextTick, onBeforeMount, ref, watch } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
@@ -156,7 +155,6 @@ import LocationSelect from '@/components/location/LocationSelect.vue';
 import { useDeviceStore, useInventoryStore, useAuthStore } from '~/src/store';
 import type { ManagementTakeOrReturn } from '~/src/typings/stock';
 
-// 新增InventoryItem接口
 interface InventoryItem {
   id: number;
   cabinetName: string | undefined;
@@ -172,6 +170,7 @@ interface InventoryItem {
   spec: string;
   manufacturer: string;
   brand: string;
+  unit: string;
   type: 'take' | 'return' | 'error';
 }
 
@@ -188,14 +187,10 @@ const isQueryingStock = ref(false); // 添加查询状态标记
 // 🐛 BUG修复：当前步骤计算属性
 // 原问题：直接使用 scanProgress 导致步骤编号错乱
 // 修复：添加边界检查，确保步骤索引不会超出当前模式的步骤数组范围
-const currentStep = computed(() => {
-  const progress = inventoryStore.scanProgress || 0;
-  const maxSteps = currentSteps.value.length;
-  return Math.min(Math.max(progress, 1), maxSteps); // 确保1 ≤ progress ≤ maxSteps
-});
-
 const activeStep = ref('take');
 const inputRef = ref<HTMLInputElement>();
+const tableData = ref<InventoryItem[]>([]); // 复用inventoryDialog的数据源
+
 // 复用inventoryDialog的列配置
 const columns = ref<DataTableColumns<InventoryItem>>([
   {
@@ -235,18 +230,6 @@ const columns = ref<DataTableColumns<InventoryItem>>([
       )
   }
 ]);
-const tableData = ref<InventoryItem[]>([]); // 复用inventoryDialog的数据源
-
-// 统计信息计算属性 - 统计不同耗材子编码的种类数量和总行数
-const statisticsInfo = computed(() => {
-  // 使用Set来统计不同的耗材子编码数量
-  const uniqueCodes = new Set(tableData.value.map(item => item.code));
-
-  return {
-    uniqueCodeCount: uniqueCodes.size, // 不同耗材子编码的种类数量
-    totalCount: tableData.value.length // 表格总行数
-  };
-});
 
 const currentSteps = computed(() => {
   return activeStep.value === 'take'
@@ -258,6 +241,23 @@ const currentSteps = computed(() => {
         { title: '扫码', description: '扫描待归还耗材', key: 'return_scan' },
         { title: '归还', description: '确认归还', key: 'return_return' }
       ];
+});
+
+const currentStep = computed(() => {
+  const progress = inventoryStore.scanProgress || 0;
+  const maxSteps = currentSteps.value.length;
+  return Math.min(Math.max(progress, 1), maxSteps); // 确保1 ≤ progress ≤ maxSteps
+});
+
+// 统计信息计算属性 - 统计不同耗材子编码的种类数量和总行数
+const statisticsInfo = computed(() => {
+  // 使用Set来统计不同的耗材子编码数量
+  const uniqueCodes = new Set(tableData.value.map(item => item.code));
+
+  return {
+    uniqueCodeCount: uniqueCodes.size, // 不同耗材子编码的种类数量
+    totalCount: tableData.value.length // 表格总行数
+  };
 });
 
 // 修改handleTake和handleReturn方法 - 增加选中状态检查，禁止重复点击
@@ -349,9 +349,9 @@ async function searchByBarcode(packageData?: Array<any>) {
       dataList: packageData ? packageData : [searchKeyword.value]
     });
     handleConsumableScan(data, activeStep.value as 'take' | 'return', Boolean(packageData));
+    // eslint-disable-next-line require-atomic-updates
     searchKeyword.value = '';
   } catch (error) {
-    console.error('搜索失败:', error);
     window.$message?.error('查询失败，请检查网络连接');
   }
 }
@@ -410,20 +410,19 @@ async function handleConsumableScan(
 
   // 统一处理异常
   if (data && data.notInStockData.length > 0) {
-    !isPackage
-      ? handlePackageScan(data.notInStockData)
-      : type === 'take'
-      ? window.$message?.error(
-          '异常提醒：\n' +
-            `${
-              data!.notInStockData!.length > 0
-                ? `\n${data?.notInStockData.map((d: any) => `${d} 耗材未入库，请先上架入库`).join('\n')}`
-                : ''
-            }`
-        )
-      : window.$message?.error(
-          `异常提醒：\n${data!.notInStockData!.map((d: any) => `${d}`).join('\n')}耗材未入库，请先上架入库\n`
-        );
+    if (!isPackage) {
+      handlePackageScan(data.notInStockData);
+    } else if (type === 'take') {
+      const detail =
+        data.notInStockData.length > 0
+          ? `\n${data.notInStockData.map((d: any) => `${d} 耗材未入库，请先上架入库`).join('\n')}`
+          : '';
+      window.$message?.error(`异常提醒：\n${detail}`);
+    } else {
+      window.$message?.error(
+        `异常提醒：\n${data.notInStockData.map((d: any) => `${d}`).join('\n')}耗材未入库，请先上架入库\n`
+      );
+    }
   }
 }
 
@@ -441,7 +440,6 @@ async function handlePackageScan(currentBarcodeList: Array<string>) {
         searchByBarcode(consumablePackagefidList);
       }
     } catch (error) {
-      console.error('查询耗材包失败:', error);
       window.$message?.error('查询耗材包失败，请重试');
     } finally {
       isQueryingStock.value = false; // 无论成功失败，都隐藏加载提示
@@ -489,11 +487,12 @@ function handleDrawerClose() {
 // 全局扫码监听方法
 // 这个函数会在每次对话框打开时被添加为全局事件监听器
 // 如果不正确移除，会导致多个监听器同时存在，造成重复触发
-const handleGlobalKeydown = (e: KeyboardEvent) => {
+function handleGlobalKeydown(e: KeyboardEvent) {
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
       if (scanBuffer.value.length > 0) {
+        // eslint-disable-next-line require-atomic-updates
         searchKeyword.value = scanBuffer.value;
         handleSearch(); // 这里会触发搜索和可能的重复提示
         scanBuffer.value = '';
@@ -502,7 +501,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
       scanBuffer.value += e.key;
     }
   }
-};
+}
 
 const handleInputFocus = () => {
   isInputFocused.value = true;
@@ -538,7 +537,7 @@ const handleSubmit = async () => {
   try {
     const takeList = tableData.value
       .filter(item => item.type === 'take')
-      .map(({ id, rfid, batch, expiryDate, productionDate, code, name, spec, manufacturer, brand }) => ({
+      .map(({ id, rfid, batch, expiryDate, productionDate, code, name, spec, manufacturer, brand, unit }) => ({
         id,
         rfid,
         batch,
@@ -548,12 +547,13 @@ const handleSubmit = async () => {
         name,
         spec,
         manufacturer,
-        brand
+        brand,
+        unit
       }));
 
     const returnList = tableData.value
       .filter(item => item.type === 'return')
-      .map(({ id, rfid, batch, expiryDate, productionDate, code, name, spec, manufacturer, brand }) => ({
+      .map(({ id, rfid, batch, expiryDate, productionDate, code, name, spec, manufacturer, brand, unit }) => ({
         id,
         rfid,
         batch,
@@ -563,7 +563,8 @@ const handleSubmit = async () => {
         name,
         spec,
         manufacturer,
-        brand
+        brand,
+        unit
       }));
 
     // 获取当前用户信息
@@ -579,7 +580,7 @@ const handleSubmit = async () => {
     }
 
     // 调用API
-    const { data, error } = await createTakeAndReturnLogApi({
+    const { error } = await createTakeAndReturnLogApi({
       cabinetID: mainCabinet.id!,
       userID,
       openDoorTime:
@@ -588,7 +589,6 @@ const handleSubmit = async () => {
         inventoryStore.inventoryInfo[mainCabinet.macAddress!]?.closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
       takeList,
       returnList,
-      from_location_id: String(mainCabinet.id || ''),
       to_location_id: toLocationId.value
     });
 
@@ -610,6 +610,7 @@ const handleSubmit = async () => {
     }
 
     window.$message?.success('提交成功');
+    // eslint-disable-next-line require-atomic-updates
     tableData.value = []; // 清空表格数据
     // 🚨 BUG修复：这里应该使用 window.removeEventListener 而不是 removeEventListener
     // 原代码：removeEventListener('keydown', handleGlobalKeydown);
@@ -619,7 +620,6 @@ const handleSubmit = async () => {
     inventoryStore.setShowScanDialog(false);
   } catch (error) {
     window.$message?.error('提交失败');
-    console.error('提交错误:', error);
   }
 };
 

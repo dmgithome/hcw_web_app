@@ -77,7 +77,7 @@
       </h2>
       <!-- 目标位置选择 + 扫码输入 -->
       <div class="flex gap-2" style="width: 40%">
-        <LocationSelect v-model="targetLocationId" auto-fill-default />
+        <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
         <n-input
           v-if="showScannerInput"
           ref="inputRef"

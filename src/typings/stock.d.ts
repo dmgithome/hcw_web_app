@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 // 库存相关接口类型定义
 
 // 待入库上架列表接口类型定义
@@ -295,6 +296,7 @@ export namespace ManagementTakeOrReturn {
     spec: string;
     manufacturer: string;
     brand: string;
+    unit: string;
     cabinetID: number;
     cabinetName: string;
   }

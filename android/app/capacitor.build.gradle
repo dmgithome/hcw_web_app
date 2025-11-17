@@ -7,7 +7,8 @@ android {
   }
 }
 
-apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
+// Cordova插件变量文件在本项目中不存在，跳过引用以避免构建失败
+// apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
 
 

@@ -1,7 +1,12 @@
 <template>
   <div class="space-y-4">
     <div class="flex items-center gap-2">
-      <n-input v-model:value="keyword" placeholder="搜索地点名称/备注" style="width: 240px" @keydown.enter="fetchList" />
+      <n-input
+        v-model:value="keyword"
+        placeholder="搜索地点名称/备注"
+        style="width: 240px"
+        @keydown.enter="fetchList"
+      />
       <n-select v-model:value="statusFilter" :options="statusOptions" style="width: 160px" />
       <n-button type="primary" @click="fetchList">查询</n-button>
       <n-button @click="resetFilter">重置</n-button>
@@ -36,7 +41,14 @@
 <script setup lang="ts">
 import { h, onMounted, ref, computed } from 'vue';
 import { useMessage, NButton, NSwitch } from 'naive-ui';
-import { listLocations, createLocation, updateLocation, patchLocationStatus, setDefaultLocation, type LocationItem } from '@/service/api/locations';
+import {
+  listLocations,
+  createLocation,
+  updateLocation,
+  patchLocationStatus,
+  setDefaultLocation,
+  type LocationItem
+} from '@/service/api/locations';
 
 const message = useMessage();
 
@@ -68,6 +80,7 @@ const columns = [
             if (!resp) {
               await updateLocation(row.id, { is_active: v });
             }
+            // eslint-disable-next-line require-atomic-updates
             row.is_active = v;
             message.success('状态已更新');
           } catch (e: any) {
@@ -82,7 +95,7 @@ const columns = [
     key: 'is_default_inbound_return',
     render(row: LocationItem) {
       return h(NSwitch, {
-        value: !!row.is_default_inbound_return,
+        value: Boolean(row.is_default_inbound_return),
         async onUpdateValue(v: boolean) {
           try {
             // 开启：全局唯一 -> 服务端负责清零其它行
@@ -94,7 +107,7 @@ const columns = [
             message.error(e?.msg || '更新默认失败');
           }
         }
-      })
+      });
     }
   },
   { title: '备注', key: 'description' },
@@ -130,10 +143,18 @@ async function fetchList() {
   try {
     loading.value = true;
     const params: any = {};
-    if (keyword.value) params.keyword = keyword.value;
     if (statusFilter.value !== 'all') params.is_active = statusFilter.value === 'enabled' ? 1 : 0;
     const { data } = await listLocations(params);
-    rows.value = normalizeList(data);
+    let list = normalizeList(data);
+    const kw = keyword.value.trim().toLowerCase();
+    if (kw) {
+      list = list.filter(item => {
+        const name = (item.name || '').toLowerCase();
+        const desc = (item.description || '').toLowerCase();
+        return name.includes(kw) || desc.includes(kw);
+      });
+    }
+    rows.value = list.sort((a, b) => Number(a.id) - Number(b.id));
   } catch (e: any) {
     message.error(e?.msg || '加载地点失败');
   } finally {
@@ -163,7 +184,7 @@ function openEdit(row: LocationItem) {
   form.value = {
     name: row.name,
     type: row.type || '',
-    is_active: !!row.is_active,
+    is_active: Boolean(row.is_active),
     description: row.description || ''
   };
   showModal.value = true;
@@ -176,6 +197,12 @@ function onClose() {
 async function onSubmit() {
   if (!form.value.name || form.value.name.trim().length === 0) {
     message.error('请填写名称');
+    return;
+  }
+  const newName = form.value.name.trim();
+  const hasDuplicate = rows.value.some(it => it.name.trim() === newName && it.id !== editingId.value);
+  if (hasDuplicate) {
+    message.error('地点名称已存在，请修改后再保存');
     return;
   }
   try {
@@ -206,5 +233,7 @@ onMounted(fetchList);
 </script>
 
 <style scoped>
-.space-y-4 > * + * { margin-top: 1rem; }
+.space-y-4 > * + * {
+  margin-top: 1rem;
+}
 </style>

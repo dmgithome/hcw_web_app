@@ -1,59 +1,12 @@
 <template>
   <div>
-    <!-- 搜索框区域 -->
-    <div class="query-area">
-      <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
-        <div class="grid grid-cols-5 gap-6">
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">确认类型</label>
-            <!-- 设置下拉框宽度 -->
-            <n-select
-              v-model:value="searchParams.confirmType"
-              :options="ConfirmTypeOptions"
-              placeholder="请选择"
-              style="width: 180px"
-              clearable
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">确认人</label>
-            <n-select
-              v-model:value="searchParams.userID"
-              :options="userOptions"
-              placeholder="请选择"
-              style="width: 180px"
-              clearable
-            />
-          </div>
-
-          <div class="flex items-center">
-            <!-- 处理日期标签和日期选择器容器 -->
-            <div class="flex items-center">
-              <label class="mr-2" style="width: 5rem">确认日期</label>
-              <!-- 修改 type 为 daterange -->
-              <n-date-picker
-                v-model:value="searchParams.date"
-                type="daterange"
-                placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate"
-                style="width: 265px"
-              />
-            </div>
-            <!-- 今日和昨日按钮容器 -->
-            <div class="flex items-center ml-4">
-              <n-button type="primary" style="margin-left: 10px" @click="setTodayRange">今日</n-button>
-              <n-button type="primary" style="margin-left: 5px" @click="setYesterdayRange">昨日</n-button>
-            </div>
-          </div>
-        </div>
-        <!-- 将查询和重置按钮移到新的一行并右对齐 -->
-        <div class="flex justify-end mt-18">
-          <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
-        </div>
-      </n-form>
-    </div>
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFieldsV2"
+      :date-config="{ type: 'daterange', shortcuts: true }"
+      @search="search"
+      @reset="resetSearch"
+    />
     <!-- 添加刷新按钮 -->
     <div class="mt-2">
       <n-button type="primary" @click="refreshTable">刷新</n-button>
@@ -73,17 +26,19 @@
 
     <!-- 说明查看对话框 -->
     <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px">
-      <n-textarea v-model:value="currentDescription" :rows="8" readonly placeholder="暂无说明内容" />
+      <n-input type="textarea" v-model:value="currentDescription" :rows="8" readonly placeholder="暂无说明内容" />
     </n-modal>
   </div>
 </template>
 
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
-import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NModal, NCard, NInput as NTextarea } from 'naive-ui';
+import { NButton, NDataTable, NModal, NCard, NInput } from 'naive-ui';
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 import TablePaginate from '@/components/common/table-paginate.vue';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
+import { useQueryHeader } from '@/composables/use-query-header';
 import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { createTableHeader } from '@/composables/table-header';
@@ -92,8 +47,8 @@ import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
-  confirmType: string | null; // 改为string类型以兼容n-select组件
-  userID: number | null;
+  confirmType: string[] | null;
+  userID: number[] | null;
   date: [number, number] | null;
 }
 
@@ -104,12 +59,20 @@ const searchParams = ref<SearchParams>({
   date: null
 });
 
+const headerFieldsV2 = ref([
+  { label: '确认类型', prop: 'confirmType', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  { label: '确认人', prop: 'userID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  { label: '确认日期', prop: 'date', type: 'daterange', lg: 3 }
+]);
+
+const { todayRange, yesterdayRange } = useQueryHeader();
+
 // 确认类型选项
 const ConfirmTypeOptions = ref([
-  { label: '有异议', value: 'true' }, // 使用字符串"true"表示有异议
-  { label: '确认无误', value: 'false' } // 使用字符串"false"表示确认无误
-  // 可根据实际情况添加更多选项
+  { label: '有异议', value: 'true' },
+  { label: '确认无误', value: 'false' }
 ]);
+headerFieldsV2.value[0].options = ConfirmTypeOptions.value as any;
 
 // 确认人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
@@ -118,6 +81,7 @@ const fetchUserOptions = async () => {
     const response = await fetchUserSelectData();
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
+      headerFieldsV2.value[1].options = response.data as any;
     }
   } catch (error) {
     console.error('获取用户数据失败:', error);
@@ -248,7 +212,7 @@ const search = async () => {
             dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
             dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
           ]
-        : null,
+        : undefined,
       page: pagination.value.currentPage,
       pagesize: pagination.value.pageSize
     });
@@ -286,21 +250,14 @@ const resetSearch = () => {
 
 // 设置日期范围为今日
 const setTodayRange = () => {
-  const today = dayjs().startOf('day');
-  searchParams.value.date = [today.valueOf(), today.valueOf()];
+  searchParams.value.date = todayRange();
 };
-
-// 设置日期范围为昨日
 const setYesterdayRange = () => {
-  const yesterday = dayjs().subtract(1, 'day').startOf('day');
-  searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
+  searchParams.value.date = yesterdayRange();
 };
 
 // 修改禁用未来日期函数以支持日期范围
-const disableFutureDate = (timestamp: number) => {
-  const today = new Date().setHours(0, 0, 0, 0);
-  return timestamp > today;
-};
+// 未来日期禁用由共享组件提供
 
 // 定义对话框显示状态和当前行数据
 const dialogVisible = ref(false);

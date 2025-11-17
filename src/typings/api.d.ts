@@ -1,3 +1,4 @@
+/* eslint-disable import/export */
 // 后端接口返回的数据类型
 
 /** 后端返回的用户权益相关类型 */
@@ -1037,6 +1038,11 @@ declare namespace RecordManagement {
      * 单位
      */
     unit: string;
+    /**
+     * 目的术间名称（取用明细）或来源术间名称（归还明细），无数据则为空
+     */
+    targetOperatingRoomName?: string | null;
+    sourceOperatingRoomName?: string | null;
   }
 
   /** 查询入库/退库记录信息列表（分页） */

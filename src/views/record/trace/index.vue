@@ -1,16 +1,11 @@
 <template>
   <div>
-    <!-- 搜索框区域 -->
-    <div class="query-area">
-      <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <div class="flex items-center">
-          <label class="mr-2" style="width: 4rem">唯一码</label>
-          <n-input v-model:value="searchParams.rfid" placeholder="请输入" style="width: 180px" />
-          <n-button type="primary" class="ml-4" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
-        </div>
-      </n-form>
-    </div>
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFieldsV2"
+      @search="search"
+      @reset="resetSearch"
+    />
     <!-- 添加描述组件 -->
     <n-descriptions :column="4" label-placement="top" style="font-size: 18px">
       <n-descriptions-item label="耗材子编码">
@@ -58,6 +53,7 @@ import { ref } from 'vue';
 // import { paginateSize } from '@/settings/table-paginate';
 import { fetchSearchByrfidList } from '@/service/api/record';
 import { createTableHeader } from '@/composables/table-header';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -68,6 +64,10 @@ interface SearchParams {
 const searchParams = ref<SearchParams>({
   rfid: ''
 });
+
+const headerFieldsV2 = [
+  { label: '唯一码', prop: 'rfid', type: 'input', lg: 4 }
+];
 
 // 暂时注释掉分页配置，因为接口不返回分页信息
 // const pagination = ref({

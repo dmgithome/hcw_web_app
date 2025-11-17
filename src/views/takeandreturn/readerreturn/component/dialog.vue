@@ -1,7 +1,7 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
     <div class="mb-2">
-      <LocationSelect v-model="targetLocationId" auto-fill-default />
+      <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
     </div>
     <n-data-table
       :columns="createColumns()"
@@ -422,6 +422,7 @@ const handleSubmit = async () => {
         spec: item.spec,
         manufacturer: item.manufacturer,
         brand: (item as any).brand,
+        unit: (item as any).unit,
         number: item.number
       }));
 
@@ -442,7 +443,6 @@ const handleSubmit = async () => {
         closeDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
         takeList: [],
         returnList,
-        from_location_id: String(cid),
         to_location_id: String(targetLocationId.value)
       });
       if (error) {

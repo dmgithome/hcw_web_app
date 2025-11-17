@@ -52,7 +52,7 @@
           />
 
           <div class="mb-3">
-            <LocationSelect v-model="toLocationId" auto-fill-default />
+            <LocationSelect v-model="toLocationId" auto-fill-default only-default-inbound-return />
           </div>
           <template #footer>
             <div class="flex justify-between items-center">
@@ -124,15 +124,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, h, nextTick, computed } from 'vue';
+import { ref, watch, h, computed } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, useMessage } from 'naive-ui';
-import { debounce } from 'lodash-es';
 import dayjs from 'dayjs';
-import { createTakeAndReturnLogApi } from '@/service/api';
 import LocationSelect from '@/components/location/LocationSelect.vue';
-import { ManagementTakeOrReturn } from '@/typings/stock.d';
-import { useAuthStore, useInventoryStore, useDeviceStore, useSystemStore } from '~/src/store';
+import { useInventoryStore, useDeviceStore } from '~/src/store';
 
 // 更新InventoryItem接口
 interface InventoryItem {
@@ -152,12 +149,10 @@ interface InventoryItem {
 const message = useMessage();
 const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore();
-const systemStore = useSystemStore();
 const toLocationId = ref<string>('');
 // 新增状态
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});
 const showNotInStockDialog = ref<boolean>(false);
-const authStore = useAuthStore();
 // inventoryCountingMethod computed
 const inventoryCountingMethod = computed(() => {
   // 仅保留读码器/扫码两种方式，高频判断恒为false
@@ -205,6 +200,16 @@ const takeCount = ref(0);
 const returnCount = ref(0);
 // 未上架耗材院内码信息列表
 const notInStockDataListofRFID = ref<{ RFIDlist: string[]; CabinetName: string }[]>([]);
+
+// 事件与属性
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+}>();
+
+// 通过props控制显示
+const props = defineProps<{
+  visible: boolean;
+}>();
 
 // 监听数据变化
 // 统一定义类型
@@ -272,18 +277,7 @@ function handleRemove(row: InventoryItem) {
   }
 
   // 从store中移除对应数据
-  const [MAC, type] = row.id.split('-');
-  const targetList = type === 'take' ? 'takeList' : type === 'return' ? 'returnList' : 'errorData';
-
-  // 更新inventoryInfo数据
-  // if (inventoryStore.inventoryInfo[MAC]?.consumables?.[targetList]) {
-  //   const list = inventoryStore.inventoryInfo[MAC].consumables[targetList]
-  //   const itemIndex = list.findIndex((item: CommonItem) => item.rfid === row.rfid)
-  //   if (itemIndex > -1) {
-  //     list.splice(itemIndex, 1)
-  //   }
-  // }
-
+  const [MAC] = row.id.split('-');
   // 更新takeOrReturnResult数据
   const resultEntries = Array.from(inventoryStore.takeOrReturnResult.entries());
   resultEntries.forEach(([mac, result]) => {
@@ -324,21 +318,9 @@ async function handleSubmit(mac?: string) {
     // emit('update:inventory-data', {});
     emit('update:visible', false);
   } catch (e: any) {
-    console.log(`接口异常: ${e.message}`);
+    message.error(`提交失败: ${e.message || e}`);
   }
 }
-
-// 更新emit部分
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  // (e: 'update:inventory-data', value: Record<string, any>): void // 新增emit类型
-  (e: 'update:visible', value: boolean): void;
-}>();
-
-// 通过props控制显示
-const props = defineProps<{
-  visible: boolean;
-}>();
 
 // 提取数据加载逻辑为独立方法
 // 新增已处理MAC集合
@@ -404,8 +386,6 @@ async function loadInventoryData(isInitialLoad = false) {
     });
     tableData.value = Array.from(currentDataMap.values());
 
-    await nextTick();
-    // tableData.value = [...tableData.value];
     // 新增数据更新逻辑
     const updateOrAddItem = (newItem: InventoryItem) => {
       const compositeKey = `${newItem.rfid}-${newItem.cabinet}`;
@@ -458,9 +438,7 @@ async function handleReturnByHightRfid() {
 
     // 并行调用所有货柜的高频盘点
     await Promise.all(allCabinets.map(mac => inventoryStore.startHighFrequencyInventory(mac, 'Full')));
-    // message.success("已启动所有货柜的高频盘点");
   } catch (e) {
-    console.error('高频盘点启动失败:', e);
     message.error('高频盘点启动失败，请检查设备连接状态');
   }
 }

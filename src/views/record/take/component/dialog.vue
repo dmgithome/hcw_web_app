@@ -60,6 +60,7 @@ interface FormData {
     rfid: string;
     batch: string;
     number: number;
+    targetOperatingRoomName?: string | null;
   }>;
 }
 
@@ -129,6 +130,10 @@ const columns = [
   {
     title: () => createTableHeader('批号'),
     key: 'batch'
+  },
+  {
+    title: () => createTableHeader('目的术间'),
+    key: 'targetOperatingRoomName'
   }
 ];
 

@@ -1,7 +1,7 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
     <div class="mb-2">
-      <LocationSelect v-model="targetLocationId" :auto-fill-default="false" :exclude-default="true" />
+      <LocationStrip v-model="targetLocationId" :auto-fill-default="false" :exclude-default="true" />
     </div>
     <n-data-table
       :columns="createColumns()"
@@ -34,7 +34,7 @@ import { paginateSize } from '@/settings/table-paginate';
 import { createTableHeader } from '@/composables/table-header';
 import { useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
-import LocationSelect from '@/components/location/LocationSelect.vue';
+import LocationStrip from '@/components/location/LocationStrip.vue';
 
 const message = useMessage();
 const authStore = useAuthStore();
@@ -410,6 +410,7 @@ const handleSubmit = async () => {
         spec: item.spec,
         manufacturer: item.manufacturer,
         brand: (item as any).brand,
+        unit: (item as any).unit,
         number: item.number
       }));
 
@@ -430,7 +431,6 @@ const handleSubmit = async () => {
         closeDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
         takeList,
         returnList: [],
-        from_location_id: String(cid),
         to_location_id: targetLocationId.value
       });
       if (error) {

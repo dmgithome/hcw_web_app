@@ -1,62 +1,12 @@
 <template>
   <div>
-    <!-- 搜索框区域 -->
-    <div class="query-area">
-      <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <div class="grid grid-cols-5 gap-6">
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">取用人</label>
-            <n-select
-              v-model:value="searchParams.userID"
-              :options="userOptions"
-              placeholder="请选择取用人"
-              style="width: 180px"
-              clearable
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">取用货柜</label>
-            <!-- 设置下拉框宽度 -->
-            <n-select
-              v-model:value="searchParams.cabinetID"
-              :options="cabinetOptions"
-              placeholder="请选择取用货柜"
-              style="width: 180px"
-              clearable
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">取用单号</label>
-            <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.recordOrderNumber" placeholder="请输入取用单号" style="width: 180px" />
-          </div>
-          <div class="flex items-center">
-            <!-- 取用日期标签和日期选择器容器 -->
-            <div class="flex items-center">
-              <label class="mr-2" style="width: 5rem">取用日期</label>
-              <!-- 修改 type 为 daterange -->
-              <n-date-picker
-                v-model:value="searchParams.date"
-                type="daterange"
-                placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate"
-                style="width: 265px"
-              />
-              <!-- 今日和昨日按钮容器 -->
-              <div class="flex items-center ml-2">
-                <n-button type="primary" style="margin-left: 20px" @click="setTodayRange">今日</n-button>
-                <n-button type="primary" style="margin-left: 15px" @click="setYesterdayRange">昨日</n-button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- 将查询和重置按钮移到新的一行并右对齐 -->
-        <div class="flex justify-end mt-18">
-          <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
-        </div>
-      </n-form>
-    </div>
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFieldsV2"
+      :date-config="{ type: 'daterange', shortcuts: true }"
+      @search="search"
+      @reset="resetSearch"
+    />
     <div class="mt-2">
       <n-button type="primary" @click="refreshTable">刷新</n-button>
     </div>
@@ -78,10 +28,12 @@
 
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
-import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+import { NButton, NDataTable } from 'naive-ui';
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 import TablePaginate from '@/components/common/table-paginate.vue';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
+import { useQueryHeader } from '@/composables/use-query-header';
 import { fetchOutboundRecordList, Type } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
@@ -91,8 +43,8 @@ import type { SystemManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
-  userID: number | null;
-  cabinetID: number | null;
+  userID: number[] | null;
+  cabinetID: number[] | null;
   recordOrderNumber: string | null;
   date: [number, number] | null;
 }
@@ -104,6 +56,15 @@ const searchParams = ref<SearchParams>({
   recordOrderNumber: null,
   date: null
 });
+
+const headerFieldsV2 = ref([
+  { label: '取用人', prop: 'userID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  { label: '取用货柜', prop: 'cabinetID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  { label: '取用单号', prop: 'recordOrderNumber', type: 'input', lg: 3 },
+  { label: '取用日期', prop: 'date', type: 'daterange', lg: 3 }
+]);
+
+const { todayRange, yesterdayRange } = useQueryHeader();
 // 取用人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 const fetchUserOptions = async () => {
@@ -111,6 +72,7 @@ const fetchUserOptions = async () => {
     const response = await fetchUserSelectData();
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
+      headerFieldsV2.value[0].options = response.data as any;
     }
   } catch (error) {
     console.error('获取用户数据失败:', error);
@@ -127,6 +89,7 @@ const fetchCabinetOptions = async () => {
 
     if (response.data && Array.isArray(response.data)) {
       cabinetOptions.value = response.data;
+      headerFieldsV2.value[1].options = response.data as any;
     }
   } catch (error) {
     console.error('获取货柜数据失败:', error);
@@ -221,7 +184,7 @@ interface OutboundRecordItem {
 // 定义搜索方法
 const search = async () => {
   try {
-    const response = await fetchOutboundRecordList({
+  const response = await fetchOutboundRecordList({
       // 左侧的变量名需要和api.d.ts中定义的一样
       userID: searchParams.value.userID,
       cabinetId: searchParams.value.cabinetID,
@@ -269,20 +232,10 @@ const resetSearch = () => {
 
 // 设置日期范围为今日
 const setTodayRange = () => {
-  const today = dayjs().startOf('day');
-  searchParams.value.date = [today.valueOf(), today.valueOf()];
+  searchParams.value.date = todayRange();
 };
-
-// 设置日期范围为昨日
 const setYesterdayRange = () => {
-  const yesterday = dayjs().subtract(1, 'day').startOf('day');
-  searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
-};
-
-// 修改禁用未来日期函数以支持日期范围
-const disableFutureDate = (timestamp: number) => {
-  const today = new Date().setHours(0, 0, 0, 0);
-  return timestamp > today;
+  searchParams.value.date = yesterdayRange();
 };
 
 // 定义对话框显示状态和当前行数据

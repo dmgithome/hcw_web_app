@@ -15,9 +15,9 @@ import {
   adapterOfFetchCallInventoryErrorHandleRecordList,
   adapterOfFetchTakeOrReturnConfirmRecordList,
   adapterOfFetchTakeOrReturnConfirmRecordDetail,
-  adapterOfFetchPreviousDateTakeAndReturnList
+  adapterOfFetchPreviousDateTakeAndReturnList,
+  adapterOfFetchStockMovementList
 } from './record.adapter';
-import { adapterOfFetchStockMovementList } from './record.adapter';
 
 /**
  * 操作类型
@@ -243,10 +243,10 @@ export const fetchovertakeHandleRecordList = async (data: OvertakeHandleRecordRe
  * 出入台账（按 RFID + 时间范围）查询请求参数
  */
 export interface StockMovementLedgerRequest {
-  rfid: string;
+  rfid?: string;
   startTime?: string; // 可选：未传时服务端默认最近7天
   endTime?: string; // 可选：未传时服务端默认最近7天
-  status?: string; // 可选：按 status_to 过滤
+  statusList?: string[]; // 可选：按 status_to in (...) 过滤
   operationTypes?: string[]; // 可选
   page?: number;
   pagesize?: number;
@@ -336,7 +336,7 @@ export interface PreviousDateTakeAndReturnListRequest
  */
 export const fetchPreviousDateTakeAndReturnList = async (
   data: PreviousDateTakeAndReturnListRequest,
-  p0?: {
+  _options?: {
     signal: {
       readonly aborted: boolean;
       onabort: ((this: AbortSignal, ev: Event) => any) | null;

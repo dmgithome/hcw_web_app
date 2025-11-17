@@ -76,7 +76,7 @@
         }}个
       </h2>
       <div class="flex gap-2" style="width: 40%">
-        <LocationSelect v-model="targetLocationId" auto-fill-default />
+        <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
         <n-input
           v-if="showScannerInput"
           ref="scannerInputRef"

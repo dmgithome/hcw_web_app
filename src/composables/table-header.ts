@@ -10,9 +10,18 @@ import { NTooltip } from 'naive-ui';
 export function createTableHeader(
   title: string,
   tooltip?: string,
-  type?: 'info' | 'success' | 'warning' | 'error' // 设为可选参数
+  _type?: 'info' | 'success' | 'warning' | 'error' // 设为可选参数
 ) {
-  const headerContent = h('span', { style: { fontSize: '20px', color: 'black' } }, title);
+  const headerContent = h(
+    'span',
+    {
+      style: {
+        fontSize: '16px'
+      },
+      class: 'text-[var(--n-text-color)]'
+    },
+    title
+  );
 
   if (tooltip) {
     return h(NTooltip, null, {

@@ -1,54 +1,12 @@
 <template>
   <div>
-    <!-- 查询区：RFID + 时间范围(可空，默认7天) + 库存状态 -->
-    <div class="query-area">
-      <n-form :model="searchParams" :label-width="80" label-placement="left" inline>
-        <div class="grid grid-cols-5 gap-6">
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 4rem">唯一码</label>
-            <n-input v-model:value="searchParams.rfid" placeholder="请输入RFID" style="width: 220px" />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">时间范围</label>
-            <n-date-picker
-              v-model:value="searchParams.date"
-              type="datetimerange"
-              :disabled-date="disableFutureDateTime"
-              :actions="['confirm']"
-              :shortcuts="rangeShortcuts"
-              placeholder="不选默认近7天"
-              style="width: 360px"
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">库存状态</label>
-            <n-select
-              v-model:value="searchParams.status"
-              :options="statusOptions"
-              clearable
-              placeholder="不选则不限"
-              style="width: 220px"
-            />
-          </div>
-        </div>
-        <div class="flex justify-end mt-18">
-          <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" class="ml-2" @click="resetSearch">重置</n-button>
-        </div>
-      </n-form>
-    </div>
-
-    <!-- 耗材信息（与唯一码追溯一致） -->
-    <n-descriptions :column="4" label-placement="top" style="font-size: 18px">
-      <n-descriptions-item label="耗材子编码">{{ consumableInfo.code }}</n-descriptions-item>
-      <n-descriptions-item label="耗材名称">{{ consumableInfo.name }}</n-descriptions-item>
-      <n-descriptions-item label="规格型号">{{ consumableInfo.spec }}</n-descriptions-item>
-      <n-descriptions-item label="生产厂家">{{ consumableInfo.manufacturer }}</n-descriptions-item>
-      <n-descriptions-item label="品牌">{{ consumableInfo.brand }}</n-descriptions-item>
-      <n-descriptions-item label="单位">{{ consumableInfo.unit }}</n-descriptions-item>
-      <n-descriptions-item label="唯一码">{{ consumableInfo.rfid }}</n-descriptions-item>
-      <n-descriptions-item label="批号">{{ consumableInfo.batch }}</n-descriptions-item>
-    </n-descriptions>
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFieldsV2"
+      :date-config="{ type: 'datetimerange', shortcuts: true, shortcutsList: rangeShortcuts, actions: ['confirm'], disabledDate: disableFutureDateTime }"
+      @search="search"
+      @reset="resetSearch"
+    />
 
     <!-- 表格区域：按 created_at 倒序 -->
     <div class="mt-4">
@@ -68,29 +26,50 @@
 <script setup lang="tsx">
 import { ref, onMounted } from 'vue';
 import dayjs from 'dayjs';
-import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker, NDescriptions, NDescriptionsItem } from 'naive-ui';
+import { NDataTable } from 'naive-ui';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { createTableHeader } from '@/composables/table-header';
-import { fetchStockMovementList, type StockMovementLedgerRequest, fetchSearchByrfidList } from '@/service/api/record';
+import { fetchStockMovementList, type StockMovementLedgerRequest } from '@/service/api/record';
 import { request } from '@/service/request';
 import { fetchUserSelectData } from '@/service/api/system';
 
 type DateRange = [number, number] | null;
 
 interface SearchParams {
-  rfid: string;
+  rfid?: string;
   date: DateRange;
-  status: string | null;
+  statusList: string[];
 }
 
-const searchParams = ref<SearchParams>({ rfid: '', date: null, status: null });
+const ALL_STATUS_LIST = ['inStock', 'taken', 'consumed', 'usedReturn'];
 
-const statusOptions = [
+const searchParams = ref<SearchParams>({ rfid: '', date: null, statusList: ALL_STATUS_LIST.slice() });
+
+const statusFilterOptions = [
+  { label: '全部', value: 'ALL' },
   { label: '在库', value: 'inStock' },
-  { label: '已取用', value: 'taken' },
+  { label: '取用', value: 'taken' },
   { label: '已消耗', value: 'consumed' },
-  { label: '消耗退回', value: 'returned' }
+  { label: '消耗退回', value: 'usedReturn' }
+];
+
+const headerFieldsV2 = [
+  { label: '唯一码', prop: 'rfid', type: 'input', lg: 3 },
+  { label: '时间范围', prop: 'date', type: 'datetimerange', lg: 6 },
+  {
+    label: '库存状态',
+    prop: 'statusList',
+    type: 'select',
+    options: statusFilterOptions as any,
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3,
+    onUpdateValue: (vals: any[]) => handleStatusSelectChange(vals)
+  }
 ];
 
 const pagination = ref({ totalItems: 0, pageSize: paginateSize, currentPage: 1 });
@@ -135,12 +114,19 @@ const statusMap: Record<string, string> = {
   inStock: '在库',
   taken: '已取用',
   consumed: '已消耗',
-  returned: '消耗退回'
+  usedReturn: '消耗退回'
 };
 
 const columns = ref([
   { title: () => createTableHeader('序号'), key: 'index', render: (_: any, i: number) => i + 1 },
   { title: () => createTableHeader('RFID'), key: 'rfid' },
+  { title: () => createTableHeader('耗材子编码'), key: 'code' },
+  { title: () => createTableHeader('耗材名称'), key: 'name' },
+  { title: () => createTableHeader('规格型号'), key: 'spec' },
+  { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
+  { title: () => createTableHeader('品牌'), key: 'brand' },
+  { title: () => createTableHeader('单位'), key: 'unit' },
+  { title: () => createTableHeader('批号'), key: 'batch' },
   { title: () => createTableHeader('操作类型'), key: 'operation_type', render: (row: any) => opTypeMap[row.operation_type] || row.operation_type },
   { title: () => createTableHeader('原状态'), key: 'status_from', render: (row: any) => statusMap[row.status_from] || row.status_from || '-' },
   { title: () => createTableHeader('新状态'), key: 'status_to', render: (row: any) => statusMap[row.status_to] || row.status_to || '-' },
@@ -165,39 +151,18 @@ const handlePageChange = (newPage: number) => {
 };
 
 const search = async () => {
-  // 必填：RFID
-  if (!searchParams.value.rfid) {
-    tableData.value = [];
-    pagination.value.totalItems = 0;
-    // 清空头部信息
-    resetHeader();
-    return;
-  }
-
-  // 头部耗材信息（独立于列表）
-  try {
-    const headerRes = await fetchSearchByrfidList({ rfid: searchParams.value.rfid.trim() });
-    if (!(headerRes as any)?.error) {
-      const d = (headerRes as any).data || {};
-      consumableInfo.value.code = d.code || '';
-      consumableInfo.value.name = d.name || '';
-      consumableInfo.value.spec = d.spec || '';
-      consumableInfo.value.manufacturer = d.manufacturer || '';
-      consumableInfo.value.brand = d.brand || '';
-      consumableInfo.value.unit = d.unit || '';
-      consumableInfo.value.rfid = d.rfid || '';
-      consumableInfo.value.batch = d.batch || '';
-    } else {
-      resetHeader();
-    }
-  } catch { resetHeader(); }
-
   const payload: StockMovementLedgerRequest = {
-    rfid: searchParams.value.rfid.trim(),
-    status: searchParams.value.status || undefined,
     page: pagination.value.currentPage,
     pagesize: pagination.value.pageSize
   };
+
+  if (searchParams.value.rfid && searchParams.value.rfid.trim()) {
+    payload.rfid = searchParams.value.rfid.trim();
+  }
+
+  if (Array.isArray(searchParams.value.statusList) && searchParams.value.statusList.length > 0) {
+    payload.statusList = searchParams.value.statusList;
+  }
 
   if (searchParams.value.date) {
     const [start, end] = searchParams.value.date;
@@ -222,19 +187,22 @@ const search = async () => {
 };
 
 const resetSearch = () => {
-  searchParams.value = { rfid: '', date: null, status: null };
+  searchParams.value = { rfid: '', date: null, statusList: ALL_STATUS_LIST.slice() };
   pagination.value.currentPage = 1;
   tableData.value = [];
   pagination.value.totalItems = 0;
-  resetHeader();
 };
 
-// 头部信息容器
-const consumableInfo = ref<{ code: string; name: string; spec: string; manufacturer: string; brand: string; unit: string; rfid: string; batch: string }>(
-  { code: '', name: '', spec: '', manufacturer: '', brand: '', unit: '', rfid: '', batch: '' }
-);
-const resetHeader = () => {
-  Object.keys(consumableInfo.value).forEach(k => ((consumableInfo.value as any)[k] = ''));
+const handleStatusSelectChange = (vals: any[]) => {
+  const v = Array.isArray(vals) ? vals.slice() : [];
+  if (v.includes('ALL')) {
+    searchParams.value.statusList = ALL_STATUS_LIST.slice();
+  } else if (v.length === 0) {
+    // 出入台账默认“全部”，清空时还原为全部
+    searchParams.value.statusList = ALL_STATUS_LIST.slice();
+  } else {
+    searchParams.value.statusList = v as any;
+  }
 };
 
 // 页面挂载时加载字典

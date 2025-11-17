@@ -1,61 +1,12 @@
 <template>
   <div>
-    <!-- 搜索框区域 -->
-    <div class="query-area">
-      <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
-        <div class="grid grid-cols-4 gap-4">
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">申领类型</label>
-            <!-- 设置下拉框宽度 -->
-            <n-select
-              v-model:value="searchParams.type"
-              :options="typeOptions"
-              placeholder="请选择"
-              style="width: 180px"
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">申领结果</label>
-            <n-select
-              v-model:value="searchParams.result"
-              :options="reasonOptions"
-              placeholder="请选择"
-              style="width: 180px"
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">申领单号</label>
-            <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.orderNo" placeholder="请输入" style="width: 180px" />
-          </div>
-          <div class="flex items-center">
-            <!-- 申领日期标签和日期选择器容器 -->
-            <div class="flex items-center">
-              <label class="mr-2" style="width: 5rem">申领日期</label>
-              <!-- 修改 type 为 daterange -->
-              <n-date-picker
-                v-model:value="searchParams.date"
-                type="daterange"
-                placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate"
-                style="width: 265px"
-              />
-            </div>
-            <!-- 今日和昨日按钮容器 -->
-            <div class="flex items-center ml-4">
-              <n-button type="primary" style="margin-left: 10px" @click="setTodayRange">今日</n-button>
-              <n-button type="primary" style="margin-left: 5px" @click="setYesterdayRange">昨日</n-button>
-            </div>
-          </div>
-        </div>
-        <!-- 将查询和重置按钮移到新的一行并右对齐 -->
-        <div class="flex justify-end mt-18">
-          <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
-        </div>
-      </n-form>
-    </div>
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFieldsV2"
+      :date-config="{ type: 'daterange', shortcuts: true }"
+      @search="search"
+      @reset="resetSearch"
+    />
     <!-- 添加刷新按钮 -->
     <div class="mt-2">
       <n-button type="primary" @click="refreshTable">刷新</n-button>
@@ -77,10 +28,12 @@
 
 <script setup lang="tsx">
 import { ref, h, onMounted } from 'vue';
-import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+import { NButton, NDataTable } from 'naive-ui';
 import dayjs from 'dayjs';
 import { paginateSize } from '@/settings/table-paginate';
 import TablePaginate from '@/components/common/table-paginate.vue';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
+import { useQueryHeader } from '@/composables/use-query-header';
 import type { Type, Result } from '@/service/api/record';
 import { fetchApplicationOrderRecordList } from '@/service/api/record';
 // 移除无用的用户下拉接口调用
@@ -89,8 +42,8 @@ import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
-  type: string | null;
-  result: string | null;
+  type: string[] | null;
+  result: string[] | null;
   orderNo: string | null;
   date: [number, number] | null;
 }
@@ -103,6 +56,15 @@ const searchParams = ref<SearchParams>({
   date: null
 });
 
+const headerFieldsV2 = ref([
+  { label: '申领类型', prop: 'type', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  { label: '申领结果', prop: 'result', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  { label: '申领单号', prop: 'orderNo', type: 'input', lg: 3 },
+  { label: '申领日期', prop: 'date', type: 'daterange', lg: 3 }
+]);
+
+const { todayRange, yesterdayRange } = useQueryHeader();
+
 // 在组件挂载时调用获取用户选项方法和search方法
 onMounted(async () => {
   search();
@@ -112,14 +74,15 @@ onMounted(async () => {
 const typeOptions = ref([
   { label: '手动申领', value: 'manual' },
   { label: '自动申领', value: 'auto' }
-  // 可根据实际情况添加更多选项
 ]);
+headerFieldsV2.value[0].options = typeOptions.value as any;
 
 // 申领结果选项
 const reasonOptions = ref([
   { label: '成功', value: 'true' },
   { label: '失败', value: 'false' }
 ]);
+headerFieldsV2.value[1].options = reasonOptions.value as any;
 
 // 分页配置
 const pagination = ref({
@@ -256,21 +219,14 @@ const resetSearch = () => {
 
 // 设置日期范围为今日
 const setTodayRange = () => {
-  const today = dayjs().startOf('day');
-  searchParams.value.date = [today.valueOf(), today.valueOf()];
+  searchParams.value.date = todayRange();
 };
-
-// 设置日期范围为昨日
 const setYesterdayRange = () => {
-  const yesterday = dayjs().subtract(1, 'day').startOf('day');
-  searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
+  searchParams.value.date = yesterdayRange();
 };
 
 // 修改禁用未来日期函数以支持日期范围
-const disableFutureDate = (timestamp: number) => {
-  const today = new Date().setHours(0, 0, 0, 0);
-  return timestamp > today;
-};
+// 未来日期禁用由共享组件提供
 
 // 定义对话框显示状态和当前行数据
 const dialogVisible = ref(false);

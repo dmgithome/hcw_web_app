@@ -9,58 +9,74 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
-import { request } from '@/service/request'
+import { ref, onMounted, watch } from 'vue';
+import { listLocations, type LocationItem, getDefaultLocation } from '@/service/api/locations';
 
-type DefaultLoc = { id: string; name: string } | null
-let defaultCache: { val: DefaultLoc; ts: number } = { val: null, ts: 0 }
-const DEFAULT_TTL = 5 * 60 * 1000 // 5min
+const props = defineProps<{
+  modelValue?: string;
+  autoFillDefault?: boolean;
+  /** 是否仅显示默认入库/归还地点（归还/入库退库场景） */
+  onlyDefaultInboundReturn?: boolean;
+}>();
 
-const props = defineProps<{ modelValue?: string; autoFillDefault?: boolean; excludeDefault?: boolean }>()
-const emit = defineEmits<{ (e: 'update:modelValue', v?: string): void }>()
+const emit = defineEmits<{ (e: 'update:modelValue', v?: string): void }>();
 
-const model = ref<string | undefined>(props.modelValue)
-watch(model, v => emit('update:modelValue', v))
-
-const options = ref<{ label: string; value: string }[]>([])
-const loading = ref(false)
-
-async function fetchDefaultOnce(): Promise<DefaultLoc> {
-  const now = Date.now()
-  if (defaultCache.val && now - defaultCache.ts < DEFAULT_TTL) return defaultCache.val
-  try {
-    const { data } = await request.get<DefaultLoc>('/api/locations/default')
-    defaultCache = { val: data ?? null, ts: now }
-    return defaultCache.val
-  } catch {
-    // 后端未升级或网络异常时忽略
-    defaultCache = { val: null, ts: now }
-    return null
+const model = ref<string | undefined>(props.modelValue);
+watch(
+  () => props.modelValue,
+  v => {
+    model.value = v;
   }
+);
+watch(model, v => emit('update:modelValue', v));
+
+const options = ref<{ label: string; value: string }[]>([]);
+const loading = ref(false);
+
+function normalizeList(data: any): LocationItem[] {
+  if (Array.isArray(data?.data)) return data.data as LocationItem[];
+  if (Array.isArray(data?.items)) return data.items as LocationItem[];
+  if (Array.isArray(data)) return data as LocationItem[];
+  if (Array.isArray(data?.data?.items)) return data.data.items as LocationItem[];
+  return [];
 }
 
 onMounted(async () => {
   try {
-    loading.value = true
-    // 1) 若需要自动填充且当前未有值，先尝试读取默认
-    const def = await fetchDefaultOnce()
-    if ((props.autoFillDefault ?? true) && !model.value && def?.id && !props.excludeDefault) {
-      model.value = String(def.id)
+    loading.value = true;
+    let defId: string | undefined;
+    if (props.autoFillDefault) {
+      const { data } = await getDefaultLocation();
+      if (data?.id) {
+        defId = String(data.id);
+        if (!model.value) {
+          model.value = defId;
+        }
+      }
     }
-    // 2) 拉取地点列表
-    const { data } = await request.get<{ items: { id: string; name: string }[] }>(
-      '/api/locations/list'
-    )
-    const full = (data?.items || []).map(it => ({ label: it.name, value: String(it.id) }))
-    if (props.excludeDefault && def?.id) {
-      const defId = String(def.id)
-      options.value = full.filter(o => o.value !== defId)
-      if (model.value === defId) model.value = undefined
-    } else {
-      options.value = full
+
+    const { data } = await listLocations();
+    let items = normalizeList(data);
+    // 只展示启用地点
+    items = items.filter(it => it.is_active !== false);
+    if (props.onlyDefaultInboundReturn) {
+      // 归还/入库退库：只展示默认入库/归还地点
+      items = items.filter(it => it.is_default_inbound_return);
+    }
+    // 按名称排序，保证展示稳定
+    items = items.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+    options.value = items.map(it => ({ label: it.name, value: String(it.id) }));
+
+    // 如果当前选中的值不在选项中，则清空
+    if (model.value && !options.value.some(o => o.value === model.value)) {
+      model.value = undefined;
+    }
+    // 若开启默认填充且当前无值，但默认地点在当前列表中，则选中它
+    if (!model.value && defId && options.value.some(o => o.value === defId)) {
+      model.value = defId;
     }
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-})
+});
 </script>

@@ -1,5 +1,5 @@
+/* eslint-disable no-console */
 import { defineStore } from 'pinia';
-import { useMessage } from 'naive-ui';
 import type { DebouncedFunc } from 'lodash-es';
 import dayjs from 'dayjs';
 import { getConsumeOrReturnConsumablesByBarcodeApi, createTakeAndReturnLogApi } from '@/service/api';
@@ -7,7 +7,6 @@ import type { ManagementTakeOrReturn } from '@/typings/stock.d';
 import { speakText } from '~/src/utils/speechUtils';
 import { useAuthStore } from '../auth';
 import { useDeviceStore } from '../cabinet';
-import { useSystemStore } from '../system';
 
 interface InventoryInfo {
   MAC: string; // 设备MAC地址
@@ -111,9 +110,9 @@ export const useInventoryStore = defineStore('inventory', {
             // 设置超时自动释放
             const timeoutId = setTimeout(() => {
               locks.delete(MAC);
-              const timeoutId = timeouts.get(MAC);
-              if (timeoutId) {
-                clearTimeout(timeoutId);
+              const existingTimeoutId = timeouts.get(MAC);
+              if (existingTimeoutId) {
+                clearTimeout(existingTimeoutId);
                 timeouts.delete(MAC);
               }
             }, timeout);
@@ -285,7 +284,7 @@ export const useInventoryStore = defineStore('inventory', {
           // 自动提交逻辑
           // 这里可以调用自动提交API
 
-          const { cabinetId, userId, RFID, closeDoorTime } = this.inventoryInfo[MAC];
+          const { RFID } = this.inventoryInfo[MAC];
           if (RFID.length > 0) {
             getConsumeOrReturnConsumablesByBarcodeApi({ dataList: RFID })
               .then(() => {
@@ -306,10 +305,10 @@ export const useInventoryStore = defineStore('inventory', {
       this.inventoryInfo = {};
     },
     // 调用根据耗材信息获取盘点结果
+    // eslint-disable-next-line complexity
     async getInventoryResultByRFID(MAC: string, RFID: string[]) {
       const deviceStore = useDeviceStore();
       const authStore = useAuthStore();
-      const systemStore = useSystemStore();
 
       // 初始化锁管理器
       this.initLockManager();
@@ -323,8 +322,8 @@ export const useInventoryStore = defineStore('inventory', {
         return false;
       }
 
-      const _cabinet = deviceStore.getDeviceBymac(MAC);
-      if (!_cabinet || !_cabinet.id) {
+      const cabinet = deviceStore.getDeviceBymac(MAC);
+      if (!cabinet || !cabinet.id) {
         const errMsg = `未找到MAC ${MAC} 对应的柜子信息`;
         console.error(errMsg);
         window.$message?.error(errMsg);
@@ -364,8 +363,8 @@ export const useInventoryStore = defineStore('inventory', {
               closeDoorTime: this.inventoryInfo[MAC].closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
               userID: this.inventoryInfo[MAC].userId || authStore.userInfo?.userId,
               userName: this.inventoryInfo[MAC].userName || authStore.userInfo?.userName,
-              cabinetID: _cabinet.id,
-              cabinetName: _cabinet.name,
+              cabinetID: cabinet.id,
+              cabinetName: cabinet.name,
               ...data
             });
           } else {
@@ -376,8 +375,8 @@ export const useInventoryStore = defineStore('inventory', {
               closeDoorTime: this.inventoryInfo[MAC].closeDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss'),
               userID: this.inventoryInfo[MAC].userId || authStore.userInfo?.userId,
               userName: this.inventoryInfo[MAC].userName || authStore.userInfo?.userName,
-              cabinetID: _cabinet.id,
-              cabinetName: _cabinet.name,
+              cabinetID: cabinet.id,
+              cabinetName: cabinet.name,
               ...data
             });
           }
@@ -442,7 +441,6 @@ export const useInventoryStore = defineStore('inventory', {
       this.isPassiveStop = false;
       const deviceStore = useDeviceStore();
       const device = deviceStore.getDeviceBymac(MAC);
-      const systemStore = useSystemStore();
 
       if (!device) {
         const errMsg = `未找到MAC ${MAC} 对应的设备`;
@@ -491,7 +489,6 @@ export const useInventoryStore = defineStore('inventory', {
       }
 
       this.inventoryInfo[MAC].isInventory = true;
-      const duration = systemStore.systemSettings?.inventoryCountingTime || 5;
 
       // 已移除全盘控制：不再下发指令，仅复位会话状态，由页面收集标签
       window.$message?.info('已开始读码盘点，请将耗材置于读区');
@@ -517,6 +514,8 @@ export const useInventoryStore = defineStore('inventory', {
       if (this.lockManager) {
         this.lockManager.release(MAC);
       }
+
+      return true;
     },
     // 高频调用盘点接口
     async startHighFrequencyInventory(MAC: string, type: 'Quick' | 'Full') {
@@ -598,6 +597,8 @@ export const useInventoryStore = defineStore('inventory', {
       if (this.lockManager) {
         this.lockManager.release(MAC);
       }
+
+      return true;
     },
     // 自动提交盘点结果
     autoSubmitTakeOrResult() {
@@ -657,10 +658,9 @@ export const useInventoryStore = defineStore('inventory', {
           takeList: value.takeList || [],
           returnList: value.returnList || []
         };
-        // 注入 from/to 位置（from 取柜体ID，to 由调用方传入）
+        // 注入目标位置（to 由调用方传入；from 逻辑完全由后端按明细从 inventory 推导）
         if (opts?.to_location_id) {
-          params.from_location_id = String(params.cabinetID)
-          params.to_location_id = String(opts.to_location_id)
+          params.to_location_id = String(opts.to_location_id);
         }
         try {
           const { error } = await createTakeAndReturnLogApi(params);
@@ -672,19 +672,17 @@ export const useInventoryStore = defineStore('inventory', {
             }
             window.$message?.success(`货柜 ${device?.name} 数据提交成功`);
             console.log(`货柜 ${device?.name} 数据提交成功`);
-          } else {
+          } else if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
             // 409 场景友好提示与复制冲突RFID
-            if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
-              const rfids: string[] = (error as any).data.rfids;
-              try {
-                await navigator?.clipboard?.writeText?.(rfids.join('\n'));
-                window.$message?.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
-              } catch (_) {
-                window.$message?.error(error.msg || '位置不一致，建议按位置/按柜分批提交');
-              }
-            } else {
-              window.$message?.error(`货柜 ${device?.name} 数据提交失败：${error.msg || ''}`);
+            const rfids: string[] = (error as any).data.rfids;
+            try {
+              await navigator?.clipboard?.writeText?.(rfids.join('\n'));
+              window.$message?.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
+            } catch (_) {
+              window.$message?.error(error.msg || '位置不一致，建议按位置/按柜分批提交');
             }
+          } else {
+            window.$message?.error(`货柜 ${device?.name} 数据提交失败：${error.msg || ''}`);
           }
         } catch (e) {
           window.$message?.error(`货柜 ${device?.name} 数据提交失败`);
@@ -698,9 +696,7 @@ export const useInventoryStore = defineStore('inventory', {
       } else {
         // 无参数时处理全部MAC
         const allMACs = Array.from(this.takeOrReturnResult.keys());
-        for (const mac of allMACs) {
-          await processSubmission(mac);
-        }
+        await Promise.all(allMACs.map(mac => processSubmission(mac)));
       }
     },
     setInventoryVisibility(visible: boolean) {
@@ -716,7 +712,7 @@ export const useInventoryStore = defineStore('inventory', {
     updateScanProgress(step: number) {
       this.scanProgress = step;
     },
-    resetScanProgress(MAC: string) {
+    resetScanProgress(_MAC: string) {
       this.scanProgress = 0;
     },
     // 判断当前货柜盘点状态
