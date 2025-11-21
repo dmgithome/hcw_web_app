@@ -1,7 +1,7 @@
 import type { Router } from 'vue-router';
 import { useTitle } from '@vueuse/core';
-import { $t } from '@/locales';
 import { routeName } from '@/router';
+import { $t } from '@/locales';
 import { useNetworkStore } from '@/store/modules/network';
 import { createPermissionGuard } from './permission';
 

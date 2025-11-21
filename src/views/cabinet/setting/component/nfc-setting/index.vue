@@ -14,8 +14,8 @@
           <span>nfc格式转换（开启后按规则转换 Value → 十进制卡号）</span>
         </div>
         <n-alert type="info" :show-icon="true">
-          转换说明：从 Value 的第7位字符开始截取8个字符作为16进制，转换为十进制。
-          示例：020910AC9B78045203 → 取 AC9B7804 → 2895869956
+          转换说明：从 Value 的第7位字符开始截取8个字符作为16进制，转换为十进制。 示例：020910AC9B78045203 → 取 AC9B7804
+          → 2895869956
         </n-alert>
         <div class="flex items-center gap-3">
           <n-switch v-model:value="nfcFormatTransformStrict" />
@@ -28,7 +28,6 @@
       </template>
     </n-card>
   </div>
-  
 </template>
 
 <script setup lang="ts">

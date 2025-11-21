@@ -3,15 +3,9 @@
     <div class="mb-2">
       <LocationStrip v-model="targetLocationId" :auto-fill-default="false" :exclude-default="true" />
     </div>
-    <n-data-table
-      :columns="createColumns()"
-      :row-key="row => String(row.id)"
-      :data="paginatedData"
-    >
+    <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData">
       <template #empty>
-        <div class="py-10 text-center text-gray-400">
-          暂无可提交项，请先扫码或通过 RFID 读码添加
-        </div>
+        <div class="py-10 text-center text-gray-400">暂无可提交项，请先扫码或通过 RFID 读码添加</div>
       </template>
     </n-data-table>
     <TablePaginate
@@ -20,7 +14,6 @@
       :current-page="pagination.currentPage"
       @page-change="handlePageChange"
     />
-    
   </div>
 </template>
 
@@ -32,9 +25,9 @@ import dayjs from 'dayjs';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { createTableHeader } from '@/composables/table-header';
+import LocationStrip from '@/components/location/LocationStrip.vue';
 import { useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
-import LocationStrip from '@/components/location/LocationStrip.vue';
 
 const message = useMessage();
 const authStore = useAuthStore();
@@ -230,6 +223,7 @@ const emit = defineEmits<{
   (e: 'cancel'): void;
   (e: 'confirm'): void; // 新增事件
   (e: 'has-data-change', value: boolean): void; // 子向父同步是否有数据
+  (e: 'row-removed', row: { id: number; rfid: string }): void;
 }>();
 
 // 取消复选逻辑：不再需要选中行状态
@@ -254,9 +248,13 @@ const removeRow = (row: ConsumablesItem) => {
   tableData.value = tableData.value.filter(item => !(item.id === row.id && item.rfid === row.rfid));
   pagination.value.totalItems = tableData.value.length;
   if ((pagination.value.currentPage - 1) * pagination.value.pageSize >= pagination.value.totalItems) {
-    pagination.value.currentPage = Math.max(1, Math.ceil(Math.max(1, pagination.value.totalItems) / pagination.value.pageSize));
+    pagination.value.currentPage = Math.max(
+      1,
+      Math.ceil(Math.max(1, pagination.value.totalItems) / pagination.value.pageSize)
+    );
   }
   emit('has-data-change', tableData.value.length > 0);
+  emit('row-removed', { id: row.id, rfid: row.rfid });
 };
 
 const createColumns = (): DataTableColumns<ConsumablesItem> => {
@@ -379,13 +377,13 @@ const openDoorTime = inventoryStore.inventoryInfo[macAddress]?.openDoorTime || d
 const closeDoorTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
 // 定义提交取用归还记录方法（按柜分组提交）
-const handleSubmit = async () => {
+const handleSubmit = async (): Promise<boolean> => {
   try {
     loading.value = true;
     const selected = tableData.value;
     if (selected.length === 0) {
       message.warning('请选择要提交的耗材');
-      return;
+      return false;
     }
 
     // 按柜分组
@@ -414,15 +412,16 @@ const handleSubmit = async () => {
         number: item.number
       }));
 
-      const earliest = items
-        .map(i => (i as any).addedAt as string | undefined)
-        .filter(Boolean)
-        .sort()[0] || dayjs().format('YYYY-MM-DD HH:mm:ss');
+      const earliest =
+        items
+          .map(i => (i as any).addedAt as string | undefined)
+          .filter(Boolean)
+          .sort()[0] || dayjs().format('YYYY-MM-DD HH:mm:ss');
 
       if (!targetLocationId.value) {
         message.error('请选择目标位置');
         loading.value = false;
-        return;
+        return false;
       }
       const { error } = await createTakeAndReturnLogApi({
         cabinetID: cid,
@@ -436,12 +435,14 @@ const handleSubmit = async () => {
       if (error) {
         if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {
           const rfids: string[] = (error as any).data.rfids;
-          try { await navigator?.clipboard?.writeText?.(rfids.join('\n')); } catch(_) {}
+          try {
+            await navigator?.clipboard?.writeText?.(rfids.join('\n'));
+          } catch (_) {}
           message.error(`${error.msg || '位置不一致'}（已复制冲突RFID）`);
         } else {
           message.error(`提交柜体(${cid})失败：${error.msg || ''}`);
         }
-        return;
+        return false;
       }
     }
 
@@ -449,9 +450,11 @@ const handleSubmit = async () => {
     tableData.value = [];
     emit('update:visible', false);
     emit('confirm');
+    return true;
   } catch (error) {
     message.error('提交失败');
     console.error('API Error:', error);
+    return false;
   } finally {
     loading.value = false;
   }

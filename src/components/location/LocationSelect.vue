@@ -1,11 +1,5 @@
 <template>
-  <n-select
-    :options="options"
-    v-model:value="model"
-    :loading="loading"
-    placeholder="请选择位置"
-    filterable
-  />
+  <n-select v-model:value="model" :options="options" :loading="loading" placeholder="请选择位置" filterable />
 </template>
 
 <script setup lang="ts">

@@ -3,15 +3,16 @@
     <record-query-header-v2
       :model="searchParams"
       :fields="headerFieldsV2"
-      :date-config="{ type: 'daterange', shortcuts: true }"
+      class="transparent-card"
       @search="search"
       @reset="resetSearch"
-    />
-    <div class="mt-2">
-      <n-button type="primary" @click="refreshTable">刷新</n-button>
-    </div>
+    >
+      <template #extra-actions>
+        <n-button type="primary" @click="refreshTable">刷新</n-button>
+      </template>
+    </record-query-header-v2>
     <!-- 表格区域 -->
-    <div class="mt-4">
+    <div class="mt-4 transparent-table">
       <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
 
@@ -38,8 +39,8 @@ import { fetchOutboundRecordList, Type } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
-import HandleDialog from './component/dialog.vue';
 import type { SystemManagement } from '~/src/typings/api';
+import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -58,8 +59,28 @@ const searchParams = ref<SearchParams>({
 });
 
 const headerFieldsV2 = ref([
-  { label: '取用人', prop: 'userID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
-  { label: '取用货柜', prop: 'cabinetID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  {
+    label: '取用人',
+    prop: 'userID',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
+  {
+    label: '取用货柜',
+    prop: 'cabinetID',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
   { label: '取用单号', prop: 'recordOrderNumber', type: 'input', lg: 3 },
   { label: '取用日期', prop: 'date', type: 'daterange', lg: 3 }
 ]);
@@ -184,7 +205,7 @@ interface OutboundRecordItem {
 // 定义搜索方法
 const search = async () => {
   try {
-  const response = await fetchOutboundRecordList({
+    const response = await fetchOutboundRecordList({
       // 左侧的变量名需要和api.d.ts中定义的一样
       userID: searchParams.value.userID,
       cabinetId: searchParams.value.cabinetID,

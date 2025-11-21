@@ -1,16 +1,29 @@
 <template>
   <div>
     <!-- 搜索框区域 -->
-    <record-query-header-v2 :model="searchParams" :fields="headerFieldsV2" @search="search" @reset="resetSearch" />
-    <!-- 表格区域 -->
-    <n-data-table
-      :columns="columns"
-      :data="inventoryList"
-      :row-key="row => row.id"
-      :virtual-scroll="true"
-      :max-height="'70vh'"
-      @update:sorter="handleSorter"
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFieldsV2"
+      class="transparent-card"
+      use-grid-actions
+      :grid-action-span="6"
+      :grid-action-lg="6"
+      :grid-action-md="8"
+      :grid-action-sm="12"
+      @search="search"
+      @reset="resetSearch"
     />
+    <!-- 表格区域 -->
+    <div class="mt-4 transparent-table">
+      <n-data-table
+        :columns="columns"
+        :data="inventoryList"
+        :row-key="row => row.id"
+        :virtual-scroll="true"
+        :max-height="'70vh'"
+        @update:sorter="handleSorter"
+      />
+    </div>
   </div>
   <TablePaginate
     :total="pagination.totalItems"
@@ -101,7 +114,7 @@ const headerFieldsV2 = [
     filterable: true,
     virtual: true,
     maxTagCount: 1,
-    lg: 6,
+    lg: 3,
     onUpdateValue: (vals: Array<number | string>) => handleLocationSelectChange(vals)
   },
   {
@@ -113,7 +126,7 @@ const headerFieldsV2 = [
     filterable: true,
     virtual: true,
     maxTagCount: 1,
-    lg: 6,
+    lg: 3,
     onUpdateValue: (vals: any[]) => handleStatusSelectChange(vals)
   }
 ];

@@ -1,5 +1,5 @@
-import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
+import { defineStore } from 'pinia';
 import { getServiceEnvConfig } from '~/.env-config';
 
 type OfflineReason = 'browser' | 'request-timeout' | 'manual' | 'server' | 'unknown';
@@ -144,7 +144,11 @@ export const useNetworkStore = defineStore('network', () => {
       if (cachedSettings) {
         try {
           const parsed = JSON.parse(cachedSettings);
-          if (parsed?.serverAddress && typeof parsed.serverAddress === 'string' && parsed.serverAddress.trim().length > 0) {
+          if (
+            parsed?.serverAddress &&
+            typeof parsed.serverAddress === 'string' &&
+            parsed.serverAddress.trim().length > 0
+          ) {
             const urls = buildTestUrls(parsed.serverAddress.trim(), shouldUseProxy);
             const pingResult = await pingUrls(urls, timeoutMs ?? REQUEST_TIMEOUT);
             if (pingResult.ok) {

@@ -33,9 +33,7 @@ export async function createPermissionGuard(
       ? false
       : Boolean(to.meta?.requiresAuth) || Boolean(permissions.length);
   const hasPermission =
-    !permissions.length ||
-    auth.userInfo.userRole === 'super' ||
-    permissions.includes(auth.userInfo.userRole);
+    !permissions.length || auth.userInfo.userRole === 'super' || permissions.includes(auth.userInfo.userRole);
 
   const actions: Common.StrategyAction[] = [
     // 已登录状态跳转登录页，跳转至首页

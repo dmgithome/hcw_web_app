@@ -48,10 +48,10 @@
                     <span class="status-url">{{ currentServerUrl }}</span>
                   </div>
                   <template #icon>
-                    <n-icon v-if="connectionStatus.type==='success'" color="#18a058">
+                    <n-icon v-if="connectionStatus.type === 'success'" color="#18a058">
                       <i class="i-ion:checkmark-circle-outline" />
                     </n-icon>
-                    <n-icon v-else-if="connectionStatus.type==='warning'" color="#f0a020">
+                    <n-icon v-else-if="connectionStatus.type === 'warning'" color="#f0a020">
                       <i class="i-ion:alert-circle-outline" />
                     </n-icon>
                     <n-icon v-else color="#d03050">
@@ -71,8 +71,14 @@
           <div class="tips-panel">
             <div class="tips-title">使用建议</div>
             <ul class="tips-list">
-              <li>后端在 PC 上: 例如 <code>http://192.168.2.62:5099</code></li>
-              <li>后端与前端同机(安卓 Termux): <code>http://127.0.0.1:5099</code></li>
+              <li>
+                后端在 PC 上: 例如
+                <code>http://192.168.2.62:5099</code>
+              </li>
+              <li>
+                后端与前端同机(安卓 Termux):
+                <code>http://127.0.0.1:5099</code>
+              </li>
               <li>保存后会自动刷新，新的地址立即生效</li>
               <li>若使用 http，已在 App 中放行明文访问</li>
             </ul>
@@ -95,8 +101,8 @@
 import { ref, computed, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { useNetworkStore } from '@/store/modules/network';
-import { getServiceEnvConfig } from '~/.env-config';
 import { validateServerAddress } from '@/utils/serverAddress';
+import { getServiceEnvConfig } from '~/.env-config';
 
 interface Props {
   visible: boolean;

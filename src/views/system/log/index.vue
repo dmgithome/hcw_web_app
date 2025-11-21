@@ -145,7 +145,6 @@ const typeOptions = ref([
   { label: '登出', value: 'logout' }
 ]);
 
-
 // 操作方式选项
 const wayOptions = ref([
   { label: '账号密码', value: 'account' },

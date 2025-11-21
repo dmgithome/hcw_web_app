@@ -109,9 +109,7 @@ export function adapterOfFetchBusinessSetting(
 /**
  * 将 UI 模型（menuMode）映射回后端 BusinessManagement 入参
  */
-export function mapBusinessSettingForUpdate(
-  ui: BusinessSettingsUI
-): CabinetManagement.BusinessManagement {
+export function mapBusinessSettingForUpdate(ui: BusinessSettingsUI): CabinetManagement.BusinessManagement {
   return {
     isEnableAutoApplication: ui.isEnableAutoApplication,
     isEnableExpiryWarning: ui.isEnableExpiryWarning,

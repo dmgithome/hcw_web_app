@@ -10,4 +10,3 @@ export function normalizeEpc(raw: unknown): string {
   if (mB) return mB[1];
   return s; // 其它不合规：原样返回（不trim/不补齐/不截断）
 }
-

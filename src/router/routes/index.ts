@@ -31,15 +31,6 @@ export const constantRoutes: AuthRoute.Route[] = [
     }
   },
   {
-    name: 'constant-page',
-    path: '/constant-page',
-    component: 'self',
-    meta: {
-      title: '固定页面',
-      singleLayout: 'blank'
-    }
-  },
-  {
     name: '403',
     path: '/403',
     component: 'self',
@@ -64,6 +55,16 @@ export const constantRoutes: AuthRoute.Route[] = [
     meta: {
       title: '服务器错误',
       singleLayout: 'blank'
+    }
+  },
+  {
+    name: 'dev_page-overview',
+    path: '/dev/page-overview',
+    component: 'self',
+    meta: {
+      title: '页面总览',
+      singleLayout: 'blank',
+      requiresAuth: false
     }
   },
   // 匹配无效路径的路由

@@ -5,11 +5,7 @@ import {
   adapterOfFetchUserInfoList,
   adapterOfFetchAutoApplyRule
 } from './system.adapter';
-import {
-  adapterOfFetchBusinessSetting,
-  mapBusinessSettingForUpdate,
-  type BusinessSettingsUI
-} from './system.adapter';
+import { adapterOfFetchBusinessSetting, mapBusinessSettingForUpdate, type BusinessSettingsUI } from './system.adapter';
 
 type responseType = { items: Array<any>; page: number; pagesize: number; total: number };
 
@@ -189,10 +185,7 @@ export const fetchUserDepartmentList = () => {
 // 新增科室（本地维护）
 export const createDepartment = (data: { name: string; parent?: number; address?: string; code?: string }) => {
   // v1 admin dept add
-  return request.post<{ status: number; message?: string; data?: any }>(
-    '/api/v1/admin/dept/add',
-    data
-  );
+  return request.post<{ status: number; message?: string; data?: any }>('/api/v1/admin/dept/add', data);
 };
 
 // 获取用户信息列表

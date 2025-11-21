@@ -3,107 +3,115 @@
     <n-tab-pane name="cabinet" tab="设备/货柜" />
     <n-tab-pane name="location" tab="地点维护" />
   </n-tabs>
-  <div v-show="activeTab==='cabinet'">
-  <!-- 使用 flex 布局并设置 justify-content 为 flex-end 来实现右对齐 -->
-  <div class="flex justify-end">
-    <!-- 右上角保存按钮 -->
-    <div>
-      <n-button type="primary" @click="handleSaveAllChanges">保存所有修改</n-button>
+  <div v-show="activeTab === 'cabinet'">
+    <!-- 使用 flex 布局并设置 justify-content 为 flex-end 来实现右对齐 -->
+    <div class="flex justify-end">
+      <!-- 右上角保存按钮 -->
+      <div>
+        <n-button type="primary" @click="handleSaveAllChanges">保存所有修改</n-button>
+      </div>
     </div>
-  </div>
-  <!-- 使用 flex 布局的容器 -->
-  <div class="mt-8 flex gap-4">
-    <!-- 货柜组信息卡片 -->
-    <div class="flex-1 h-full">
-      <n-card class="h-full" title="货柜组信息">
-        <!-- 展示货柜信息 -->
-        <div>
-          <span>
-            货柜组名称:
-            <span v-if="!isEditingGroupName">
-              {{ cabinetGroupInfo.name }}
+    <!-- 使用 flex 布局的容器 -->
+    <div class="mt-8 flex gap-4">
+      <!-- 货柜组信息卡片 -->
+      <div class="flex-1 h-full">
+        <n-card class="h-full" title="货柜组信息">
+          <!-- 展示货柜信息 -->
+          <div>
+            <span>
+              货柜组名称:
+              <span v-if="!isEditingGroupName">
+                {{ cabinetGroupInfo.name }}
+              </span>
             </span>
-          </span>
-          <n-icon
-            v-if="!isEditingGroupName"
-            :component="EditOutlined"
-            class="ml-2 cursor-pointer"
-            @click="handleEditGroupName"
-          />
-          <n-input v-else v-model:value="cabinetGroupInfo.name" :disabled="isSaving" style="width: 160px" />
-          <span class="ml-4">
-            货柜组唯一编码:
-            <span v-if="!isEditingGroupName">
-              {{ cabinetGroupInfo.sdCode }}
+            <n-icon
+              v-if="!isEditingGroupName"
+              :component="EditOutlined"
+              class="ml-2 cursor-pointer"
+              @click="handleEditGroupName"
+            />
+            <n-input v-else v-model:value="cabinetGroupInfo.name" :disabled="isSaving" style="width: 160px" />
+            <span class="ml-4">
+              货柜组唯一编码:
+              <span v-if="!isEditingGroupName">
+                {{ cabinetGroupInfo.sdCode }}
+              </span>
             </span>
-          </span>
-          <n-icon
-            v-if="!isEditingGroupName"
-            :component="EditOutlined"
-            class="ml-2 cursor-pointer"
-            @click="handleEditGroupName"
-          />
-          <n-input v-else v-model:value="cabinetGroupInfo.sdCode" :disabled="isSaving" style="width: 160px" />
-        </div>
-        <div>
-          <span>绑定SPD仓库名称: {{ cabinetGroupInfo.rpName }}</span>
-          <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="showSpdEditDialog = true" />
-          <n-button
-            v-if="cabinetGroupInfo.rpId !== null && cabinetGroupInfo.rpId !== undefined"
-            type="error"
-            size="small"
-            class="ml-4 mr-2"
-            :loading="isUnbinding"
-            @click="handleUnbindWarehouse"
-          >解除绑定</n-button>
-          <span>仓库ID: {{ cabinetGroupInfo.rpId }}</span>
-        </div>
-      </n-card>
+            <n-icon
+              v-if="!isEditingGroupName"
+              :component="EditOutlined"
+              class="ml-2 cursor-pointer"
+              @click="handleEditGroupName"
+            />
+            <n-input v-else v-model:value="cabinetGroupInfo.sdCode" :disabled="isSaving" style="width: 160px" />
+          </div>
+          <div>
+            <span>绑定SPD仓库名称: {{ cabinetGroupInfo.rpName }}</span>
+            <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="showSpdEditDialog = true" />
+            <n-button
+              v-if="cabinetGroupInfo.rpId !== null && cabinetGroupInfo.rpId !== undefined"
+              type="error"
+              size="small"
+              class="ml-4 mr-2"
+              :loading="isUnbinding"
+              @click="handleUnbindWarehouse"
+            >
+              解除绑定
+            </n-button>
+            <span>仓库ID: {{ cabinetGroupInfo.rpId }}</span>
+          </div>
+        </n-card>
+      </div>
+      <!-- 科室信息区域按新口径移除 -->
     </div>
-    <!-- 科室信息区域按新口径移除 -->
-  </div>
-  <!-- 批量添加货柜按钮 -->
-  <div class="mt-4 flex gap-2">
-    <n-button type="primary" @click="showBatchAddContainersDialog = true">批量添加货柜</n-button>
-    <n-button @click="showAddCabinetDialog = true">新增货柜</n-button>
-  </div>
-  <!-- 货柜表格 -->
-  <div class="mt-4">
-    <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" :virtual-scroll="true" :max-height="'70vh'" />
-  </div>
-  <!-- 添加对话框组件 -->
-  <HandleDialog
-    v-model:visible="showSpdEditDialog"
-    :row-data="{}"
-    :rp-name="cabinetGroupInfo.rpName"
-    :rp-id="cabinetGroupInfo.rpId"
-    @bind-success="handleBindSuccess"
-  />
-  <!-- 添加编辑货柜对话框组件 -->
-  <EditCabinetDialog
-    v-model:visible="showEditCabinetDialog"
-    :row-data="editCabinetCabinetParams"
-    @submit="handleSubmitCabinetEdit"
-    @refresh="refreshTableData"
-  />
-  <!-- 添加设置主柜对话框组件 -->
-  <SetAsMainCabinetDialog v-model:visible="showSetAsMainCabinetDialog" :row-data="selectedCabinetParams" />
+    <!-- 批量添加货柜按钮 -->
+    <div class="mt-4 flex gap-2">
+      <n-button type="primary" @click="showBatchAddContainersDialog = true">批量添加货柜</n-button>
+      <n-button @click="showAddCabinetDialog = true">新增货柜</n-button>
+    </div>
+    <!-- 货柜表格 -->
+    <div class="mt-4">
+      <n-data-table
+        :columns="columns"
+        :data="tableData"
+        :row-key="row => row.id"
+        :virtual-scroll="true"
+        :max-height="'70vh'"
+      />
+    </div>
+    <!-- 添加对话框组件 -->
+    <HandleDialog
+      v-model:visible="showSpdEditDialog"
+      :row-data="{}"
+      :rp-name="cabinetGroupInfo.rpName"
+      :rp-id="cabinetGroupInfo.rpId"
+      @bind-success="handleBindSuccess"
+    />
+    <!-- 添加编辑货柜对话框组件 -->
+    <EditCabinetDialog
+      v-model:visible="showEditCabinetDialog"
+      :row-data="editCabinetCabinetParams"
+      @submit="handleSubmitCabinetEdit"
+      @refresh="refreshTableData"
+    />
+    <!-- 添加设置主柜对话框组件 -->
+    <SetAsMainCabinetDialog v-model:visible="showSetAsMainCabinetDialog" :row-data="selectedCabinetParams" />
 
-  <BatchAddContainersDialog
-    v-model:visible="showBatchAddContainersDialog"
-    :existing-cabinets="tableData"
-    :cabinet-group-id="cabinetGroupInfo.id"
-    @refresh="refreshTableData"
-  />
-  <!-- 单个新增货柜对话框组件 -->
-  <AddCabinetDialog
-    v-model:visible="showAddCabinetDialog"
-    :cabinet-group-id="cabinetGroupInfo.id || null"
-    @refresh="refreshTableData"
-  />
-  <!-- 科室选择对话框组件已删除 -->
+    <BatchAddContainersDialog
+      v-model:visible="showBatchAddContainersDialog"
+      :existing-cabinets="tableData"
+      :cabinet-group-id="cabinetGroupInfo.id"
+      @refresh="refreshTableData"
+    />
+    <!-- 单个新增货柜对话框组件 -->
+    <AddCabinetDialog
+      v-model:visible="showAddCabinetDialog"
+      :cabinet-group-id="cabinetGroupInfo.id || null"
+      @refresh="refreshTableData"
+    />
+    <!-- 科室选择对话框组件已删除 -->
   </div>
-  <div v-show="activeTab==='location'">
+  <div v-show="activeTab === 'location'">
     <LocationManager />
   </div>
 </template>
@@ -113,8 +121,6 @@ import { ref, h, onMounted, computed } from 'vue';
 import { NDataTable, NButton, NIcon, NInput, useMessage, useDialog, NTabs, NTabPane } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { EditOutlined } from '@vicons/antd'; // 导入编辑图标
-import AddCabinetDialog from './add-cabinet/dialog.vue';
-import LocationManager from './location/LocationManager.vue';
 import { useDeviceStore } from '@/store';
 import { fetchDevicesApi } from '@/service/api/cabinet';
 import {
@@ -125,6 +131,8 @@ import {
   unbindSpdWarehouse
 } from '@/service/api/deptcabinetgroup';
 import { createTableHeader } from '@/composables/table-header';
+import LocationManager from './location/LocationManager.vue';
+import AddCabinetDialog from './add-cabinet/dialog.vue';
 import HandleDialog from './edit-warehouse-name/dialog.vue'; // 导入对话框组件
 import EditCabinetDialog from './edit-cabinet/dialog.vue'; // 导入编辑货柜对话框组件
 // 导入设置主柜对话框组件
@@ -444,7 +452,9 @@ const handleBindSuccess = (payload: { rpName: string; rpId: number | null }) => 
 const handleUnbindWarehouse = async () => {
   dialog.warning({
     title: '确认解除绑定',
-    content: `是否解除与仓库(名称: ${cabinetGroupInfo.value.rpName || '-'} , ID: ${cabinetGroupInfo.value.rpId ?? '-'})的绑定？`,
+    content: `是否解除与仓库(名称: ${cabinetGroupInfo.value.rpName || '-'} , ID: ${
+      cabinetGroupInfo.value.rpId ?? '-'
+    })的绑定？`,
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {

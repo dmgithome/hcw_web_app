@@ -3,48 +3,18 @@
     <n-layout-header bordered class="px-4 flex items-center" :style="headerStyle">
       <div class="flex-1 flex items-center gap-4">
         <hover-container class="px-12px hover:bg-opacity-20 hover:bg-gray-500" :inverted="theme.header.inverted">
-          <div class="relative w-full h-full flex items-center">
-            <img
-              v-if="!isDoorhomeRoute"
-              src="/highvalue/userbackground.png"
-              class="absolute inset-0 w-full h-full object-cover"
-              decoding="async"
-            />
-            <div class="flex items-center relative z-10">
-              <img src="/highvalue/account(x1).png" class="w-9 h-9" decoding="async" />
-              <n-text :class="textClass" class="text-base mx-2" style="font-size: 16px !important">
-                {{ userName }}
-              </n-text>
-            </div>
+          <div class="flex items-center gap-2">
+            <img src="/highvalue/account(x1).png" class="w-9 h-9" decoding="async" />
+            <n-text :class="textClass" class="text-base" style="font-size: 16px">
+              {{ userName }}
+            </n-text>
           </div>
         </hover-container>
-        <n-button v-if="auth.userInfo?.userName" text class="p-0" @click="handleLogout">
-          <div class="relative">
-            <!-- 路由为doorhome时移除退出图片 -->
-            <img v-if="!isDoorhomeRoute" src="/highvalue/exit.png" class="w-18 h-9" alt="退出登录" decoding="async" />
-            <span :class="textClass" class="absolute inset-0 flex items-center justify-center" style="font-size: 14px">
-              退出登录
-            </span>
-          </div>
+        <n-button v-if="auth.userInfo?.userName" text size="small" class="user-action-btn" @click="handleLogout">
+          <span :class="textClass">退出登录</span>
         </n-button>
-        <n-button v-else text class="p-0" @click="handleLogin">
-          <div class="relative">
-            <img
-              v-if="!isDoorhomeRoute"
-              src="/highvalue/login_x1.png"
-              class="w-22 h-10 mt-1"
-              style="margin-left: -13px"
-              alt="登录"
-              decoding="async"
-            />
-            <span
-              :class="textClass"
-              class="absolute inset-0 flex items-center justify-center"
-              style="font-size: 14px; margin-left: -23px"
-            >
-              登录
-            </span>
-          </div>
+        <n-button v-else text size="small" class="user-action-btn" @click="handleLogin">
+          <span :class="textClass">登录</span>
         </n-button>
       </div>
 
@@ -76,14 +46,8 @@ const router = useRouter();
 const route = useRoute();
 
 const systemStore = useSystemStore();
-// 修改systemName计算属性，根据当前路由动态显示标题
-const systemName = computed(() => {
-  // 判断当前路由是否为doorhome
-  if (route.path === '/doorhome') {
-    return '耗材屋管理系统';
-  }
-  return systemStore.systemSettings?.systemName || '智能柜管理系统';
-});
+// 修改systemName计算属性，根据系统设置动态显示标题
+const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
 
 const theme = useThemeStore();
 const auth = useAuthStore();
@@ -156,10 +120,8 @@ function handleLogout() {
 
       if (systemStore.systemSettings?.systemExitLoginDisplayPage === 'loginpage') {
         auth.resetAuthStore({ redirectToLogin: true }, 'manualogout');
-        isLoggedIn.value = false;
       } else {
         auth.resetAuthStore({ redirectToLogin: false }, 'manualogout');
-        isLoggedIn.value = false;
       }
     }
   });
@@ -174,26 +136,21 @@ function handleLogout() {
 //   emit('toggleLayout', showLowValueLayout.value); // 传递当前状态值
 // };
 function handleLogin() {
-  // 跳转到登录页面的逻辑
   router.push('/login');
 }
-// 添加路由判断计算属性
-const isDoorhomeRoute = computed(() => route.path === '/doorhome');
 
-// 动态header样式
+// 动态header样式（统一耗材屋主题）
 const headerStyle = computed(() => ({
   height: '100%',
-  background: isDoorhomeRoute.value ? 'white' : 'linear-gradient(135deg, #02122A 0%, #031939 100%)',
-  borderColor: isDoorhomeRoute.value ? '#e5e7eb' : '#1a2b44'
+  background: 'linear-gradient(135deg, #02122A 0%, #031939 100%)',
+  borderColor: '#1a2b44'
 }));
 
 // 文本颜色class
-const textClass = computed(() => (isDoorhomeRoute.value ? 'text-black' : 'text-white'));
+const textClass = computed(() => 'text-white');
 
 // 标题样式class
-const titleClass = computed(() =>
-  isDoorhomeRoute.value ? 'text-black' : 'bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent'
-);
+const titleClass = computed(() => 'bg-gradient-to-r from-blue-100 to-blue-300 bg-clip-text text-transparent');
 </script>
 
 <style scoped>
@@ -219,6 +176,10 @@ const titleClass = computed(() =>
 .toolbar {
   overflow: hidden;
   white-space: nowrap;
+}
+
+.user-action-btn {
+  padding: 0;
 }
 
 /* 添加primary按钮样式 */

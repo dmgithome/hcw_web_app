@@ -1,95 +1,100 @@
 <template>
-  <div class="flex h-screen flex-col relative">
-    <h1 class="text-xl font-bold mb-4">有单读码入库</h1>
-    <!-- 顶部操作区：开始盘点 + 确认上架 并排 -->
-    <div class="absolute top-0 right-4 flex items-center gap-2">
-      <n-tooltip v-if="startDisabledReason" trigger="click">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="isInventoryBusy || isStarting"
-              :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
-              @click="handleStartInventory"
-              @keydown.enter.prevent.stop
-            >
-              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-            </n-button>
-          </span>
-        </template>
-        {{ startDisabledReason }}
-      </n-tooltip>
-      <n-tooltip v-else trigger="hover">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="isInventoryBusy || isStarting"
-              @click="handleStartInventory"
-              @keydown.enter.prevent.stop
-            >
-              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-            </n-button>
-          </span>
-        </template>
-        开始盘点
-      </n-tooltip>
+  <div class="h-full flex flex-col">
+    <!-- 顶部操作区 -->
+    <div class="transparent-card p-4 mb-4 rounded-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h1 class="text-xl font-bold m-0 text-white" style="font-size: 24px">有单读码入库</h1>
+        <div class="flex items-center gap-2">
+          <n-tooltip v-if="startDisabledReason" trigger="click">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="isInventoryBusy || isStarting"
+                  :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+                  @click="handleStartInventory"
+                  @keydown.enter.prevent.stop
+                >
+                  {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+                </n-button>
+              </span>
+            </template>
+            {{ startDisabledReason }}
+          </n-tooltip>
+          <n-tooltip v-else trigger="hover">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="isInventoryBusy || isStarting"
+                  @click="handleStartInventory"
+                  @keydown.enter.prevent.stop
+                >
+                  {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+                </n-button>
+              </span>
+            </template>
+            开始盘点
+          </n-tooltip>
 
-      <n-tooltip v-if="submitDisabledReason" trigger="click">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="!dialogHasData || isSubmitting || !targetLocationId"
-              :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
-              @click="confirmShelving"
-            >
-              确认上架
-            </n-button>
-          </span>
-        </template>
-        {{ submitDisabledReason }}
-      </n-tooltip>
-      <n-tooltip v-else trigger="hover">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="!dialogHasData || isSubmitting"
-              @click="confirmShelving"
-            >
-              确认上架
-            </n-button>
-          </span>
-        </template>
-        确认上架
-      </n-tooltip>
-    </div>
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-sm text-gray-400 flex-1">
-        上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{
-          Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
-        }}个
-      </h2>
-      <!-- 目标位置选择 + 扫码输入 -->
-      <div class="flex gap-2" style="width: 40%">
-        <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
-        <n-input
-          v-if="showScannerInput"
-          ref="inputRef"
-          v-model:value.trim="searchBarcode"
-          placeholder="请输入院内码或条形码"
-          clearable
-          class="flex-1"
-          @keyup.enter="handleSearch"
-          @focus="handleInputFocus"
-          @blur="handleInputBlur"
-        />
-        <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
+          <n-tooltip v-if="submitDisabledReason" trigger="click">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="!dialogHasData || isSubmitting || !targetLocationId"
+                  :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+                  @click="confirmShelving"
+                >
+                  确认上架
+                </n-button>
+              </span>
+            </template>
+            {{ submitDisabledReason }}
+          </n-tooltip>
+          <n-tooltip v-else trigger="hover">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="!dialogHasData || isSubmitting"
+                  @click="confirmShelving"
+                >
+                  确认上架
+                </n-button>
+              </span>
+            </template>
+            确认上架
+          </n-tooltip>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm text-white flex-1" style="font-size: 16px">
+          上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{
+            Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
+          }}个
+        </h2>
+        <!-- 目标位置选择 + 扫码输入 -->
+        <div class="flex gap-2" style="width: 40%">
+          <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
+          <n-input
+            v-if="showScannerInput"
+            ref="inputRef"
+            v-model:value.trim="searchBarcode"
+            placeholder="请输入院内码或条形码"
+            clearable
+            class="flex-1"
+            @keyup.enter="handleSearch"
+            @focus="handleInputFocus"
+            @blur="handleInputBlur"
+          />
+          <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
+        </div>
       </div>
     </div>
 
@@ -98,15 +103,14 @@
     </div>
 
     <!-- 设置固定高度的容器，让左右两边都有相同的高度约束 -->
-    <div class="flex h-full">
+    <div class="flex flex-1 overflow-hidden gap-4">
       <!-- 左边：待上架订单名称列表 -->
-      <!-- 修改此处宽度类 -->
-      <div class="w-1/5 p-4 rounded border border-gray-300 dark:border-gray-700 overflow-y-auto h-full">
+      <div class="w-1/5 transparent-card p-4 overflow-y-auto h-full rounded-xl">
         <ul>
           <li
             v-for="(order, index) in orders"
             :key="index"
-            class="p-2 hover:bg-gray-100 dark:hover:bg-[#3C3C3C] cursor-pointer border-b border-gray-300 dark:border-gray-600"
+            class="p-2 hover:bg-white/10 cursor-pointer border-b border-white/20 text-white"
             style="
               font-size: 16px;
               text-align: center;
@@ -123,10 +127,9 @@
         </ul>
       </div>
       <!-- 右边：待上架订单具体详情 -->
-      <!-- 修改此处宽度类，添加固定高度约束 -->
-      <div class="w-4/5 rounded border border-gray-300 dark:border-gray-700 p-4 flex flex-col justify-between h-full">
+      <div class="w-4/5 transparent-card p-4 flex flex-col justify-between h-full rounded-xl">
         <!-- 内容区域，设置flex-1让其占据剩余空间 -->
-        <div class="flex-1 overflow-y-auto">
+        <div class="flex-1 overflow-y-auto transparent-table">
           <n-collapse v-model:expanded-names="activeOrder" accordion>
             <n-collapse-item
               v-for="(order, orderIndex) in orders"
@@ -137,8 +140,8 @@
             >
               <template #header-extra>
                 <div class="flex flex-col items-end">
-                  <span class="text-gray-500 text-xs">已上架 / 待上架总数量</span>
-                  <span class="text-blue-600">{{ order.shelfedNumber }} / {{ order.number }}</span>
+                  <span class="text-gray-300 text-xs">已上架 / 待上架总数量</span>
+                  <span class="text-blue-400">{{ order.shelfedNumber }} / {{ order.number }}</span>
                 </div>
               </template>
 
@@ -154,17 +157,17 @@
                   </template>
                   <template #header-extra>
                     <div class="flex flex-col items-end">
-                      <span class="text-gray-500 text-xs">已上架 / 待上架总数量</span>
-                      <span class="text-blue-600">{{ child.shelfedNumber }} / {{ child.number }}</span>
+                      <span class="text-gray-300 text-xs">已上架 / 待上架总数量</span>
+                      <span class="text-blue-400">{{ child.shelfedNumber }} / {{ child.number }}</span>
                     </div>
                   </template>
 
                   <n-collapse accordion>
                     <n-collapse-item v-for="(item, itemIndex) in child.children" :key="itemIndex" :title="item.rfid">
                       <template #header-extra>
-                        <span class="text-blue-600">{{ item.isShelfed === true ? item.number : '' }}</span>
+                        <span class="text-blue-400">{{ item.isShelfed === true ? item.number : '' }}</span>
                       </template>
-                      <div class="grid grid-cols-4 gap-4 p-2">
+                      <div class="grid grid-cols-4 gap-4 p-2 text-gray-200">
                         <div>
                           <strong>名称:</strong>
                           {{ item.name }}
@@ -222,23 +225,23 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed, onActivated, onDeactivated } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
-import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import dayjs from 'dayjs';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
+import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import {
   getConsumeOrReturnConsumablesByBarcodeApi,
   getWarehousingOrderApi,
   hasOrderInboundApi,
-  queryStock
+  queryStock,
+  inventoryApiByIP
 } from '@/service/api';
 import LocationSelect from '@/components/location/LocationSelect.vue';
 import type { ApiWarehousingOrder } from '@/typings/stock'; // 新增类型导入
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import { inventoryApiByIP } from '@/service/api';
 import type { ManagementSingle } from '@/typings/stock.d';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
-import WarningDialog from './components/warningDialog.vue'; // 新增导入
 import { normalizeEpc } from '@/utils/epc';
+import WarningDialog from './components/warningDialog.vue'; // 新增导入
 
 interface OrderInboundData {
   orderNumber: number;
@@ -268,7 +271,11 @@ const showModal = ref(false);
 const currentCount = ref(0);
 const isStarting = ref(false);
 const isInventoryBusy = ref(false);
-const { isAwaitingStartAck, begin: beginAck, ack: ackStart } = useInventoryStartAck({
+const {
+  isAwaitingStartAck,
+  begin: beginAck,
+  ack: ackStart
+} = useInventoryStartAck({
   onTimeout: () => {
     if (!isInventoryBusy.value) {
       message.warning('盘点命令发送成功，但未接收到MQTT消息');
@@ -282,19 +289,19 @@ const startDisabledReason = computed(() =>
   isInventoryBusy.value
     ? '盘点进行中，请稍后'
     : isStarting.value
-      ? '正在启动盘点…'
-      : isAwaitingStartAck.value
-        ? '正在等待设备响应…'
-        : ''
+    ? '正在启动盘点…'
+    : isAwaitingStartAck.value
+    ? '正在等待设备响应…'
+    : ''
 );
 const submitDisabledReason = computed(() =>
   isSubmitting.value
     ? '正在提交…'
     : !dialogHasData.value
-      ? '请先扫码或选择耗材后再确认'
-      : !targetLocationId.value
-        ? '请选择目标位置'
-        : ''
+    ? '请先扫码或选择耗材后再确认'
+    : !targetLocationId.value
+    ? '请选择目标位置'
+    : ''
 );
 const showExceptionDialog = ref(false);
 // 修改类型定义
@@ -317,8 +324,8 @@ function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
   activeItem.value = 0;
 }
 
-  async function confirmShelving() {
-    const pendingOrders: string[] = [];
+async function confirmShelving() {
+  const pendingOrders: string[] = [];
 
   // 先过滤掉未完成的订单
   const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
@@ -757,8 +764,4 @@ const handleStartInventory = async () => {
 };
 </script>
 
-<style scoped>
-.h-screen {
-  height: 85vh;
-}
-</style>
+<style scoped></style>

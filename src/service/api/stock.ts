@@ -2,7 +2,6 @@ import { adapter } from '@/utils';
 import type {
   ApiWarehousingOrder,
   ManagementSingle,
-  ManagementInventory,
   ManagementTakeOrReturn,
   ManagementOutbound
 } from '~/src/typings/stock';
@@ -27,16 +26,8 @@ export const hasOrderInboundApi = async (params: {
   return data;
 };
 
-// 根据货柜ID校验该柜库存
-export async function stockCheckApi(params: ManagementInventory.InventoryApiParams) {
-  // 由于 request.post 返回的是 Promise，需要使用 await 来获取实际结果
-  return await request.post<ManagementInventory.InventoryResult>('/api/stock/stockCheck', params);
-}
-
 // 根据货柜IP调用盘点接口（逐IP触发定时盘点）
-export const inventoryApiByIP = async (
-  params: { cabinetIPList: string[] }
-): Promise<Service.RequestResult<any>> => {
+export const inventoryApiByIP = async (params: { cabinetIPList: string[] }): Promise<Service.RequestResult<any>> => {
   const ips = params?.cabinetIPList?.filter(Boolean) ?? [];
   if (ips.length === 0) {
     return {
@@ -52,31 +43,13 @@ export const inventoryApiByIP = async (
 
   const failed = results.filter(r => r && (r as Service.FailedResult).error) as Service.FailedResult[];
   if (failed.length > 0) {
-    const msg = failed
-      .map(f => (f?.error?.msg ? String(f.error.msg) : '未知错误'))
-      .join('; ');
+    const msg = failed.map(f => (f?.error?.msg ? String(f.error.msg) : '未知错误')).join('; ');
     return { data: null, error: { type: 'backend', code: 500, msg } };
   }
 
   // 成功：返回每个IP的原始返回数据数组，保持调用方解构 { data, error } 习惯
   return { data: results.map((r, i) => ({ IP: ips[i], data: (r as Service.SuccessResult).data })), error: null };
 };
-
-// 根据耗材ID处理校正库存盘点结果
-export const handleInventoryApi = async (params: {
-  userID: number;
-  timestamp: string;
-  rfid: string;
-  type: string;
-  remark?: string;
-  cabinetID: number;
-  inventoryTime: string;
-  errorType: string;
-}) => {
-  const data = await request.post('/api/stock/handleInventoryCorrection', params);
-  return data;
-};
-
 
 // 获取取用归还耗材信息接口（扫码）
 export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataList: Array<string> }) => {

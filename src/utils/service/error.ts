@@ -8,9 +8,9 @@ import {
   REQUEST_TIMEOUT_CODE,
   REQUEST_TIMEOUT_MSG
 } from '@/config';
+import { getPinia } from '@/store';
 import { clearAuthStorage, getToken } from '@/store/modules/auth/helpers';
 import { useNetworkStore } from '@/store/modules/network';
-import { getPinia } from '@/store';
 import { exeStrategyActions } from '../common';
 import { showErrorMsg } from './msg';
 

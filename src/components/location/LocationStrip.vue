@@ -1,8 +1,5 @@
 <template>
-  <div
-    ref="stripRef"
-    class="location-strip"
-  >
+  <div ref="stripRef" class="location-strip">
     <button
       v-for="opt in options"
       :key="opt.value"

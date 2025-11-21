@@ -4,15 +4,16 @@
       :model="searchParams"
       :fields="headerFieldsV2"
       :date-config="{ type: 'daterange', shortcuts: true }"
+      class="transparent-card"
       @search="search"
       @reset="resetSearch"
-    />
-    <!-- 添加刷新按钮 -->
-    <div class="mt-2">
-      <n-button type="primary" @click="refreshTable">刷新</n-button>
-    </div>
+    >
+      <template #extra-actions>
+        <n-button type="primary" @click="refreshTable">刷新</n-button>
+      </template>
+    </record-query-header-v2>
     <!-- 表格区域 -->
-    <div class="mt-4">
+    <div class="mt-4 transparent-table">
       <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <TablePaginate
@@ -26,7 +27,7 @@
 
     <!-- 说明查看对话框 -->
     <n-modal v-model:show="descriptionDialogVisible" preset="card" title="校正说明" style="width: 600px">
-      <n-input type="textarea" v-model:value="currentDescription" :rows="8" readonly placeholder="暂无说明内容" />
+      <n-input v-model:value="currentDescription" type="textarea" :rows="8" readonly placeholder="暂无说明内容" />
     </n-modal>
   </div>
 </template>
@@ -42,8 +43,8 @@ import { useQueryHeader } from '@/composables/use-query-header';
 import { fetchTakeOrReturnConfirmRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { createTableHeader } from '@/composables/table-header';
-import HandleDialog from './component/dialog.vue';
 import type { SystemManagement } from '~/src/typings/api';
+import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -60,8 +61,28 @@ const searchParams = ref<SearchParams>({
 });
 
 const headerFieldsV2 = ref([
-  { label: '确认类型', prop: 'confirmType', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
-  { label: '确认人', prop: 'userID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  {
+    label: '确认类型',
+    prop: 'confirmType',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
+  {
+    label: '确认人',
+    prop: 'userID',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
   { label: '确认日期', prop: 'date', type: 'daterange', lg: 3 }
 ]);
 

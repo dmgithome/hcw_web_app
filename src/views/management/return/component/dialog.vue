@@ -68,7 +68,7 @@
         </div>
         <div v-if="exceptionSummary.errorData.length > 0">
           <div class="font-bold mb-1">异常耗材</div>
-          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-'+i">{{ item }}</div>
+          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-' + i">{{ item }}</div>
         </div>
         <template #footer>
           <div class="flex justify-end">
@@ -276,7 +276,9 @@ const handleSearch = async () => {
       // 处理异常清单（与无单入库一致：弹窗一次性展示明细）
       if (returnList && returnList.length > 0) {
         // 取用未归还/不在库 → 不可退库
-        const lines = returnList.map((it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还，不能退库`);
+        const lines = returnList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还，不能退库`
+        );
         pushException({ mode: 'conflict', lines });
       }
       if (Array.isArray(notInStockData) && notInStockData.length > 0) {

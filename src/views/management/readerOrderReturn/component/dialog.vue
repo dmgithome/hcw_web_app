@@ -56,9 +56,7 @@
 
       <n-data-table :columns="columns" :data="formData.items" :max-height="415" class="fixed-header-table">
         <template #empty>
-          <div class="py-10 text-center text-gray-400">
-            暂无可提交项，请先扫码或通过 RFID 读码添加
-          </div>
+          <div class="py-10 text-center text-gray-400">暂无可提交项，请先扫码或通过 RFID 读码添加</div>
         </template>
       </n-data-table>
 

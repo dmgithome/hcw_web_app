@@ -16,15 +16,7 @@
 
        这样确保了在屏幕旋转时，界面能够自动重新布局并保持最佳的用户体验。 -->
   <!-- 背景色从主题中获取theme -->
-  <n-layout
-    class="h-screen"
-    style="
-      opacity: 1;
-      background: linear-gradient(135deg, #02122a 0%, #031939 100%);
-      display: flex;
-      flex-direction: column;
-    "
-  >
+  <n-layout class="h-screen" style="opacity: 1; background: var(--hcw-bg-main); display: flex; flex-direction: column">
     <!-- Header -->
     <Header ref="headerRef" class="header" />
     <!-- <Header @toggleLayout="(val) => showLowValueLayout = val" :showToggleButton="false"/> -->
@@ -35,661 +27,29 @@
       style="background: linear-gradient(135deg, #02122a 0%, #031939 100%)"
     >
       <!-- 顶部状态条已移至标题栏，这里移除右侧浮层 -->
-      
-      <div v-if="currentScene === 'lowValueCabinet'">
-        <!-- 低值柜首页布局 -->
-        <div style="margin-top: 7vh; height: 60vh">
-          <!-- 第一行卡片 -->
-          <div class="card-row flex-wrap gap-12 justify-center items-center">
-            <!-- 卡片1 -->
-            <n-card
-              v-for="(item, index) in functions.slice(0, 1)"
-              :key="index"
-              class="w-[16vw] h-[25vh]"
-              style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none"
-            >
-              <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p style="font-size: 24px; text-align: left; width: 100%">
-                  今日入库：{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种耗材
-                </p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
-                  耗材:{{ homeData?.todayInbound?.consumableTypeCount || 0 }}种
-                </p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
-                  总计:{{ homeData?.todayInbound?.totalNum || 0 }}个
-                </p>
-                <!-- <p style="font-size: 20px; text-align: left; width: 100%">
-                  金额:{{ homeData?.todayInbound?.price || 0 }}
-                </p> -->
-              </div>
-            </n-card>
 
-            <!-- 卡片2 -->
-            <n-card
-              v-for="(item, index) in functions.slice(1, 2)"
-              :key="index + 1"
-              class="w-[16vw] h-[25vh]"
-              style="background: rgba(0, 150, 0, 0.5); border: none; box-shadow: none"
-            >
-              <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p style="font-size: 24px; text-align: left; width: 100%">
-                  今日取用：{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种耗材
-                </p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
-                  耗材:{{ homeData?.todayOutbound?.consumableTypeCount || 0 }}种
-                </p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
-                  总计:{{ homeData?.todayOutbound?.totalNum || 0 }}个
-                </p>
-                <!-- <p style="font-size: 20px; text-align: left; width: 100%">
-                  金额:{{ homeData?.todayOutbound?.price || 0 }}
-                </p> -->
-              </div>
-            </n-card>
-
-            <!-- 卡片3 -->
-            <n-card
-              v-for="(item, index) in functions.slice(2, 3)"
-              :key="index + 3"
-              class="w-[16vw] h-[25vh]"
-              style="background: GoldenRod; border: none; box-shadow: none"
-            >
-              <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p style="font-size: 24px; text-align: left; width: 100%">库存预警</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
-                  耗材:{{ homeData?.inventoryAlert?.consumableTypeCount || 0 }}种
-                </p>
-              </div>
-            </n-card>
-
-            <!-- 卡片4 -->
-            <n-card
-              v-for="(item, index) in functions.slice(3, 4)"
-              :key="index + 4"
-              class="w-[16vw] h-[25vh]"
-              style="background: GoldenRod; border: none; box-shadow: none"
-            >
-              <div class="text-center text-white flex flex-col justify-center items-center h-full">
-                <p style="font-size: 24px; text-align: left; width: 100%">近效期提醒：</p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
-                  耗材:{{ homeData?.nearExpiryAlert?.consumableTypeCount || 0 }}种
-                </p>
-                <p style="font-size: 20px; text-align: left; width: 100%">
-                  总计:{{ homeData?.nearExpiryAlert?.totalNum || 0 }}个
-                </p>
-              </div>
-            </n-card>
-          </div>
-
-          <!-- 第二行卡片 -->
-          <!-- 第二行卡片 - 耗材展示 -->
-          <div class="overflow-x-auto pb-4 scrollbar-custom" style="width: 74vw; margin: 0 auto">
-            <div class="flex gap-16 min-w-max">
-              <n-card
-                v-for="(item, index) in homeData?.items"
-                :key="index"
-                class="w-[16vw] h-[25vh] flex-shrink-0"
-                style="background: white; border: none; box-shadow: none; position: relative; overflow: hidden"
-              >
-                <div>
-                  <img
-                    :src="item.picture"
-                    alt="耗材图片"
-                    style="width: 100%; height: 17vh; object-fit: cover; object-position: center 30%"
-                  />
-                </div>
-                <div
-                  style="
-                    width: 100%;
-                    height: 6.3vh;
-                    background-color: DodgerBlue;
-                    position: absolute;
-                    bottom: 0;
-                    left: 0;
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                  "
-                >
-                  <span style="color: white; font-weight: bold; font-size: 20px; text-align: center">
-                    {{ item.name }} {{ item.number }}{{ item.unit }}
-                  </span>
-                </div>
-              </n-card>
+      <!-- 耗材屋首页（唯一首页） -->
+      <div class="flex-1 p-4 consumable-house">
+        <!-- 顶部功能模块卡片 -->
+        <div
+          class="w-full h-full flex flex-wrap justify-center items-center content-center gap-8 p-8 consumable-house-grid"
+        >
+          <div
+            v-for="func in menuFunctions"
+            v-show="func.name !== 'open'"
+            :key="func.name"
+            class="glass-card consumable-card cursor-pointer transition-all duration-300 hover:scale-105"
+            @click="handleFunctionClick(func)"
+          >
+            <div class="consumable-card-icon">
+              <n-icon :component="func.meta.icon" size="48" color="#ffffff" />
             </div>
-          </div>
-
-          <!-- 底部菜单栏 -->
-          <div v-if="headerRef?.isLoggedIn" class="bottom-menu">
-            <template v-for="(func, index) in menuFunctions" :key="index">
-              <button
-                v-if="func.meta.permissions.includes(currentUserRole)"
-                class="menu-btn"
-                @click="handleFunctionClick(func)"
-              >
-                {{ func.meta.title }}
-              </button>
-            </template>
+            <span class="consumable-card-title">
+              {{ func.meta.title }}
+            </span>
           </div>
         </div>
       </div>
-
-      <template v-else-if="currentScene === 'highValueCabinet'" id="high-value-cabinet">
-        <div :class="{ 'doctor-nurse': isDoctorNurse }">
-          <!-- 第一行：三个功能卡片 -->
-          <div
-            id="high-value-cabinet-content1"
-            class="flex flex-wrap justify-center"
-            :style="{ marginTop: isDoctorNurse ? '4rem' : '-6rem', marginBottom: '1vh' }"
-          >
-            <n-card
-              v-if="isCardVisible(0)"
-              hoverable
-              class="small justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[0])"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <!-- 背景图片，填充整个卡片区域 -->
-                  <img
-                    src="/highvalue/inventory(x1).png"
-                    alt="库存查询"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[0].meta.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-            <!-- 记录查询卡片 -->
-            <!-- w-[15vw]: 宽度为视窗宽度的15%，比库存查询卡片稍宽 -->
-            <!-- h-[39vh]: 高度为视窗高度的39%，比库存查询卡片稍高 -->
-            <n-card
-              v-if="isCardVisible(1)"
-              hoverable
-              class="medium justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[1])"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <img
-                    src="/highvalue/record(x1).png"
-                    alt="记录查询"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-                  <!-- 文字定位方式与库存查询卡片相同 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[1].meta.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-            <!-- 科室申领卡片 -->
-            <!-- w-[13vw] h-[33vh]: 尺寸与库存查询卡片相同 -->
-            <n-card
-              v-if="isCardVisible(2)"
-              hoverable
-              class="small justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[2])"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <img
-                    src="/highvalue/apply(x1).png"
-                    alt="科室申领"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-                  <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[2].meta.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-          </div>
-
-          <!-- 第二行：预警卡片（横跨整行） -->
-          <!-- 行间距说明：现在使用显式的margin-bottom控制与下一行的间距 -->
-          <!-- margin-bottom: 1vh: 与第三行之间的间距为视窗高度的1% -->
-          <!-- 这样可以确保在不同屏幕尺寸下保持一致的视觉比例 -->
-          <!-- gap-4: 固定间距4个单位（1rem） -->
-          <div
-            id="high-value-cabinet-content2"
-            class="flex flex-wrap justify-center"
-            :style="{ marginTop: isDoctorNurse ? '2rem' : '0' }"
-          >
-            <!-- 预警卡片 -->
-            <!-- w-[42vw]: 宽度为视窗宽度的42%，横跨较大区域 -->
-            <!-- h-[11vh]: 高度为视窗高度的11%，相对较矮的横条形状 -->
-            <n-card
-              v-if="isCardVisible(3)"
-              hoverable
-              class="alert justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[3])"
-            >
-              <template #cover>
-                <!-- height: 9vh: 强制设置高度为视窗高度的9% -->
-                <div class="p-4 text-center" style="position: relative; height: 9vh">
-                  <!-- 背景图片使用绝对定位填充整个容器 -->
-                  <img
-                    src="/highvalue/alert(x1).png"
-                    alt="预警"
-                    style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0"
-                  />
-                  <!-- 图标元素，绝对定位在卡片中央偏上位置 -->
-                  <!-- top: 30%: 距离顶部30%的位置 -->
-                  <!-- transform: translate(-50%, -50%): 完全居中对齐 -->
-                  <!-- clamp(1.5rem, 3vw, 2.5rem): 响应式字体大小，最小1.5rem，理想3vw，最大2.5rem -->
-                  <n-icon
-                    :component="functions[3].meta.icon"
-                    class="text-3xl text-white"
-                    style="
-                      position: absolute;
-                      top: 30%;
-                      left: 50%;
-                      transform: translate(-50%, -50%);
-                      z-index: 1;
-                      font-size: clamp(1.5rem, 3vw, 2.5rem);
-                    "
-                  />
-                  <!-- 新增预警数量显示 -->
-                  <!-- v-if="alertData?.totalAlerts > 0"  -->
-                  <div
-                    v-show="totalAlerts > 0"
-                    style="
-                      position: absolute;
-                      top: 12%;
-                      left: 54%;
-                      color: #d00000;
-                      border: 3px solid #d00000;
-                      padding: 0.4rem 0.4rem;
-                      border-radius: 50%;
-                      display: flex;
-                      align-items: center;
-                      justify-content: center;
-                      font-size: 1vw;
-                      font-weight: bold;
-                      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-                      z-index: 2;
-                    "
-                  >
-                    {{ totalAlerts }}
-                  </div>
-                  <!-- 标题文字位于图标下方 -->
-                  <!-- top: 50%: 距离顶部50%的位置，在图标下方 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 50%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 1;
-                    "
-                  >
-                    {{ functions[3].meta.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-          </div>
-
-          <!-- 第三行：三个功能卡片的水平布局 -->
-          <!-- 行间距说明：此div与第二行div之间的垂直间距控制方式相同 -->
-          <!-- 依靠浏览器默认的块级元素间距，没有额外的margin或padding设置 -->
-          <!-- 布局方式与第一行相同 -->
-          <div id="high-value-cabinet-content3" class="">
-            <!-- 入库退库卡片 -->
-            <!-- 尺寸与第一行的库存查询、科室申领卡片相同 -->
-            <n-card
-              v-if="isCardVisible(4)"
-              hoverable
-              class="small justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[4])"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <img
-                    src="/highvalue/management(x1).png"
-                    alt="入库退库"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-                  <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[4].meta.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-            <!-- 系统管理 -->
-            <n-card
-              v-if="isCardVisible(5)"
-              hoverable
-              class="medium justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[5])"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <img
-                    src="/highvalue/system(x1).png"
-                    alt="系统管理"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-                  <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[5].meta.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-            <!-- 货柜设置 -->
-            <n-card
-              v-if="isCardVisible(6)"
-              hoverable
-              class="small justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[6])"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <img
-                    src="/highvalue/cabinet(x1).png"
-                    alt="货柜设置"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-                  <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[6].meta.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-          </div>
-
-          <!-- 医生护士可见的：手术耗材取用和手术耗材归还 -->
-          <div
-            v-if="authStore.userInfo?.userRole === '医生/护士'"
-            id="high-value-cabinet-content4"
-            class=""
-            style="margin-top: -3vh"
-          >
-            <!-- 手术耗材取用 -->
-            <n-card
-              v-if="isCardVisible(9)"
-              hoverable
-              class="medium justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[8]?.children?.[0] ?? {})"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <img
-                    src="/highvalue/management(x1).png"
-                    alt="手术耗材取用"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-                  <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[8]?.children?.[0]?.meta?.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-            <!-- 手术耗材归还 -->
-            <n-card
-              v-if="isCardVisible(9)"
-              hoverable
-              class="medium justify-center"
-              style="background: transparent; border: none; box-shadow: none; position: relative"
-              @click="handleFunctionClick(functions[8]?.children?.[1] ?? {})"
-            >
-              <template #cover>
-                <div class="p-4 text-center" style="position: relative; height: 100%">
-                  <img
-                    src="/highvalue/system(x1).png"
-                    alt="手术耗材归还"
-                    style="width: 100%; height: 100%; object-fit: cover"
-                  />
-                  <!-- 使用相对定位来固定文字位置，相对于卡片容器 -->
-                  <h3
-                    class="text-center text-lg font-medium text-white font-bold"
-                    style="
-                      position: absolute;
-                      top: 20%;
-                      left: 50%;
-                      transform: translateX(-50%);
-                      margin: 0;
-                      width: 100%;
-                      z-index: 10;
-                    "
-                  >
-                    {{ functions[8]?.children?.[1]?.meta?.title }}
-                  </h3>
-                </div>
-              </template>
-            </n-card>
-          </div>
-
-          <!-- 开门模块：固定定位在页面右下角 -->
-          <!-- fixed: 固定定位，相对于浏览器视窗定位 -->
-          <!-- bottom-8: 距离底部8个单位（2rem） -->
-          <!-- right-8: 距离右侧8个单位（2rem） -->
-          <!-- z-10: 层级为10，确保在其他元素上方 -->
-          <div
-            v-if="systemStore.systemSettings?.homepageOpenButton"
-            id="high-value-cabinet-door"
-            class="fixed bottom-8 right-8 z-10"
-            style="bottom: 3vh"
-          >
-            <!-- 开门按钮容器 -->
-            <div class="flex flex-col gap-2">
-              <!-- 开关门状态模拟按钮 - 移到上方，变小 -->
-              <n-card
-                v-if="isCardVisible(8) && isSimulateDoorButtonVisible"
-                hoverable
-                class="simulate-door-small"
-                style="background: rgba(255, 165, 0, 0.8); border: none; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2)"
-                @click="handleSimulateDoorStatus"
-              >
-                <template #cover>
-                  <div class="p-1 text-center flex flex-col justify-center items-center h-full">
-                    <div class="text-white font-bold text-xs">模拟开关门</div>
-                  </div>
-                </template>
-              </n-card>
-
-              <!-- 原开门按钮 -->
-              <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
-              <n-card
-                v-if="isCardVisible(7)"
-                hoverable
-                class="door"
-                style="background: transparent; border: none; box-shadow: none"
-                @click="handleFunctionClick(functions[7])"
-              >
-                <template #cover>
-                  <div class="p-4 text-center">
-                    <!-- 开门按钮图片，填充整个卡片 -->
-                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover" decoding="async" />
-                  </div>
-                </template>
-              </n-card>
-            </div>
-          </div>
-        </div>
-      </template>
-
-      <!-- 耗材屋首页 -->
-      <template v-else-if="currentScene === 'consumableHouse'">
-        <div class="flex-1 p-4">
-          <!-- 顶部功能模块卡片 -->
-          <div
-            id="contentDiv"
-            style="
-              margin-top: 4vh;
-              height: 100%;
-              width: 80%;
-              display: flex;
-              flex-wrap: wrap;
-              justify-content: center;
-              row-gap: 40px;
-              column-gap: 30px;
-              margin-left: auto;
-              margin-right: auto;
-            "
-          >
-            <template v-for="(func, index) in menuFunctions" :key="index">
-              <div
-                v-if="
-                  isCardVisible(index) &&
-                  !(currentScene === 'consumableHouse' && func.name === 'open') &&
-                  !(
-                    func.name === 'operation_mode' && systemStore.systemSettings?.takeReturnPage !== 'surgerytakeReturn'
-                  ) &&
-                  true
-                "
-                class="menu-btn"
-                :class="{ 'cursor-not-allowed': !headerRef?.isLoggedIn }"
-                style="flex: 0 0 calc(25% - 15px); box-sizing: border-box; height: 130px"
-                @click="handleFunctionClick(func)"
-              >
-                {{ func.meta.title }}
-              </div>
-            </template>
-          </div>
-
-          <!-- 开门按钮-->
-          <div
-            v-if="systemStore.systemSettings?.homepageOpenButton"
-            id="high-value-cabinet-door"
-            class="fixed bottom-8 right-8 z-10"
-            style="bottom: 3vh"
-          >
-            <!-- 开门按钮容器 -->
-            <div class="flex flex-col gap-2">
-              <!-- 开关门状态模拟按钮 - 移到上方，变小 -->
-              <n-card
-                v-if="isCardVisible(8) && isSimulateDoorButtonVisible"
-                hoverable
-                class="simulate-door-small"
-                style="background: rgba(255, 165, 0, 0.8); border: none; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2)"
-                @click="handleSimulateDoorStatus"
-              >
-                <template #cover>
-                  <div class="p-1 text-center flex flex-col justify-center items-center h-full">
-                    <div class="text-white font-bold text-xs">模拟</div>
-                    <div class="text-white font-bold text-xs">开关门</div>
-                  </div>
-                </template>
-              </n-card>
-
-              <!-- 原开门按钮 -->
-              <!-- w-[12vw] h-[12vw]: 正方形卡片，宽高都为视窗宽度的12% -->
-              <n-card
-                v-if="isCardVisible(7)"
-                hoverable
-                class="door"
-                style="background: transparent; border: none; box-shadow: none"
-                @click="handleFunctionClick(functions[7])"
-              >
-                <template #cover>
-                  <div class="p-4 text-center">
-                    <!-- 开门按钮图片，填充整个卡片 -->
-                    <img src="/highvalue/door.png" alt="开门" style="width: 100%; height: 100%; object-fit: cover" decoding="async" />
-                  </div>
-                </template>
-              </n-card>
-            </div>
-          </div>
-        </div>
-      </template>
 
       <!-- Function Drawer -->
       <n-drawer
@@ -705,9 +65,10 @@
           justifyContent: 'center' // 新增此行实现垂直居中
         }"
       >
-        <n-drawer-content :title="activeFunction?.meta.title">
-          <template #header>
-            <div style="display: flex; height: 45px">
+        <n-drawer-content :title="null" :closable="false">
+          <!-- 自定义顶部区域：左侧主页+tab，右侧用户信息 -->
+          <div class="flex items-center justify-between mb-4" style="height: 45px; width: 100%">
+            <div class="flex items-center">
               <img
                 src="/highvalue/returnhome.png"
                 style="width: 58px; height: 58px; margin-right: 24px; margin-top: 1px; cursor: pointer"
@@ -727,7 +88,14 @@
                 </n-tab>
               </n-tabs>
             </div>
-          </template>
+            <div
+              v-if="showHeaderUserInfo"
+              class="flex items-center text-white text-base font-semibold leading-tight pr-4"
+            >
+              <span>{{ headerUserName }}</span>
+              <span v-if="headerUserRoleLabel" class="ml-2">- {{ headerUserRoleLabel }}</span>
+            </div>
+          </div>
 
           <!-- 显示对应组件的内容 -->
           <div v-if="hasSubComponents">
@@ -783,72 +151,19 @@
     />
     <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
     <TakeConfirm />
-    
   </n-layout>
 </template>
 
 <script setup lang="tsx">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, onUnmounted } from 'vue';
-import { debounce } from 'lodash-es';
-
-// 屏幕方向检测
-const isLandscape = ref(window.innerWidth > window.innerHeight);
-
-// 监听屏幕方向变化（加防抖，避免频繁重排）
-const handleOrientationChange = debounce(() => {
-  isLandscape.value = window.innerWidth > window.innerHeight;
-}, 150);
-
-// 已移除开关门模拟按钮相关逻辑
-
-// 响应式卡片样式计算
-const getCardClasses = (landscapeClass: string, portraitClass: string) => {
-  return isLandscape.value ? landscapeClass : portraitClass;
-};
-
-// 高值柜卡片样式
-const highValueCardStyles = computed(() => ({
-  // 库存查询、科室申领、货柜设置卡片
-  small: isLandscape.value ? 'w-[13vw] h-[33vh]' : 'w-[25vw] h-[20vh]',
-  // 记录查询、系统管理卡片
-  medium: isLandscape.value ? 'w-[15vw] h-[39vh]' : 'w-[30vw] h-[25vh]',
-  // 预警卡片
-  alert: isLandscape.value ? 'w-[42vw] h-[11vh]' : 'w-[80vw] h-[8vh]',
-  
-}));
-
-// 低值柜卡片样式
-const lowValueCardStyles = computed(() => ({
-  // 入库出库卡片
-  large: isLandscape.value ? 'w-[18vw] h-[23vh]' : 'w-[35vw] h-[18vh]',
-  // 预警卡片
-  small: isLandscape.value ? 'w-[16vw] h-[23vh]' : 'w-[30vw] h-[18vh]',
-  // 耗材展示卡片
-  item: isLandscape.value ? 'w-[16vw] h-[24vh]' : 'w-[30vw] h-[20vh]'
-}));
-
 import { useRouter } from 'vue-router';
 import { NIcon, NTab, NTabs, useMessage } from 'naive-ui';
-import {
-  AlertFilled,
-  FileSearchOutlined,
-  ShoppingOutlined,
-  PieChartOutlined,
-  AppstoreOutlined,
-  SettingFilled,
-  SafetyCertificateFilled,
-  UnlockFilled
-} from '@vicons/antd';
-import { ArrowUndoSharp } from '@vicons/ionicons5';
-import dayjs from 'dayjs';
-import { ManagementTakeOrReturn } from '@/typings/stock.d';
-import { inventoryApiByIP, nfcLogin } from '@/service/api';
+import { userRoleLabels } from '@/constants';
+// 图标等在 homeConfig 中集中维护，此处无需重复引入
 // import { useThemeStore } from '@/store';
 // 已移除开门API
 import { initInventoryHandlers } from '@/mqtt';
 import RecordQuery from '@/components/common/record-query.vue';
-import { fetchlvCabinetHomeInfoAPI } from '@/service/api/lvcabinethome';
-import { fetchAlertNumber } from '@/service/api/warning';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import ScanDialog from './component/scanDialog.vue';
@@ -873,24 +188,14 @@ const menuFunctions = computed(() => {
   const tail = functions.filter(f => !first.includes(f.name));
   return [...head, ...tail];
 });
-// 获取当前应用场景
-const currentScene = computed(() => systemStore.systemSettings?.systemApplicationScene || '');
-// 监听当前场景变化
-watch(currentScene, newScene => {
-  // 场景变化时重新启动统一定时器
-  if (newScene === 'lowValueCabinet' || newScene === 'highValueCabinet') {
-    if (!showDrawer.value) {
-      startUnifiedTimer();
-    }
-  } else {
-    stopUnifiedTimer();
-  }
-});
 
-// 统一定时器变量
-let unifiedTimer: NodeJS.Timeout | null = null;
-// 当前接口请求的AbortController
-let currentAbortController: AbortController | null = null;
+// 顶部抽屉右侧用户信息（所有业务界面统一展示）
+const headerUserName = computed(() => authStore.userInfo?.userName || '未登录');
+const headerUserRoleLabel = computed(() => {
+  const role = authStore.userInfo?.userRole;
+  return role && userRoleLabels[role as Auth.RoleType] ? userRoleLabels[role as Auth.RoleType] : role || '';
+});
+const showHeaderUserInfo = computed(() => Boolean(authStore.userInfo?.userName));
 
 // 监听 localStorage 变更（跨标签/窗口同步系统设置等）
 const handleStorageChange = (e: StorageEvent) => {
@@ -935,40 +240,11 @@ onMounted(async () => {
 
   handleMqttMessage(); // 监听mqtt盘点消息
 
-  // 启动统一定时器
-  if (currentScene.value === 'lowValueCabinet' || currentScene.value === 'highValueCabinet') {
-    console.log('🎯 准备启动统一定时器');
-    startUnifiedTimer();
-  }
-
-  // 添加屏幕方向变化监听器
-  window.addEventListener('resize', handleOrientationChange as any, { passive: true } as any);
-  window.addEventListener('orientationchange', handleOrientationChange as any, { passive: true } as any);
-
   // 添加localStorage变化监听器
   window.addEventListener('storage', handleStorageChange);
-  // 初始化屏幕方向
-  handleOrientationChange();
 
   console.log('✅ 首页组件挂载完成');
 });
-const homeData = ref();
-const totalAlerts = ref(0); // 预警模块数量
-
-// 加载首页数据
-const loadHomeData = async () => {
-  if (!showDrawer.value) {
-    try {
-      const res = await fetchlvCabinetHomeInfoAPI();
-      if (res.data) {
-        homeData.value = res.data;
-      }
-    } catch (error) {
-      console.error('获取低值柜首页数据失败:', error);
-    }
-  }
-};
-
 const headerRef = ref<InstanceType<typeof Header>>();
 // 新增记录图片数组
 const recordImages = ref<string[]>([]);
@@ -994,24 +270,12 @@ const subMenus = computed(() => {
     // const inboundMethod = systemStore.businessSettings?.onShelfInboundMethod || 'all';
     // const outboundMethod = systemStore.businessSettings?.outboundMethod || 'all';
     const { onShelfInboundMethod, outboundMethod } = systemStore.businessSettings || {};
-    const { fullInventoryMode } = systemStore.systemSettings || {};
-    const { inventoryCountingMethod } = systemStore.systemSettings || {};
     const managementMap = {
       management_none: onShelfInboundMethod === 'noOrder' ? 'management_none' : '',
-      management_single: onShelfInboundMethod === 'hasOrder' ? 'management_single' : '',
-      management_hasOrderReturn: outboundMethod === 'hasOrder' ? 'management_hasOrderReturn' : '',
       management_return: outboundMethod === 'noOrder' ? 'management_return' : '',
-      management_inventory: fullInventoryMode === 'RFID' ? 'management_inventory' : '',
-      management_scanner_inventory: fullInventoryMode === 'scanner' ? 'management_scanner_inventory' : '',
-      // 有单读码入库/退库 仅在“有单模式”且设备为读码器模式时展示
-      management_readerOrder:
-        onShelfInboundMethod === 'hasOrder' && inventoryCountingMethod === 'RFIDReader'
-          ? 'management_readerOrder'
-          : '',
-      management_readerOrderReturn:
-        outboundMethod === 'hasOrder' && inventoryCountingMethod === 'RFIDReader'
-          ? 'management_readerOrderReturn'
-          : ''
+      // 有单读码入库/退库 在“有单模式”下展示
+      management_readerOrder: onShelfInboundMethod === 'hasOrder' ? 'management_readerOrder' : '',
+      management_readerOrderReturn: outboundMethod === 'hasOrder' ? 'management_readerOrderReturn' : ''
     };
 
     subMenus =
@@ -1023,27 +287,16 @@ const subMenus = computed(() => {
         return managementMap[
           flagName as unknown as
             | 'management_none'
-            | 'management_single'
-            | 'management_hasOrderReturn'
             | 'management_return'
-            | 'management_inventory'
-            | 'management_scanner_inventory'
             | 'management_readerOrder'
             | 'management_readerOrderReturn'
         ];
       }) || [];
     if (currentComponent.value) {
       if (
-        [
-          'management_none',
-          'management_single',
-          'management_hasOrderReturn',
-          'management_return',
-          'management_inventory',
-          'management_scanner_inventory',
-          'management_readerOrder',
-          'management_readerOrderReturn'
-        ].includes(currentComponent.value.name)
+        ['management_none', 'management_return', 'management_readerOrder', 'management_readerOrderReturn'].includes(
+          currentComponent.value.name
+        )
       ) {
         activeTab.value = currentComponent.value.name;
       } else {
@@ -1105,119 +358,6 @@ const activeComponent = computed(() => {
 // 实时时间显示
 // 移除主页组件内的时钟响应式状态（时间显示在 Header 组件内独立维护）
 // 已移除自动提交定时器
-// 移除原有的lowValueTimer，使用统一定时器
-
-// 统一的接口调用函数
-const callApiByScene = async () => {
-  console.log(`🔄 定时器触发，检查请求状态...`);
-
-  // 如果上一次请求还在进行中，跳过本次调用
-  if (currentAbortController) {
-    console.log('⏭️ 上一次接口请求还未完成，跳过本次调用');
-    return;
-  }
-
-  try {
-    console.log(`🚀 开始新的接口调用，场景: ${currentScene.value}`);
-
-    // 创建新的AbortController，设置10分钟超时
-    currentAbortController = new AbortController();
-    const timeoutId = setTimeout(
-      () => {
-        if (currentAbortController) {
-          console.log('⏰ 接口请求超时，取消请求');
-          currentAbortController.abort();
-          currentAbortController = null;
-        }
-      },
-      10 * 60 * 1000
-    ); // 10分钟超时
-
-    console.log(`📡 根据场景 ${currentScene.value} 调用对应接口`);
-
-    let result;
-    if (currentScene.value === 'lowValueCabinet') {
-      result = await fetchlvCabinetHomeInfoAPI();
-      // 更新低值柜首页数据
-      if (result.data) {
-        homeData.value = result.data;
-      }
-    } else if (currentScene.value === 'highValueCabinet') {
-      // 获取业务设置参数
-      const {
-        isEnableExpiryWarning = false,
-        isEnableOverprivilegeWarning = false,
-        isEnableTakeUnreturnWarning = false,
-        isEnableStockWarning = false
-      } = systemStore.businessSettings || {};
-      result = await fetchAlertNumber(
-        isEnableExpiryWarning,
-        isEnableOverprivilegeWarning,
-        isEnableStockWarning,
-        isEnableTakeUnreturnWarning
-      );
-      // 更新预警数量
-      if (result.data) {
-        totalAlerts.value =
-          result.data?.expireNumber +
-          result.data?.InventoryNumber +
-          result.data?.overTakeNumber +
-          result.data?.overTimeNumber;
-      }
-    }
-
-    // 请求成功，清除超时定时器和AbortController
-    clearTimeout(timeoutId);
-    currentAbortController = null;
-    console.log('✅ 接口调用成功完成，已清理请求状态');
-  } catch (error: any) {
-    // 清除超时定时器和AbortController
-    currentAbortController = null;
-
-    if (error.name === 'AbortError') {
-      console.log('❌ 接口请求被取消（超时），已清理请求状态');
-    } else {
-      console.error('❌ 接口调用失败:', error, '已清理请求状态');
-    }
-  }
-};
-
-// 启动统一定时器
-const startUnifiedTimer = () => {
-  // 清除现有定时器
-  stopUnifiedTimer();
-
-  console.log('启动统一定时器，每10分钟调用一次接口');
-
-  // 立即调用一次
-  callApiByScene();
-
-  // 设置10分钟定时器
-  unifiedTimer = setInterval(
-    () => {
-      console.log('定时器触发，调用接口');
-      callApiByScene();
-    },
-    10 * 60 * 1000
-  ); // 10分钟
-};
-
-// 停止统一定时器
-const stopUnifiedTimer = () => {
-  if (unifiedTimer) {
-    clearInterval(unifiedTimer);
-    unifiedTimer = null;
-    console.log('统一定时器已停止');
-  }
-
-  // 取消当前进行中的请求
-  if (currentAbortController) {
-    currentAbortController.abort();
-    currentAbortController = null;
-    console.log('当前接口请求已取消');
-  }
-};
-
 // 控制盘库弹窗显示
 const showInventory = computed({
   get: () => inventoryStore.showInventory,
@@ -1229,29 +369,11 @@ const loadingVisible = computed({
   set: (val: boolean) => inventoryStore.setLoadingVisibility(val)
 });
 const currentRFIDCount = computed(() => inventoryStore.currentRFIDCount);
-const currentUserRole = computed(() => authStore.userInfo.userRole.toLowerCase());
 const currentUserId = computed(() => authStore.userInfo.userId);
-const isDoctorNurse = computed(() => {
-  // 增加调试输出
-  console.log('Current user role:', authStore.userInfo?.userRole);
-  const role = authStore.userInfo?.userRole.toLowerCase();
-  // 确保roles是数组且包含正确角色值
-  return role === '医生/护士';
-});
 
 watch(showDrawer, (newVal: any) => {
-  if (newVal) {
-    // 打开抽屉时停止统一定时器
-    console.log('打开drawer，停止统一定时器');
-    stopUnifiedTimer();
-  } else {
-    // 关闭抽屉时重新启动统一定时器
-    console.log('关闭drawer，重新启动统一定时器');
-    if (currentScene.value === 'lowValueCabinet' || currentScene.value === 'highValueCabinet') {
-      startUnifiedTimer();
-    }
-
-    // 添加延迟确保组件完全卸载
+  if (!newVal) {
+    // 添加延迟确保组件完全卸载后重新订阅 MQTT
     setTimeout(() => {
       handleMqttMessage();
     }, 100);
@@ -1286,47 +408,6 @@ watch(currentUserId, newVal => {
 });
 
 // 原有的定时器函数已移除，使用统一定时器管理
-
-function handleUpdateValue() {
-  console.log('切换测试', currentComponent.value, activeTab.value);
-  if (currentComponent.value) {
-    console.log('有值', activeTab.value);
-    currentComponent.value.name = activeTab.value;
-  } else {
-    console.log('无值', activeTab.value);
-    currentComponent.value = { name: activeTab.value, meta: {} };
-  }
-}
-const isCardVisible = (index: number) => {
-  // 检查是否是退出登录后显示首页的场景
-  const isExitToHomepage =
-    !authStore.userInfo.userRole && systemStore.systemSettings?.systemExitLoginDisplayPage === 'homepage';
-
-  // 如果是退出登录后显示首页的场景
-  if (isExitToHomepage) {
-    // 只显示记录查询、库存查询、申领和预警模块
-    return [0, 1, 2, 3].includes(index);
-  }
-
-  if (!currentUserRole.value) return false;
-
-  // super/管理员/运维人员 可见全部
-  if (['super', 'admin', '管理员', '运维人员'].includes(currentUserRole.value)) return true;
-  const cardPermissions = {
-    0: true, // 库存查询
-    1: true, // 记录查询
-    2: true, // 科室申领
-    3: true, // 预警
-
-    4: ['库管员'].includes(currentUserRole.value), // 入库退库
-    5: false, // 系统设置（默认隐藏）
-    6: ['库管员'].includes(currentUserRole.value), // 货柜设置
-    7: ['库管员', '医生/护士'].includes(currentUserRole.value), // 开门
-    8: ['库管员', '医生/护士'].includes(currentUserRole.value), // 开门模拟盘点
-    9: ['医生/护士'].includes(currentUserRole.value) // 手术模块
-  };
-  return cardPermissions[index as keyof typeof cardPermissions] ?? false;
-};
 
 const handleFunctionClick = (item: any, child?: any) => {
   if (!headerRef.value?.isLoggedIn) {
@@ -1403,8 +484,6 @@ function backHome() {
   router.push({ name: 'home' });
 }
 
-// fetchAlertNumberFunc函数已移除，逻辑已整合到统一定时器的callApiByScene函数中
-
 // 初始化MQTT消息处理器参数
 const { handleRFIDTags } = initInventoryHandlers();
 
@@ -1424,7 +503,6 @@ onBeforeUnmount(() => {
   if (testTimer) {
     clearInterval(testTimer);
   }
-  stopUnifiedTimer();
   const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
   if (exitPage === 'homepage') {
     // 保持在首页
@@ -1433,10 +511,6 @@ onBeforeUnmount(() => {
   }
 
   // alertTimer已移除，使用统一定时器管理
-
-  // 清理屏幕方向变化监听器
-  window.removeEventListener('resize', handleOrientationChange as any);
-  window.removeEventListener('orientationchange', handleOrientationChange as any);
 
   // 清理localStorage变化监听器
   window.removeEventListener('storage', handleStorageChange);
@@ -1450,6 +524,89 @@ const handleRecordClick = (index: number) => {
 </script>
 
 <style scoped>
+.glass-card {
+  background: rgba(30, 41, 59, 0.6) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+  transition: all 0.3s ease;
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  background: rgba(64, 158, 255, 0.2) !important;
+  border-color: rgba(64, 158, 255, 0.5) !important;
+  box-shadow: 0 12px 40px 0 rgba(64, 158, 255, 0.3) !important;
+}
+
+.glass-card-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  z-index: 10;
+}
+
+.glass-card-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  letter-spacing: 1px;
+}
+
+/* Gradient Text for emphasis if needed */
+.gradient-text {
+  background: linear-gradient(to right, #fff, #a5c8ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 耗材屋首页卡片布局与主题色适配 */
+.consumable-house {
+  /* 复用主背景渐变，不额外叠加背景图片，保持轻量 */
+}
+
+.consumable-house-grid {
+  overflow-y: auto;
+}
+
+.consumable-card {
+  width: 18vw;
+  height: 18vh;
+  min-width: 200px;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.consumable-card-icon {
+  border-radius: 9999px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--hcw-card-icon-bg);
+  box-shadow: var(--hcw-card-icon-shadow);
+}
+
+.consumable-card-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--hcw-text-main);
+  letter-spacing: 0.1em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
 /* 自定义水平滚动条样式 - 适配深蓝色渐变背景 */
 .scrollbar-custom {
   scrollbar-width: thin;

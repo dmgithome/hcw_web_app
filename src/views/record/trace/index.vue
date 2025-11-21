@@ -3,6 +3,7 @@
     <record-query-header-v2
       :model="searchParams"
       :fields="headerFieldsV2"
+      class="transparent-card"
       @search="search"
       @reset="resetSearch"
     />
@@ -35,7 +36,7 @@
     </n-descriptions>
 
     <!-- 表格区域 -->
-    <div class="mt-4">
+    <div class="mt-4 transparent-table">
       <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <!-- 暂时注释掉分页组件，因为接口不返回分页信息 -->
@@ -65,9 +66,7 @@ const searchParams = ref<SearchParams>({
   rfid: ''
 });
 
-const headerFieldsV2 = [
-  { label: '唯一码', prop: 'rfid', type: 'input', lg: 4 }
-];
+const headerFieldsV2 = [{ label: '唯一码', prop: 'rfid', type: 'input', lg: 4 }];
 
 // 暂时注释掉分页配置，因为接口不返回分页信息
 // const pagination = ref({

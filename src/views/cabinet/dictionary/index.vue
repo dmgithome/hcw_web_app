@@ -43,7 +43,9 @@
     <!-- 功能按钮 -->
     <div class="mb-4 flex gap-2 justify-end">
       <template v-if="activeView === 'local'">
-        <n-button :loading="isSyncingFromInventory" type="primary" tertiary @click="handleSyncFromInventory">添加在库耗材到本地字典</n-button>
+        <n-button :loading="isSyncingFromInventory" type="primary" tertiary @click="handleSyncFromInventory">
+          添加在库耗材到本地字典
+        </n-button>
         <n-button type="primary" @click="handleAdd">添加</n-button>
         <n-button type="error" @click="handleDelete">删除</n-button>
       </template>
@@ -101,7 +103,10 @@ const handleSyncFromInventory = async () => {
     isSyncingFromInventory.value = true;
     const { data, error } = await syncInventoryToLocalDictionary();
     if (error) return;
-    const text = typeof data === 'string' ? data : (data?.message || `新增:${data?.added ?? '-'} 跳过:${data?.skipped ?? '-'} 未命中:${data?.notMatched ?? '-'}`);
+    const text =
+      typeof data === 'string'
+        ? data
+        : data?.message || `新增:${data?.added ?? '-'} 跳过:${data?.skipped ?? '-'} 未命中:${data?.notMatched ?? '-'}`;
     window.$message?.success(text);
     await loadData();
   } catch (e) {

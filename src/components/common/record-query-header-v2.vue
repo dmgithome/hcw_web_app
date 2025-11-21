@@ -42,8 +42,40 @@
             </template>
           </n-form-item>
         </n-gi>
+        <!-- Grid Actions (Scheme B: Right Aligned) -->
+        <n-gi
+          v-if="useGridActions"
+          :span="gridActionSpan"
+          :xs="gridActionXs"
+          :sm="gridActionSm"
+          :md="gridActionMd"
+          :lg="gridActionLg"
+        >
+          <n-form-item label-width="0">
+            <n-space justify="end" class="w-full">
+              <slot name="actions">
+                <n-button type="primary" size="medium" @click="onSearch">查询</n-button>
+                <n-button size="medium" @click="onReset">重置</n-button>
+                <template v-if="dateConfig?.shortcuts">
+                  <n-button tertiary size="medium" @click="setToday">今日</n-button>
+                  <n-button tertiary size="medium" @click="setYesterday">昨日</n-button>
+                  <n-button tertiary size="medium" @click="setLast7">近7天</n-button>
+                  <n-button
+                    v-if="dateConfig?.shortcutsList?.some(s => s.label === '本月')"
+                    tertiary
+                    size="medium"
+                    @click="setShortcut('本月')"
+                  >
+                    本月
+                  </n-button>
+                </template>
+              </slot>
+              <slot name="extra-actions"></slot>
+            </n-space>
+          </n-form-item>
+        </n-gi>
       </n-grid>
-      <n-space justify="end" wrap class="mt-4">
+      <n-space v-if="!useGridActions" justify="end" wrap class="mt-4">
         <slot name="actions">
           <n-button type="primary" @click="onSearch">查询</n-button>
           <n-button @click="onReset">重置</n-button>
@@ -60,6 +92,7 @@
             </n-button>
           </template>
         </slot>
+        <slot name="extra-actions"></slot>
       </n-space>
     </n-form>
   </n-card>
@@ -117,6 +150,12 @@ const props = defineProps<{
   controlWidth?: number;
   size?: 'small' | 'medium' | 'large';
   inline?: boolean;
+  useGridActions?: boolean;
+  gridActionSpan?: number;
+  gridActionXs?: number;
+  gridActionSm?: number;
+  gridActionMd?: number;
+  gridActionLg?: number;
   dateConfig?: {
     type?: 'daterange' | 'datetimerange';
     shortcuts?: boolean;
@@ -134,6 +173,7 @@ const labelWidth = computed(() => props.labelWidth ?? 96);
 const controlWidth = computed(() => props.controlWidth ?? 200);
 const size = computed(() => props.size ?? 'small');
 const inline = computed(() => props.inline ?? true);
+const gridActionSpan = computed(() => props.gridActionSpan ?? 4); // Default span for actions
 
 const resolveComp = (field: FieldConfig) => {
   if (field.type === 'select') return NSelect;

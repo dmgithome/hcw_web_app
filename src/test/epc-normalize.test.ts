@@ -24,4 +24,3 @@ describe('normalizeEpc - two valid formats only', () => {
     expect(normalizeEpc(s3)).toBe(s3);
   });
 });
-

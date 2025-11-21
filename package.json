@@ -53,7 +53,6 @@
     "build:android": "cross-env VITE_SERVICE_ENV=android vite build --mode android",
     "build:android:debug": "cross-env VITE_SERVICE_ENV=android vite build --mode android --debug",
     "build:android:arm64": "cross-env VITE_SERVICE_ENV=android vite build --mode android",
-    
     "android:cap:init": "cap add android",
     "android:cap:sync": "cap copy android",
     "android:gradle:debug": "sh -c 'cd android && ./gradlew assembleDebug'",
@@ -61,7 +60,6 @@
     "android:install:debug": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "android:install:release": "adb install -r android/app/build/outputs/apk/release/app-release.apk",
     "android:build-and-install": "pnpm run build:android && pnpm run android:cap:sync && pnpm run android:gradle:debug && pnpm run android:install:debug",
-    
     "build:vercel": "cross-env VITE_HASH_ROUTE=Y VITE_VERCEL=Y vite build",
     "build:analyze": "cross-env VITE_VISUALIZER=Y vite build",
     "preview": "vite preview",
@@ -168,5 +166,6 @@
   },
   "soybean": {
     "useSoybeanToken": true
-  }
+  },
+  "packageManager": "pnpm@10.20.0+sha512.cf9998222162dd85864d0a8102e7892e7ba4ceadebbf5a31f9c2fce48dfce317a9c53b9f6464d1ef9042cba2e02ae02a9f7c143a2b438cd93c91840f0192b9dd"
 }

@@ -1,46 +1,20 @@
 <template>
-  <div class="user-management p-4">
+  <div class="h-full flex flex-col">
     <!-- 查询条件 -->
-    <n-card class="mb-4">
-      <n-form :model="queryParams" label-placement="left">
-        <n-grid :cols="5" :x-gap="3">
-          <n-gi :span="1">
-            <n-form-item label="用户名">
-              <n-select
-                v-model:value="queryParams.name"
-                :options="userOptions"
-                filterable
-                placeholder="请选择用户"
-                clearable
-                style="width: 180px"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi :span="1">
-            <n-form-item label="耗材取用权限">
-              <n-select
-                v-model:value="queryParams.dictionaryManagementPermission"
-                :options="dictionaryManagementPermissionOptions"
-                clearable
-                style="width: 180px"
-              />
-            </n-form-item>
-          </n-gi>
-          <n-gi :span="1">
-            <div class="flex justify-end;margin-left:30px">
-              <n-button type="primary" @click="handleSearch">查询</n-button>
-              <n-button type="default" class="ml-2" @click="handleReset">重置</n-button>
-            </div>
-          </n-gi>
-        </n-grid>
-      </n-form>
-    </n-card>
+    <record-query-header-v2
+      :model="queryParams"
+      :fields="headerFields"
+      class="transparent-card mb-4"
+      use-grid-actions
+      :grid-action-span="6"
+      @search="handleSearch"
+      @reset="handleReset"
+    />
 
     <!-- 操作工具栏 -->
     <div class="mb-4 flex justify-end gap-2">
       <n-button @click="handleRefresh">刷新</n-button>
       <n-button type="primary" @click="handleAdd">添加用户</n-button>
-      <!-- <n-button type="info" @click="handleSync">同步SPD人员信息</n-button> -->
       <n-popconfirm
         v-model:show="showClearConfirm"
         :show-icon="false"
@@ -58,7 +32,15 @@
     </div>
 
     <!-- 数据表格 -->
-    <n-data-table :columns="columns" :data="tableData" :row-key="row => row.id" :virtual-scroll="true" :max-height="'70vh'" />
+    <div class="flex-1 transparent-table">
+      <n-data-table
+        :columns="columns"
+        :data="tableData"
+        :row-key="row => row.id"
+        :virtual-scroll="true"
+        :max-height="'60vh'"
+      />
+    </div>
     <!-- 添加分页组件 -->
     <TablePaginate
       :total="pagination.totalItems"
@@ -73,18 +55,14 @@
 </template>
 
 <script setup lang="tsx">
-import { h, ref, onMounted } from 'vue'; // 添加生命周期钩子
+import { h, ref, onMounted, reactive } from 'vue'; // 添加生命周期钩子
 import {
   NButton,
   NTag,
   NDataTable,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NSelect,
   useDialog, // 添加对话框hook引入
-  useMessage
+  useMessage,
+  NPopconfirm
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -97,6 +75,7 @@ import {
 import { createTableHeader } from '@/composables/table-header';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 import { useAuthStore } from '~/src/store';
 import EditPassword from './component/editPassword.vue';
 import EditAccountDialog from './component/editAccountDialog.vue';
@@ -147,6 +126,19 @@ const dictionaryManagementPermissionOptions = [
   { label: '指定货柜', value: 'specifyCabinet' },
   { label: '按耗材取用权限', value: 'byOutboundOrder' }
 ];
+
+// 头部字段配置
+const headerFields = reactive([
+  { label: '用户名', prop: 'name', type: 'select', options: [], lg: 6, placeholder: '请选择用户', filterable: true },
+  {
+    label: '耗材取用权限',
+    prop: 'dictionaryManagementPermission',
+    type: 'select',
+    options: dictionaryManagementPermissionOptions,
+    lg: 6,
+    placeholder: '请选择权限'
+  }
+]);
 
 // 表格列定义
 const columns: DataTableColumns<any> = [
@@ -297,11 +289,6 @@ const loadUserData = async () => {
   }
 };
 
-// 修改生命周期钩子
-onMounted(() => {
-  loadUserData();
-});
-
 const userOptions = ref<Array<{ label: string; value: string }>>([]);
 
 // 获取用户下拉数据
@@ -318,10 +305,13 @@ const loadUserOptions = async () => {
     }
     // 检查 response.data 是否为数组且长度大于 0
     if (Array.isArray(data) && data.length > 0) {
-      userOptions.value = data.map((user: UserOption) => ({
+      const options = data.map((user: UserOption) => ({
         label: user.label,
         value: user.label
       }));
+      userOptions.value = options;
+      // 更新配置中的选项
+      headerFields[0].options = options as any;
     }
   } catch (error) {
     console.error('获取用户下拉数据失败:', error);
@@ -494,12 +484,4 @@ const handlePageChange = (newPage: number) => {
 };
 </script>
 
-<style scoped>
-.user-management {
-  @apply rounded-lg shadow;
-}
-
-.n-form-item {
-  @apply mb-4;
-}
-</style>
+<style scoped></style>

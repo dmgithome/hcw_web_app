@@ -20,18 +20,26 @@
   >
     <n-drawer-content>
       <template #header>
-        <div style="display: flex; align-items: center">
-          <img
-            src="/highvalue/returnhome.png"
-            style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
-            @click="
-              () => {
-                $emit('update:visible', false);
-                handleDrawerClose();
-              }
-            "
-          />
-          <h2>{{ activeStep === 'take' ? '扫码模式-取用耗材' : '扫码模式-归还耗材' }}</h2>
+        <div class="flex items-center justify-between" style="width: 100%; height: 45px">
+          <div class="flex items-center">
+            <img
+              src="/highvalue/returnhome.png"
+              style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
+              @click="
+                () => {
+                  $emit('update:visible', false);
+                  handleDrawerClose();
+                }
+              "
+            />
+            <h2 class="text-white text-base font-semibold">
+              {{ activeStep === 'take' ? '扫码模式-取用耗材' : '扫码模式-归还耗材' }}
+            </h2>
+          </div>
+          <div v-if="headerUserName" class="flex items-center text-white text-base font-semibold leading-tight pr-4">
+            <span>{{ headerUserName }}</span>
+            <span v-if="headerUserRoleLabel" class="ml-2">- {{ headerUserRoleLabel }}</span>
+          </div>
         </div>
       </template>
 
@@ -149,6 +157,7 @@ import { NButton, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
 import { debounce } from 'lodash'; // 新增lodash防抖函数
+import { userRoleLabels } from '@/constants';
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi, queryStock } from '@/service/api';
 import LocationSelect from '@/components/location/LocationSelect.vue';
 // 已移除开门API
@@ -178,6 +187,11 @@ const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore(); // 设备store，用于获取在线设备信息
 const searchKeyword = ref('');
 const authStore = useAuthStore();
+const headerUserName = computed(() => authStore.userInfo?.userName || '');
+const headerUserRoleLabel = computed(() => {
+  const role = authStore.userInfo?.userRole;
+  return role && userRoleLabels[role as Auth.RoleType] ? userRoleLabels[role as Auth.RoleType] : role || '';
+});
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const message = useMessage(); // 添加消息提示，用于开门操作的反馈

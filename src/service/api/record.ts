@@ -12,7 +12,6 @@ import {
   adapterOfFetchApplicationOrderRecordDetail,
   adapterOfFetchSearchByrfidList,
   adapterOfFetchovertakeHandleRecordList,
-  adapterOfFetchCallInventoryErrorHandleRecordList,
   adapterOfFetchTakeOrReturnConfirmRecordList,
   adapterOfFetchTakeOrReturnConfirmRecordDetail,
   adapterOfFetchPreviousDateTakeAndReturnList,
@@ -259,30 +258,6 @@ export interface StockMovementLedgerRequest {
 export const fetchStockMovementList = async (data: StockMovementLedgerRequest) => {
   const response = await request.post<any>('/api/record/getStockMovementList', data);
   return adapter(adapterOfFetchStockMovementList, response);
-};
-
-/**
- * 查询盘点异常处理记录列表（分页）
- * @param data 查询参数
- * @returns 处理后的响应数据
- */
-
-export interface CallInventoryErrorHandleRecordRequest
-  extends RecordManagement.callInventoryErrorHandleRecordSearchParams {
-  [property: string]: any;
-}
-
-/**
- * 查询盘点异常处理记录列表（分页）
- * @param data 查询参数
- * @returns 处理后的响应数据
- */
-export const fetchCallInventoryErrorHandleRecordList = async (data: CallInventoryErrorHandleRecordRequest) => {
-  const response = await request.post<RecordManagement.callInventoryErrorHandleRecordSearchParams>(
-    '/api/record/getCallInventoryErrorHandle',
-    data
-  );
-  return adapter(adapterOfFetchCallInventoryErrorHandleRecordList, response);
 };
 
 /**

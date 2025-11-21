@@ -98,11 +98,11 @@
         </div>
         <div v-if="exceptionSummary.notInStockData.length > 0" class="mb-2">
           <div class="font-bold mb-1">未入库耗材</div>
-          <div v-for="(item, i) in exceptionSummary.notInStockData" :key="'n-'+i">{{ item }}</div>
+          <div v-for="(item, i) in exceptionSummary.notInStockData" :key="'n-' + i">{{ item }}</div>
         </div>
         <div v-if="exceptionSummary.errorData.length > 0">
           <div class="font-bold mb-1">异常耗材</div>
-          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-'+i">{{ item }}</div>
+          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-' + i">{{ item }}</div>
         </div>
         <template #footer>
           <div class="flex justify-end">
@@ -122,13 +122,13 @@ import { debounce } from 'lodash';
 import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
+import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
+import { normalizeEpc } from '@/utils/epc';
 import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
 import { getConsumeOrReturnConsumablesByBarcodeApi, inventoryApiByIP } from '~/src/service';
 // 已移除开门控件
 import { speakText } from '~/src/utils';
-import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import { TranscodingUtils } from '~/src/utils/transcoding';
-import { normalizeEpc } from '@/utils/epc';
 
 const props = defineProps({
   selectedMaterial: {
@@ -173,7 +173,11 @@ const showModal = ref(false);
 const currentCount = ref(0);
 const isStarting = ref(false);
 const isInventoryBusy = ref(false);
-const { isAwaitingStartAck, begin: beginAck, ack: ackStart } = useInventoryStartAck({
+const {
+  isAwaitingStartAck,
+  begin: beginAck,
+  ack: ackStart
+} = useInventoryStartAck({
   onTimeout: () => {
     if (!isInventoryBusy.value) {
       message.warning('盘点命令发送成功，但未接收到MQTT消息');
@@ -188,10 +192,10 @@ const startDisabledReason = computed(() =>
   isInventoryBusy.value
     ? '盘点进行中，请稍后'
     : isStarting.value
-      ? '正在启动盘点…'
-      : isAwaitingStartAck.value
-        ? '正在等待设备响应…'
-        : ''
+    ? '正在启动盘点…'
+    : isAwaitingStartAck.value
+    ? '正在等待设备响应…'
+    : ''
 );
 const submitDisabledReason = computed(() =>
   isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''

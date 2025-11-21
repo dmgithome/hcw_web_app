@@ -11,12 +11,6 @@ const record: AuthRoute.Route = {
       meta: { title: 'record_apply', icon: 'mdi:menu' }
     },
     {
-      name: 'record_callInventoryErrorHandle',
-      path: '/record/callInventoryErrorHandle',
-      component: 'self',
-      meta: { title: 'record_callInventoryErrorHandle', icon: 'mdi:menu' }
-    },
-    {
       name: 'record_ledger',
       path: '/record/ledger',
       component: 'self',

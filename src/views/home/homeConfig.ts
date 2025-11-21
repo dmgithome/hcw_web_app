@@ -31,8 +31,6 @@ import BusinessSetting from '@/views/cabinet/setting/index.vue';
 import ConsumableDictionary from '@/views/cabinet/dictionary/index.vue';
 import NonePutManagement from '@/views/management/none/index.vue';
 import ReturnManagement from '@/views/management/return/index.vue';
-import InventoryManagement from '@/views/management/inventory/index.vue';
-import ScannerInventoryManagement from '@/views/management/Scannerinventory/index.vue';
 import SystemSetting from '@/views/system/setting/index.vue';
 import UserManagement from '@/views/system/user/index.vue';
 import ViewManager from '@/views/system/view-manager/index.vue';
@@ -45,7 +43,6 @@ import DisabledAlert from '@/views/_builtin/blank-page/index.vue';
 import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
 import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
 import readerPutManagement from '~/src/views/management/readerOrder/index.vue';
-// 移除库存盘点页面引用
 
 export const functions = [
   // 第一行
@@ -152,8 +149,7 @@ export const functions = [
           component: TraceRecord,
           permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
         }
-      }
-      ,
+      },
       {
         name: 'record_ledger',
         meta: {
@@ -262,22 +258,6 @@ export const functions = [
         meta: {
           title: '有单读码退库',
           component: readerReturnManagement,
-          permissions: ['admin', '管理员', '运维人员', '库管员']
-        }
-      },
-      {
-        name: 'management_inventory',
-        meta: {
-          title: 'RFID库存盘点',
-          component: InventoryManagement,
-          permissions: ['admin', '管理员', '运维人员', '库管员']
-        }
-      },
-      {
-        name: 'management_scanner_inventory',
-        meta: {
-          title: '扫码库存盘点',
-          component: ScannerInventoryManagement,
           permissions: ['admin', '管理员', '运维人员', '库管员']
         }
       }
@@ -400,6 +380,6 @@ export const functions = [
       component: TakeReturnPageReturn,
       permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
     }
-  },
+  }
   // 库存盘点 已移除
 ];

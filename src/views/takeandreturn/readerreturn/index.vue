@@ -1,87 +1,125 @@
 <template>
-  <div class="table-container mt-4 relative">
-    <div class="center-title">
-      <div class="stock-in">
-        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important; margin-top: -16px">读码归还</h1>
+  <div class="h-full flex flex-col">
+    <!-- 顶部操作区 -->
+    <div class="transparent-card p-4 mb-4 flex justify-between items-center rounded-xl">
+      <div class="flex items-center">
+        <h1 class="text-xl font-bold m-0 text-white" style="font-size: 24px !important">读码归还</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <n-tooltip v-if="startDisabledReason" trigger="click">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="isInventoryBusy || isStarting"
+                :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+                @click="handleStartReturn"
+                @keydown.enter.prevent.stop
+              >
+                {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+              </n-button>
+            </span>
+          </template>
+          {{ startDisabledReason }}
+        </n-tooltip>
+        <n-tooltip v-else trigger="hover">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="isInventoryBusy || isStarting"
+                @click="handleStartReturn"
+                @keydown.enter.prevent.stop
+              >
+                {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+              </n-button>
+            </span>
+          </template>
+          开始盘点
+        </n-tooltip>
+
+        <n-tooltip v-if="submitDisabledReason" trigger="click">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="!dialogHasData || isSubmitting"
+                :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+                @click="handleParentSubmit"
+              >
+                确认归还
+              </n-button>
+            </span>
+          </template>
+          {{ submitDisabledReason }}
+        </n-tooltip>
+        <n-tooltip v-else trigger="hover">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="primary"
+                :disabled="!dialogHasData || isSubmitting"
+                @click="handleParentSubmit"
+              >
+                确认归还
+              </n-button>
+            </span>
+          </template>
+          确认归还
+        </n-tooltip>
+        <!-- 新增：确认归还并登出按钮 -->
+        <n-tooltip v-if="submitDisabledReason" trigger="click">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="warning"
+                :disabled="!dialogHasData || isSubmitting"
+                :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+                @click="handleParentSubmitAndLogout"
+              >
+                确认归还并登出
+              </n-button>
+            </span>
+          </template>
+          {{ submitDisabledReason }}
+        </n-tooltip>
+        <n-tooltip v-else trigger="hover">
+          <template #trigger>
+            <span>
+              <n-button
+                attr-type="button"
+                type="warning"
+                :disabled="!dialogHasData || isSubmitting"
+                @click="handleParentSubmitAndLogout"
+              >
+                确认归还并登出
+              </n-button>
+            </span>
+          </template>
+          确认归还并登出
+        </n-tooltip>
       </div>
     </div>
-    <!-- 顶部操作区：开始盘点 + 确认归还 并排 -->
-    <div class="absolute top-0 right-4 flex items-center gap-2">
-      <n-tooltip v-if="startDisabledReason" trigger="click">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="isInventoryBusy || isStarting"
-              :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
-              @click="handleStartReturn"
-              @keydown.enter.prevent.stop
-            >
-              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-            </n-button>
-          </span>
-        </template>
-        {{ startDisabledReason }}
-      </n-tooltip>
-      <n-tooltip v-else trigger="hover">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="isInventoryBusy || isStarting"
-              @click="handleStartReturn"
-              @keydown.enter.prevent.stop
-            >
-              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-            </n-button>
-          </span>
-        </template>
-        开始盘点
-      </n-tooltip>
 
-      <n-tooltip v-if="submitDisabledReason" trigger="click">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="!dialogHasData || isSubmitting"
-              :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
-              @click="handleParentSubmit"
-            >
-              确认归还
-            </n-button>
-          </span>
-        </template>
-        {{ submitDisabledReason }}
-      </n-tooltip>
-      <n-tooltip v-else trigger="hover">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="!dialogHasData || isSubmitting"
-              @click="handleParentSubmit"
-            >
-              确认归还
-            </n-button>
-          </span>
-        </template>
-        确认归还
-      </n-tooltip>
+    <!-- 主要内容区 -->
+    <div class="flex-1 transparent-table">
+      <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
+      <Dialog
+        ref="dialogRef"
+        :visible="showDialog"
+        :row-data="returnData"
+        @update:visible="showDialog = $event"
+        @confirm="handleConfirm"
+        @has-data-change="childHasData = $event"
+        @row-removed="handleRowRemoved"
+      />
     </div>
-    <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
-    <Dialog
-      ref="dialogRef"
-      :visible="showDialog"
-      :row-data="returnData"
-      @update:visible="showDialog = $event"
-      @confirm="handleConfirm"
-      @has-data-change="childHasData = $event"
-    />
+
     <!-- RFID 批量异常提示弹窗 -->
     <n-modal
       :show="showExceptionDialog"
@@ -98,11 +136,11 @@
         </div>
         <div v-if="exceptionSummary.notInStockData.length > 0" class="mb-2">
           <div class="font-bold mb-1">未入库耗材</div>
-          <div v-for="(item, i) in exceptionSummary.notInStockData" :key="'n-'+i">{{ item }}</div>
+          <div v-for="(item, i) in exceptionSummary.notInStockData" :key="'n-' + i">{{ item }}</div>
         </div>
         <div v-if="exceptionSummary.errorData.length > 0">
           <div class="font-bold mb-1">异常耗材</div>
-          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-'+i">{{ item }}</div>
+          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-' + i">{{ item }}</div>
         </div>
         <template #footer>
           <div class="flex justify-end">
@@ -119,16 +157,16 @@
 import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
 import { useMessage } from 'naive-ui';
 import { debounce } from 'lodash';
+import dayjs from 'dayjs';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { normalizeEpc } from '@/utils/epc';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
-import { useSystemStore, useMqttStore, useDeviceStore } from '~/src/store';
+import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
+import { useSystemStore, useMqttStore, useDeviceStore, useAuthStore } from '~/src/store';
 import { getConsumeOrReturnConsumablesByBarcodeApi, inventoryApiByIP } from '~/src/service';
 // 已移除开门控件
 import { speakText } from '~/src/utils';
 import Dialog from './component/dialog.vue';
-import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
-import dayjs from 'dayjs';
 const props = defineProps({
   selectedMaterial: {
     type: Object,
@@ -140,6 +178,7 @@ const deviceStore = useDeviceStore();
 const message = useMessage();
 const systemStore = useSystemStore();
 const mqttStore = useMqttStore();
+const authStore = useAuthStore();
 const EPCList = ref<string[]>([]);
 const inventoryData = ref<
   Record<
@@ -171,7 +210,11 @@ const showModal = ref(false);
 const currentCount = ref(0);
 const isStarting = ref(false);
 const isInventoryBusy = ref(false);
-const { isAwaitingStartAck, begin: beginAck, ack: ackStart } = useInventoryStartAck({
+const {
+  isAwaitingStartAck,
+  begin: beginAck,
+  ack: ackStart
+} = useInventoryStartAck({
   onTimeout: () => {
     if (!isInventoryBusy.value) {
       message.warning('盘点命令发送成功，但未接收到MQTT消息');
@@ -188,10 +231,10 @@ const startDisabledReason = computed(() =>
   isInventoryBusy.value
     ? '盘点进行中，请稍后'
     : isStarting.value
-      ? '正在启动盘点…'
-      : isAwaitingStartAck.value
-        ? '正在等待设备响应…'
-        : ''
+    ? '正在启动盘点…'
+    : isAwaitingStartAck.value
+    ? '正在等待设备响应…'
+    : ''
 );
 const submitDisabledReason = computed(() =>
   isSubmitting.value ? '正在提交…' : !dialogHasData.value ? '请先扫码或选择耗材后再确认' : ''
@@ -258,8 +301,7 @@ const handleStartReturn = async () => {
   } catch (e) {
     console.error('启动读码盘点失败:', e);
     message.error('启动读码盘点失败，请检查网络或设备状态');
-  }
-  finally {
+  } finally {
     if (!isAwaitingStartAck.value && !isInventoryBusy.value) {
       isStarting.value = false;
     }
@@ -382,6 +424,11 @@ const handleConfirm = () => {
   scanBuffer.value = ''; // 清空扫码缓冲区
 };
 
+// 子组件移除行时同步更新去重数据源
+const handleRowRemoved = (row: { id: number; rfid: string }) => {
+  returnData.value = returnData.value.filter(item => !(item.id === row.id && item.rfid === row.rfid));
+};
+
 watch(
   () => props.selectedMaterial,
   (newVal: any) => {
@@ -438,10 +485,25 @@ const handleParentSubmit = () => {
       .finally(() => (isSubmitting.value = false));
   }
 };
+
+// 新增：父级“确认归还并登出”按钮回调，提交成功后执行登出
+const handleParentSubmitAndLogout = async () => {
+  if (!dialogRef.value?.submit) return;
+  isSubmitting.value = true;
+  try {
+    const success: boolean = await dialogRef.value.submit();
+    if (!success) return;
+
+    await systemStore.initSystemSettings();
+    if (systemStore.systemSettings?.systemExitLoginDisplayPage === 'loginpage') {
+      authStore.resetAuthStore({ redirectToLogin: true }, 'manualogout');
+    } else {
+      authStore.resetAuthStore({ redirectToLogin: false }, 'manualogout');
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+};
 </script>
 
-<style scoped>
-.center-title {
-  position: relative;
-}
-</style>
+<style scoped></style>

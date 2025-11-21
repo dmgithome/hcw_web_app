@@ -9,13 +9,19 @@
     >
       <n-drawer-content>
         <template #header>
-          <div style="display: flex; align-items: center">
-            <img
-              src="/highvalue/returnhome.png"
-              style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
-              @click="$emit('update:visible', false)"
-            />
-            取用归还记录
+          <div class="flex items-center justify-between" style="width: 100%; height: 45px">
+            <div class="flex items-center">
+              <img
+                src="/highvalue/returnhome.png"
+                style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
+                @click="$emit('update:visible', false)"
+              />
+              <span class="text-white text-base font-semibold">取用归还记录</span>
+            </div>
+            <div v-if="headerUserName" class="flex items-center text-white text-base font-semibold leading-tight pr-4">
+              <span>{{ headerUserName }}</span>
+              <span v-if="headerUserRoleLabel" class="ml-2">- {{ headerUserRoleLabel }}</span>
+            </div>
           </div>
         </template>
         <n-card content-style="overflow-x: auto; padding: 20px">
@@ -128,8 +134,9 @@ import { ref, watch, h, computed } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, useMessage } from 'naive-ui';
 import dayjs from 'dayjs';
+import { userRoleLabels } from '@/constants';
 import LocationSelect from '@/components/location/LocationSelect.vue';
-import { useInventoryStore, useDeviceStore } from '~/src/store';
+import { useInventoryStore, useDeviceStore, useAuthStore } from '~/src/store';
 
 // 更新InventoryItem接口
 interface InventoryItem {
@@ -149,6 +156,12 @@ interface InventoryItem {
 const message = useMessage();
 const inventoryStore = useInventoryStore();
 const deviceStore = useDeviceStore();
+const authStore = useAuthStore();
+const headerUserName = computed(() => authStore.userInfo?.userName || '');
+const headerUserRoleLabel = computed(() => {
+  const role = authStore.userInfo?.userRole;
+  return role && userRoleLabels[role as Auth.RoleType] ? userRoleLabels[role as Auth.RoleType] : role || '';
+});
 const toLocationId = ref<string>('');
 // 新增状态
 const pendingTimers = ref<Record<string, NodeJS.Timeout>>({});

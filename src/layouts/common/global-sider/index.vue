@@ -17,6 +17,6 @@ const isVerticalMix = computed(() => theme.layout.mode === 'vertical-mix');
 
 <style scoped>
 .global-sider {
-  box-shadow: 2px 0 8px 0 rgb(29 35 41 / 5%);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 </style>

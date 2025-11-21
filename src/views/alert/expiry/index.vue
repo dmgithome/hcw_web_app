@@ -1,23 +1,33 @@
 <template>
-  <div>
+  <div class="h-full flex flex-col">
     <!-- 效期预警界面 -->
-    <div class="table-area">
-      <div style="margin-bottom: 2px">
-        <!-- 描述 -->
-        <label class="mr-2" style="width: 5rem; color: #797979; font-size: 20px !important">
-          近效期耗材: {{ nearExpiryCount }} 个，已过期耗材：{{ expiredCount }}
+    <div class="transparent-card p-4 mb-4 rounded-xl flex items-center">
+      <!-- 描述 -->
+      <div class="flex items-center gap-8">
+        <div class="text-lg text-white">
+          近效期耗材:
+          <span class="text-yellow-400 text-2xl font-bold mx-1">{{ nearExpiryCount }}</span>
           个
-        </label>
+        </div>
+        <div class="text-lg text-white">
+          已过期耗材:
+          <span class="text-red-500 text-2xl font-bold mx-1">{{ expiredCount }}</span>
+          个
+        </div>
       </div>
-        <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
-      <!-- 分页组件 -->
-      <TablePaginate
-        :total="pagination.totalItems"
-        :page-size="pagination.pageSize"
-        :current-page="pagination.currentPage"
-        @page-change="handlePageChange"
-      />
     </div>
+
+    <div class="flex-1 transparent-table">
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
+    </div>
+
+    <!-- 分页组件 -->
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
   </div>
 </template>
 
@@ -129,12 +139,4 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
-.query-area {
-  margin-bottom: 20px;
-}
-
-.table-area {
-  margin-top: 20px;
-}
-</style>
+<style scoped></style>

@@ -38,10 +38,8 @@
             </n-form-item>
 
             <n-form-item label="系统首页" class="flex-1">
-              <n-radio-group v-model:value="formData.systemApplicationScene">
-                <n-radio value="highValueCabinet">显示功能模块</n-radio>
-                <n-radio value="lowValueCabinet">显示耗材照片</n-radio>
-                <n-radio value="consumableHouse">全功能显示</n-radio>
+              <n-radio-group v-model:value="formData.systemApplicationScene" :disabled="true">
+                <n-radio value="consumableHouse">耗材屋</n-radio>
               </n-radio-group>
             </n-form-item>
           </div>
@@ -474,7 +472,12 @@ import { useMessage } from 'naive-ui';
 import { Settings } from '@vicons/ionicons5';
 // 引入 API 方法
 import { useSystemStore } from '@/store';
-import { fetchSystemSettingList, updateSystemSettingList, getViewFetchBeginTime, setViewFetchBeginTime } from '@/service/api/system';
+import {
+  fetchSystemSettingList,
+  updateSystemSettingList,
+  getViewFetchBeginTime,
+  setViewFetchBeginTime
+} from '@/service/api/system';
 // 引入系统状态管理
 import { useVeinStore } from '@/store/modules/vein';
 import { useMqttStore } from '@/store/mqtt';
@@ -607,7 +610,7 @@ const isHandlingAutoFocus = ref(false);
 const formData = ref({
   //
   systemName: '', // 系统名称
-  systemApplicationScene: '显示功能模块', // 系统首页：显示功能模块、显示耗材照片、耗材屋
+  systemApplicationScene: 'consumableHouse', // 系统首页锁定为耗材屋
   systemLoginMethods: [], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
   noOperationExitLoginWaitTime: 0, // 无操作时退出登录等待时长
   systemExitLoginDisplayPage: '登录页', // 系统退出登录后显示页：登录页、首页
@@ -687,7 +690,7 @@ onMounted(async () => {
       formData.value = {
         ...formData.value,
         systemName: response.data!.systemName || '', // 新增字段
-        systemApplicationScene: response.data!.systemApplicationScene || '显示功能模块', // 新增字段
+        systemApplicationScene: 'consumableHouse', // 系统首页锁定为耗材屋
         systemLoginMethods: response.data!.systemLoginMethods || [], // 新增字段
         noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
         systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段
@@ -739,7 +742,11 @@ const handleSave = async () => {
     }
 
     // 从请求数据中排除本地字段，只发送后端需要的字段
-    const backendData = formData.value;
+    const backendData = {
+      ...formData.value,
+      // 系统首页锁定为耗材屋
+      systemApplicationScene: 'consumableHouse'
+    };
     const requestData = {
       systemName: backendData.systemName, // 新增字段
       systemApplicationScene: backendData.systemApplicationScene, // 新增字段

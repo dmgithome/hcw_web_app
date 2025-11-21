@@ -53,24 +53,43 @@
       </div>
     </n-card>
 
-    <n-card title="本次拉取结果" v-if="hasAnyResult">
+    <n-card v-if="hasAnyResult" title="本次拉取结果">
       <n-tabs type="line">
         <n-tab-pane name="pending" tab="待上架">
-          <n-data-table :columns="pendingCols" :data="result.items.pending?.list || []" :bordered="false" :striped="true" size="small" />
+          <n-data-table
+            :columns="pendingCols"
+            :data="result.items.pending?.list || []"
+            :bordered="false"
+            :striped="true"
+            size="small"
+          />
           <div class="text-xs text-gray-500 mt-2">共 {{ result.items.pending?.count || 0 }} 条</div>
         </n-tab-pane>
         <n-tab-pane name="return" tab="待退库">
-          <n-data-table :columns="returnCols" :data="result.items.return?.list || []" :bordered="false" :striped="true" size="small" />
+          <n-data-table
+            :columns="returnCols"
+            :data="result.items.return?.list || []"
+            :bordered="false"
+            :striped="true"
+            size="small"
+          />
           <div class="text-xs text-gray-500 mt-2">共 {{ result.items.return?.count || 0 }} 条</div>
         </n-tab-pane>
         <n-tab-pane name="consume" tab="待消耗">
-          <n-data-table :columns="consumeCols" :data="result.items.consume?.list || []" :bordered="false" :striped="true" size="small" />
-          <div class="text-xs text-gray-500 mt-2">共 {{ result.items.consume?.count || 0 }} 条；已应用 {{ result.items.consume?.handled || 0 }}</div>
+          <n-data-table
+            :columns="consumeCols"
+            :data="result.items.consume?.list || []"
+            :bordered="false"
+            :striped="true"
+            size="small"
+          />
+          <div class="text-xs text-gray-500 mt-2">
+            共 {{ result.items.consume?.count || 0 }} 条；已应用 {{ result.items.consume?.handled || 0 }}
+          </div>
         </n-tab-pane>
       </n-tabs>
     </n-card>
   </div>
-  
 </template>
 
 <script setup lang="ts">
@@ -82,16 +101,16 @@ const message = useMessage();
 const dialog = useDialog();
 
 const cursors = ref<{ beginTime?: string; pending?: string; return?: string; consume?: string }>({});
-const selected = ref<Array<'pending'|'return'|'consume'>>(['pending','return','consume']);
+const selected = ref<Array<'pending' | 'return' | 'consume'>>(['pending', 'return', 'consume']);
 const loading = ref(false);
 const result = ref<any>({ queryBegin: {}, items: {} });
 const fromOverride = ref<string | null>(null);
-const queryBeginStr = computed(()=>{
+const queryBeginStr = computed(() => {
   const qb = result.value?.queryBegin || {};
-  const parts = Object.entries(qb).map(([k,v])=> `${k}: ${v}`);
-  return parts.length? parts.join(' | ') : '';
+  const parts = Object.entries(qb).map(([k, v]) => `${k}: ${v}`);
+  return parts.length ? parts.join(' | ') : '';
 });
-const hasAnyResult = computed(()=>{
+const hasAnyResult = computed(() => {
   const it = result.value?.items || {};
   return Boolean(it.pending?.count || it.return?.count || it.consume?.count);
 });
@@ -114,31 +133,40 @@ const consumeCols = [
   { title: '时间', key: 'creat_time' }
 ];
 
-async function loadCursors(){
+async function loadCursors() {
   const { data, error } = await getViewCursors();
   if (!error) cursors.value = (data as any) || {};
 }
 
-async function handleTrigger(){
-  if (!selected.value || selected.value.length===0){
+async function handleTrigger() {
+  if (!selected.value || selected.value.length === 0) {
     message.warning('请至少选择一个视图类型');
     return;
   }
   loading.value = true;
-  try{
+  try {
     const payload: any = { types: selected.value };
     if (fromOverride.value) payload.from = fromOverride.value;
     const { data, error, msg } = await triggerViewFetch(payload);
     if ((data as any)?.items) result.value = data as any;
-    if (error){ message.error(msg || '触发失败'); return; }
+    if (error) {
+      message.error(msg || '触发失败');
+      return;
+    }
     message.success('拉取完成');
     loadCursors();
-  } finally { loading.value = false; }
+  } finally {
+    loading.value = false;
+  }
 }
 
-onMounted(()=>{ loadCursors(); });
+onMounted(() => {
+  loadCursors();
+});
 </script>
 
 <style scoped>
-.font-mono{ font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; }
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
 </style>

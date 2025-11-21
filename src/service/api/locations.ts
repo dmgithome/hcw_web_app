@@ -17,10 +17,9 @@ export interface LocationListResponse {
 }
 
 export function listLocations(params?: { keyword?: string; is_active?: 0 | 1; page?: number; pagesize?: number }) {
-  return request.get<{ data?: LocationListResponse | LocationItem[]; items?: LocationItem[] }>(
-    '/api/locations/list',
-    { params }
-  );
+  return request.get<{ data?: LocationListResponse | LocationItem[]; items?: LocationItem[] }>('/api/locations/list', {
+    params
+  });
 }
 
 export function createLocation(body: { name: string; type?: string; is_active?: boolean; description?: string }) {

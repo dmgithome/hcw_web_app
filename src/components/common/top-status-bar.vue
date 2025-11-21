@@ -44,9 +44,9 @@ const latestDevice = computed(() => {
 const devOk = computed(() => {
   const d = latestDevice.value as any;
   return {
-    mqtt: !!d?.mqtt?.connected,
-    mcnfc: !!d?.mcnfc?.connected && (d?.mcnfc?.activated ?? true),
-    xinlian: !!d?.xinlian?.connected && (d?.xinlian?.activated ?? true)
+    mqtt: Boolean(d?.mqtt?.connected),
+    mcnfc: Boolean(d?.mcnfc?.connected) && (d?.mcnfc?.activated ?? true),
+    xinlian: Boolean(d?.xinlian?.connected) && (d?.xinlian?.activated ?? true)
   };
 });
 </script>
@@ -57,4 +57,3 @@ const devOk = computed(() => {
   color: rgba(255, 255, 255, 0.9);
 }
 </style>
-

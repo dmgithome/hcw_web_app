@@ -1,50 +1,47 @@
 <template>
-  <div>
-    <!-- 添加标题和图标 -->
-    <div class="flex items-center mb-4">
-      <n-icon :component="ShoppingOutlined" class="text-2xl text-blue-600 mr-2" />
-      <h2 class="text-xl font-bold" style="font-size: 24px">新建申领单</h2>
-    </div>
-    <!-- 表格区域 -->
-    <div class="table-container mt-4 relative">
-      <!-- 添加提示文字 -->
-      <div class="mb-4" style="font-size: 20px">
+  <div class="h-full flex flex-col">
+    <!-- 顶部操作区 -->
+    <div class="transparent-card p-4 mb-4 rounded-xl">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center">
+          <n-icon :component="ShoppingOutlined" class="text-2xl text-blue-600 mr-2" />
+          <h2 class="text-xl font-bold m-0 text-white" style="font-size: 24px">新建申领单</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <n-button type="primary" @click="addOutOfStockMaterial">添加缺货耗材</n-button>
+          <n-button type="primary" @click="addOtherMaterial">添加其他耗材</n-button>
+          <a
+            href="javascript:void(0)"
+            class="text-link ml-2"
+            style="
+              color: #2080f0;
+              text-decoration: underline;
+              --n-color-hover: #4098fc;
+              --n-text-color-hover: #4098fc;
+              font-size: 18px;
+            "
+            @click="jumpApplicationRecord"
+          >
+            申领记录
+          </a>
+        </div>
+      </div>
+      <div class="mt-4 text-white" style="font-size: 20px">
         申领耗材种类：{{ consumablesSummary.totalTypes }}种，总申领数： {{ consumablesSummary.totalQuantity }}
       </div>
-      <!-- 将按钮移至表格右上方 -->
-      <div class="button-container absolute top-0 right-0">
-        <n-button type="primary" @click="addOutOfStockMaterial">添加缺货耗材</n-button>
-        <n-button type="primary" style="margin-left: 10px" @click="addOtherMaterial">添加其他耗材</n-button>
-        <a
-          href="javascript:void(0)"
-          class="text-link"
-          style="
-            margin-left: 10px;
-            color: #2080f0;
-            text-decoration: underline;
-            --n-color-hover: #4098fc;
-            --n-text-color-hover: #4098fc;
-            font-size: 18px;
-          "
-          @click="jumpApplicationRecord"
-        >
-          申领记录
-        </a>
-      </div>
-      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
-    <!-- 添加分页组件 - 已注释掉 -->
-    <!-- <TablePaginate
-      :total="pagination.totalItems"
-      :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage"
-      @page-change="handlePageChange"
-    /> -->
-    <!-- 添加清空和提交按钮 -->
-    <div class="button-container mt-4 flex justify-end">
+
+    <!-- 表格区域 -->
+    <div class="flex-1 transparent-table">
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'60vh'" />
+    </div>
+
+    <!-- 底部操作按钮 -->
+    <div class="mt-4 flex justify-end gap-2">
       <n-button @click="clearApplication">清空申领单</n-button>
-      <n-button type="primary" style="margin-left: 10px" @click="submitApplication">提交申领单</n-button>
+      <n-button type="primary" @click="submitApplication">提交申领单</n-button>
     </div>
+
     <!-- 添加对话框组件 -->
     <Dialog
       :visible="dialogVisible"
@@ -330,12 +327,4 @@ const handleAddConsumables = (selected: any[]) => {
 const emit = defineEmits(['clear-stock', 'goToRecordQuery', 'apply-stock']);
 </script>
 
-<style scoped>
-.button-container {
-  margin-bottom: 20px;
-}
-
-.table-container {
-  position: relative;
-}
-</style>
+<style scoped></style>

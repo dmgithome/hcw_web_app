@@ -1,78 +1,20 @@
 <template>
   <div>
     <!-- 搜索框区域 -->
-    <div class="query-area">
-      <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <!-- 将 gap-6 替换为 gap-2 或 gap-4 -->
-        <div class="grid grid-cols-4 gap-6">
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">取用人</label>
-            <n-select
-              v-model:value="searchParams.userID"
-              :options="userOptions"
-              placeholder="请选择"
-              style="width: 180px"
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">取用货柜</label>
-            <!-- 设置下拉框宽度 -->
-            <n-select
-              v-model:value="searchParams.cabinetID"
-              :options="cabinetOptions"
-              placeholder="请选择"
-              style="width: 180px"
-            />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">取用耗材</label>
-            <!-- 设置输入框宽度 -->
-            <n-input v-model:value="searchParams.consumableName" placeholder="请输入取用耗材" style="width: 170px" />
-          </div>
-          <div class="flex items-center">
-            <label class="mr-2" style="width: 5rem">处理方式</label>
-            <!-- 设置下拉框宽度 -->
-            <n-select
-              v-model:value="searchParams.handlingMethod"
-              :options="typeOptions"
-              placeholder="请选择"
-              style="width: 180px"
-            />
-          </div>
-
-          <div class="flex items-center">
-            <!-- 处理日期标签和日期选择器容器 -->
-            <div class="flex items-center">
-              <label class="mr-2" style="width: 5rem">处理日期</label>
-              <!-- 修改 type 为 daterange -->
-              <n-date-picker
-                v-model:value="searchParams.date"
-                type="daterange"
-                placeholder="请选择日期范围"
-                :disabled-date="disableFutureDate"
-                style="width: 265px"
-              />
-            </div>
-            <!-- 今日和昨日按钮容器 -->
-            <div class="flex items-center ml-4">
-              <n-button type="primary" style="margin-left: 10px" @click="setTodayRange">今日</n-button>
-              <n-button type="primary" style="margin-left: 5px" @click="setYesterdayRange">昨日</n-button>
-            </div>
-          </div>
-        </div>
-        <!-- 将查询和重置按钮移到新的一行并右对齐 -->
-        <div class="flex justify-end mt-18">
-          <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
-        </div>
-      </n-form>
-    </div>
-    <!-- 添加刷新按钮 -->
-    <div class="mt-2">
-      <n-button type="primary" @click="refreshTable">刷新</n-button>
-    </div>
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFields"
+      class="transparent-card"
+      use-grid-actions
+      :grid-action-span="3"
+      :grid-action-lg="3"
+      :grid-action-md="4"
+      :grid-action-sm="6"
+      @search="search"
+      @reset="resetSearch"
+    />
     <!-- 表格区域 -->
-    <div class="mt-4">
+    <div class="mt-4 transparent-table">
       <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <TablePaginate
@@ -85,8 +27,8 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, h, onMounted } from 'vue';
-import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+import { ref, h, onMounted, reactive } from 'vue';
+import { NDataTable } from 'naive-ui';
 import dayjs from 'dayjs';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
@@ -94,7 +36,8 @@ import { fetchovertakeHandleRecordList } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
-import type { SystemManagement } from '~/src/typings/api';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
+import type { SystemManagement, CabinetManagement } from '~/src/typings/api';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -114,29 +57,41 @@ const searchParams = ref<SearchParams>({
   date: null
 });
 
-// 取用货柜选项
-const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
+// 处理方式选项
+const typeOptions = [
+  { label: '协商退回', value: 'negotiateReturn' },
+  { label: '本次允许', value: 'thisTimeAllowed' }
+];
 
-// 定义获取货柜选项方法
+// 头部字段配置
+const headerFields = reactive([
+  { label: '取用人', prop: 'userID', type: 'select', options: [], lg: 3, placeholder: '请选择取用人' },
+  { label: '取用货柜', prop: 'cabinetID', type: 'select', options: [], lg: 3, placeholder: '请选择货柜' },
+  { label: '取用耗材', prop: 'consumableName', type: 'input', lg: 3, placeholder: '请输入耗材名称' },
+  { label: '处理方式', prop: 'handlingMethod', type: 'select', options: typeOptions, lg: 3, placeholder: '请选择' },
+  { label: '处理日期', prop: 'date', type: 'daterange', lg: 6 }
+]);
+
+// 取用货柜选项
 const fetchCabinetOptions = async () => {
   try {
     const response = await fetchCabinetSelectData();
-
     if (response.data && Array.isArray(response.data)) {
-      cabinetOptions.value = response.data;
+      // 更新配置中的选项
+      headerFields[1].options = response.data as any;
     }
   } catch (error) {
     console.error('获取货柜数据失败:', error);
   }
 };
 
-// 取用人选项与货柜选项
-const userOptions = ref<SystemManagement.UserSelectData[]>([]);
+// 取用人选项
 const fetchUserOptions = async () => {
   try {
     const response = await fetchUserSelectData();
     if (response.data && Array.isArray(response.data)) {
-      userOptions.value = response.data;
+      // 更新配置中的选项
+      headerFields[0].options = response.data as any;
     }
   } catch (error) {
     console.error('获取用户数据失败:', error);
@@ -149,13 +104,6 @@ onMounted(async () => {
   await fetchCabinetOptions();
   search();
 });
-
-// 处理方式选项
-const typeOptions = ref([
-  { label: '协商退回', value: 'negotiateReturn' },
-  { label: '本次允许', value: 'thisTimeAllowed' }
-  // 可根据实际情况添加更多选项
-]);
 
 // 分页配置
 const pagination = ref({
@@ -196,20 +144,6 @@ const columns = ref([
 
 // 表格数据
 const tableData = ref<any[]>([]);
-
-// 查询方法
-// 定义接口类型
-interface ApplicationRecordItem {
-  id: string;
-  key: string;
-  index: number;
-  applyNo: string;
-  userName: string;
-  created_at: string;
-  number: number;
-  type: string;
-  result: string;
-}
 
 // 定义搜索方法
 const search = async () => {
@@ -256,25 +190,8 @@ const resetSearch = () => {
     consumableName: null,
     date: null
   };
+  pagination.value.currentPage = 1;
   search();
-};
-
-// 设置日期范围为今日
-const setTodayRange = () => {
-  const today = dayjs().startOf('day');
-  searchParams.value.date = [today.valueOf(), today.valueOf()];
-};
-
-// 设置日期范围为昨日
-const setYesterdayRange = () => {
-  const yesterday = dayjs().subtract(1, 'day').startOf('day');
-  searchParams.value.date = [yesterday.valueOf(), yesterday.valueOf()];
-};
-
-// 修改禁用未来日期函数以支持日期范围
-const disableFutureDate = (timestamp: number) => {
-  const today = new Date().setHours(0, 0, 0, 0);
-  return timestamp > today;
 };
 
 // 添加刷新表格的方法

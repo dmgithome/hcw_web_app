@@ -1,6 +1,6 @@
+import type { AxiosRequestConfig } from 'axios';
 import { getServiceEnvConfig } from '~/.env-config';
 import { createAmisRequest, createRequest } from './request';
-import type { AxiosRequestConfig } from 'axios';
 
 const { proxyPattern, url } = getServiceEnvConfig(import.meta.env);
 const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';

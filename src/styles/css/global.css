@@ -6,10 +6,13 @@ body,
 #app {
 	height: 100%;
 }
+
 /* 适配移动端 WebView 的可用高度，避免 100vh 在安卓上的可视高度偏差 */
 html {
 	height: -webkit-fill-available;
+	font-size: 16px;
 }
+
 body {
 	min-height: 100vh;
 	min-height: -webkit-fill-available;
@@ -18,6 +21,16 @@ body {
 /* Safe Area：为顶部内容预留状态栏安全区（安卓大多为0，iOS刘海设备>0） */
 :root {
 	--safe-area-top: env(safe-area-inset-top, 0px);
+	/* 耗材屋统一主题色（深蓝主背景 + 强调蓝） */
+	--hcw-bg-main: linear-gradient(135deg, #02122a 0%, #031939 100%);
+	--hcw-primary: #1a469a;
+	--hcw-accent: #60a5fa;
+	--hcw-text-main: #e5e7eb;
+	--hcw-text-secondary: #cbd5e1;
+	--hcw-card-icon-bg: rgba(255, 255, 255, 0.08);
+	--hcw-card-icon-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+	/* 兼容现有使用 primary-color 的地方，统一为强调蓝 */
+	--primary-color: var(--hcw-accent);
 }
 
 /* 固定布局头部（AdminLayout）的安全区内边距，避免被状态栏遮挡。
@@ -25,36 +38,61 @@ body {
 header._layout-header_c343q_3 {
 	padding-top: var(--safe-area-top);
 }
-/* 覆盖按钮字体大小 */
-.n-button {
-	font-size: 18px !important;
-}
-
-/* 覆盖表格字体大小 */
-.n-data-table {
-	font-size: 18px !important;
-}
-/* 新增表格标题行样式 */
-/* 全局表格样式 */
-.n-data-table .n-data-table-header {
-	font-size: 20px !important;
-}
-
-/* 覆盖标签字体大小 */
-label {
-	font-size: 18px !important;
-}
-/* dialog标题 */
-.n-dialog__title {
-	font-size: 20px !important;
-}
 
 /* 消息组件样式 */
-.n-dialog__content {
-	font-size: 18px !important;
+.n-message .n-message-header {
+	margin-bottom: 4px;
 }
 
-.n-message .n-message-header {
-	font-size: 20px !important;
-	margin-bottom: 4px;
+/* Transparent Theme Utilities */
+.transparent-card {
+	background-color: rgba(255, 255, 255, 0.05) !important;
+	backdrop-filter: blur(10px);
+	border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.transparent-table :deep(.n-data-table) {
+	background-color: transparent !important;
+}
+
+.transparent-table :deep(.n-data-table-th) {
+	background-color: rgba(255, 255, 255, 0.05) !important;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.transparent-table :deep(.n-data-table-td) {
+	background-color: transparent !important;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.transparent-table :deep(.n-data-table-tr:hover .n-data-table-td) {
+	background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.transparent-table :deep(.n-data-table .n-data-table-td) {
+	background-color: transparent !important;
+}
+
+.transparent-table :deep(.n-data-table .n-data-table-th) {
+	background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+.transparent-table :deep(.n-pagination) {
+	margin-top: 10px;
+}
+
+.transparent-table :deep(.n-pagination .n-pagination-item) {
+	background-color: transparent !important;
+	color: #fff !important;
+	border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+.transparent-table :deep(.n-pagination .n-pagination-item--active) {
+	background-color: var(--primary-color) !important;
+	border-color: var(--primary-color) !important;
+}
+
+.transparent-table :deep(.n-pagination .n-pagination-item:hover) {
+	border-color: var(--primary-color) !important;
+	color: var(--primary-color) !important;
 }

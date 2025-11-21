@@ -2,13 +2,19 @@
   <n-drawer v-model:show="showDrawer" placement="right" :auto-focus="false" style="width: 100%">
     <n-drawer-content title="取用归还确认">
       <template #header>
-        <div style="display: flex; align-items: center">
-          <img
-            src="/highvalue/returnhome.png"
-            style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
-            @click="takeConfirmStore.toggleDrawer(false)"
-          />
-          <h2>取用归还确认</h2>
+        <div class="flex items-center justify-between" style="width: 100%; height: 45px">
+          <div class="flex items-center">
+            <img
+              src="/highvalue/returnhome.png"
+              style="width: 58px; height: 58px; margin-right: 24px; margin-top: 0px; cursor: pointer"
+              @click="takeConfirmStore.toggleDrawer(false)"
+            />
+            <h2 class="text-white text-base font-semibold">取用归还确认</h2>
+          </div>
+          <div v-if="headerUserName" class="flex items-center text-white text-base font-semibold leading-tight pr-4">
+            <span>{{ headerUserName }}</span>
+            <span v-if="headerUserRoleLabel" class="ml-2">- {{ headerUserRoleLabel }}</span>
+          </div>
         </div>
       </template>
       <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
@@ -68,6 +74,7 @@ import { ref, h, onMounted, computed, watch, nextTick } from 'vue';
 import { NButton, NDataTable, useMessage } from 'naive-ui';
 import { WarningOutline } from '@vicons/ionicons5';
 import dayjs from 'dayjs';
+import { userRoleLabels } from '@/constants';
 import { useAuthStore, useTakeConfirmStore } from '@/store';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
@@ -88,6 +95,11 @@ const showDrawer = computed({
 const authStore = useAuthStore();
 const userId = computed(() => authStore.userInfo?.userId);
 const message = useMessage();
+const headerUserName = computed(() => authStore.userInfo?.userName || '');
+const headerUserRoleLabel = computed(() => {
+  const role = authStore.userInfo?.userRole;
+  return role && userRoleLabels[role as Auth.RoleType] ? userRoleLabels[role as Auth.RoleType] : role || '';
+});
 // 新增标签页相关状态
 const activeTab = ref('');
 const tabs = ref<Array<{ key: string; label: string; data: any[] }>>([]);

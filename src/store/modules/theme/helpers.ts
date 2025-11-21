@@ -71,10 +71,74 @@ export function getNaiveThemeOverrides(colors: Record<ColorType, string>): Globa
 
   return {
     common: {
-      ...themeColors
+      ...themeColors,
+      fontSize: '16px',
+      fontSizeMedium: '16px',
+      fontSizeLarge: '18px',
+      fontSizeSmall: '14px',
+      heightMedium: '42px',
+      heightLarge: '48px',
+      heightSmall: '36px',
+      borderRadius: '6px'
+    },
+    Button: {
+      heightMedium: '42px',
+      heightLarge: '50px',
+      fontSizeMedium: '16px',
+      fontSizeLarge: '18px',
+      fontWeight: '500'
+    },
+    Input: {
+      heightMedium: '42px',
+      heightLarge: '48px',
+      fontSizeMedium: '16px',
+      fontSizeLarge: '18px'
+    },
+    Select: {
+      heightMedium: '42px',
+      heightLarge: '48px',
+      fontSizeMedium: '16px',
+      fontSizeLarge: '18px'
+    },
+    Card: {
+      paddingMedium: '20px',
+      titleFontSizeMedium: '20px',
+      borderRadius: '12px'
+    },
+    DataTable: {
+      fontSizeMedium: '16px',
+      thPaddingMedium: '16px',
+      tdPaddingMedium: '16px',
+      borderRadius: '8px'
+    },
+    Dialog: {
+      titleFontSize: '22px',
+      fontSize: '18px',
+      padding: '24px',
+      borderRadius: '16px',
+      actionSpace: '20px'
+    },
+    Message: {
+      fontSize: '18px',
+      padding: '16px 20px',
+      borderRadius: '8px'
     },
     LoadingBar: {
       colorLoading
+    },
+    Menu: {
+      itemHeight: '50px',
+      fontSize: '16px',
+      borderRadius: '8px',
+      itemColorActive: 'rgba(64, 158, 255, 0.1)',
+      itemColorActiveHover: 'rgba(64, 158, 255, 0.15)',
+      itemColorHover: 'rgba(255, 255, 255, 0.05)',
+      itemIconColorActive: '#409EFF',
+      itemIconColorActiveHover: '#409EFF',
+      itemTextColorActive: '#409EFF',
+      itemTextColorActiveHover: '#409EFF',
+      arrowColorActive: '#409EFF',
+      arrowColorActiveHover: '#409EFF'
     }
   };
 }

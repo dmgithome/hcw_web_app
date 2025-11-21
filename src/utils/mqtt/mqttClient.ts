@@ -24,6 +24,7 @@ class MQTTClient {
 
   // 支持同一主题多回调：每个主题维护一个回调集合
   private topics = new Map<string, Set<(payload: any, topic: string) => void>>();
+
   // 记录已向底层发起订阅的主题，避免重复 subscribe
   private subscribedTopics = new Set<string>();
 

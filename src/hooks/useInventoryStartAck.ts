@@ -32,4 +32,3 @@ export function useInventoryStartAck(options?: { timeoutMs?: number; onTimeout?:
 
   return { isAwaitingStartAck, begin, ack };
 }
-

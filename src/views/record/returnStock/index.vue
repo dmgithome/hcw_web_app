@@ -4,15 +4,16 @@
       :model="searchParams"
       :fields="headerFieldsV2"
       :date-config="{ type: 'daterange', shortcuts: true }"
+      class="transparent-card"
       @search="search"
       @reset="resetSearch"
-    />
-    <!-- 添加刷新按钮 -->
-    <div class="mt-2">
-      <n-button type="primary" @click="refreshTable">刷新</n-button>
-    </div>
+    >
+      <template #extra-actions>
+        <n-button type="primary" @click="refreshTable">刷新</n-button>
+      </template>
+    </record-query-header-v2>
     <!-- 表格区域 -->
-    <div class="mt-4">
+    <div class="mt-4 transparent-table">
       <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
     <TablePaginate
@@ -38,8 +39,8 @@ import { fetchInboundOrReturnOrderRecordList, OperationType } from '@/service/ap
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
-import HandleDialog from './component/dialog.vue';
 import type { SystemManagement } from '~/src/typings/api';
+import HandleDialog from './component/dialog.vue';
 
 // 搜索参数类型定义
 interface SearchParams {
@@ -64,10 +65,50 @@ const searchParams = ref<SearchParams>({
 });
 
 const headerFieldsV2 = ref([
-  { label: '退库人', prop: 'userID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
-  { label: '退库货柜', prop: 'cabinetID', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
-  { label: '退库类型', prop: 'type', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
-  { label: '退库原因', prop: 'returnReason', type: 'select', options: [] as any[], multiple: true, filterable: true, virtual: true, maxTagCount: 1, lg: 3 },
+  {
+    label: '退库人',
+    prop: 'userID',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
+  {
+    label: '退库货柜',
+    prop: 'cabinetID',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
+  {
+    label: '退库类型',
+    prop: 'type',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
+  {
+    label: '退库原因',
+    prop: 'returnReason',
+    type: 'select',
+    options: [] as any[],
+    multiple: true,
+    filterable: true,
+    virtual: true,
+    maxTagCount: 1,
+    lg: 3
+  },
   { label: '退库单号', prop: 'orderNo', type: 'input', lg: 3 },
   { label: '退库日期', prop: 'date', type: 'daterange', lg: 3 }
 ]);

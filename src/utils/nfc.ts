@@ -14,4 +14,3 @@ export function transformNfcValueRule(raw: string | undefined | null): string | 
     return null;
   }
 }
-

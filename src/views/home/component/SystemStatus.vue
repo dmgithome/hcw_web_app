@@ -39,7 +39,9 @@
               <span>
                 <n-badge :type="single.xinlian?.connected ? 'success' : 'error'" dot />
                 芯联
-                <span v-if="single.xinlian && single.xinlian.activated === false" class="text-yellow-500">(未激活)</span>
+                <span v-if="single.xinlian && single.xinlian.activated === false" class="text-yellow-500">
+                  (未激活)
+                </span>
               </span>
             </div>
           </div>
@@ -51,17 +53,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import {
-  NBadge,
-  NCard,
-  NEmpty,
-  NIcon,
-  NList,
-  NListItem,
-  NSpace,
-  NScrollbar,
-  NTooltip
-} from 'naive-ui';
+import { NBadge, NCard, NEmpty, NIcon, NList, NListItem, NSpace, NScrollbar, NTooltip } from 'naive-ui';
 import { InformationCircleOutline } from '@vicons/ionicons5';
 import { useMqttStore, useSystemStore } from '@/store';
 import { useDeviceStore } from '@/store/modules/cabinet';

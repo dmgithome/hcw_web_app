@@ -3,13 +3,20 @@
     <record-query-header-v2
       :model="searchParams"
       :fields="headerFieldsV2"
-      :date-config="{ type: 'datetimerange', shortcuts: true, shortcutsList: rangeShortcuts, actions: ['confirm'], disabledDate: disableFutureDateTime }"
+      :date-config="{
+        type: 'datetimerange',
+        shortcuts: true,
+        shortcutsList: rangeShortcuts,
+        actions: ['confirm'],
+        disabledDate: disableFutureDateTime
+      }"
+      class="transparent-card"
       @search="search"
       @reset="resetSearch"
     />
 
     <!-- 表格区域：按 created_at 倒序 -->
-    <div class="mt-4">
+    <div class="mt-4 transparent-table">
       <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
     </div>
 
@@ -20,13 +27,12 @@
       @page-change="handlePageChange"
     />
   </div>
-  
 </template>
 
 <script setup lang="tsx">
 import { ref, onMounted } from 'vue';
-import dayjs from 'dayjs';
 import { NDataTable } from 'naive-ui';
+import dayjs from 'dayjs';
 import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
@@ -127,12 +133,36 @@ const columns = ref([
   { title: () => createTableHeader('品牌'), key: 'brand' },
   { title: () => createTableHeader('单位'), key: 'unit' },
   { title: () => createTableHeader('批号'), key: 'batch' },
-  { title: () => createTableHeader('操作类型'), key: 'operation_type', render: (row: any) => opTypeMap[row.operation_type] || row.operation_type },
-  { title: () => createTableHeader('原状态'), key: 'status_from', render: (row: any) => statusMap[row.status_from] || row.status_from || '-' },
-  { title: () => createTableHeader('新状态'), key: 'status_to', render: (row: any) => statusMap[row.status_to] || row.status_to || '-' },
-  { title: () => createTableHeader('来源位置'), key: 'location_from_id', render: (row: any) => locationName(String(row.location_from_id)) },
-  { title: () => createTableHeader('目标位置'), key: 'location_to_id', render: (row: any) => locationName(String(row.location_to_id)) },
-  { title: () => createTableHeader('操作人'), key: 'operator_id', render: (row: any) => userName(String(row.operator_id)) },
+  {
+    title: () => createTableHeader('操作类型'),
+    key: 'operation_type',
+    render: (row: any) => opTypeMap[row.operation_type] || row.operation_type
+  },
+  {
+    title: () => createTableHeader('原状态'),
+    key: 'status_from',
+    render: (row: any) => statusMap[row.status_from] || row.status_from || '-'
+  },
+  {
+    title: () => createTableHeader('新状态'),
+    key: 'status_to',
+    render: (row: any) => statusMap[row.status_to] || row.status_to || '-'
+  },
+  {
+    title: () => createTableHeader('来源位置'),
+    key: 'location_from_id',
+    render: (row: any) => locationName(String(row.location_from_id))
+  },
+  {
+    title: () => createTableHeader('目标位置'),
+    key: 'location_to_id',
+    render: (row: any) => locationName(String(row.location_to_id))
+  },
+  {
+    title: () => createTableHeader('操作人'),
+    key: 'operator_id',
+    render: (row: any) => userName(String(row.operator_id))
+  },
   { title: () => createTableHeader('操作时间'), key: 'created_at' },
   { title: () => createTableHeader('更新时间'), key: 'updated_at' }
 ]);
@@ -213,16 +243,22 @@ onMounted(async () => {
       fetchUserSelectData()
     ]);
     const litems = (locRes?.data?.items || []) as { id: string | number; name: string }[];
-    locMap.value = litems.reduce((acc, it) => {
-      acc[String(it.id)] = it.name;
-      return acc;
-    }, {} as Record<string, string>);
+    locMap.value = litems.reduce(
+      (acc, it) => {
+        acc[String(it.id)] = it.name;
+        return acc;
+      },
+      {} as Record<string, string>
+    );
 
     const uitems = ((usrRes as any)?.data || []) as { label: string; value: number }[];
-    usrMap.value = uitems.reduce((acc, it) => {
-      acc[String(it.value)] = it.label;
-      return acc;
-    }, {} as Record<string, string>);
+    usrMap.value = uitems.reduce(
+      (acc, it) => {
+        acc[String(it.value)] = it.label;
+        return acc;
+      },
+      {} as Record<string, string>
+    );
   } catch (e) {
     console.warn('字典加载失败（位置/用户）：', e);
   }
@@ -230,6 +266,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.query-area { margin-bottom: 20px; }
-.n-descriptions { --n-label-width: 6rem; }
+.query-area {
+  margin-bottom: 20px;
+}
+.n-descriptions {
+  --n-label-width: 6rem;
+}
 </style>

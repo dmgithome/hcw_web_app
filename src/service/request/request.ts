@@ -3,20 +3,20 @@ import type { Ref } from 'vue';
 import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 // Capacitor native HTTP to bypass CORS on Android
 // Lazy import to avoid breaking web builds if plugin not present
-let Capacitor: any = undefined;
-let CapacitorHttp: any = undefined;
+let Capacitor: any;
+let CapacitorHttp: any;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const cap = require('@capacitor/core');
   Capacitor = cap?.Capacitor;
   CapacitorHttp = cap?.CapacitorHttp;
 } catch (_) {}
-import { getToken } from '@/store/modules/auth/helpers';
-import { transformRequestData } from '@/utils';
-import { useBoolean, useLoading } from '@/hooks';
-import { useNetworkStore } from '@/store/modules/network';
-import { getPinia } from '@/store';
 import { NETWORK_ERROR_CODE, NETWORK_ERROR_MSG, REQUEST_TIMEOUT_CODE, REQUEST_TIMEOUT_MSG } from '@/config';
+import { getPinia } from '@/store';
+import { useBoolean, useLoading } from '@/hooks';
+import { transformRequestData } from '@/utils';
+import { getToken } from '@/store/modules/auth/helpers';
+import { useNetworkStore } from '@/store/modules/network';
 import CustomAxiosInstance from './instance';
 import AmisAxiosInstance from './amis_instance';
 
@@ -318,14 +318,14 @@ async function getRequestResponse(params: {
     const base = config?.baseURL || instance?.defaults?.baseURL || '';
     const isAbs = /^https?:\/\//i.test(url);
     const fullUrl = isAbs ? url : [base?.replace(/\/$/, ''), url?.replace(/^\//, '')].filter(Boolean).join('/');
-    const headers = Object.assign(
-      { 'Content-Type': 'application/json' },
-      (instance?.defaults as any)?.headers?.common || {},
-      config?.headers || {}
-    ) as Record<string, string>;
+    const headers = {
+      'Content-Type': 'application/json',
+      ...((instance?.defaults as any)?.headers?.common || {}),
+      ...(config?.headers || {})
+    } as Record<string, string>;
     // Attach token if exists
     const token = getToken();
-    if (token && !headers['Authorization']) headers['Authorization'] = `Bearer ${token}`;
+    if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
 
     // 统一在 Native 通路也做一次数据反应式解包与序列化
     const preparedData =
@@ -385,8 +385,7 @@ async function getRequestResponse(params: {
         error: null
       };
     } catch (err: any) {
-      const isTimeout =
-        err?.code === REQUEST_TIMEOUT_CODE || err?.status === 408 || err?.message?.includes('timeout');
+      const isTimeout = err?.code === REQUEST_TIMEOUT_CODE || err?.status === 408 || err?.message?.includes('timeout');
       const errorResult: Service.RequestError = {
         type: 'axios',
         code: isTimeout ? REQUEST_TIMEOUT_CODE : err?.code || err?.status || NETWORK_ERROR_CODE,

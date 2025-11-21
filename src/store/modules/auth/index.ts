@@ -2,6 +2,7 @@ import { unref, nextTick, ref, watch } from 'vue';
 import type { WatchStopHandle } from 'vue';
 import { defineStore } from 'pinia';
 import { dateZhCN, zhCN, enUS, dateEnUS } from 'naive-ui';
+import { NETWORK_ERROR_CODE, REQUEST_TIMEOUT_CODE } from '@/config';
 import { router } from '@/router';
 import {
   fetchLogin,
@@ -28,13 +29,12 @@ import {
 } from '@/store';
 import { useRouterPush } from '@/composables';
 import { localStg, settings, speakText } from '@/utils';
-import { NETWORK_ERROR_CODE, REQUEST_TIMEOUT_CODE } from '@/config';
 import { $t, setLocale } from '@/locales';
+import { useNetworkStore } from '@/store/modules/network';
+import { NETWORK_PROMPT } from '@/constants/system';
 import { useTabStore } from '../tab';
 import { useRouteStore } from '../route';
 import { getToken, getUserInfo, clearAuthStorage } from './helpers';
-import { useNetworkStore } from '@/store/modules/network';
-import { NETWORK_PROMPT } from '@/constants/system';
 
 let stopNetworkWatcher: WatchStopHandle | null = null;
 
@@ -122,7 +122,8 @@ export const useAuthStore = defineStore('auth-store', {
       const networkStore = useNetworkStore();
       if (networkStore.isOffline) {
         const reason = networkStore.reason;
-        const message = NETWORK_PROMPT.guardMessage[reason as keyof typeof NETWORK_PROMPT.guardMessage] ||
+        const message =
+          NETWORK_PROMPT.guardMessage[reason as keyof typeof NETWORK_PROMPT.guardMessage] ||
           NETWORK_PROMPT.guardMessage.unknown;
         window.$message?.error?.(message);
         return true;

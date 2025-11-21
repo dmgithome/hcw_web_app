@@ -74,7 +74,7 @@
         </n-tooltip>
       </div>
     </div>
-    
+
     <!-- 统计信息 -->
     <div class="mt-2 mb-2 flex justify-between items-center">
       <div class="text-gray-400" style="font-size: 20px !important">
@@ -113,7 +113,7 @@
         </div>
         <div v-if="exceptionSummary.errorData.length > 0">
           <div class="font-bold mb-1">异常耗材</div>
-          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-'+i">{{ item }}</div>
+          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-' + i">{{ item }}</div>
         </div>
         <template #footer>
           <div class="flex justify-end">
@@ -129,13 +129,16 @@
 import { ref, computed, h, onMounted, onUnmounted, watch, onActivated, onDeactivated } from 'vue';
 import { NDataTable, NButton, useMessage } from 'naive-ui';
 import { debounce } from 'lodash';
-import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import dayjs from 'dayjs';
 import { useMqttStore, useSystemStore, useDeviceStore, useAuthStore } from '@/store';
+import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { createTableHeader } from '@/composables/table-header';
+import InventoryLoading from '@/components/common/inventory-loading.vue';
+import { normalizeEpc } from '@/utils/epc';
+import LocationSelect from '@/components/location/LocationSelect.vue';
 import {
   getConsumeOrReturnConsumablesByBarcodeApi,
   hasOrderInboundApi,
@@ -146,9 +149,6 @@ import {
 import { speakText } from '~/src/utils';
 import { TranscodingUtils } from '~/src/utils/transcoding';
 import { generateMockConsumables } from './utils';
-import InventoryLoading from '@/components/common/inventory-loading.vue';
-import { normalizeEpc } from '@/utils/epc';
-import LocationSelect from '@/components/location/LocationSelect.vue';
 
 type TableDataItem = {
   batch: string;
@@ -185,7 +185,11 @@ const currentCount = ref<number>(0);
 const pendingEPCs = ref<Set<string>>(new Set());
 const isStarting = ref(false);
 const isInventoryBusy = ref(false);
-const { isAwaitingStartAck, begin: beginAck, ack: ackStart } = useInventoryStartAck({
+const {
+  isAwaitingStartAck,
+  begin: beginAck,
+  ack: ackStart
+} = useInventoryStartAck({
   onTimeout: () => {
     if (!isInventoryBusy.value) {
       message.warning('盘点命令发送成功，但未接收到MQTT消息');
@@ -197,9 +201,10 @@ const isSubmitting = ref(false);
 // 异常弹窗与缓冲
 const showExceptionDialog = ref(false);
 const exceptionSummary = ref<{ modeConflicts: string[]; errorData: string[] }>({ modeConflicts: [], errorData: [] });
-const exceptionBuffer = ref<{ modeConflicts: Set<string>; errorData: Set<string> }>(
-  { modeConflicts: new Set<string>(), errorData: new Set<string>() }
-);
+const exceptionBuffer = ref<{ modeConflicts: Set<string>; errorData: Set<string> }>({
+  modeConflicts: new Set<string>(),
+  errorData: new Set<string>()
+});
 const exceptionDialogShownInSession = ref(false);
 
 // 统一：将异常写入缓冲并（可选）立即弹窗（手动扫码用）
@@ -230,20 +235,20 @@ const startDisabledReason = computed(() =>
   isInventoryBusy.value
     ? '盘点进行中，请稍后'
     : isStarting.value
-      ? '正在启动盘点…'
-      : isAwaitingStartAck.value
-        ? '正在等待设备响应…'
-        : ''
+    ? '正在启动盘点…'
+    : isAwaitingStartAck.value
+    ? '正在等待设备响应…'
+    : ''
 );
-const submitDisabledReason = computed(() => (
+const submitDisabledReason = computed(() =>
   isSubmitting.value
     ? '正在提交…'
     : !dialogHasData.value
-      ? '请先扫码或选择耗材后再确认'
-      : !targetLocationId.value
-        ? '请选择目标位置'
-        : ''
-));
+    ? '请先扫码或选择耗材后再确认'
+    : !targetLocationId.value
+    ? '请选择目标位置'
+    : ''
+);
 
 // 定义取消方法
 const handleCancel = (row: any) => {
@@ -393,7 +398,9 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     if (Array.isArray(returnList))
       returnList.forEach((it: any) => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
     if (Array.isArray(takeList) && takeList.length > 0) {
-      takeList.forEach((it: any) => exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`));
+      takeList.forEach((it: any) =>
+        exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`)
+      );
     }
     // 这些数据需要获取耗材信息
     if (notInStockData.length > 0) {
@@ -402,7 +409,9 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
 
       const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString);
       if (spdError) {
-        notInStockData.forEach((rfid: string) => exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`));
+        notInStockData.forEach((rfid: string) =>
+          exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`)
+        );
         return;
       }
       const items = spdData?.items as any[] | undefined;
@@ -425,7 +434,9 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
           }
         });
       } else {
-        notInStockData.forEach((rfid: string) => exceptionBuffer.value.errorData.add(`${rfid} ${spdMsg || '未获取到 SPD 耗材信息'}`));
+        notInStockData.forEach((rfid: string) =>
+          exceptionBuffer.value.errorData.add(`${rfid} ${spdMsg || '未获取到 SPD 耗材信息'}`)
+        );
       }
     } else if (notInStockData.length === 0) {
       message.info(`暂无要上架入库的耗材信息！`);
@@ -512,7 +523,9 @@ const debouncedProcess = debounce(async () => {
     const takeArr = Array.isArray((data as any)?.takeList) ? ((data as any).takeList as any[]) : [];
 
     // 情况一（批量）：已入库耗材 → 聚合到会话缓冲（不立即弹窗，等待盘点结束统一展示）
-    takeArr.forEach(it => exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`));
+    takeArr.forEach(it =>
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`)
+    );
     // 其它异常记录到会话摘要
     errorArr.forEach(it => exceptionBuffer.value.errorData.add(String(typeof it === 'string' ? it : it?.rfid || '')));
     returnArr.forEach(it => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
@@ -523,17 +536,18 @@ const debouncedProcess = debounce(async () => {
       const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString);
       if (spdError) {
         // 情况二（批量）：SPD 查询失败或超时 → 将每个 RFID 生成一行错误
-        notInStock.forEach(rfid => exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`));
+        notInStock.forEach(rfid =>
+          exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`)
+        );
         return;
       }
       const items = spdData?.items || [];
       if (Array.isArray(items) && items.length > 0) {
-        const defaultCabinetName = deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || '';
+        const defaultCabinetName =
+          deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || '';
         const newOnes = items.filter(newItem => !tableData.value.some(existing => existing.rfid === newItem.rfid));
         if (newOnes.length > 0) {
-          tableData.value.unshift(
-            ...newOnes.map(newItem => ({ ...newItem, cabinetName: defaultCabinetName }))
-          );
+          tableData.value.unshift(...newOnes.map(newItem => ({ ...newItem, cabinetName: defaultCabinetName })));
           message.success(`已获取到${newOnes.length}条库存数据`);
         }
       } else {
@@ -575,12 +589,16 @@ const handleSearch = async () => {
     if (data) {
       if (Array.isArray(data.takeList) && data.takeList.length > 0) {
         // 情况一：已入库 → 聚合到弹窗
-        const lines = data.takeList.map((it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已入库，无法重复入库`);
+        const lines = data.takeList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已入库，无法重复入库`
+        );
         pushException({ mode: 'error', lines, openNow: true });
         return;
       }
       if (Array.isArray(data.returnList) && data.returnList.length > 0) {
-        const lines = data.returnList.map((it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已出库/未归还`);
+        const lines = data.returnList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已出库/未归还`
+        );
         pushException({ mode: 'conflict', lines, openNow: true });
         return;
       }
@@ -615,7 +633,11 @@ const handleSearch = async () => {
         });
       } else {
         // SPD 成功但无 items：聚合弹窗
-        pushException({ mode: 'error', lines: [`${currentBarcode} ${spdMsg || '未获取到 SPD 耗材信息'}`], openNow: true });
+        pushException({
+          mode: 'error',
+          lines: [`${currentBarcode} ${spdMsg || '未获取到 SPD 耗材信息'}`],
+          openNow: true
+        });
       }
     }
   } catch (error) {
@@ -627,12 +649,12 @@ const handleSearch = async () => {
 const handleConfirm = async () => {
   try {
     // 转换数据格式并调用hasOrderInboundApi
-  const params = {
-    userID: Number(authStore.userInfo.userId),
-    type: 'noOrder',
-    timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    target_location_id: targetLocationId.value,
-    items: tableData.value.map(
+    const params = {
+      userID: Number(authStore.userInfo.userId),
+      type: 'noOrder',
+      timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+      target_location_id: targetLocationId.value,
+      items: tableData.value.map(
         (item: {
           code: any;
           name: any;

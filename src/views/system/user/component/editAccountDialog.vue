@@ -95,7 +95,7 @@
           </n-form>
           <template #footer>
             <div class="flex justify-end gap-3">
-              <n-button @click="showAddDept=false">取消</n-button>
+              <n-button @click="showAddDept = false">取消</n-button>
               <n-button type="primary" :loading="addingDept" @click="submitAddDept">确定</n-button>
             </div>
           </template>

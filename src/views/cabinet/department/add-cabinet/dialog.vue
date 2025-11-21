@@ -142,5 +142,7 @@ const handleSubmit = async () => {
 </script>
 
 <style>
-.n-modal__close { display: block !important; }
+.n-modal__close {
+  display: block !important;
+}
 </style>
