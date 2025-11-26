@@ -351,8 +351,53 @@ export const useInventoryStore = defineStore('inventory', {
           return false;
         }
 
-        // 处理数据
-        if (data && (data.returnList.length > 0 || data.takeList.length > 0 || data.notInStockData.length > 0)) {
+        // 处理数据：将统一库存状态映射回盘点结果结构
+        if (data) {
+          const {
+            notInStockList = [],
+            inStockList = [],
+            takenList = [],
+            consumedList = [],
+            usedReturnList = []
+          } = data as any;
+
+          // 若完全无数据，则走“无取用归还耗材”分支
+          if (
+            (!Array.isArray(inStockList) || inStockList.length === 0) &&
+            (!Array.isArray(takenList) || takenList.length === 0) &&
+            (!Array.isArray(notInStockList) || notInStockList.length === 0) &&
+            (!Array.isArray(consumedList) || consumedList.length === 0) &&
+            (!Array.isArray(usedReturnList) || usedReturnList.length === 0)
+          ) {
+            // 已移除高频/超高频相关提示
+            speakText('本次无取用归还耗材');
+            this.inventoryInfo[MAC] = {
+              ...this.inventoryInfo[MAC],
+              consumables: {
+                cabinetID: 0,
+                errorData: [],
+                notInStockData: [],
+                returnList: [],
+                takeList: []
+              },
+              RFID: []
+            };
+            this.currentRFIDCount = 0;
+            return false;
+          }
+
+          // 将 ScanByBarcodeResponse 映射为关门盘点使用的结构：
+          // - inStockList  → takeList（候选取用）
+          // - takenList    → returnList（候选归还）
+          // - consumed/usedReturn → errorData（异常耗材）
+          const mapped = {
+            cabinetID: cabinet.id,
+            errorData: ([] as any[]).concat(consumedList as any[], usedReturnList as any[]),
+            notInStockData: notInStockList as string[],
+            returnList: takenList as any[],
+            takeList: inStockList as any[]
+          } as ManagementTakeOrReturn.TakeAndReturnResponse;
+
           // 7-16
           // 判断takeOrReturnResult 是否有该mac地址，如果有，更新信息，如果没有，添加信息
           if (this.takeOrReturnResult.has(MAC)) {
@@ -365,7 +410,7 @@ export const useInventoryStore = defineStore('inventory', {
               userName: this.inventoryInfo[MAC].userName || authStore.userInfo?.userName,
               cabinetID: cabinet.id,
               cabinetName: cabinet.name,
-              ...data
+              ...mapped
             });
           } else {
             // 创建一个新的对象，将this.inventoryInfo[MAC]和data合并
@@ -377,40 +422,18 @@ export const useInventoryStore = defineStore('inventory', {
               userName: this.inventoryInfo[MAC].userName || authStore.userInfo?.userName,
               cabinetID: cabinet.id,
               cabinetName: cabinet.name,
-              ...data
+              ...mapped
             });
           }
 
           this.inventoryInfo[MAC] = {
             ...this.inventoryInfo[MAC],
-            consumables: data,
+            consumables: mapped,
             RFID: []
           }; // 保存盘点结果到
           // 新增清理inStockCabinet
           return true;
         }
-        // 已移除高频/超高频相关提示
-        speakText('本次无取用归还耗材');
-        this.inventoryInfo[MAC] = {
-          ...this.inventoryInfo[MAC],
-          consumables: {
-            cabinetID: 0,
-            errorData: [],
-            notInStockData: [],
-            returnList: [],
-            takeList: []
-          },
-          RFID: []
-        }; // 保存盘点结果到
-
-        // // 从inventoryInfo中删除该MAC
-        // if (this.inventoryInfo[MAC]) {
-        //     delete this.inventoryInfo[MAC];
-        // }
-        this.currentRFIDCount = 0;
-        // 新增清理inStockCabinet
-        // this.inStockCabinet[MAC].RFID = [];
-        return false;
       } catch (e) {
         const errMsg = `获取盘点结果异常: ${(e as any)?.message || e}`;
         console.error('获取盘点结果失败:', e);

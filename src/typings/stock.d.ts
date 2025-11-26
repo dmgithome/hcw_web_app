@@ -285,28 +285,38 @@ export namespace ManagementTakeOrReturn {
     closeDoorTime?: string; // 关门时间
   }
 
-  interface scanConsumable {
-    id: number;
-    rfid: string;
-    batch: string;
-    expiryDate: string;
-    productionDate: string;
-    code: string;
-    name: string;
-    spec: string;
-    manufacturer: string;
-    brand: string;
-    unit: string;
-    cabinetID: number;
-    cabinetName: string;
+  /**
+   * 扫码/读码统一库存状态
+   */
+  export type ScanStatus = 'notInStock' | 'inStock' | 'taken' | 'consumed' | 'usedReturn';
+
+  /**
+   * 扫码/读码返回的耗材基础信息
+   * 注意：后端实际可能包含更多字段（如 expiryDate / productionDate / operatingRoomName 等），
+   * 这里保留业务判断所需的核心属性，并复用 CommonConsumable 的通用字段。
+   */
+  export interface ScanConsumable extends CommonConsumable {
+    unit?: string;
+    cabinetID?: number;
+    cabinetName?: string;
+    status: ScanStatus;
   }
 
-  interface scanTakeAndReturnResponse {
-    errorData: string[]; // 异常数据（已消耗/已退库）
-    notInStockData: string[]; // 未入库耗材信息
-    returnList: scanConsumable[]; // 归还耗材列表
-    takeList: scanConsumable[]; // 取用耗材列表
+  /**
+   * 根据院内码获取耗材信息（扫码/读码）统一返回结构
+   */
+  export interface ScanByBarcodeResponse {
+    notInStockList: string[];
+    inStockList: ScanConsumable[];
+    takenList: ScanConsumable[];
+    consumedList: ScanConsumable[];
+    usedReturnList: ScanConsumable[];
   }
+
+  /**
+   * 兼容旧命名：scanTakeAndReturnResponse → 使用统一库存状态结构
+   */
+  export interface scanTakeAndReturnResponse extends ScanByBarcodeResponse {}
 
   // 根据时间获取当日所有取用归还操作记录（分页）查询参数
   export interface previousDateTakeAndReturnListSearchParams {

@@ -51,9 +51,9 @@ export const inventoryApiByIP = async (params: { cabinetIPList: string[] }): Pro
   return { data: results.map((r, i) => ({ IP: ips[i], data: (r as Service.SuccessResult).data })), error: null };
 };
 
-// 获取取用归还耗材信息接口（扫码）
+// 获取取用归还耗材信息接口（扫码/读码）- 统一库存状态
 export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataList: Array<string> }) => {
-  return await request.post<ManagementTakeOrReturn.scanTakeAndReturnResponse>(
+  return await request.post<ManagementTakeOrReturn.ScanByBarcodeResponse>(
     '/api/stock/getConsumeOrReturnConsumablesByBarcode',
     params
   );

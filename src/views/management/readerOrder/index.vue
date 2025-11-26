@@ -236,7 +236,7 @@ import {
   inventoryApiByIP
 } from '@/service/api';
 import LocationSelect from '@/components/location/LocationSelect.vue';
-import type { ApiWarehousingOrder } from '@/typings/stock'; // 新增类型导入
+import type { ApiWarehousingOrder, ManagementTakeOrReturn } from '@/typings/stock'; // 新增类型导入
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import type { ManagementSingle } from '@/typings/stock.d';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
@@ -558,99 +558,171 @@ async function handleSearch() {
     message.error('请输入院内码或条形码');
     return;
   }
-  // 耗材报数据
-  let consumablePackage: Array<any> | null = null;
   // 新增自动清空逻辑
   const currentBarcode = searchBarcode.value;
-  let consumablePackagefidList = []; // 耗材包中的数组
   searchBarcode.value = ''; // 清空输入框以便下次扫码
 
-  // 先判断这个标签是都再待上架单里
-  const matched = rfidMap.value.get(currentBarcode);
-  if (!matched) {
-    // message.error('该标签不在待上架单里，无法入库！')
-    // message.info("该标签不在待上架单里，正在查询该耗材是否为耗材包...")
-    const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: { data: any[] } } };
+  // 当前扫描是否直接在待上架单中
+  const directMatched = rfidMap.value.get(currentBarcode);
+
+  // 待查询库存状态的 RFID 列表
+  let rfidListForApi: string[] = [];
+  // 耗材包数据（如存在）
+  let consumablePackage: Array<any> | null = null;
+
+  if (directMatched) {
+    // 普通单品：直接用当前 RFID 查询库存状态
+    rfidListForApi = [currentBarcode];
+  } else {
+    // 不在待上架单中：尝试按耗材包处理
+    const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: any[] } };
     if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
-      // 耗材包数据
       consumablePackage = stockData.items;
-      // 并将数组对象中rfid提取出来
-      consumablePackagefidList = consumablePackage.map(item => item.rfid);
+      rfidListForApi = consumablePackage.map(item => item.rfid);
     } else {
-      message.error('该标签不在待上架单里，无法入库！');
+      message.error('该标签不在待上架入库单中，无法入库！');
       return;
     }
   }
 
   const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-    dataList: consumablePackage ? [currentBarcode] : consumablePackagefidList
+    dataList: rfidListForApi
   });
 
-  if (data) {
-    if (data.takeList.length > 0) {
-      message.warning(`下述耗材已在其他货柜入库，无需再次入库:${data.takeList.forEach(item => item.rfid)}`);
-    } else if (data.returnList.length > 0) {
-      message.warning('该耗材已在其他货柜出库，无需再次入库！');
-    } else if (data.errorData.length > 0) {
-      message.warning('耗材异常！');
-    } else {
-      // 新增耗材包逻辑
-      if (consumablePackage) {
-        // 耗材包
-        for (const item of consumablePackage) {
-          const matched = rfidMap.value.get(item.rfid);
-          if (matched) {
-            searchRfidInOrders(matched, item.rfid);
-          } else {
-            message.warning(`该耗材包中的${item.rfid}不在待上架单里，无法入库！`);
-          }
-        }
-        message.success(`已成功添加 ${consumablePackage.length} 个耗材`);
-      } else {
-        // 单个耗材
-        searchRfidInOrders(matched, currentBarcode);
-        message.success('已成功添加该耗材');
-      }
+  if (!data) {
+    message.error('未能获取耗材库存状态，请稍后重试');
+    return;
+  }
+
+  const {
+    notInStockList = [],
+    inStockList = [],
+    takenList = [],
+    consumedList = [],
+    usedReturnList = []
+  } = data as any;
+
+  // 构造 RFID → 状态 的映射，便于逐条处理
+  type ScanStatus = ManagementTakeOrReturn.ScanStatus;
+  const statusMap = new Map<
+    string,
+    {
+      status: ScanStatus;
+      item?: any;
+    }
+  >();
+
+  (notInStockList as string[]).forEach(rfid => {
+    statusMap.set(String(rfid), { status: 'notInStock' });
+  });
+  (inStockList as any[]).forEach(it => {
+    statusMap.set(String(it.rfid), { status: 'inStock', item: it });
+  });
+  (takenList as any[]).forEach(it => {
+    statusMap.set(String(it.rfid), { status: 'taken', item: it });
+  });
+  (consumedList as any[]).forEach(it => {
+    statusMap.set(String(it.rfid), { status: 'consumed', item: it });
+  });
+  (usedReturnList as any[]).forEach(it => {
+    statusMap.set(String(it.rfid), { status: 'usedReturn', item: it });
+  });
+
+  const handleSingleRfid = (matched: any, rfid: string) => {
+    const record = statusMap.get(String(rfid));
+    if (!record) {
+      message.warning(`标签 ${rfid} 状态未知，暂不处理`);
+      return;
     }
 
-    function searchRfidInOrders(matched: any, rfid: string) {
-      const { order, child, item } = matched;
-      if (item.isShelfed && item.isShelfed === true) {
-        message.warning('该耗材已添加，无需再次入库！');
-        return;
+    switch (record.status) {
+      case 'notInStock':
+        // 仅 notInStock + 在当前订单中 → 允许有单上架入库
+        searchRfidInOrders(matched, rfid);
+        break;
+      case 'inStock':
+        message.warning(`耗材 ${rfid} 已在耗材屋库存中，无法重复入库`);
+        break;
+      case 'taken':
+        message.warning(`耗材 ${rfid} 处于取用未归还状态，不能上架入库`);
+        break;
+      case 'consumed':
+        message.warning(`耗材 ${rfid} 已消耗，不能上架入库`);
+        break;
+      case 'usedReturn':
+        message.warning(`耗材 ${rfid} 为消耗退回记录，不走首次有单上架`);
+        break;
+      default:
+        message.warning(`标签 ${rfid} 状态异常，暂不处理`);
+        break;
+    }
+  };
+
+  if (consumablePackage) {
+    // 耗材包：逐条检查是否在当前待上架单中 + 库存状态
+    let successCount = 0;
+    for (const item of consumablePackage) {
+      const rfid = item.rfid;
+      const matched = rfidMap.value.get(rfid);
+      if (!matched) {
+        message.warning(`该耗材包中的 ${rfid} 不在待上架入库单中，无法入库！`);
+        continue;
       }
-      // 原子操作更新各级数量
-      order.shelfedNumber = (order.shelfedNumber || 0) + 1;
-      child.shelfedNumber = (child.shelfedNumber || 0) + 1;
-      item.isShelfed = true;
+      const before = inboundData.value[matched.order.orderNo]?.list.length ?? 0;
+      handleSingleRfid(matched, rfid);
+      const after = inboundData.value[matched.order.orderNo]?.list.length ?? 0;
+      if (after > before) successCount++;
+    }
+    if (successCount > 0) {
+      message.success(`已成功添加 ${successCount} 个耗材`);
+    }
+  } else if (directMatched) {
+    // 单个耗材：直接按状态处理
+    const before = inboundData.value[directMatched.order.orderNo]?.list.length ?? 0;
+    handleSingleRfid(directMatched, currentBarcode);
+    const after = inboundData.value[directMatched.order.orderNo]?.list.length ?? 0;
+    if (after > before) {
+      message.success('已成功添加该耗材');
+    }
+  }
 
-      // 获取主柜货架IP地址，获取货柜组第一个
-      const cabinetID = deviceStore.getMainCabinet?.id || Object.values(deviceStore.getDevicesObj)[0]?.id || 0; // cabinetList.value[tagData.IP]?.id;
+  function searchRfidInOrders(matched: any, rfid: string) {
+    const { order, child, item } = matched;
+    if (item.isShelfed && item.isShelfed === true) {
+      message.warning('该耗材已添加，无需再次入库！');
+      return;
+    }
+    // 原子操作更新各级数量
+    order.shelfedNumber = (order.shelfedNumber || 0) + 1;
+    child.shelfedNumber = (child.shelfedNumber || 0) + 1;
+    item.isShelfed = true;
 
-      // 构造入库数据
-      const consumable: ManagementSingle.Consumable = {
-        rfid,
-        cabinetID,
-        name: item.name,
-        batch: item.batch,
-        code: item.code,
-        spec: item.spec,
-        brand: item.brand,
-        manufacturer: item.manufacturer,
-        productionDate: item.productionDate,
-        expiryDate: item.expiryDate,
-        number: 1, // 每个EPC对应1个耗材
-        unit: null,
-        price: null
+    // 获取主柜货架ID，若无主柜则回退到设备列表第一个
+    const cabinetID = deviceStore.getMainCabinet?.id || Object.values(deviceStore.getDevicesObj)[0]?.id || 0;
+
+    // 构造入库数据
+    const consumable: ManagementSingle.Consumable = {
+      rfid,
+      cabinetID,
+      name: item.name,
+      batch: item.batch,
+      code: item.code,
+      spec: item.spec,
+      brand: item.brand,
+      manufacturer: item.manufacturer,
+      productionDate: item.productionDate,
+      expiryDate: item.expiryDate,
+      number: 1, // 每个EPC对应1个耗材
+      unit: null,
+      price: null
+    };
+    if (!inboundData.value[order.orderNo]) {
+      inboundData.value[order.orderNo] = {
+        orderNumber: order.number,
+        list: []
       };
-      if (!inboundData.value[order.orderNo]) {
-        inboundData.value[order.orderNo] = {
-          orderNumber: order.number,
-          list: []
-        };
-      }
-      inboundData.value[order.orderNo].list.push(consumable);
     }
+    inboundData.value[order.orderNo].list.push(consumable);
   }
 }
 

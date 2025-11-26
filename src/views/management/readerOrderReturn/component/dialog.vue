@@ -269,13 +269,19 @@ const handleScannerInput = async () => {
     });
 
     if (data) {
-      // 处理返回的数据
-      const { takeList, errorData, notInStockData, returnList } = data;
+      const {
+        notInStockList = [],
+        inStockList = [],
+        takenList = [],
+        consumedList = [],
+        usedReturnList = []
+      } = data as any;
 
-      // 处理正常的退库数据
-      if (takeList && takeList.length > 0) {
+      // 处理正常的退库数据：仅允许 inStock + usedReturn
+      const candidateList = [...(inStockList as any[]), ...(usedReturnList as any[])];
+      if (candidateList.length > 0) {
         // 检查扫描的耗材是否在当前退库单中
-        const validItems = takeList.filter((scannedItem: any) => {
+        const validItems = candidateList.filter((scannedItem: any) => {
           // 在退库单中查找匹配的耗材（通过RFID或编码匹配）
           const matchInOrder = rowData.value?.items?.find(
             (orderItem: any) => orderItem.rfid === scannedItem.rfid || orderItem.code === scannedItem.code
@@ -283,7 +289,7 @@ const handleScannerInput = async () => {
           return matchInOrder;
         });
 
-        const invalidItems = takeList.filter((scannedItem: any) => {
+        const invalidItems = candidateList.filter((scannedItem: any) => {
           const matchInOrder = rowData.value?.items?.find(
             (orderItem: any) => orderItem.rfid === scannedItem.rfid || orderItem.code === scannedItem.code
           );
@@ -323,24 +329,22 @@ const handleScannerInput = async () => {
       }
 
       // 处理异常数据提醒
-      if (errorData && errorData.length > 0) {
-        message.warning(`发现 ${errorData.length} 个异常耗材`);
+      if (Array.isArray(notInStockList) && notInStockList.length > 0) {
+        message.warning(`发现 ${notInStockList.length} 个未入库耗材，不能退库`);
       }
-
-      if (notInStockData && notInStockData.length > 0) {
-        message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
+      if (Array.isArray(takenList) && takenList.length > 0) {
+        message.warning(`发现 ${takenList.length} 个取用未归还耗材，应先归还再退库`);
       }
-
-      if (returnList && returnList.length > 0) {
-        message.warning(`发现 ${returnList.length} 个已退库耗材`);
+      if (Array.isArray(consumedList) && consumedList.length > 0) {
+        message.warning(`发现 ${consumedList.length} 个已消耗耗材，不能退库`);
       }
 
       // 如果没有任何有效数据
       if (
-        (!takeList || takeList.length === 0) &&
-        (!returnList || returnList.length === 0) &&
-        (!errorData || errorData.length === 0) &&
-        (!notInStockData || notInStockData.length === 0)
+        candidateList.length === 0 &&
+        (!notInStockList || notInStockList.length === 0) &&
+        (!takenList || takenList.length === 0) &&
+        (!consumedList || consumedList.length === 0)
       ) {
         message.error('未找到对应的耗材信息');
       }

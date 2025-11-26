@@ -9,7 +9,10 @@
       @reset="resetSearch"
     >
       <template #extra-actions>
-        <n-button type="primary" @click="refreshTable">刷新</n-button>
+        <n-button size="medium" type="primary" secondary @click="onExport">
+          导出
+        </n-button>
+        <n-button size="medium" @click="refreshTable">刷新</n-button>
       </template>
     </record-query-header-v2>
     <!-- 表格区域 -->
@@ -36,7 +39,7 @@ import { paginateSize } from '@/settings/table-paginate';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 import { useQueryHeader } from '@/composables/use-query-header';
-import { fetchInboundRecordList, Type } from '@/service/api/record';
+import { fetchInboundRecordList, Type, exportInboundRecordListExcel } from '@/service/api/record';
 import { fetchUserSelectData } from '@/service/api/system';
 import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
@@ -281,6 +284,28 @@ const handleDetail = (row: InboundRecordItem) => {
 const refreshTable = () => {
   console.log('执行表格刷新逻辑');
   search();
+};
+
+// 导出当前筛选条件下的归还记录（最多 5 万条）
+const onExport = async () => {
+  try {
+    await exportInboundRecordListExcel({
+      userID: searchParams.value.userID,
+      cabinetId: searchParams.value.cabinetId,
+      recordOrderNumber: searchParams.value.recordOrderNumber,
+      date: searchParams.value.date
+        ? [
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+          ]
+        : undefined,
+      page: 1,
+      pagesize: 50000,
+      type: Type.Return
+    } as any);
+  } catch (error) {
+    console.error('导出归还记录失败:', error);
+  }
 };
 </script>
 

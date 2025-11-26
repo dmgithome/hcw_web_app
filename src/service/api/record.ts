@@ -48,6 +48,112 @@ export const fetchOutboundRecordList = async (data: OutboundRecordRequest) => {
   return adapter(adapterOfFetchOutboundRecordList, response);
 };
 
+/** 导出取用记录（Excel） */
+export const exportOutboundRecordListExcel = async (data: OutboundRecordRequest) => {
+  const payload = {
+    ...data,
+    page: 1,
+    pagesize: 50000
+  };
+  const result = await fetchOutboundRecordList(payload);
+  const tableData = result.data?.items ?? [];
+  if (!tableData.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[取用记录导出] 当前筛选条件下没有可导出的数据');
+    return;
+  }
+
+  // 逐单据拉取明细，按“单据 + 明细”扁平导出
+  const headers = [
+    '序号',
+    '取用单号',
+    '取用人',
+    '开门时间',
+    '关门时间',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '批号',
+    '单位',
+    '数量',
+    '单价',
+    '总价',
+    '目的术间',
+    '唯一码',
+    '存放地点'
+  ];
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows: string[][] = [];
+  let globalIndex = 1;
+
+  for (const order of tableData as any[]) {
+    const detailRes = await fetchOutboundRecordDetail({
+      ID: order.id,
+      type: Type.Take
+    } as any);
+    const detailItems = detailRes.data?.items ?? [];
+    for (const d of detailItems as any[]) {
+      rows.push([
+        globalIndex++,
+        order.id ?? '',
+        order.user?.name ?? '',
+        order.openDoorTime ?? '',
+        order.closeDoorTime ?? '',
+        d.code ?? '',
+        d.name ?? '',
+        d.spec ?? '',
+        d.batch ?? '',
+        d.unit ?? '',
+        d.number ?? '',
+        d.price ?? '',
+        d.totalPrice ?? '',
+        d.targetOperatingRoomName ?? '',
+        d.rfid ?? '',
+        order.cabinet?.name ?? ''
+      ].map(escapeCell) as string[]);
+    }
+  }
+
+  if (!rows.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[取用记录导出] 当前筛选条件下明细为空');
+    return;
+  }
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  // Excel 兼容：在 UTF-8 文本前添加 BOM
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `取用记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
+};
+
 /**
  * 取用记录详情查询请求参数
  */
@@ -86,6 +192,111 @@ export const fetchInboundRecordList = async (data: InboundRecordRequest) => {
     data
   );
   return adapter(adapterOfFetchInboundRecordList, response);
+};
+
+/** 导出归还记录（Excel） */
+export const exportInboundRecordListExcel = async (data: InboundRecordRequest) => {
+  const payload = {
+    ...data,
+    page: 1,
+    pagesize: 50000
+  };
+  const result = await fetchInboundRecordList(payload);
+  const tableData = result.data?.items ?? [];
+  if (!tableData.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[归还记录导出] 当前筛选条件下没有可导出的数据');
+    return;
+  }
+
+  // 逐单据拉取明细，按“单据 + 明细”扁平导出
+  const headers = [
+    '序号',
+    '归还单号',
+    '归还人',
+    '开门时间',
+    '关门时间',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '批号',
+    '单位',
+    '数量',
+    '单价',
+    '总价',
+    '来源术间',
+    '唯一码',
+    '存放地点'
+  ];
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows: string[][] = [];
+  let globalIndex = 1;
+
+  for (const order of tableData as any[]) {
+    const detailRes = await fetchInboundRecordDetail({
+      ID: order.id,
+      type: Type.Return
+    } as any);
+    const detailItems = detailRes.data?.items ?? [];
+    for (const d of detailItems as any[]) {
+      rows.push([
+        globalIndex++,
+        order.id ?? '',
+        order.user?.name ?? '',
+        order.openDoorTime ?? '',
+        order.closeDoorTime ?? '',
+        d.code ?? '',
+        d.name ?? '',
+        d.spec ?? '',
+        d.batch ?? '',
+        d.unit ?? '',
+        d.number ?? '',
+        d.price ?? '',
+        d.totalPrice ?? '',
+        d.sourceOperatingRoomName ?? '',
+        d.rfid ?? '',
+        order.cabinet?.name ?? ''
+      ].map(escapeCell) as string[]);
+    }
+  }
+
+  if (!rows.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[归还记录导出] 当前筛选条件下明细为空');
+    return;
+  }
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `归还记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
 };
 
 /**
@@ -129,6 +340,86 @@ export const fetchInboundOrReturnOrderRecordList = async (data: InboundOrReturnO
     data
   );
   return adapter(adapterOfFetchInboundOrReturnOrderRecordList, response);
+};
+
+/** 导出入库/退库记录（Excel） */
+export const exportInboundOrReturnOrderRecordListExcel = async (data: InboundOrReturnOrderRecordRequest) => {
+  const payload = {
+    ...data,
+    page: 1,
+    pagesize: 50000
+  };
+  const result = await fetchInboundOrReturnOrderRecordList(payload);
+  const tableData = result.data?.items ?? [];
+  if (!tableData.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[入库退库记录导出] 当前筛选条件下没有可导出的数据');
+    return;
+  }
+
+  const headers = [
+    '序号',
+    '单据类型',
+    '单据编号',
+    '操作时间',
+    '操作人',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '批号',
+    '数量',
+    '单价',
+    '总价',
+    '存放地点'
+  ];
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows = tableData.map((item: any) => [
+    item.index ?? '',
+    item.orderType ?? '',
+    item.orderNo ?? '',
+    item.operationTime ?? item.createdAt ?? '',
+    item.operatorName ?? '',
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.batch ?? '',
+    item.number ?? '',
+    item.price ?? '',
+    item.totalPrice ?? '',
+    item.locationName ?? ''
+  ]);
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `入库退库记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
 };
 
 /**
@@ -238,6 +529,82 @@ export const fetchovertakeHandleRecordList = async (data: OvertakeHandleRecordRe
   return adapter(adapterOfFetchovertakeHandleRecordList, response);
 };
 
+/** 导出越权取用预警处理记录（Excel） */
+export const exportOvertakeHandleRecordListExcel = async (data: OvertakeHandleRecordRequest) => {
+  const payload = {
+    ...data,
+    page: 1,
+    pagesize: 50000
+  };
+  const result = await fetchovertakeHandleRecordList(payload);
+  const tableData = result.data?.items ?? [];
+  if (!tableData.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[超量处理记录导出] 当前筛选条件下没有可导出的数据');
+    return;
+  }
+
+  const headers = [
+    '序号',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '批号',
+    '数量',
+    '预警时间',
+    '处理时间',
+    '处理人',
+    '处理结果',
+    '存放地点'
+  ];
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows = tableData.map((item: any) => [
+    item.index ?? '',
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.batch ?? '',
+    item.number ?? '',
+    item.alertTime ?? '',
+    item.handleTime ?? '',
+    item.handlerName ?? '',
+    item.handleResult ?? '',
+    item.locationName ?? ''
+  ]);
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `超量处理记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
+};
+
 /**
  * 出入台账（按 RFID + 时间范围）查询请求参数
  */
@@ -260,6 +627,86 @@ export const fetchStockMovementList = async (data: StockMovementLedgerRequest) =
   return adapter(adapterOfFetchStockMovementList, response);
 };
 
+/** 导出出入台账（Excel） */
+export const exportStockMovementListExcel = async (data: StockMovementLedgerRequest) => {
+  const payload = {
+    ...data,
+    page: 1,
+    pagesize: 50000
+  };
+  const result = await fetchStockMovementList(payload);
+  const tableData = result.data?.items ?? result.data ?? [];
+  if (!tableData.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[库存流水记录导出] 当前筛选条件下没有可导出的数据');
+    return;
+  }
+
+  const headers = [
+    '序号',
+    'RFID',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '批号',
+    '数量',
+    '单价',
+    '总价',
+    '状态流转',
+    '操作时间',
+    '操作人',
+    '存放地点'
+  ];
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows = tableData.map((item: any, index: number) => [
+    item.index ?? index + 1,
+    item.rfid ?? '',
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.batch ?? '',
+    item.number ?? '',
+    item.price ?? '',
+    item.totalPrice ?? '',
+    item.statusFlow ?? '',
+    item.operationTime ?? item.createdAt ?? '',
+    item.operatorName ?? '',
+    item.locationName ?? ''
+  ]);
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `库存流水记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
+};
+
 /**
  * 查询取用归还确认记录列表（分页）
  * @param data 查询参数
@@ -273,6 +720,90 @@ export const fetchTakeOrReturnConfirmRecordList = async (
     data
   );
   return adapter(adapterOfFetchTakeOrReturnConfirmRecordList, response);
+};
+
+/** 导出取用归还确认记录（Excel） */
+export const exportTakeOrReturnConfirmRecordListExcel = async (
+  data: RecordManagement.takeOrReturnConfirmRecordSearchParams
+) => {
+  const payload = {
+    ...data,
+    page: 1,
+    pagesize: 50000
+  };
+  const result = await fetchTakeOrReturnConfirmRecordList(payload);
+  const tableData = result.data?.items ?? [];
+  if (!tableData.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[取还确认记录导出] 当前筛选条件下没有可导出的数据');
+    return;
+  }
+
+  const headers = [
+    '序号',
+    'RFID',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '批号',
+    '数量',
+    '操作类型',
+    '确认状态',
+    '操作时间',
+    '操作人',
+    '确认时间',
+    '确认人',
+    '存放地点'
+  ];
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows = tableData.map((item: any) => [
+    item.index ?? '',
+    item.rfid ?? '',
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.batch ?? '',
+    item.number ?? '',
+    item.operationType ?? '',
+    item.confirmStatus ?? '',
+    item.operationTime ?? '',
+    item.operatorName ?? '',
+    item.confirmTime ?? '',
+    item.confirmerName ?? '',
+    item.locationName ?? ''
+  ]);
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `取还确认记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
 };
 
 /**

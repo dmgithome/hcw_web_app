@@ -372,17 +372,24 @@ async function searchByBarcode(packageData?: Array<any>) {
 
 // 处理耗材
 async function handleConsumableScan(
-  data: ManagementTakeOrReturn.scanTakeAndReturnResponse | null,
+  data: ManagementTakeOrReturn.ScanByBarcodeResponse | null,
   type?: 'take' | 'return',
   isPackage?: boolean
 ) {
   // 根据当前操作类型处理数据
   if (type === 'take' && data) {
-    // 取用模式：合并takeList到表格，弹窗提示returnList和notInStockData
-    // 修改取用模式的数据处理
-    if (data.takeList) {
+    const {
+      notInStockList = [],
+      inStockList = [],
+      takenList = [],
+      consumedList = [],
+      usedReturnList = []
+    } = data as any;
+
+    // 取用模式：合并 inStockList 到表格
+    if (Array.isArray(inStockList) && inStockList.length > 0) {
       tableData.value.unshift(
-        ...data.takeList
+        ...(inStockList as any[])
           .map((item: any) => ({
             ...item,
             type: 'take' as const,
@@ -392,19 +399,60 @@ async function handleConsumableScan(
           .filter((newItem: { rfid: string }) => !tableData.value.some(existing => existing.rfid === newItem.rfid))
       );
     }
-    if (data.returnList.length > 0) {
+    // 异常：taken/consumed/usedReturn
+    if (Array.isArray(takenList) && takenList.length > 0) {
       window.$message?.error(
         '异常提醒：\n' +
-          `${data.returnList
-            .map((item: { name: any; rfid: any }) => `${item.name} (${item.rfid}) 耗材已被取用无法再次出库`)
+          `${(takenList as any[])
+            .map((item: any) => `${item.name} (${item.rfid}) 耗材正在取用流程中，不能重复取用`)
             .join('\n')}`
       );
     }
+    if (Array.isArray(consumedList) && consumedList.length > 0) {
+      window.$message?.error(
+        '异常提醒：\n' +
+          `${(consumedList as any[])
+            .map((item: any) => `${item.name} (${item.rfid}) 耗材已消耗，不能取用`)
+            .join('\n')}`
+      );
+    }
+    if (Array.isArray(usedReturnList) && usedReturnList.length > 0) {
+      window.$message?.error(
+        '异常提醒：\n' +
+          `${(usedReturnList as any[])
+            .map((item: any) => `${item.name} (${item.rfid}) 为消耗退回记录，不作为取用对象`)
+            .join('\n')}`
+      );
+    }
+
+    // 未入库：支持耗材包联动
+    if (Array.isArray(notInStockList) && notInStockList.length > 0) {
+      if (!isPackage) {
+        // 尝试按耗材包解析
+        handlePackageScan(notInStockList as string[]);
+      } else {
+        const detail =
+          notInStockList.length > 0
+            ? `\n${(notInStockList as string[])
+                .map((d: any) => `${d} 耗材未入库，请先上架入库`)
+                .join('\n')}`
+            : '';
+        window.$message?.error(`异常提醒：\n${detail}`);
+      }
+    }
   } else if (type === 'return' && data) {
+    const {
+      notInStockList = [],
+      inStockList = [],
+      takenList = [],
+      consumedList = [],
+      usedReturnList = []
+    } = data as any;
+
     // 归还模式：显示returnList，弹窗提示notInStockData
-    if (data && data.returnList) {
+    if (Array.isArray(takenList) && takenList.length > 0) {
       tableData.value.unshift(
-        ...data.returnList
+        ...(takenList as any[])
           .map((item: any) => ({
             ...item,
             type: 'return' as const,
@@ -413,28 +461,33 @@ async function handleConsumableScan(
           }))
           .filter((newItem: { rfid: string }) => !tableData.value.some(existing => existing.rfid === newItem.rfid))
       );
-    } else if (data && data.takeList.length > 0) {
+    } else if (Array.isArray(inStockList) && inStockList.length > 0) {
       window.$message?.error(
-        `异常提醒：\n${data.takeList
-          .map((d: { name: any; rfid: any }) => `${d.name} (${d.rfid})`)
-          .join('\n')}耗材未被取用，暂时无法进行归还操作\n`
+        `异常提醒：\n${(inStockList as any[])
+          .map((d: any) => `${d.name} (${d.rfid})`)
+          .join('\n')} 耗材已在耗材屋，无需归还\n`
       );
     }
-  }
-
-  // 统一处理异常
-  if (data && data.notInStockData.length > 0) {
-    if (!isPackage) {
-      handlePackageScan(data.notInStockData);
-    } else if (type === 'take') {
-      const detail =
-        data.notInStockData.length > 0
-          ? `\n${data.notInStockData.map((d: any) => `${d} 耗材未入库，请先上架入库`).join('\n')}`
-          : '';
-      window.$message?.error(`异常提醒：\n${detail}`);
-    } else {
+    // 统一处理异常
+    if (Array.isArray(notInStockList) && notInStockList.length > 0) {
       window.$message?.error(
-        `异常提醒：\n${data.notInStockData.map((d: any) => `${d}`).join('\n')}耗材未入库，请先上架入库\n`
+        `异常提醒：\n${(notInStockList as string[])
+          .map((d: any) => `${d}`)
+          .join('\n')} 耗材未入库，不能归还\n`
+      );
+    }
+    if (Array.isArray(consumedList) && consumedList.length > 0) {
+      window.$message?.error(
+        `异常提醒：\n${(consumedList as any[])
+          .map((d: any) => `${d.name} (${d.rfid})`)
+          .join('\n')} 耗材已消耗，不能归还\n`
+      );
+    }
+    if (Array.isArray(usedReturnList) && usedReturnList.length > 0) {
+      window.$message?.error(
+        `异常提醒：\n${(usedReturnList as any[])
+          .map((d: any) => `${d.name} (${d.rfid})`)
+          .join('\n')} 耗材已作为消耗退回处理，不再归还\n`
       );
     }
   }

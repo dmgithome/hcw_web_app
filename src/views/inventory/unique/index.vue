@@ -12,7 +12,13 @@
       :grid-action-sm="12"
       @search="search"
       @reset="resetSearch"
-    />
+    >
+      <template #extra-actions>
+        <n-button size="medium" type="primary" secondary @click="onExport">
+          导出
+        </n-button>
+      </template>
+    </record-query-header-v2>
     <!-- 表格区域 -->
     <div class="mt-4 transparent-table">
       <n-data-table
@@ -39,7 +45,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { createTableHeader } from '@/composables/table-header';
 import { paginateSize } from '@/settings/table-paginate';
 // 引入 fetchInventoryList 方法
-import { fetchInventoryList } from '@/service/api/inventory';
+import { fetchInventoryList, exportInventoryListExcel } from '@/service/api/inventory';
 import { request } from '@/service/request';
 import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 
@@ -247,6 +253,16 @@ async function search() {
   const result = await fetchInventoryList(searchParams.value);
   pagination.value.totalItems = result.data!.total;
   inventoryList.value = result.data!.items;
+}
+
+// 导出当前筛选条件下的库存信息（唯一码模式，最多 5 万条）
+async function onExport() {
+  const payload = {
+    ...searchParams.value,
+    page: 1,
+    pagesize: 50000
+  };
+  await exportInventoryListExcel(payload as any);
 }
 
 function getSortOrder(columnKey: string) {

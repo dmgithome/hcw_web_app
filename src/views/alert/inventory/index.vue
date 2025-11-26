@@ -1,39 +1,39 @@
 <template>
-  <div>
-    <!-- 库存预警界面 -->
-    <div class="table-area">
-      <div style="margin-bottom: 1rem; display: flex; width: 100%; justify-content: space-between">
-        <!-- 描述 -->
-        <label class="mr-2" style="width: 5rem; color: #797979; display: block; width: 30%; font-size: 20px !important">
-          当前耗材库存不足: {{ tableData.length }} 种,耗材已申领: {{ appliedCount }} 种,未申领: {{ unappliedCount }} 种
-        </label>
-        <a
-          href="javascript:void(0)"
-          class="text-link"
-          style="
-            margin-left: 10px;
-            color: #2080f0;
-            text-decoration: underline;
-            --n-color-hover: #4098fc;
-            --n-text-color-hover: #4098fc;
-            font-size: 18px;
-          "
-          @click="jumpApplicationRecord"
-        >
-          申领记录
-        </a>
+  <div class="h-full flex flex-col">
+    <!-- 顶部统计与操作区，对齐记录查询页的卡片式布局 -->
+    <div class="transparent-card p-4 mb-4 rounded-xl flex items-center justify-between">
+      <div class="text-base text-[var(--hcw-text-secondary)] leading-relaxed">
+        当前耗材库存不足：
+        <span class="text-lg font-semibold text-[var(--hcw-accent)] mx-1">{{ tableData.length }}</span>
+        种，
+        耗材已申领：
+        <span class="text-lg font-semibold text-green-400 mx-1">{{ appliedCount }}</span>
+        种，未申领：
+        <span class="text-lg font-semibold text-red-400 mx-1">{{ unappliedCount }}</span>
+        种
       </div>
-      <div>
-        <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
-        <!-- 分页组件 -->
-        <TablePaginate
-          :total="pagination.totalItems"
-          :page-size="pagination.pageSize"
-          :current-page="pagination.currentPage"
-          @page-change="handlePageChange"
-        />
+      <div class="flex items-center gap-2">
+        <n-button type="primary" secondary size="medium" @click="onExport">
+          导出
+        </n-button>
+        <n-button quaternary size="medium" type="primary" @click="jumpApplicationRecord">
+          申领记录
+        </n-button>
       </div>
     </div>
+
+    <!-- 表格区域，复用透明表格样式 -->
+    <div class="flex-1 transparent-table">
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
+    </div>
+
+    <!-- 分页组件 -->
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
   </div>
 </template>
 
@@ -142,6 +142,77 @@ const search = async () => {
   }
 };
 
+// 导出当前库存预警明细（按当前页）
+const onExport = async () => {
+  if (!tableData.value.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[库存预警导出] 当前无可导出的数据');
+    return;
+  }
+
+  const headers = [
+    '序号',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '品牌',
+    '生产厂家',
+    '库存数量',
+    '库存预警值',
+    '预警状态'
+  ];
+
+  const statusLabelMap: Record<string, string> = {
+    applied: '缺货已申领',
+    unapplied: '缺货未申领',
+    normal: '库存正常'
+  };
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows = tableData.value.map((item: any, index: number) => [
+    index + 1,
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.brand ?? '',
+    item.manufacturer ?? '',
+    item.number ?? '',
+    item.safeStockQuantity ?? '',
+    statusLabelMap[String(item.status)] ?? item.status ?? ''
+  ]);
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `库存预警_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
+};
+
 function jumpApplicationRecord() {
   emit('apply-stock', { type: 'record_apply', isRecordValue: 7 });
 }
@@ -155,12 +226,4 @@ function handleApplyStock(row: Record<string, any>) {
 const emit = defineEmits(['apply-stock']);
 </script>
 
-<style scoped>
-.query-area {
-  margin-bottom: 20px;
-}
-
-.table-area {
-  margin-top: 20px;
-}
-</style>
+<style scoped></style>

@@ -317,7 +317,17 @@ const debouncedProcess = debounce(async () => {
     const batch = Array.from(pendingEPCs.value);
     if (batch.length === 0) return;
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: batch });
-    const list = data?.takeList || [];
+    if (!data) return;
+
+    const {
+      notInStockList = [],
+      inStockList = [],
+      takenList = [],
+      consumedList = [],
+      usedReturnList = []
+    } = data as any;
+
+    const list = (inStockList as any[]) || [];
     if (list.length > 0) {
       const items = list
         .map((item: any) => ({
@@ -337,16 +347,23 @@ const debouncedProcess = debounce(async () => {
         .filter(newItem => !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid));
       returnData.value.push(...items);
     }
-    // 取用模式的异常汇总：returnList（已取用）、notInStockData、errorData
-    const modeConflicts = Array.isArray(data?.returnList)
-      ? (data!.returnList as any[]).map(it => `${it.name ?? ''} (${it.rfid ?? ''})`).filter(Boolean)
+    // 取用模式的异常汇总：
+    // takenList（已在取用流程中）、notInStockList、consumedList / usedReturnList 归为 errorData
+    const modeConflicts = Array.isArray(takenList)
+      ? (takenList as any[]).map(it => `${it.name ?? ''} (${it.rfid ?? ''}) 已在取用流程中，不能重复取用`)
       : [];
-    const notInStock = Array.isArray(data?.notInStockData) ? data!.notInStockData : [];
-    const errorArr = Array.isArray(data?.errorData)
-      ? (data!.errorData as any[]).map(it =>
-          typeof it === 'string' ? it : `${it?.name ?? ''} (${it?.rfid ?? it?.code ?? ''})`
-        )
-      : [];
+    const notInStock = Array.isArray(notInStockList) ? (notInStockList as string[]) : [];
+    const errorArr: string[] = [];
+    if (Array.isArray(consumedList)) {
+      (consumedList as any[]).forEach(it =>
+        errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能取用`)
+      );
+    }
+    if (Array.isArray(usedReturnList)) {
+      (usedReturnList as any[]).forEach(it =>
+        errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 为消耗退回记录，不作为取用对象`)
+      );
+    }
     // 批处理阶段仅累加异常，不立即弹窗，等盘点结束统一展示
     if (modeConflicts.length || notInStock.length || errorArr.length) {
       modeConflicts.forEach(s => exceptionBuffer.value.modeConflicts.add(s));

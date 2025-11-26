@@ -119,6 +119,7 @@
 import { ref, onMounted, onUnmounted, watch, computed, onActivated, onDeactivated } from 'vue';
 import { useMessage } from 'naive-ui';
 import { debounce } from 'lodash';
+import dayjs from 'dayjs';
 import { Dialog } from '@/views/management/return/component/dialog.vue';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
@@ -276,9 +277,20 @@ const debouncedProcess = debounce(async () => {
     const batch = Array.from(pendingEPCs.value);
     if (batch.length === 0) return;
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: batch });
-    const list = data?.takeList || [];
-    if (list.length > 0) {
-      const items = list
+    if (!data) return;
+
+    const {
+      notInStockList = [],
+      inStockList = [],
+      takenList = [],
+      consumedList = [],
+      usedReturnList = []
+    } = data as any;
+
+    // 允许退库：在库 + 消耗退回
+    const allowedList = [...(inStockList as any[]), ...(usedReturnList as any[])];
+    if (allowedList.length > 0) {
+      const items = allowedList
         .map((item: any) => ({
           rfid: item.rfid,
           id: item.id,
@@ -296,14 +308,21 @@ const debouncedProcess = debounce(async () => {
         .filter(newItem => !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid));
       returnData.value.push(...items);
     }
-    const notInStock = Array.isArray(data?.notInStockData) ? data!.notInStockData : [];
-    const errorArr = Array.isArray(data?.errorData)
-      ? (data!.errorData as any[]).map(it =>
-          typeof it === 'string' ? it : `${it?.name ?? ''} (${it?.rfid ?? it?.code ?? ''})`
-        )
-      : [];
-    notInStock.forEach(s => exceptionBuffer.value.notInStockData.add(String(s)));
-    errorArr.forEach(s => exceptionBuffer.value.errorData.add(s));
+
+    // 未入库 → 独立分组
+    (notInStockList as string[]).forEach(rfid =>
+      exceptionBuffer.value.notInStockData.add(`${rfid} 未入库，不能退库`)
+    );
+    // 取用未归还 → 不可退库
+    (takenList as any[]).forEach(it =>
+      exceptionBuffer.value.modeConflicts.add(
+        `${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还，应先归还再退库`
+      )
+    );
+    // 已消耗 → 异常耗材
+    (consumedList as any[]).forEach(it =>
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能退库`)
+    );
   } catch (e) {
     console.error('处理失败:', e);
   } finally {

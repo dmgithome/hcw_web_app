@@ -1,22 +1,28 @@
 <template>
-  <div>
-    <!-- 越权取用界面 -->
-    <div class="table-area">
-      <div>
-        <!-- 描述 -->
-        <label class="mr-2" style="width: 5rem; color: #797979; font-size: 20px !important">
-          越权取用数量：{{ tableData.length }}
-        </label>
+  <div class="h-full flex flex-col">
+    <!-- 顶部统计与操作区，收敛到统一卡片布局 -->
+    <div class="transparent-card p-4 mb-4 rounded-xl flex items-center justify-between">
+      <div class="text-base text-[var(--hcw-text-secondary)] leading-relaxed">
+        越权取用数量：
+        <span class="text-lg font-semibold text-red-400 mx-1">{{ tableData.length }}</span>
+        条
       </div>
-      <n-data-table :columns="columns" :data="tableData" />
-      <!-- 分页组件 -->
-      <TablePaginate
-        :total="pagination.totalItems"
-        :page-size="pagination.pageSize"
-        :current-page="pagination.currentPage"
-        @page-change="handlePageChange"
-      />
+      <n-button type="primary" secondary size="medium" @click="onExport">导出</n-button>
     </div>
+
+    <!-- 表格区域，使用统一透明表格样式 -->
+    <div class="flex-1 transparent-table">
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
+    </div>
+
+    <!-- 分页组件 -->
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
+
     <HandleDialog
       v-model:visible="dialogVisible"
       :row-data="currentRow"
@@ -174,14 +180,80 @@ const handleDialogSubmit = async (formData: { id: number; handlingMethod: string
 const handleCancel = () => {
   dialogVisible.value = false;
 };
+
+// 导出当前页的越权预警明细
+const onExport = async () => {
+  if (!tableData.value.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[越权预警导出] 当前无可导出的数据');
+    return;
+  }
+
+  const headers = [
+    '序号',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '品牌',
+    '单位',
+    '唯一码',
+    '批号',
+    '生产厂家',
+    '操作人',
+    '处理方式'
+  ];
+
+  const handlingMap: Record<string, string> = {
+    negotiateReturn: '协商退回',
+    thisTimeAllowed: '本次允许'
+  };
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows = tableData.value.map((item: any, index: number) => [
+    index + 1,
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.brand ?? '',
+    item.unit ?? '',
+    item.rfid ?? '',
+    item.batch ?? '',
+    item.manufacturer ?? '',
+    item.user?.name ?? '',
+    handlingMap[String(item.handlingMethod)] ?? item.handlingMethod ?? ''
+  ]);
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `越权预警_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
+};
 </script>
 
-<style scoped>
-.query-area {
-  margin-bottom: 20px;
-}
-
-.table-area {
-  margin-top: 20px;
-}
-</style>
+<style scoped></style>

@@ -238,12 +238,18 @@ const handleSearch = async () => {
     });
 
     if (data) {
-      // 处理返回的数据
-      const { takeList, errorData, notInStockData, returnList } = data;
+      const {
+        notInStockList = [],
+        inStockList = [],
+        takenList = [],
+        consumedList = [],
+        usedReturnList = []
+      } = data as any;
 
-      // 处理正常的退库数据（照抄取用对话框实现）
-      if (takeList && takeList.length > 0) {
-        const normalized = takeList.map((item: any) => ({
+      // 处理正常的退库数据：仅允许 inStock + usedReturn
+      const allowedList = [...(inStockList as any[]), ...(usedReturnList as any[])];
+      if (allowedList.length > 0) {
+        const normalized = allowedList.map((item: any) => ({
           id: Number(item.id),
           rfid: String(item.rfid),
           number: 1,
@@ -274,27 +280,28 @@ const handleSearch = async () => {
         }
       }
       // 处理异常清单（与无单入库一致：弹窗一次性展示明细）
-      if (returnList && returnList.length > 0) {
-        // 取用未归还/不在库 → 不可退库
-        const lines = returnList.map(
-          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还，不能退库`
+      if (Array.isArray(takenList) && takenList.length > 0) {
+        // 取用未归还 → 不可退库
+        const lines = takenList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还，应先归还再退库`
         );
         pushException({ mode: 'conflict', lines });
       }
-      if (Array.isArray(notInStockData) && notInStockData.length > 0) {
-        const lines = notInStockData.map(rfid => `${rfid} 未入库，不能退库`);
+      if (Array.isArray(notInStockList) && notInStockList.length > 0) {
+        const lines = notInStockList.map((rfid: string) => `${rfid} 未入库，不能退库`);
         pushException({ mode: 'error', lines });
       }
-      if (Array.isArray(errorData) && errorData.length > 0) {
-        // errordata：已消耗 / 消耗退回，不可退库
-        const lines = errorData.map(rfid => `${rfid} 已消耗/消耗退回，不能退库`);
+      if (Array.isArray(consumedList) && consumedList.length > 0) {
+        const lines = consumedList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已消耗，不能退库`
+        );
         pushException({ mode: 'error', lines });
       }
       // 如存在任意异常，立即打开弹窗一次性展示
       if (
-        (returnList && returnList.length > 0) ||
-        (Array.isArray(notInStockData) && notInStockData.length > 0) ||
-        (Array.isArray(errorData) && errorData.length > 0)
+        (Array.isArray(takenList) && takenList.length > 0) ||
+        (Array.isArray(notInStockList) && notInStockList.length > 0) ||
+        (Array.isArray(consumedList) && consumedList.length > 0)
       ) {
         exceptionSummary.value = {
           modeConflicts: Array.from(exceptionBuffer.value.modeConflicts),
@@ -304,10 +311,10 @@ const handleSearch = async () => {
       }
       // 如果没有任何有效数据
       if (
-        (!takeList || takeList.length === 0) &&
-        (!returnList || returnList.length === 0) &&
-        (!errorData || errorData.length === 0) &&
-        (!notInStockData || notInStockData.length === 0)
+        allowedList.length === 0 &&
+        (!Array.isArray(takenList) || takenList.length === 0) &&
+        (!Array.isArray(notInStockList) || notInStockList.length === 0) &&
+        (!Array.isArray(consumedList) || consumedList.length === 0)
       ) {
         message.error('未找到对应的耗材信息');
       }

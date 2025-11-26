@@ -385,31 +385,49 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
       return;
     }
     const { data, error } = await (async () => {
-      // 添加300ms延迟
+      // 添加300ms延迟，等待标签采集稳定
       await new Promise(resolve => setTimeout(resolve, 300));
       return getConsumeOrReturnConsumablesByBarcodeApi({ dataList: inStockCabinet.value[MAC].RFID });
     })();
-    if (error) {
+    if (error || !data) {
       return;
     }
-    const { notInStockData, errorData, returnList, takeList } = data as any;
-    // 异常聚合：入库场景下，未入库是正常可上架；error/return 归入异常
-    if (Array.isArray(errorData)) errorData.forEach((s: any) => exceptionBuffer.value.errorData.add(String(s)));
-    if (Array.isArray(returnList))
-      returnList.forEach((it: any) => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
-    if (Array.isArray(takeList) && takeList.length > 0) {
-      takeList.forEach((it: any) =>
-        exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`)
-      );
-    }
-    // 这些数据需要获取耗材信息
-    if (notInStockData.length > 0) {
-      // 将数组转换成字符串，用逗号分隔
-      const RFIDString = notInStockData.join(',');
+
+    const {
+      notInStockList = [],
+      inStockList = [],
+      takenList = [],
+      consumedList = [],
+      usedReturnList = []
+    } = data as any;
+
+    // 异常聚合：无单入库仅允许 notInStock，其他状态全部归为异常提示
+    inStockList.forEach((it: any) =>
+      exceptionBuffer.value.errorData.add(
+        `${it?.name ?? ''} (${it?.rfid ?? ''}) 已在耗材屋库存中，无法重复入库`
+      )
+    );
+    takenList.forEach((it: any) =>
+      exceptionBuffer.value.modeConflicts.add(
+        `${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还状态，不能入库`
+      )
+    );
+    consumedList.forEach((it: any) =>
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能入库`)
+    );
+    usedReturnList.forEach((it: any) =>
+      exceptionBuffer.value.errorData.add(
+        `${it?.name ?? ''} (${it?.rfid ?? ''}) 为消耗退回记录，不走无单入库`
+      )
+    );
+
+    // 仅对 notInStockList 走 SPD 查询并加入待上架列表
+    if (notInStockList.length > 0) {
+      const RFIDString = notInStockList.join(',');
 
       const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString);
       if (spdError) {
-        notInStockData.forEach((rfid: string) =>
+        notInStockList.forEach((rfid: string) =>
           exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`)
         );
         return;
@@ -434,11 +452,11 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
           }
         });
       } else {
-        notInStockData.forEach((rfid: string) =>
+        notInStockList.forEach((rfid: string) =>
           exceptionBuffer.value.errorData.add(`${rfid} ${spdMsg || '未获取到 SPD 耗材信息'}`)
         );
       }
-    } else if (notInStockData.length === 0) {
+    } else {
       message.info(`暂无要上架入库的耗材信息！`);
       // speakText(`暂无要上架入库的耗材信息！`);
     }
@@ -516,19 +534,35 @@ const debouncedProcess = debounce(async () => {
     const batch = Array.from(pendingEPCs.value);
     if (batch.length === 0) return;
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: batch });
+    if (!data) return;
 
-    const notInStock = Array.isArray(data?.notInStockData) ? (data!.notInStockData as string[]) : [];
-    const errorArr = Array.isArray(data?.errorData) ? (data!.errorData as any[]) : [];
-    const returnArr = Array.isArray(data?.returnList) ? (data!.returnList as any[]) : [];
-    const takeArr = Array.isArray((data as any)?.takeList) ? ((data as any).takeList as any[]) : [];
+    const notInStock = Array.isArray((data as any)?.notInStockList)
+      ? ((data as any).notInStockList as string[])
+      : [];
+    const inStockArr = Array.isArray((data as any)?.inStockList) ? ((data as any).inStockList as any[]) : [];
+    const takenArr = Array.isArray((data as any)?.takenList) ? ((data as any).takenList as any[]) : [];
+    const consumedArr = Array.isArray((data as any)?.consumedList) ? ((data as any).consumedList as any[]) : [];
+    const usedReturnArr = Array.isArray((data as any)?.usedReturnList) ? ((data as any).usedReturnList as any[]) : [];
 
-    // 情况一（批量）：已入库耗材 → 聚合到会话缓冲（不立即弹窗，等待盘点结束统一展示）
-    takeArr.forEach(it =>
-      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已入库，无法重复入库`)
+    // 情况一（批量）：已在库 / 取用未归还 / 已消耗 / 消耗退回 → 聚合到会话缓冲
+    inStockArr.forEach(it =>
+      exceptionBuffer.value.errorData.add(
+        `${it?.name ?? ''} (${it?.rfid ?? ''}) 已在耗材屋库存中，无法重复入库`
+      )
     );
-    // 其它异常记录到会话摘要
-    errorArr.forEach(it => exceptionBuffer.value.errorData.add(String(typeof it === 'string' ? it : it?.rfid || '')));
-    returnArr.forEach(it => exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''})`));
+    takenArr.forEach(it =>
+      exceptionBuffer.value.modeConflicts.add(
+        `${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还状态，不能入库`
+      )
+    );
+    consumedArr.forEach(it =>
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能入库`)
+    );
+    usedReturnArr.forEach(it =>
+      exceptionBuffer.value.errorData.add(
+        `${it?.name ?? ''} (${it?.rfid ?? ''}) 为消耗退回记录，不走无单入库`
+      )
+    );
 
     // notInStock → 查询 SPD 明细后入表
     if (notInStock.length > 0) {
@@ -582,29 +616,52 @@ const handleSearch = async () => {
     const currentBarcode = searchBarcode.value;
     searchBarcode.value = ''; // 清空输入框以便下次扫码
 
-    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-      dataList: [currentBarcode]
-    });
+    const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: [currentBarcode] });
 
     if (data) {
-      if (Array.isArray(data.takeList) && data.takeList.length > 0) {
-        // 情况一：已入库 → 聚合到弹窗
-        const lines = data.takeList.map(
-          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已入库，无法重复入库`
+      const {
+        notInStockList = [],
+        inStockList = [],
+        takenList = [],
+        consumedList = [],
+        usedReturnList = []
+      } = data as any;
+
+      // 情况一：已在耗材屋库存中 → 不允许重复入库
+      if (Array.isArray(inStockList) && inStockList.length > 0) {
+        const lines = inStockList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已在耗材屋库存中，无法重复入库`
         );
         pushException({ mode: 'error', lines, openNow: true });
         return;
       }
-      if (Array.isArray(data.returnList) && data.returnList.length > 0) {
-        const lines = data.returnList.map(
-          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已出库/未归还`
+      // 取用未归还 → 不能入库
+      if (Array.isArray(takenList) && takenList.length > 0) {
+        const lines = takenList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还状态，不能入库`
         );
         pushException({ mode: 'conflict', lines, openNow: true });
         return;
       }
-      if (Array.isArray(data.errorData) && data.errorData.length > 0) {
-        const lines = data.errorData.map((rfid: any) => `${rfid ?? currentBarcode} 异常数据`);
+      // 已消耗 / 消耗退回 → 视为异常
+      if (Array.isArray(consumedList) && consumedList.length > 0) {
+        const lines = consumedList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已消耗，不能入库`
+        );
         pushException({ mode: 'error', lines, openNow: true });
+        return;
+      }
+      if (Array.isArray(usedReturnList) && usedReturnList.length > 0) {
+        const lines = usedReturnList.map(
+          (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 为消耗退回记录，不走无单入库`
+        );
+        pushException({ mode: 'error', lines, openNow: true });
+        return;
+      }
+
+      // 仅当 status = notInStock 时，才调用 SPD 接口查询耗材详细信息
+      if (!Array.isArray(notInStockList) || notInStockList.length === 0) {
+        message.error('未找到对应的耗材信息');
         return;
       }
 

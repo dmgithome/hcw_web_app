@@ -1,30 +1,54 @@
 <template>
-  <div>
-    <!-- 内容显示区域 -->
-    <div class="table-area">
-      <div>
-        <!-- 描述 -->
-        <label class="mr-2" style="width: 5rem; color: #797979; font-size: 20px !important">
-          未归还耗材数：{{ pagination.totalItems }} 个
-        </label>
+  <div class="h-full flex flex-col">
+    <!-- 搜索框区域：使用统一的记录查询头组件 -->
+    <record-query-header-v2
+      :model="searchParams"
+      :fields="headerFields"
+      class="transparent-card"
+      :date-config="{ shortcuts: true }"
+      @search="search"
+      @reset="resetSearch"
+    >
+      <template #extra-actions>
+        <n-button type="primary" secondary size="medium" @click="onExport">
+          导出
+        </n-button>
+        <n-button size="medium" @click="refreshTable">
+          刷新
+        </n-button>
+      </template>
+    </record-query-header-v2>
+
+    <!-- 顶部统计描述，使用统一卡片样式 -->
+    <div class="transparent-card p-4 mb-4 rounded-xl flex items-center">
+      <div class="text-base text-[var(--hcw-text-secondary)] leading-relaxed">
+        未归还耗材数：
+        <span class="text-lg font-semibold text-yellow-400 mx-1">{{ pagination.totalItems }}</span>
+        个
       </div>
-      <n-data-table :columns="columns" :data="tableData" />
-      <!-- 分页组件 -->
-      <TablePaginate
-        :total="pagination.totalItems"
-        :page-size="pagination.pageSize"
-        :current-page="pagination.currentPage"
-        @page-change="handlePageChange"
-      />
     </div>
+
+    <!-- 表格区域，复用透明表格样式 -->
+    <div class="flex-1 transparent-table">
+      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
+    </div>
+
+    <!-- 分页组件 -->
+    <TablePaginate
+      :total="pagination.totalItems"
+      :page-size="pagination.pageSize"
+      :current-page="pagination.currentPage"
+      @page-change="handlePageChange"
+    />
   </div>
 </template>
 
 <script setup lang="tsx">
-import { ref, h, onMounted } from 'vue';
-import { NForm, NInput, NButton, NSelect, NDataTable, NDatePicker } from 'naive-ui';
+import { ref, onMounted } from 'vue';
+import { NButton, NDataTable } from 'naive-ui';
 import dayjs from 'dayjs';
 import TablePaginate from '@/components/common/table-paginate.vue';
+import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchTimeoutUnreturnedConsumables } from '@/service/api/warning';
 import { fetchUserSelectData } from '@/service/api/system';
@@ -43,7 +67,7 @@ interface SearchParams {
    */
   name: string | null;
   /** 用户ID */
-  userID?: number | null;
+  userID: number | null;
   /**
    * 唯一码
    */
@@ -61,6 +85,47 @@ const searchParams = ref<SearchParams>({
   rfid: null,
   date: null
 });
+
+// 查询头字段配置，对齐记录查询组件格式
+const headerFields = ref<any[]>([
+  {
+    label: '取用货柜',
+    prop: 'cabinetID',
+    type: 'select',
+    options: [] as any[],
+    filterable: true,
+    virtual: true,
+    lg: 3
+  },
+  {
+    label: '耗材名称',
+    prop: 'name',
+    type: 'input',
+    lg: 3
+  },
+  {
+    label: '取用人',
+    prop: 'userID',
+    type: 'select',
+    options: [] as any[],
+    filterable: true,
+    virtual: true,
+    lg: 3
+  },
+  {
+    label: '唯一码',
+    prop: 'rfid',
+    type: 'input',
+    lg: 3
+  },
+  {
+    label: '取用时间',
+    prop: 'date',
+    type: 'daterange',
+    lg: 3
+  }
+]);
+
 // 取用人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 const fetchUserOptions = async () => {
@@ -68,21 +133,26 @@ const fetchUserOptions = async () => {
     const response = await fetchUserSelectData();
     if (response.data && Array.isArray(response.data)) {
       userOptions.value = response.data;
+      headerFields.value[2].options = response.data as any;
     }
   } catch (error) {
     console.error('获取用户数据失败:', error);
   }
 };
 // 取用货柜选项
-const cabinetOptions = ref<CabinetManagement.CabinetSelectData[]>([]);
+const cabinetOptions = ref<any[]>([]);
 
-// 定义获取货柜选项方法
+// 定义获取货柜选项方法，并转换为 label/value 结构以适配 NSelect
 const fetchCabinetOptions = async () => {
   try {
     const response = await fetchCabinetSelectData();
 
     if (response.data && Array.isArray(response.data)) {
-      cabinetOptions.value = response.data;
+      cabinetOptions.value = response.data.map((item: any) => ({
+        label: item.name,
+        value: item.id
+      }));
+      headerFields.value[0].options = cabinetOptions.value as any;
     }
   } catch (error) {
     console.error('获取货柜数据失败:', error);
@@ -169,29 +239,11 @@ const resetSearch = () => {
   searchParams.value = {
     cabinetID: null,
     name: null,
+    userID: null,
     rfid: null,
     date: null
   };
   search();
-};
-
-// 处理今天操作
-const handleToday = () => {
-  const today = new Date().getTime();
-  searchParams.value.date = [today, today];
-};
-
-// 处理昨天操作
-const handleYesterday = () => {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  searchParams.value.date = [yesterday.getTime(), yesterday.getTime()];
-};
-
-// 禁用未来日期函数
-const disableFutureDate = (timestamp: number) => {
-  const today = new Date().setHours(0, 0, 0, 0);
-  return timestamp > today;
 };
 
 // 添加刷新表格的方法
@@ -199,14 +251,73 @@ const refreshTable = () => {
   console.log('执行表格刷新逻辑');
   search();
 };
+
+// 导出当前页的取用未归还预警明细
+const onExport = async () => {
+  if (!tableData.value.length) {
+    // eslint-disable-next-line no-console
+    console.warn('[取用未归还预警导出] 当前无可导出的数据');
+    return;
+  }
+
+  const headers = [
+    '序号',
+    '耗材子编码',
+    '耗材名称',
+    '规格型号',
+    '生产厂家',
+    '唯一码',
+    '批号',
+    '取用人',
+    '取用时间',
+    '取用货柜'
+  ];
+
+  const escapeCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const rows = tableData.value.map((item: any, index: number) => [
+    index + 1,
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.manufacturer ?? '',
+    item.rfid ?? '',
+    item.batch ?? '',
+    item.user?.name ?? '',
+    item.time ?? '',
+    item.cabinetName ?? ''
+  ]);
+
+  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const yyyy = now.getFullYear();
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const HH = pad(now.getHours());
+  const MM = pad(now.getMinutes());
+  const SS = pad(now.getSeconds());
+  const filename = `取用未归还预警_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
+};
 </script>
 
-<style scoped>
-.query-area {
-  margin-bottom: 20px;
-}
-
-.table-area {
-  margin-top: 20px;
-}
-</style>
+<style scoped></style>

@@ -369,7 +369,7 @@ const loadingVisible = computed({
   set: (val: boolean) => inventoryStore.setLoadingVisibility(val)
 });
 const currentRFIDCount = computed(() => inventoryStore.currentRFIDCount);
-const currentUserId = computed(() => authStore.userInfo.userId);
+const currentUserId = computed(() => authStore.userInfo?.userId ?? '');
 
 watch(showDrawer, (newVal: any) => {
   if (!newVal) {

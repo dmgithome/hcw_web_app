@@ -156,12 +156,17 @@ const handleSearch = async () => {
     });
 
     if (data) {
-      // 处理返回的数据
-      const { takeList, errorData, notInStockData, returnList } = data;
+      const {
+        notInStockList = [],
+        inStockList = [],
+        takenList = [],
+        consumedList = [],
+        usedReturnList = []
+      } = data as any;
 
-      // 处理正常的归还数据（归还页应使用 returnList）
-      if (returnList && returnList.length > 0) {
-        const newItems = returnList
+      // 处理正常的归还数据：仅允许 taken（取用未归还）
+      if (takenList && (takenList as any[]).length > 0) {
+        const newItems = (takenList as any[])
           .map((item: any) => ({
             ...item,
             cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
@@ -182,23 +187,26 @@ const handleSearch = async () => {
         }
       }
       // 处理异常数据提醒
-      if (errorData && errorData.length > 0) {
-        message.warning(`发现 ${errorData.length} 个异常耗材`);
+      if (Array.isArray(notInStockList) && notInStockList.length > 0) {
+        message.warning(`发现 ${notInStockList.length} 个未入库记录，不能归还`);
       }
-      if (notInStockData && notInStockData.length > 0) {
-        message.warning(`发现 ${notInStockData.length} 个未入库耗材`);
+      if (Array.isArray(inStockList) && inStockList.length > 0) {
+        message.warning(`发现 ${inStockList.length} 个已在耗材屋的耗材，无需归还`);
       }
-      // 归还页的模式冲突：出现 takeList 表示耗材未被取用，无法归还
-      if (takeList && takeList.length > 0) {
-        const names = takeList.map((d: any) => `${d.name ?? ''} (${d.rfid ?? ''})`).join('\n');
-        message.error(`异常提醒：\n${names} 耗材未被取用，暂时无法进行归还操作`);
+      if (Array.isArray(consumedList) && consumedList.length > 0) {
+        message.warning(`发现 ${consumedList.length} 个已消耗耗材，不能归还`);
       }
+      if (Array.isArray(usedReturnList) && usedReturnList.length > 0) {
+        message.warning(`发现 ${usedReturnList.length} 个已作为消耗退回处理的耗材，不再归还`);
+      }
+
       // 如果没有任何有效数据
       if (
-        (!takeList || takeList.length === 0) &&
-        (!returnList || returnList.length === 0) &&
-        (!errorData || errorData.length === 0) &&
-        (!notInStockData || notInStockData.length === 0)
+        (!takenList || takenList.length === 0) &&
+        (!notInStockList || notInStockList.length === 0) &&
+        (!inStockList || inStockList.length === 0) &&
+        (!consumedList || consumedList.length === 0) &&
+        (!usedReturnList || usedReturnList.length === 0)
       ) {
         message.error('未找到对应的耗材信息');
       }

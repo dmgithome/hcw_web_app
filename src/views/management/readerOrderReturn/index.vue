@@ -216,11 +216,7 @@ import { useInventoryStore } from '@/store/modules/inventory';
 import LocationSelect from '@/components/location/LocationSelect.vue';
 import { normalizeEpc } from '@/utils/epc';
 import type { ManagementOutbound } from '~/src/typings/stock';
-import {
-  getHasOrderReturnDetailApi,
-  getConsumeOrReturnConsumablesByBarcodeApi,
-  submitHasOrderReturnApi
-} from '~/src/service'; // 导入API函数
+import { getHasOrderReturnDetailApi, getConsumeOrReturnConsumablesByBarcodeApi, submitHasOrderReturnApi } from '~/src/service'; // 导入API函数
 import { useSystemStore, useMqttStore, useDeviceStore, useAuthStore } from '~/src/store'; // 导入store
 
 const inventoryStore = useInventoryStore();
@@ -241,6 +237,10 @@ type orderItem = {
     name: string;
   };
   status?: boolean; // 耗材状态 true:已获取；false:未获取
+};
+type RfidMapValue = {
+  tabKey: string;
+  orderNo: string;
 };
 
 const props = defineProps({
@@ -319,6 +319,8 @@ const scannerInput = ref('');
 const scannerInputRef = ref<HTMLInputElement>();
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
+// rfid -> 退库单信息映射，用于统一匹配逻辑
+const rfidMap = ref<Map<string, RfidMapValue>>(new Map());
 
 // 带退库单数据
 const formData = ref<{
@@ -380,6 +382,7 @@ const fetchReturnOrderDetail = async (type?: string) => {
     tabDataMap.value = {};
     activeTab.value = '';
     formData.value.items = [];
+    rfidMap.value = new Map();
 
     const response = await getHasOrderReturnDetailApi(type ? type : 'get');
     if (response && response.orders && response.orders.length > 0) {
@@ -414,18 +417,28 @@ const fetchReturnOrderDetail = async (type?: string) => {
           name: tabKey
         });
 
+        // 统一构造明细数组，后续可复用
+        const mappedItems: orderItem[] = order.items.map((item: { cabinet: { name: any } }) => ({
+          ...item,
+          cabinet: { name: item.cabinet?.name || '未知货柜' },
+          status: false // 初始状态为未获取
+        }));
+
         // 设置标签页数据
         tabDataMap.value[tabKey] = {
           orderNo: order.orderNo,
           orderType: 'hasOrder',
           reason: order.reason || 'other',
           time: order.createAt,
-          items: order.items.map((item: { cabinet: { name: any } }) => ({
-            ...item,
-            cabinet: { name: item.cabinet?.name || '未知货柜' },
-            status: false // 初始状态为未获取
-          }))
+          items: mappedItems
         };
+
+        // 建立 rfid -> 退库单 的索引，RFID 盘点和扫码都统一走这里
+        mappedItems.forEach(item => {
+          if (item.rfid) {
+            rfidMap.value.set(item.rfid, { tabKey, orderNo: order.orderNo });
+          }
+        });
       });
 
       // 设置默认激活的标签页为第一个
@@ -522,7 +535,50 @@ const handleTabChange = (value: string) => {
   }
 };
 
-// 定义表格列
+// 标记某个唯一码对应的耗材为“已退库”
+function markItemAsReturned(rfid: string, payload?: { id?: number; cabinetID?: number }) {
+  const mapped = rfidMap.value.get(rfid);
+  if (!mapped) {
+    // 未在任何退库单中，先记录，盘点结束后统一提示
+    unknownRFIDs.value.add(rfid);
+    return;
+  }
+
+  const { tabKey } = mapped;
+  const tab = tabDataMap.value[tabKey];
+  if (!tab) {
+    unknownRFIDs.value.add(rfid);
+    return;
+  }
+
+  const patchItems = (items: orderItem[]) => {
+    const index = items.findIndex(i => i.rfid === rfid);
+    if (index === -1) return;
+
+    const original = items[index];
+    // 已标记为已退库则直接返回，避免重复操作
+    if (original.status) return;
+
+    const updated: orderItem = {
+      ...original,
+      status: true,
+      id: payload?.id ?? original.id,
+      cabinetID: payload?.cabinetID ?? original.cabinetID
+    };
+
+    // 将已匹配耗材移动到列表顶部，视觉反馈更明显
+    items.splice(index, 1);
+    items.unshift(updated);
+  };
+
+  // 更新对应退库单中的明细
+  patchItems(tab.items);
+  // 当前激活的标签页如是同一单，同步更新右侧展示数据
+  if (activeTab.value === tabKey) {
+    patchItems(formData.value.items);
+  }
+}
+
 const debouncedProcess = debounce(async (MAC: string) => {
   try {
     // 标记当前货柜已停止盘点，避免重复处理
@@ -533,80 +589,88 @@ const debouncedProcess = debounce(async (MAC: string) => {
     // 获取货柜ID
     const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
     if (!cabinetID) {
-      message.error(`未找到对应的货柜ID`);
+      message.error('未找到对应的货柜ID');
       return;
     }
 
-    // 如果没有扫描到RFID标签，则不处理
-    // if (!inventoryData.value[MAC]?.RFID || inventoryData.value[MAC].RFID.length === 0) {
-    //   console.log("未扫描到RFID标签，不处理");
-    //   return;
-    // }
+    const rfids = inventoryData.value[MAC]?.RFID || [];
+    // 没有扫描到 RFID 标签则直接返回
+    if (!rfids.length) return;
 
     // 调用API获取RFID对应的耗材信息（统一走条码解析）
     const response = await getConsumeOrReturnConsumablesByBarcodeApi({
-      dataList: inventoryData.value[MAC].RFID
+      dataList: rfids
     });
 
     // 处理API返回的耗材数据
     if (response && response.data) {
-      // 获取returnList中的耗材数据（退库场景）
-      const takeItems = response.data.takeList || [];
-      const errorItems = response.data.errorData || [];
-      const notInStockItems = response.data.notInStockData || [];
-      const returnItems = response.data.returnList || [];
+      const {
+        notInStockList = [],
+        inStockList = [],
+        takenList = [],
+        consumedList = [],
+        usedReturnList = []
+      } = response.data as any;
 
       const notInFormDataCodes: string[] = [];
-      const _rs = takeItems.forEach((item: any) => {
-        // 查找当前耗材是否在退库单中
-        const existingIndex = formData.value.items.findIndex(formItem => formItem.rfid === item.rfid);
-        if (existingIndex > -1) {
-          // 更新状态并移动到第一行
-          formData.value.items[existingIndex].status = true;
-          // 加一个id字段，用于记录该耗材的id
-          formData.value.items[existingIndex].id = item.id;
-          formData.value.items[existingIndex].cabinetID = item.cabinetID || cabinetID;
-          const [movedItem] = formData.value.items.splice(existingIndex, 1);
-          formData.value.items.unshift(movedItem);
-        } else {
-          // 记录不在退库单中的耗材院内码
-          notInFormDataCodes.push(item.rfid);
+
+      const handleReturnCandidate = (item: any) => {
+        const rfid = item.rfid;
+        if (!rfidMap.value.has(rfid)) {
+          // 不在任何有单退库单中
+          notInFormDataCodes.push(rfid);
+          unknownRFIDs.value.add(rfid);
+          return;
         }
-      });
+
+        // 命中退库单：按唯一码回写对应明细的状态
+        markItemAsReturned(rfid, {
+          id: item.id,
+          cabinetID: item.cabinetID || cabinetID
+        });
+      };
+
+      // 仅处理在 SPD 中处于可退库状态的标签（在库 + 消耗退回）
+      (inStockList as any[]).forEach(handleReturnCandidate);
+      (usedReturnList as any[]).forEach(handleReturnCandidate);
+
       // 记录异常情况
-      if (errorItems.length > 0) {
-        console.warn('发现异常数据:', errorItems);
-        message.warning(`异常耗材:${errorItems.join(', ')}`);
+      const warningParts: string[] = [];
+      if (notInFormDataCodes.length > 0) {
+        warningParts.push(`非本退库单耗材: ${notInFormDataCodes.join(', ')}`);
       }
-      // 循环结束后统一提示
-      if (notInFormDataCodes.length > 0 || notInStockItems.length > 0 || returnItems.length > 0) {
-        const warningParts: string[] = [];
-        if (notInFormDataCodes.length > 0) {
-          warningParts.push(`非本退库单耗材: ${notInFormDataCodes.join(', ')}`);
-        }
-        if (notInStockItems.length > 0) {
-          warningParts.push(`未入库耗材: ${notInStockItems.join(', ')}`);
-        }
-        if (returnItems.length > 0) {
-          warningParts.push(
-            `取用未归还耗材: ${returnItems
-              .map((item: any) => item.rfid)
-              .filter(Boolean)
-              .join(', ')}`
-          );
-        }
-        if (warningParts.length > 0) {
-          message.warning(warningParts.join('；'));
-        }
+      if (Array.isArray(notInStockList) && notInStockList.length > 0) {
+        warningParts.push(`未入库耗材: ${(notInStockList as string[]).join(', ')}`);
+      }
+      if (Array.isArray(takenList) && takenList.length > 0) {
+        warningParts.push(
+          `取用未归还耗材: ${(takenList as any[])
+            .map((item: any) => item.rfid)
+            .filter(Boolean)
+            .join(', ')}`
+        );
+      }
+      if (Array.isArray(consumedList) && consumedList.length > 0) {
+        warningParts.push(
+          `已消耗耗材: ${(consumedList as any[])
+            .map((item: any) => item.rfid)
+            .filter(Boolean)
+            .join(', ')}`
+        );
+      }
+      if (warningParts.length > 0) {
+        message.warning(warningParts.join('；'));
       }
     }
   } catch (e) {
     console.error('处理失败:', e);
   } finally {
     // 重置状态，准备下一次扫描
-    inventoryData.value[MAC].isStopInventory = false;
+    if (inventoryData.value[MAC]) {
+      inventoryData.value[MAC].isStopInventory = false;
+      inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
+    }
     EPCList.value = [];
-    inventoryData.value[MAC].RFID = []; // 仅清空当前货柜的RFID
     debouncedProcess.cancel();
     if (showModal.value) {
       showModal.value = false;
@@ -680,7 +744,8 @@ function handleMqttMessage() {
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
-  if (!isInputFocused.value && isInputFocused.value) {
+  // 与有单读码入库保持一致：仅在输入框未聚焦时接管扫码枪输入
+  if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
       if (scanBuffer.value.length > 0) {
@@ -725,94 +790,91 @@ const initInputReadonly = () => {
 const debouncedScannerHandler = debounce(async () => {
   if (!scannerInput.value) return;
 
-  if (!scannerInput.value) {
+  const currentBarcode = scannerInput.value;
+  scannerInput.value = ''; // 清空输入框以便下次扫码
+
+  if (!currentBarcode) {
     message.error('请输入院内码或条形码');
     return;
   }
 
-  // 新增自动清空逻辑
-  const currentBarcode = scannerInput.value;
-  scannerInput.value = ''; // 清空输入框以便下次扫码
-
-  // 检查format.value.status 中的状态是否为true
+  // 已经成功添加过的唯一码不再重复处理
   if (formData.value.items.find((item: any) => item.rfid === currentBarcode && item.status === true)) {
     message.warning(`${currentBarcode} 已添加，无需再次添加！`);
     return;
   }
 
   try {
-    // 调用扫码API
+    // 调用扫码API，兼容“唯一码/院内码解析为唯一码”的场景
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
       dataList: [currentBarcode]
     });
 
     if (data) {
-      // 处理返回的数据
-      const { takeList, errorData, notInStockData, returnList } = data;
+      const {
+        notInStockList = [],
+        inStockList = [],
+        takenList = [],
+        consumedList = [],
+        usedReturnList = []
+      } = data as any;
 
-      // 处理正常的退库数据
-      if (takeList && takeList.length > 0) {
-        // 我需要检查上述耗材是否在当前退库单中，将数据进行分类，在库保存到在库数组中_inStockList,不在库保存到不在库数组中_notInStockList
-        const _inStockList: any[] = [];
-        const _notInStockList: any[] = [];
+      // 处理正常的退库数据：仅允许 inStock + usedReturn，且必须在当前退库单中
+      const candidateList = [...(inStockList as any[]), ...(usedReturnList as any[])];
+      if (candidateList.length > 0) {
+        const _notInOrderList: string[] = [];
 
-        takeList.forEach((item: any) => {
-          const matchInOrder = formData.value.items?.find((orderItem: any) => orderItem.rfid === item.rfid);
-
-          if (matchInOrder) {
-            // 耗材在库，添加到_inStockList
-            _inStockList.push({
-              ...item
-            });
-          } else {
-            _notInStockList.push(item.rfid);
+        candidateList.forEach((item: any) => {
+          const rfid = item.rfid;
+          if (!rfidMap.value.has(rfid)) {
+            // 有库存记录但不在任何有单退库单中
+            _notInOrderList.push(rfid);
+            unknownRFIDs.value.add(rfid);
+            return;
           }
+
+          // 命中退库单，标记为已退库
+          markItemAsReturned(rfid, {
+            id: item.id,
+            cabinetID: item.cabinetID
+          });
         });
 
-        // 如果不在库数组中_notInStockList有数据，显示RFID提示用户
-        if (_notInStockList.length > 0) {
-          message.warning(`添加失败： ${_notInStockList.join(', ')} 耗材不在当前退库单中`);
-        }
-        // 如果在库数组_inStockList有数据，需要判断这些耗材在formatData 中的status 是否为true将原数据删除然后将这个耗材unshift到formatData 中
-        if (_inStockList.length > 0) {
-          _inStockList.forEach(item => {
-            // 判断是否已存在相同rfid且状态为true的耗材
-            const existingItem = formData.value.items.find(i => i.rfid === item.rfid && i.status === true);
-
-            if (existingItem) {
-              message.warning(`耗材 ${item.name} (RFID:${item.rfid}) 已添加，无需重复操作`);
-              return;
-            }
-            // 更新状态并重新添加以触发响应式更新
-            const newItem = { ...item, status: true };
-
-            // 先删除原有状态为false的条目
-            formData.value.items = formData.value.items.filter(i => i.rfid !== item.rfid);
-            // 添加新条目到数组开头
-            formData.value.items = [newItem, ...formData.value.items];
-          });
+        // 如果不在退库单中，统一提示
+        if (_notInOrderList.length > 0) {
+          message.warning(`添加失败： ${_notInOrderList.join(', ')} 耗材不在当前退库单中`);
         }
       }
 
       // 处理异常数据提醒
-      if (errorData && errorData.length > 0) {
-        message.warning(`耗材异常： ${errorData.join(', ')}`);
+      if (Array.isArray(notInStockList) && notInStockList.length > 0) {
+        message.warning(`耗材未入库，请先入库： ${(notInStockList as string[]).join(', ')}`);
       }
 
-      if (notInStockData && notInStockData.length > 0) {
-        message.warning(`耗材未入库，请先入库： ${notInStockData.join(', ')}`);
+      if (Array.isArray(takenList) && takenList.length > 0) {
+        message.warning(
+          `取用未归还耗材： ${(takenList as any[])
+            .map((it: any) => it.rfid)
+            .filter(Boolean)
+            .join(', ')}，应先归还再退库`
+        );
       }
 
-      if (returnList && returnList.length > 0) {
-        message.warning(`耗材已退库，无需再次退库${returnList.join(', ')}`);
+      if (Array.isArray(consumedList) && consumedList.length > 0) {
+        message.warning(
+          `已消耗耗材： ${(consumedList as any[])
+            .map((it: any) => it.rfid)
+            .filter(Boolean)
+            .join(', ')}，不能退库`
+        );
       }
 
       // 如果没有任何有效数据
       if (
-        (!takeList || takeList.length === 0) &&
-        (!returnList || returnList.length === 0) &&
-        (!errorData || errorData.length === 0) &&
-        (!notInStockData || notInStockData.length === 0)
+        candidateList.length === 0 &&
+        (!notInStockList || notInStockList.length === 0) &&
+        (!takenList || takenList.length === 0) &&
+        (!consumedList || consumedList.length === 0)
       ) {
         message.error('未找到对应的耗材信息');
       }
