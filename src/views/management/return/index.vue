@@ -1,83 +1,96 @@
 <template>
-  <div class="table-container mt-4 relative">
-    <div class="center-title">
-      <div class="stock-in">
-        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important; margin-top: -16px">无单退库</h1>
+  <div class="h-full flex flex-col">
+    <!-- 顶部操作区：与有单退库保持一致的卡片布局 -->
+    <div class="transparent-card p-4 mb-4 rounded-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h1 class="text-xl font-bold m-0 text-white" style="font-size: 24px">无单退库</h1>
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="text-white text-sm">退库原因:</span>
+            <n-select
+              v-model:value="returnReason"
+              :options="reasonOptions"
+              placeholder="请选择退库原因"
+              style="width: 180px"
+            />
+          </div>
+          <div class="flex items-center gap-2">
+            <n-tooltip v-if="startDisabledReason" trigger="click">
+              <template #trigger>
+                <span>
+                  <n-button
+                    attr-type="button"
+                    type="primary"
+                    :disabled="isInventoryBusy || isStarting"
+                    :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+                    @click="handleStartReturn"
+                    @keydown.enter.prevent.stop
+                  >
+                    {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+                  </n-button>
+                </span>
+              </template>
+              {{ startDisabledReason }}
+            </n-tooltip>
+            <n-tooltip v-else trigger="hover">
+              <template #trigger>
+                <span>
+                  <n-button
+                    attr-type="button"
+                    type="primary"
+                    :disabled="isInventoryBusy || isStarting"
+                    @click="handleStartReturn"
+                    @keydown.enter.prevent.stop
+                  >
+                    {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+                  </n-button>
+                </span>
+              </template>
+              开始盘点
+            </n-tooltip>
+
+            <n-tooltip v-if="submitDisabledReason" trigger="click">
+              <template #trigger>
+                <span>
+                  <n-button
+                    attr-type="button"
+                    type="primary"
+                    :disabled="!dialogHasData || isSubmitting"
+                    :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+                    @click="handleParentSubmit"
+                  >
+                    确认退库
+                  </n-button>
+                </span>
+              </template>
+              {{ submitDisabledReason }}
+            </n-tooltip>
+            <n-tooltip v-else trigger="hover">
+              <template #trigger>
+                <span>
+                  <n-button
+                    attr-type="button"
+                    type="primary"
+                    :disabled="!dialogHasData || isSubmitting"
+                    @click="handleParentSubmit"
+                  >
+                    确认退库
+                  </n-button>
+                </span>
+              </template>
+              确认退库
+            </n-tooltip>
+          </div>
+        </div>
       </div>
     </div>
-    <!-- 顶部操作区：开始盘点 + 确认退库 并排 -->
-    <div class="absolute top-0 right-4 flex items-center gap-2">
-      <n-tooltip v-if="startDisabledReason" trigger="click">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="isInventoryBusy || isStarting"
-              :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
-              @click="handleStartReturn"
-              @keydown.enter.prevent.stop
-            >
-              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-            </n-button>
-          </span>
-        </template>
-        {{ startDisabledReason }}
-      </n-tooltip>
-      <n-tooltip v-else trigger="hover">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="isInventoryBusy || isStarting"
-              @click="handleStartReturn"
-              @keydown.enter.prevent.stop
-            >
-              {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-            </n-button>
-          </span>
-        </template>
-        开始盘点
-      </n-tooltip>
 
-      <n-tooltip v-if="submitDisabledReason" trigger="click">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="!dialogHasData || isSubmitting"
-              :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
-              @click="handleParentSubmit"
-            >
-              确认退库
-            </n-button>
-          </span>
-        </template>
-        {{ submitDisabledReason }}
-      </n-tooltip>
-      <n-tooltip v-else trigger="hover">
-        <template #trigger>
-          <span>
-            <n-button
-              attr-type="button"
-              type="primary"
-              :disabled="!dialogHasData || isSubmitting"
-              @click="handleParentSubmit"
-            >
-              确认退库
-            </n-button>
-          </span>
-        </template>
-        确认退库
-      </n-tooltip>
-    </div>
-    <!-- 为 Dialog 组件添加 rowData 属性，这里假设初始值为空对象 -->
+    <!-- 主体区域：无单退库明细由子 Dialog 组件呈现 -->
     <Dialog
       ref="dialogRef"
       :visible="showDialog"
       :row-data="returnData"
+      :reason="returnReason"
       @update:visible="showDialog = $event"
       @confirm="handleConfirm"
       @has-data-change="childHasData = $event"
@@ -189,6 +202,14 @@ const {
 const isSubmitting = ref(false);
 const childHasData = ref(false);
 const dialogHasData = computed(() => returnData.value.length > 0 || childHasData.value);
+
+// 退库原因选项与当前选择（移动到父级，供顶部选择框与提交共用）
+const returnReason = ref<string>('nearExpiry');
+const reasonOptions = [
+  { label: '近效期', value: 'nearExpiry' },
+  { label: '已过期', value: 'expired' },
+  { label: '其他', value: 'other' }
+];
 const startDisabledReason = computed(() =>
   isInventoryBusy.value
     ? '盘点进行中，请稍后'
@@ -253,7 +274,6 @@ const handleStartReturn = async () => {
     }
     const { error } = await inventoryApiByIP({ cabinetIPList });
     if (error) {
-      message.error(`启动读码盘点失败：${error}`);
       isInventoryBusy.value = false;
       return;
     }
@@ -262,7 +282,6 @@ const handleStartReturn = async () => {
     message.info('已开始读码盘点，请取出要退库的耗材');
   } catch (e) {
     console.error('启动读码盘点失败:', e);
-    message.error('启动读码盘点失败，请检查网络或设备状态');
   } finally {
     if (!isAwaitingStartAck.value && !isInventoryBusy.value) {
       isStarting.value = false;
@@ -274,6 +293,8 @@ const handleStartReturn = async () => {
 const pendingEPCs = ref<Set<string>>(new Set());
 const debouncedProcess = debounce(async () => {
   try {
+    // 模式切换加固：仅在无单退库盘点模式下处理 EPC，防止切到其它页后仍消费旧会话数据
+    if (systemStore.inventoryType !== 'outbound') return;
     const batch = Array.from(pendingEPCs.value);
     if (batch.length === 0) return;
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: batch });
@@ -310,14 +331,10 @@ const debouncedProcess = debounce(async () => {
     }
 
     // 未入库 → 独立分组
-    (notInStockList as string[]).forEach(rfid =>
-      exceptionBuffer.value.notInStockData.add(`${rfid} 未入库，不能退库`)
-    );
+    (notInStockList as string[]).forEach(rfid => exceptionBuffer.value.notInStockData.add(`${rfid} 未入库，不能退库`));
     // 取用未归还 → 不可退库
     (takenList as any[]).forEach(it =>
-      exceptionBuffer.value.modeConflicts.add(
-        `${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还，应先归还再退库`
-      )
+      exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还，应先归还再退库`)
     );
     // 已消耗 → 异常耗材
     (consumedList as any[]).forEach(it =>

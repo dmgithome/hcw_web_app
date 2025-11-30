@@ -38,6 +38,7 @@ export const views: Record<
   management_readerOrderReturn: () => import('./management/readerOrderReturn/index.vue'),
   management_return: () => import('./management/return/index.vue'),
   record_apply: () => import('./record/apply/index.vue'),
+  record_exclusion: () => import('./record/exclusion/index.vue'),
   record_ledger: () => import('./record/ledger/index.vue'),
   record_overtakeHandle: () => import('./record/overtakeHandle/index.vue'),
   record_put: () => import('./record/put/index.vue'),

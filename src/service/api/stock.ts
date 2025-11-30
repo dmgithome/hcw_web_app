@@ -59,7 +59,7 @@ export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataLi
   );
 };
 
-// 创建取用归还日志接口
+// 创建取用归还日志接口（已移除手术模式相关参数，仅保留普通模式）
 export const createTakeAndReturnLogApi = async (params: {
   cabinetID: number;
   userID: number;
@@ -68,13 +68,7 @@ export const createTakeAndReturnLogApi = async (params: {
   closeDoorTime: any;
   takeList: any;
   returnList: any;
-  mode?: 'normal' | 'surgery';
-  surgeryInfo?: {
-    surgeryId: string;
-    surgeryCode: string;
-    pentientId: string;
-    patientName: string;
-  };
+  mode?: 'normal';
   from_location_id?: string;
   to_location_id?: string;
 }) => {

@@ -1,100 +1,100 @@
 <template>
-  <div>
-    <!-- 标题与右上角操作区（与读码取用保持一致的布局） -->
-    <div class="center-title relative">
-      <div class="stock-in">
-        <h1 class="text-xl font-bold mb-4" style="font-size: 24px !important">上架入库</h1>
-      </div>
-      <!-- 顶部操作区：开始盘点 + 确认上架 并排（绝对定位版本） -->
-      <div class="absolute top-0 right-4 flex items-center gap-2 z-20">
-        <n-tooltip v-if="startDisabledReason" trigger="click">
-          <template #trigger>
-            <span>
-              <n-button
-                attr-type="button"
-                type="primary"
-                :disabled="isInventoryBusy || isStarting"
-                :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
-                @click="handleStartInventory"
-                @keydown.enter.prevent.stop
-              >
-                {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-              </n-button>
-            </span>
-          </template>
-          {{ startDisabledReason }}
-        </n-tooltip>
-        <n-tooltip v-else trigger="hover">
-          <template #trigger>
-            <span>
-              <n-button
-                attr-type="button"
-                type="primary"
-                :disabled="isInventoryBusy || isStarting"
-                @click="handleStartInventory"
-                @keydown.enter.prevent.stop
-              >
-                {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
-              </n-button>
-            </span>
-          </template>
-          开始盘点
-        </n-tooltip>
+  <div class="h-full flex flex-col">
+    <!-- 顶部操作区：布局与有单入库保持一致 -->
+    <div class="transparent-card p-4 mb-4 rounded-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h1 class="text-xl font-bold m-0 text-white" style="font-size: 24px">无单上架入库</h1>
+        <div class="flex items-center gap-2">
+          <n-tooltip v-if="startDisabledReason" trigger="click">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="isInventoryBusy || isStarting"
+                  :class="{ 'pointer-events-none': isInventoryBusy || isStarting }"
+                  @click="handleStartInventory"
+                  @keydown.enter.prevent.stop
+                >
+                  {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+                </n-button>
+              </span>
+            </template>
+            {{ startDisabledReason }}
+          </n-tooltip>
+          <n-tooltip v-else trigger="hover">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="isInventoryBusy || isStarting"
+                  @click="handleStartInventory"
+                  @keydown.enter.prevent.stop
+                >
+                  {{ isInventoryBusy ? '盘点进行中' : '开始盘点' }}
+                </n-button>
+              </span>
+            </template>
+            开始盘点
+          </n-tooltip>
 
-        <n-tooltip v-if="submitDisabledReason" trigger="click">
-          <template #trigger>
-            <span>
-              <n-button
-                attr-type="button"
-                type="primary"
-                :disabled="!dialogHasData || isSubmitting"
-                :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
-                @click="handleParentConfirm"
-              >
-                确认上架
-              </n-button>
-            </span>
-          </template>
-          {{ submitDisabledReason }}
-        </n-tooltip>
-        <n-tooltip v-else trigger="hover">
-          <template #trigger>
-            <span>
-              <n-button
-                attr-type="button"
-                type="primary"
-                :disabled="!dialogHasData || isSubmitting"
-                @click="handleParentConfirm"
-              >
-                确认上架
-              </n-button>
-            </span>
-          </template>
-          确认上架
-        </n-tooltip>
+          <n-tooltip v-if="submitDisabledReason" trigger="click">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="!dialogHasData || isSubmitting"
+                  :class="{ 'pointer-events-none': !dialogHasData || isSubmitting }"
+                  @click="handleParentConfirm"
+                >
+                  确认上架
+                </n-button>
+              </span>
+            </template>
+            {{ submitDisabledReason }}
+          </n-tooltip>
+          <n-tooltip v-else trigger="hover">
+            <template #trigger>
+              <span>
+                <n-button
+                  attr-type="button"
+                  type="primary"
+                  :disabled="!dialogHasData || isSubmitting"
+                  @click="handleParentConfirm"
+                >
+                  确认上架
+                </n-button>
+              </span>
+            </template>
+            确认上架
+          </n-tooltip>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm text-white flex-1" style="font-size: 16px">
+          入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
+        </h2>
+        <div class="flex items-center gap-2" style="width: 40%">
+          <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
+        </div>
       </div>
     </div>
 
-    <!-- 统计信息 -->
-    <div class="mt-2 mb-2 flex justify-between items-center">
-      <div class="text-gray-400" style="font-size: 20px !important">
-        入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
-      </div>
-      <div class="flex items-center gap-2" style="width: 40%">
-        <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
-      </div>
+    <!-- 主体区域：使用统一的卡片布局包裹无单入库表格 -->
+    <div class="transparent-card p-4 rounded-xl flex-1 overflow-hidden flex flex-col">
+      <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
+      <TablePaginate
+        :total="pagination.totalItems"
+        :page-size="pagination.pageSize"
+        :current-page="pagination.currentPage"
+        @page-change="handlePageChange"
+      />
     </div>
-    <!-- 取消开门控件，避免与顶栏操作区叠加遮挡，保持与读码取用一致布局 -->
-    <n-data-table :columns="columns" :data="paginatedData" :max-height="480" />
-    <!-- 添加分页组件 -->
-    <TablePaginate
-      :total="pagination.totalItems"
-      :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage"
-      @page-change="handlePageChange"
-    />
-    <!-- 底部集中确认按钮移除：由右上角统一控制 -->
-    <!-- 替换原有n-modal为公共组件 -->
+
+    <!-- 盘点加载提示（与有单入库保持一致） -->
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
 
     <!-- RFID 批量异常提示弹窗（与读码取用一致的汇总呈现） -->
@@ -118,6 +118,25 @@
         <template #footer>
           <div class="flex justify-end">
             <n-button type="primary" @click="showExceptionDialog = false">确认</n-button>
+          </div>
+        </template>
+      </n-card>
+    </n-modal>
+
+    <!-- 扫码异常专用弹窗：仅展示本次扫码的异常明细 -->
+    <n-modal
+      :show="showScanExceptionDialog"
+      preset="dialog"
+      type="warning"
+      title="耗材异常提示"
+      style="width: auto"
+      @update:show="showScanExceptionDialog = $event"
+    >
+      <n-card title="" style="min-width: 40vw; max-width: 45vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-for="(line, i) in scanExceptionLines" :key="i">{{ line }}</div>
+        <template #footer>
+          <div class="flex justify-end">
+            <n-button type="primary" @click="showScanExceptionDialog = false">确认</n-button>
           </div>
         </template>
       </n-card>
@@ -198,7 +217,7 @@ const {
   }
 });
 const isSubmitting = ref(false);
-// 异常弹窗与缓冲
+// RFID 盘点会话异常弹窗与缓冲
 const showExceptionDialog = ref(false);
 const exceptionSummary = ref<{ modeConflicts: string[]; errorData: string[] }>({ modeConflicts: [], errorData: [] });
 const exceptionBuffer = ref<{ modeConflicts: Set<string>; errorData: Set<string> }>({
@@ -220,6 +239,9 @@ function pushException(opts: { mode?: 'conflict' | 'error'; lines: string[]; ope
     showExceptionDialog.value = true;
   }
 }
+// 扫码异常专用弹窗
+const showScanExceptionDialog = ref(false);
+const scanExceptionLines = ref<string[]>([]);
 // 表格数据，这里使用模拟数据
 const tableData = ref<Array<TableDataItem>>([]);
 const searchBarcode = ref('');
@@ -403,22 +425,16 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
 
     // 异常聚合：无单入库仅允许 notInStock，其他状态全部归为异常提示
     inStockList.forEach((it: any) =>
-      exceptionBuffer.value.errorData.add(
-        `${it?.name ?? ''} (${it?.rfid ?? ''}) 已在耗材屋库存中，无法重复入库`
-      )
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已在耗材屋库存中，无法重复入库`)
     );
     takenList.forEach((it: any) =>
-      exceptionBuffer.value.modeConflicts.add(
-        `${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还状态，不能入库`
-      )
+      exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还状态，不能入库`)
     );
     consumedList.forEach((it: any) =>
       exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能入库`)
     );
     usedReturnList.forEach((it: any) =>
-      exceptionBuffer.value.errorData.add(
-        `${it?.name ?? ''} (${it?.rfid ?? ''}) 为消耗退回记录，不走无单入库`
-      )
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 为消耗退回记录，不走无单入库`)
     );
 
     // 仅对 notInStockList 走 SPD 查询并加入待上架列表
@@ -531,14 +547,14 @@ function ensureMqttBound() {
 // 与取用对齐：EPC 微批解析（防抖，统一在此批处理）
 const debouncedProcess = debounce(async () => {
   try {
+    // 模式切换加固：仅在无单入库盘点模式下处理 EPC，防止切到其它页后仍消费旧会话数据
+    if (systemStore.inventoryType !== 'inbound') return;
     const batch = Array.from(pendingEPCs.value);
     if (batch.length === 0) return;
     const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({ dataList: batch });
     if (!data) return;
 
-    const notInStock = Array.isArray((data as any)?.notInStockList)
-      ? ((data as any).notInStockList as string[])
-      : [];
+    const notInStock = Array.isArray((data as any)?.notInStockList) ? ((data as any).notInStockList as string[]) : [];
     const inStockArr = Array.isArray((data as any)?.inStockList) ? ((data as any).inStockList as any[]) : [];
     const takenArr = Array.isArray((data as any)?.takenList) ? ((data as any).takenList as any[]) : [];
     const consumedArr = Array.isArray((data as any)?.consumedList) ? ((data as any).consumedList as any[]) : [];
@@ -546,22 +562,16 @@ const debouncedProcess = debounce(async () => {
 
     // 情况一（批量）：已在库 / 取用未归还 / 已消耗 / 消耗退回 → 聚合到会话缓冲
     inStockArr.forEach(it =>
-      exceptionBuffer.value.errorData.add(
-        `${it?.name ?? ''} (${it?.rfid ?? ''}) 已在耗材屋库存中，无法重复入库`
-      )
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已在耗材屋库存中，无法重复入库`)
     );
     takenArr.forEach(it =>
-      exceptionBuffer.value.modeConflicts.add(
-        `${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还状态，不能入库`
-      )
+      exceptionBuffer.value.modeConflicts.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 取用未归还状态，不能入库`)
     );
     consumedArr.forEach(it =>
       exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能入库`)
     );
     usedReturnArr.forEach(it =>
-      exceptionBuffer.value.errorData.add(
-        `${it?.name ?? ''} (${it?.rfid ?? ''}) 为消耗退回记录，不走无单入库`
-      )
+      exceptionBuffer.value.errorData.add(`${it?.name ?? ''} (${it?.rfid ?? ''}) 为消耗退回记录，不走无单入库`)
     );
 
     // notInStock → 查询 SPD 明细后入表
@@ -598,18 +608,20 @@ const debouncedProcess = debounce(async () => {
   }
 }, 400);
 
-// 扫码查询处理方法
+// 扫码查询处理方法（扫码异常统一走独立弹窗，正常结果累加到明细）
 const handleSearch = async () => {
   try {
     if (!searchBarcode.value) {
-      message.warning('请输入院内码或条形码');
+      scanExceptionLines.value = ['请输入院内码或条形码'];
+      showScanExceptionDialog.value = true;
       return;
     }
 
     // 监测耗材是否已经在tableData中存在
     const existingIndex = tableData.value.findIndex((item: { rfid: any }) => item.rfid === searchBarcode.value);
     if (existingIndex > -1) {
-      message.warning('该耗材已存在，无需重复添加！');
+      scanExceptionLines.value = ['该耗材已存在，无需重复添加！'];
+      showScanExceptionDialog.value = true;
       return;
     }
     // 新增自动清空逻辑
@@ -627,12 +639,13 @@ const handleSearch = async () => {
         usedReturnList = []
       } = data as any;
 
-      // 情况一：已在耗材屋库存中 → 不允许重复入库
+      // 扫码场景：异常仅通过专用弹窗提示，不参与盘点会话聚合弹窗
       if (Array.isArray(inStockList) && inStockList.length > 0) {
         const lines = inStockList.map(
           (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已在耗材屋库存中，无法重复入库`
         );
-        pushException({ mode: 'error', lines, openNow: true });
+        scanExceptionLines.value = lines;
+        showScanExceptionDialog.value = true;
         return;
       }
       // 取用未归还 → 不能入库
@@ -640,7 +653,8 @@ const handleSearch = async () => {
         const lines = takenList.map(
           (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还状态，不能入库`
         );
-        pushException({ mode: 'conflict', lines, openNow: true });
+        scanExceptionLines.value = lines;
+        showScanExceptionDialog.value = true;
         return;
       }
       // 已消耗 / 消耗退回 → 视为异常
@@ -648,37 +662,41 @@ const handleSearch = async () => {
         const lines = consumedList.map(
           (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已消耗，不能入库`
         );
-        pushException({ mode: 'error', lines, openNow: true });
+        scanExceptionLines.value = lines;
+        showScanExceptionDialog.value = true;
         return;
       }
       if (Array.isArray(usedReturnList) && usedReturnList.length > 0) {
         const lines = usedReturnList.map(
           (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 为消耗退回记录，不走无单入库`
         );
-        pushException({ mode: 'error', lines, openNow: true });
+        scanExceptionLines.value = lines;
+        showScanExceptionDialog.value = true;
         return;
       }
 
       // 仅当 status = notInStock 时，才调用 SPD 接口查询耗材详细信息
       if (!Array.isArray(notInStockList) || notInStockList.length === 0) {
-        message.error('未找到对应的耗材信息');
+        scanExceptionLines.value = ['未找到对应的耗材信息'];
+        showScanExceptionDialog.value = true;
         return;
       }
 
       //  调用 SPD 接口查询耗材详细信息
       const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(currentBarcode);
       if (spdError) {
-        // 情况二：未入过库，但 SPD 查询失败或超时 → 聚合弹窗
+        // 情况二：未入过库，但 SPD 查询失败或超时 → 扫码异常弹窗提示
         const errMsg = spdError.msg || 'SPD 接口超时，未获取到耗材信息';
-        pushException({ mode: 'error', lines: [`${currentBarcode} ${errMsg}`], openNow: true });
+        scanExceptionLines.value = [`${currentBarcode} ${errMsg}`];
+        showScanExceptionDialog.value = true;
         return;
       }
 
       const items = spdData?.items as any[] | undefined;
       if (Array.isArray(items) && items.length > 0) {
         items.forEach(newItem => {
-          const existingIndex = tableData.value.findIndex((item: { rfid: any }) => item.rfid === newItem.rfid);
-          if (existingIndex > -1) {
+          const existingIndexInTable = tableData.value.findIndex((item: { rfid: any }) => item.rfid === newItem.rfid);
+          if (existingIndexInTable > -1) {
             // 已存在则忽略新增（避免重复）
           } else {
             // 新增条目
@@ -689,16 +707,14 @@ const handleSearch = async () => {
           }
         });
       } else {
-        // SPD 成功但无 items：聚合弹窗
-        pushException({
-          mode: 'error',
-          lines: [`${currentBarcode} ${spdMsg || '未获取到 SPD 耗材信息'}`],
-          openNow: true
-        });
+        // SPD 成功但无 items：通过扫码异常弹窗提示
+        scanExceptionLines.value = [`${currentBarcode} ${spdMsg || '未获取到 SPD 耗材信息'}`];
+        showScanExceptionDialog.value = true;
       }
     }
   } catch (error) {
-    message.error(`查询失败: ${(error as Error).message}`);
+    scanExceptionLines.value = [`查询失败: ${(error as Error).message}`];
+    showScanExceptionDialog.value = true;
   }
 };
 
@@ -768,6 +784,8 @@ const handleConfirm = async () => {
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
+  // 模式隔离：仅在无单入库模式下接管扫码输入，避免与其它页面互相干扰
+  if (systemStore.inventoryType !== 'inbound') return;
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
@@ -865,7 +883,6 @@ const handleStartInventory = async () => {
 
     const { error } = await inventoryApiByIP({ cabinetIPList });
     if (error) {
-      message.error(`启动读码盘点失败：${error.msg || error}`);
       isInventoryBusy.value = false;
       return;
     }
@@ -873,7 +890,6 @@ const handleStartInventory = async () => {
     message.info('已开始读码盘点，请将耗材置于读区');
   } catch (e) {
     console.error('启动读码盘点失败:', e);
-    message.error('启动读码盘点失败，请检查网络或设备状态');
   } finally {
     if (!isAwaitingStartAck.value && !isInventoryBusy.value) {
       isStarting.value = false;

@@ -22,7 +22,6 @@ import {
   xgenAfterLogin,
   useAppStore,
   useThemeStore,
-  useInventoryStore,
   useDeviceStore,
   useSystemStore,
   useTakeConfirmStore
@@ -165,15 +164,11 @@ export const useAuthStore = defineStore('auth-store', {
           query: {}
         });
       }
-      const inventoryStore = useInventoryStore();
       const takeConfirmStore = useTakeConfirmStore();
 
       nextTick(() => {
         resetTabStore();
         resetRouteStore();
-        inventoryStore.showScanDialog = false;
-        inventoryStore.showHighFrequencyInventoryDialog = false;
-        inventoryStore.showInventory = false;
         takeConfirmStore.showDrawer = false;
       });
     },
@@ -280,7 +275,6 @@ export const useAuthStore = defineStore('auth-store', {
     async loginByToken(backendToken: ApiAuth.Token, type?: string, loginMac?: string) {
       let successFlag = false;
 
-      // 新增：调用库存模块记录用户信息
       const deviceStore = useDeviceStore();
 
       // 检查设备列表是否为空，如果为空则重新获取
@@ -331,21 +325,11 @@ export const useAuthStore = defineStore('auth-store', {
         this.userInfo = data;
         this.token = token;
 
-        // 新增：调用库存模块记录用户信息
-        const inventoryStore = useInventoryStore();
-        const deviceStore = useDeviceStore();
-
         // 如果type 存在且password 或 face
         if (type && (type === 'password' || type === 'face')) {
-          // 调用库存模块记录用户信息
-          const currentDevice = deviceStore.getMainCabinet;
-          if (currentDevice?.macAddress) {
-            inventoryStore.addUserInfo(data.userId.toString(), data.userName, currentDevice.macAddress);
-          }
+          // 关门盘点能力已移除，此处不再向库存模块写入用户信息
         } else if (type && (type === 'nfc' || type === 'vein')) {
-          if (loginMac) {
-            inventoryStore.addUserInfo(data.userId.toString(), data.userName, loginMac!);
-          }
+          // 关门盘点能力已移除，此处不再向库存模块写入用户信息
         }
 
         // 新增关闭抽屉逻辑（当用户不同时）

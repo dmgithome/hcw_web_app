@@ -5,20 +5,15 @@
       <div class="text-base text-[var(--hcw-text-secondary)] leading-relaxed">
         当前耗材库存不足：
         <span class="text-lg font-semibold text-[var(--hcw-accent)] mx-1">{{ tableData.length }}</span>
-        种，
-        耗材已申领：
+        种， 耗材已申领：
         <span class="text-lg font-semibold text-green-400 mx-1">{{ appliedCount }}</span>
         种，未申领：
         <span class="text-lg font-semibold text-red-400 mx-1">{{ unappliedCount }}</span>
         种
       </div>
       <div class="flex items-center gap-2">
-        <n-button type="primary" secondary size="medium" @click="onExport">
-          导出
-        </n-button>
-        <n-button quaternary size="medium" type="primary" @click="jumpApplicationRecord">
-          申领记录
-        </n-button>
+        <n-button type="primary" secondary size="medium" @click="onExport">导出</n-button>
+        <n-button quaternary size="medium" type="primary" @click="jumpApplicationRecord">申领记录</n-button>
       </div>
     </div>
 
@@ -187,7 +182,7 @@ const onExport = async () => {
   ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();

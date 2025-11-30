@@ -355,9 +355,7 @@ const debouncedProcess = debounce(async () => {
     const notInStock = Array.isArray(notInStockList) ? (notInStockList as string[]) : [];
     const errorArr: string[] = [];
     if (Array.isArray(consumedList)) {
-      (consumedList as any[]).forEach(it =>
-        errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能取用`)
-      );
+      (consumedList as any[]).forEach(it => errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能取用`));
     }
     if (Array.isArray(usedReturnList)) {
       (usedReturnList as any[]).forEach(it =>

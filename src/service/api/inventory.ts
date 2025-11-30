@@ -122,7 +122,7 @@ export const exportInventoryListExcel = async (data: InventoryManagement.Invento
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
   // Excel 兼容：在 UTF-8 文本前添加 BOM
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 

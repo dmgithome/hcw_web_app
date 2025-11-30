@@ -181,7 +181,7 @@ const onExport = async () => {
   ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();

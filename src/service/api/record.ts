@@ -99,24 +99,26 @@ export const exportOutboundRecordListExcel = async (data: OutboundRecordRequest)
     } as any);
     const detailItems = detailRes.data?.items ?? [];
     for (const d of detailItems as any[]) {
-      rows.push([
-        globalIndex++,
-        order.id ?? '',
-        order.user?.name ?? '',
-        order.openDoorTime ?? '',
-        order.closeDoorTime ?? '',
-        d.code ?? '',
-        d.name ?? '',
-        d.spec ?? '',
-        d.batch ?? '',
-        d.unit ?? '',
-        d.number ?? '',
-        d.price ?? '',
-        d.totalPrice ?? '',
-        d.targetOperatingRoomName ?? '',
-        d.rfid ?? '',
-        order.cabinet?.name ?? ''
-      ].map(escapeCell) as string[]);
+      rows.push(
+        [
+          globalIndex++,
+          order.id ?? '',
+          order.user?.name ?? '',
+          order.openDoorTime ?? '',
+          order.closeDoorTime ?? '',
+          d.code ?? '',
+          d.name ?? '',
+          d.spec ?? '',
+          d.batch ?? '',
+          d.unit ?? '',
+          d.number ?? '',
+          d.price ?? '',
+          d.totalPrice ?? '',
+          d.targetOperatingRoomName ?? '',
+          d.rfid ?? '',
+          order.cabinet?.name ?? ''
+        ].map(escapeCell) as string[]
+      );
     }
   }
 
@@ -128,7 +130,7 @@ export const exportOutboundRecordListExcel = async (data: OutboundRecordRequest)
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
   // Excel 兼容：在 UTF-8 文本前添加 BOM
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();
@@ -245,24 +247,26 @@ export const exportInboundRecordListExcel = async (data: InboundRecordRequest) =
     } as any);
     const detailItems = detailRes.data?.items ?? [];
     for (const d of detailItems as any[]) {
-      rows.push([
-        globalIndex++,
-        order.id ?? '',
-        order.user?.name ?? '',
-        order.openDoorTime ?? '',
-        order.closeDoorTime ?? '',
-        d.code ?? '',
-        d.name ?? '',
-        d.spec ?? '',
-        d.batch ?? '',
-        d.unit ?? '',
-        d.number ?? '',
-        d.price ?? '',
-        d.totalPrice ?? '',
-        d.sourceOperatingRoomName ?? '',
-        d.rfid ?? '',
-        order.cabinet?.name ?? ''
-      ].map(escapeCell) as string[]);
+      rows.push(
+        [
+          globalIndex++,
+          order.id ?? '',
+          order.user?.name ?? '',
+          order.openDoorTime ?? '',
+          order.closeDoorTime ?? '',
+          d.code ?? '',
+          d.name ?? '',
+          d.spec ?? '',
+          d.batch ?? '',
+          d.unit ?? '',
+          d.number ?? '',
+          d.price ?? '',
+          d.totalPrice ?? '',
+          d.sourceOperatingRoomName ?? '',
+          d.rfid ?? '',
+          order.cabinet?.name ?? ''
+        ].map(escapeCell) as string[]
+      );
     }
   }
 
@@ -273,7 +277,7 @@ export const exportInboundRecordListExcel = async (data: InboundRecordRequest) =
   }
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();
@@ -396,7 +400,7 @@ export const exportInboundOrReturnOrderRecordListExcel = async (data: InboundOrR
   ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();
@@ -579,7 +583,7 @@ export const exportOvertakeHandleRecordListExcel = async (data: OvertakeHandleRe
   ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();
@@ -681,7 +685,7 @@ export const exportStockMovementListExcel = async (data: StockMovementLedgerRequ
   ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();
@@ -780,7 +784,7 @@ export const exportTakeOrReturnConfirmRecordListExcel = async (
   ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();

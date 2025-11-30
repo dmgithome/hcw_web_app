@@ -3,11 +3,14 @@
     <!-- 添加加载动画 -->
     <n-spin :show="isLoading" description="数据加载中，请稍候...">
       <!-- Header -->
-      <div class="transparent-card p-4 mb-4 rounded-xl flex items-center">
-        <n-icon class="mr-2 text-white" size="24">
-          <SettingsSharp />
-        </n-icon>
-        <h1 class="text-xl font-bold text-white" style="font-size: 24px !important">业务设置</h1>
+      <div class="transparent-card p-4 mb-4 rounded-xl flex items-center justify-between gap-4">
+        <div class="flex items-center">
+          <n-icon class="mr-2 text-white" size="24">
+            <SettingsSharp />
+          </n-icon>
+          <h1 class="text-xl font-bold text-white" style="font-size: 24px !important">业务设置</h1>
+        </div>
+        <n-button type="primary" class="w-48" @click="submitForm">保存</n-button>
       </div>
       <!-- 设置表单 -->
       <div class="transparent-card p-6 rounded-xl">
@@ -159,10 +162,6 @@
             </n-input-number>
             <span style="color: #aaaaaa; font-size: 13px; margin-left: 5px">0表示不设置长时间取用未消耗提示</span>
           </n-form-item>
-          <!-- 保存按钮,放左边 -->
-          <div style="width: 100%; height: 40px; display: flex; justify-content: end; margin-top: 20px">
-            <n-button type="primary" class="w-48" @click="submitForm">保存</n-button>
-          </div>
         </n-form>
       </div>
       <SettingDrawer ref="settingDrawerRef" :active-component="currentSetting" />

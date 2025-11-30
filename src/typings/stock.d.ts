@@ -313,11 +313,6 @@ export namespace ManagementTakeOrReturn {
     usedReturnList: ScanConsumable[];
   }
 
-  /**
-   * 兼容旧命名：scanTakeAndReturnResponse → 使用统一库存状态结构
-   */
-  export interface scanTakeAndReturnResponse extends ScanByBarcodeResponse {}
-
   // 根据时间获取当日所有取用归还操作记录（分页）查询参数
   export interface previousDateTakeAndReturnListSearchParams {
     /**

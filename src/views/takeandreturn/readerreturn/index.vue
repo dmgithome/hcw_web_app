@@ -348,16 +348,12 @@ const debouncedProcess = debounce(async () => {
     // 归还模式的异常汇总：
     // inStockList（已在耗材屋，无需归还）、notInStockList、consumed / usedReturn 归为 errorData
     const modeConflicts = Array.isArray(inStockList)
-      ? (inStockList as any[])
-          .map(it => `${it.name ?? ''} (${it.rfid ?? ''}) 已在耗材屋，无需归还`)
-          .filter(Boolean)
+      ? (inStockList as any[]).map(it => `${it.name ?? ''} (${it.rfid ?? ''}) 已在耗材屋，无需归还`).filter(Boolean)
       : [];
     const notInStock = Array.isArray(notInStockList) ? (notInStockList as string[]) : [];
     const errorArr: string[] = [];
     if (Array.isArray(consumedList)) {
-      (consumedList as any[]).forEach(it =>
-        errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能归还`)
-      );
+      (consumedList as any[]).forEach(it => errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能归还`));
     }
     if (Array.isArray(usedReturnList)) {
       (usedReturnList as any[]).forEach(it =>

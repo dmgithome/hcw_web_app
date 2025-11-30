@@ -10,12 +10,8 @@
       @reset="resetSearch"
     >
       <template #extra-actions>
-        <n-button type="primary" secondary size="medium" @click="onExport">
-          导出
-        </n-button>
-        <n-button size="medium" @click="refreshTable">
-          刷新
-        </n-button>
+        <n-button type="primary" secondary size="medium" @click="onExport">导出</n-button>
+        <n-button size="medium" @click="refreshTable">刷新</n-button>
       </template>
     </record-query-header-v2>
 
@@ -293,7 +289,7 @@ const onExport = async () => {
   ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
   const now = new Date();

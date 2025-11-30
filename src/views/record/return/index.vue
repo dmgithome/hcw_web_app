@@ -9,9 +9,7 @@
       @reset="resetSearch"
     >
       <template #extra-actions>
-        <n-button size="medium" type="primary" secondary @click="onExport">
-          导出
-        </n-button>
+        <n-button size="medium" type="primary" secondary @click="onExport">导出</n-button>
         <n-button size="medium" @click="refreshTable">刷新</n-button>
       </template>
     </record-query-header-v2>

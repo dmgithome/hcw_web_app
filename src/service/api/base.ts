@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid/non-secure';
-import { request, requestAmis } from '../request';
 import { attachmentAdpator } from '@/utils';
+import { request, requestAmis } from '../request';
 
 /**
  * 初始化页面结构

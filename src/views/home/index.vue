@@ -81,7 +81,6 @@
                 v-model:value="activeTab"
                 type="line"
                 :default-focused="false"
-                @update:value="handleUpdateValue"
               >
                 <n-tab v-for="menu in subMenus" :key="menu.name" :name="menu.name">
                   {{ menu.meta.title }}
@@ -143,13 +142,7 @@
         </n-drawer-content>
       </n-drawer>
     </div>
-    <InventoryDialog :visible="showInventory" @update:visible="val => (showInventory = val)" />
-    <LoadingDialog
-      :visible="loadingVisible"
-      :rfid-count="currentRFIDCount"
-      @update:visible="val => (loadingVisible = val)"
-    />
-    <ScanDialog v-model:visible="inventoryStore.showScanDialog" />
+    <!-- 关门盘点弹窗与实时盘点 Loading 已移除，取用/归还流程改为在各业务页内独立处理 -->
     <TakeConfirm />
   </n-layout>
 </template>
@@ -162,15 +155,12 @@ import { userRoleLabels } from '@/constants';
 // 图标等在 homeConfig 中集中维护，此处无需重复引入
 // import { useThemeStore } from '@/store';
 // 已移除开门API
-import { initInventoryHandlers } from '@/mqtt';
+// 关门盘点全局处理器已移除，各业务页自行订阅 RFID 消息
 import RecordQuery from '@/components/common/record-query.vue';
-import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
+import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
-import ScanDialog from './component/scanDialog.vue';
 import TakeConfirm from './takeConfirm/index.vue';
-import LoadingDialog from './component/loadingDialog.vue'; // 新增导入
 import Header from './component/Header.vue';
-import InventoryDialog from './component/inventoryDialog.vue';
 import { functions } from './homeConfig';
 // 首页内直接嵌入 读码取用/读码归还 两个页面作为 Tab
 // 已移除高频RFID提示对话框组件
@@ -223,9 +213,10 @@ onMounted(async () => {
     new URL('@/assets/record/returnStock.png', import.meta.url).href,
     new URL('@/assets/record/returnStock.png', import.meta.url).href,
     new URL('@/assets/record/returnStock.png', import.meta.url).href,
-    new URL('@/assets/record/returnStock.png', import.meta.url).href,
     new URL('@/assets/record/apply.png', import.meta.url).href,
-    new URL('@/assets/record/trace.png', import.meta.url).href
+    new URL('@/assets/record/trace.png', import.meta.url).href,
+    new URL('@/assets/record/returnStock.png', import.meta.url).href,
+    new URL('@/assets/record/returnStock.png', import.meta.url).href
   ];
 
   await systemStore.initSystemSettings();
@@ -250,7 +241,6 @@ const headerRef = ref<InstanceType<typeof Header>>();
 const recordImages = ref<string[]>([]);
 
 const testTimer: NodeJS.Timeout | null = null;
-const inventoryStore = useInventoryStore();
 const router = useRouter();
 // 抽屉控制
 const showDrawer = ref<boolean>(false);
@@ -358,17 +348,6 @@ const activeComponent = computed(() => {
 // 实时时间显示
 // 移除主页组件内的时钟响应式状态（时间显示在 Header 组件内独立维护）
 // 已移除自动提交定时器
-// 控制盘库弹窗显示
-const showInventory = computed({
-  get: () => inventoryStore.showInventory,
-  set: (val: boolean) => inventoryStore.setInventoryVisibility(val)
-});
-// 控制loading弹窗显示
-const loadingVisible = computed({
-  get: () => inventoryStore.loadingVisible,
-  set: (val: boolean) => inventoryStore.setLoadingVisibility(val)
-});
-const currentRFIDCount = computed(() => inventoryStore.currentRFIDCount);
 const currentUserId = computed(() => authStore.userInfo?.userId ?? '');
 
 watch(showDrawer, (newVal: any) => {
@@ -377,13 +356,6 @@ watch(showDrawer, (newVal: any) => {
     setTimeout(() => {
       handleMqttMessage();
     }, 100);
-  }
-});
-
-// 监听showInventory变化
-watch(showInventory, (newVal: boolean) => {
-  if (newVal) {
-    loadingVisible.value = false;
   }
 });
 
@@ -484,11 +456,8 @@ function backHome() {
   router.push({ name: 'home' });
 }
 
-// 初始化MQTT消息处理器参数
-const { handleRFIDTags } = initInventoryHandlers();
-
 function handleMqttMessage() {
-  mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, handleRFIDTags);
+  // 首页不再做全局关门盘点，仅由具体业务页面订阅并处理 RFID 消息
 }
 
 // 第二个onMounted已合并到第一个onMounted中

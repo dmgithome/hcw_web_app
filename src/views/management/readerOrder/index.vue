@@ -70,6 +70,11 @@
             </template>
             确认上架
           </n-tooltip>
+
+          <!-- 移除单据按钮（非医生/护士角色可见） -->
+          <n-button v-if="canShowExclusion && orders.length > 0" type="warning" @click="showExclusionDialog = true">
+            移除单据
+          </n-button>
         </div>
       </div>
 
@@ -79,21 +84,9 @@
             Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
           }}个
         </h2>
-        <!-- 目标位置选择 + 扫码输入 -->
+        <!-- 目标位置选择（扫码自动添加唯一码，不再展示手动输入框） -->
         <div class="flex gap-2" style="width: 40%">
           <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
-          <n-input
-            v-if="showScannerInput"
-            ref="inputRef"
-            v-model:value.trim="searchBarcode"
-            placeholder="请输入院内码或条形码"
-            clearable
-            class="flex-1"
-            @keyup.enter="handleSearch"
-            @focus="handleInputFocus"
-            @blur="handleInputBlur"
-          />
-          <n-button v-if="showScannerInput" type="primary" @click="handleSearch">添加</n-button>
         </div>
       </div>
     </div>
@@ -194,9 +187,6 @@
         </div>
       </div>
     </div>
-    <!-- 添加弹窗组件 -->
-    <warning-dialog :error-tags="errorTags" @confirm="handleErrorConfirm" />
-
     <!-- RFID 批量异常提示弹窗（未在待上架单中的标签） -->
     <n-modal
       :show="showExceptionDialog"
@@ -219,6 +209,14 @@
       </n-card>
     </n-modal>
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
+
+    <!-- 移除待上架单据弹窗 -->
+    <ExclusionDialog
+      v-model:visible="showExclusionDialog"
+      :orders="orders"
+      @success="handleExclusionSuccess"
+      @go-to-records="handleGoToRecords"
+    />
   </div>
 </template>
 
@@ -236,12 +234,16 @@ import {
   inventoryApiByIP
 } from '@/service/api';
 import LocationSelect from '@/components/location/LocationSelect.vue';
-import type { ApiWarehousingOrder, ManagementTakeOrReturn } from '@/typings/stock'; // 新增类型导入
+import type { ApiWarehousingOrder, ManagementTakeOrReturn, ManagementSingle } from '@/typings/stock';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
-import type { ManagementSingle } from '@/typings/stock.d';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
 import { normalizeEpc } from '@/utils/epc';
-import WarningDialog from './components/warningDialog.vue'; // 新增导入
+import ExclusionDialog from './components/ExclusionDialog.vue';
+
+// 定义向父组件发送的事件
+const emit = defineEmits<{
+  (e: 'apply-stock', params: { type: string; isRecordValue?: number }): void;
+}>();
 
 interface OrderInboundData {
   orderNumber: number;
@@ -304,13 +306,19 @@ const submitDisabledReason = computed(() =>
     : ''
 );
 const showExceptionDialog = ref(false);
+// 移除弹窗
+const showExclusionDialog = ref(false);
+// 权限控制：非医生/护士角色可见移除按钮
+const canShowExclusion = computed(() => {
+  const role = authStore.userInfo.userRole;
+  return role !== '医生/护士';
+});
 // 修改类型定义
 const activeOrder = ref<string[]>([]); // 严格使用字符串类型匹配订单号
 const activeItem = ref<number | null>(null); // 使用数字类型匹配子项索引
 const selectedOrder = ref<ApiWarehousingOrder.Datum>(); // 选中的订单
 const targetLocationId = ref<string>('');
-// 并存模式：始终允许扫码输入（UI 与监听始终可用）
-const showScannerInput = computed(() => true);
+// 并存模式：始终允许扫码输入（UI 不再展示手动输入框，仅保留扫码自动添加逻辑）
 const searchBarcode = ref('');
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
@@ -327,7 +335,7 @@ function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
 async function confirmShelving() {
   const pendingOrders: string[] = [];
 
-  // 先过滤掉未完成的订单
+  // 先过滤掉未完成的订单（仅允许整单入库）
   const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
     const isValid = data.list.length >= data.orderNumber;
     if (!isValid) {
@@ -337,8 +345,14 @@ async function confirmShelving() {
   });
   console.log('validEntries', validEntries, inboundData.value, pendingOrders);
 
+  // 存在未完成的订单时，阻止提交，避免“半单入库”
+  if (pendingOrders.length > 0) {
+    message.error(`以下待上架入库单耗材未全部入库，不能提交：${pendingOrders.join(', ')}`);
+    return;
+  }
+
   if (validEntries.length === 0) {
-    message.error('待上架单中耗材未全部入库，该单据的耗材暂时不能入库上架');
+    message.error('没有可提交的入库单');
     return;
   }
 
@@ -358,24 +372,101 @@ async function confirmShelving() {
   }
   const cabinetByRfid = new Map<string, number>(allItems.map(i => [i.rfid, i.cabinetID]));
 
-  // 2) 批量查询 SPD（与无单入库一致的接口与用法）
+  // 2) 批量校验库存状态：仅允许 notInStock 入库
+  const { data: stockData } = await getConsumeOrReturnConsumablesByBarcodeApi({
+    dataList: rfids
+  });
+
+  if (!stockData) {
+    message.error('未能获取耗材库存状态，请稍后重试');
+    return;
+  }
+
+  const {
+    notInStockList = [],
+    inStockList = [],
+    takenList = [],
+    consumedList = [],
+    usedReturnList = []
+  } = stockData as any;
+
+  const statusMap = new Map<string, string>();
+  (notInStockList as string[]).forEach(rfid => statusMap.set(String(rfid), 'notInStock'));
+  (inStockList as any[]).forEach(it => statusMap.set(String(it.rfid), 'inStock'));
+  (takenList as any[]).forEach(it => statusMap.set(String(it.rfid), 'taken'));
+  (consumedList as any[]).forEach(it => statusMap.set(String(it.rfid), 'consumed'));
+  (usedReturnList as any[]).forEach(it => statusMap.set(String(it.rfid), 'usedReturn'));
+
+  const invalidNotInStock: string[] = [];
+  const invalidTaken: string[] = [];
+  const invalidConsumed: string[] = [];
+  const invalidUsedReturn: string[] = [];
+  const invalidUnknown: string[] = [];
+
+  rfids.forEach(rfid => {
+    const status = statusMap.get(String(rfid));
+    switch (status) {
+      case 'notInStock':
+        // 合法状态，允许入库
+        break;
+      case 'inStock':
+        invalidNotInStock.push(rfid);
+        break;
+      case 'taken':
+        invalidTaken.push(rfid);
+        break;
+      case 'consumed':
+        invalidConsumed.push(rfid);
+        break;
+      case 'usedReturn':
+        invalidUsedReturn.push(rfid);
+        break;
+      default:
+        invalidUnknown.push(rfid);
+        break;
+    }
+  });
+
+  const errorLines: string[] = [];
+  if (invalidNotInStock.length > 0) {
+    errorLines.push(`以下耗材已在耗材屋库存中，不能重复入库：${invalidNotInStock.join(', ')}`);
+  }
+  if (invalidTaken.length > 0) {
+    errorLines.push(`以下耗材处于取用未归还状态，不能入库：${invalidTaken.join(', ')}`);
+  }
+  if (invalidConsumed.length > 0) {
+    errorLines.push(`以下耗材已消耗，不能入库：${invalidConsumed.join(', ')}`);
+  }
+  if (invalidUsedReturn.length > 0) {
+    errorLines.push(`以下耗材为消耗退回记录，不走首次有单上架：${invalidUsedReturn.join(', ')}`);
+  }
+  if (invalidUnknown.length > 0) {
+    errorLines.push(`以下耗材库存状态异常，暂不入库：${invalidUnknown.join(', ')}`);
+  }
+
+  if (errorLines.length > 0) {
+    message.error(errorLines.join('；'));
+    return;
+  }
+
+  // 3) 批量查询 SPD（与无单入库一致的接口与用法）
   const { data: spdRes, error: spdErr } = await queryStock(rfids.join(','));
   if (spdErr) {
     message.error(spdErr.msg || 'SPD 接口查询失败，请稍后重试');
     return;
   }
-  // 3) 兼容不同返回结构，解析 items 列表
+  // 4) 兼容不同返回结构，解析 items 列表
   const spdItems = (spdRes?.items ?? spdRes?.data?.items ?? spdRes?.items?.data ?? []) as any[];
   const spdMap = new Map<string, any>(Array.isArray(spdItems) ? spdItems.map((x: any) => [x.rfid, x]) : []);
 
-  // 4) 未命中直接阻断
+  // 5) 未命中直接阻断
   const missing = rfids.filter(r => !spdMap.has(r));
   if (missing.length > 0) {
     message.error(`以下 RFID 未从 SPD 获取到信息，已阻止提交：${missing.join(', ')}`);
     return;
   }
 
-  // 5) 用 SPD 字段直接封装提交明细（保持每个 RFID 数量为 1，cabinetID 沿用本地映射）
+  // 6) 用 SPD 字段直接封装提交明细（保持每个 RFID 数量为 1，cabinetID 沿用本地映射）
   const spdItemsForSubmit: ManagementSingle.Consumable[] = rfids.map(rfid => {
     const s = spdMap.get(rfid) || {};
     const cabinetID = cabinetByRfid.get(rfid) || 0;
@@ -411,15 +502,6 @@ async function confirmShelving() {
   if (error) return;
 
   if (data) {
-    // 处理未完成的订单
-    if (pendingOrders.length > 0) {
-      message.warning(`${pendingOrders.join(', ')} 待上架入库单上的耗材未全部入库，上述单据的耗材暂时不能入库上架`);
-      // 移除未完成的条目
-      pendingOrders.forEach(orderNo => {
-        delete inboundData.value[orderNo];
-      });
-    }
-
     message.success(`${msg}`);
     // 仅清空已提交的数据
     validEntries.forEach(([orderNo]) => {
@@ -437,7 +519,21 @@ async function confirmShelving() {
 }
 
 function handleErrorConfirm() {
+  // 清空异常标签并关闭弹窗，防止出现空白但无法关闭的异常提示框
   errorTags.value = [];
+  showExceptionDialog.value = false;
+}
+
+// 移除成功回调
+async function handleExclusionSuccess() {
+  message.success('移除成功，正在刷新待上架列表...');
+  await fetchOrders();
+}
+
+// 跳转到移除记录页面
+function handleGoToRecords() {
+  // 移除记录是 record children 的第 10 个（索引 9）
+  emit('apply-stock', { type: 'record', isRecordValue: 9 });
 }
 
 // 获取待上架订单数据
@@ -467,6 +563,13 @@ function handleTagData(tagData: any) {
 
   if (matched) {
     const { order, child, item } = matched;
+
+    // 已经标记入库的耗材再次被读到时，不再重复计数，避免跨轮盘点重复累加
+    if (item.isShelfed) {
+      message.warning('该耗材已添加，无需再次入库！');
+      return;
+    }
+
     // 原子操作更新各级数量
     order.shelfedNumber = (order.shelfedNumber || 0) + 1;
     child.shelfedNumber = (child.shelfedNumber || 0) + 1;
@@ -514,17 +617,22 @@ function handleTagData(tagData: any) {
 function subscribeMQTT() {
   // 订阅主题
   mqttStore.subscribe(MQTT_TOPICS.RFID_TAGS, payload => {
+    // 仅在有单入库盘点模式下处理 EPC，避免跨页面互相干扰
+    if (systemStore.inventoryType !== 'inbound') return;
+
     const raw = String(payload?.EPC ?? '');
     const EPC = normalizeEpc(raw);
 
-    if (EPC && !EPCList.value.includes(EPC)) {
+    if (!EPC) return;
+
+    // 单轮盘点内做 EPC 去重统计；跨轮盘点通过 inventory_status 重置计数
+    if (!EPCList.value.includes(EPC)) {
       EPCList.value.push(EPC);
       currentCount.value++;
-      // if (!showModal.value && EPCList.value.length > 0) {
-      //   showModal.value = true;
-      // }
-      handleTagData({ ...payload, EPC }); // 改为调用封装后的方法
     }
+
+    // 统一交由标签解析函数进行明细匹配与缓存
+    handleTagData({ ...payload, EPC });
   });
 
   // 盘点开始/结束
@@ -540,6 +648,9 @@ function subscribeMQTT() {
       // 会话开始：清空上次异常
       errorTags.value = [];
       showExceptionDialog.value = false;
+      // 新一轮盘点：重置本轮 EPC 统计
+      EPCList.value = [];
+      currentCount.value = 0;
       message.info('盘点开始');
     }
     if (t === 'fast_inventory_end') {
@@ -552,182 +663,52 @@ function subscribeMQTT() {
   });
 }
 
-// 扫码有单入库
-async function handleSearch() {
+// 扫码有单入库：仅作为唯一码采集方式，复用与 RFID 盘点一致的匹配与缓存逻辑
+function handleSearch() {
   if (!searchBarcode.value) {
     message.error('请输入院内码或条形码');
     return;
   }
-  // 新增自动清空逻辑
   const currentBarcode = searchBarcode.value;
   searchBarcode.value = ''; // 清空输入框以便下次扫码
 
-  // 当前扫描是否直接在待上架单中
-  const directMatched = rfidMap.value.get(currentBarcode);
-
-  // 待查询库存状态的 RFID 列表
-  let rfidListForApi: string[] = [];
-  // 耗材包数据（如存在）
-  let consumablePackage: Array<any> | null = null;
-
-  if (directMatched) {
-    // 普通单品：直接用当前 RFID 查询库存状态
-    rfidListForApi = [currentBarcode];
-  } else {
-    // 不在待上架单中：尝试按耗材包处理
-    const { data: stockData } = (await queryStock(currentBarcode)) as { data: { items: any[] } };
-    if (stockData && Array.isArray(stockData.items) && stockData.items.length > 0) {
-      consumablePackage = stockData.items;
-      rfidListForApi = consumablePackage.map(item => item.rfid);
-    } else {
-      message.error('该标签不在待上架入库单中，无法入库！');
-      return;
-    }
-  }
-
-  const { data } = await getConsumeOrReturnConsumablesByBarcodeApi({
-    dataList: rfidListForApi
-  });
-
-  if (!data) {
-    message.error('未能获取耗材库存状态，请稍后重试');
+  const EPC = normalizeEpc(String(currentBarcode));
+  if (!EPC) {
+    message.error(`无法识别标签：${currentBarcode}`);
     return;
   }
 
-  const {
-    notInStockList = [],
-    inStockList = [],
-    takenList = [],
-    consumedList = [],
-    usedReturnList = []
-  } = data as any;
+  const matched = rfidMap.value.get(EPC);
 
-  // 构造 RFID → 状态 的映射，便于逐条处理
-  type ScanStatus = ManagementTakeOrReturn.ScanStatus;
-  const statusMap = new Map<
-    string,
-    {
-      status: ScanStatus;
-      item?: any;
-    }
-  >();
+  if (matched) {
+    // 扫码视作一条“来自默认货柜”的 EPC，与 RFID 盘点统一处理
+    const mainIP = deviceStore.getMainCabinet?.ipAddress;
+    const fallbackIP =
+      mainIP ||
+      ((deviceStore.devices || []).find(d => d.ipAddress)?.ipAddress as string | undefined) ||
+      Object.keys(deviceStore.getDevicesObj)[0] ||
+      '';
 
-  (notInStockList as string[]).forEach(rfid => {
-    statusMap.set(String(rfid), { status: 'notInStock' });
-  });
-  (inStockList as any[]).forEach(it => {
-    statusMap.set(String(it.rfid), { status: 'inStock', item: it });
-  });
-  (takenList as any[]).forEach(it => {
-    statusMap.set(String(it.rfid), { status: 'taken', item: it });
-  });
-  (consumedList as any[]).forEach(it => {
-    statusMap.set(String(it.rfid), { status: 'consumed', item: it });
-  });
-  (usedReturnList as any[]).forEach(it => {
-    statusMap.set(String(it.rfid), { status: 'usedReturn', item: it });
-  });
-
-  const handleSingleRfid = (matched: any, rfid: string) => {
-    const record = statusMap.get(String(rfid));
-    if (!record) {
-      message.warning(`标签 ${rfid} 状态未知，暂不处理`);
-      return;
+    if (!EPCList.value.includes(EPC)) {
+      EPCList.value.push(EPC);
+      currentCount.value++;
     }
 
-    switch (record.status) {
-      case 'notInStock':
-        // 仅 notInStock + 在当前订单中 → 允许有单上架入库
-        searchRfidInOrders(matched, rfid);
-        break;
-      case 'inStock':
-        message.warning(`耗材 ${rfid} 已在耗材屋库存中，无法重复入库`);
-        break;
-      case 'taken':
-        message.warning(`耗材 ${rfid} 处于取用未归还状态，不能上架入库`);
-        break;
-      case 'consumed':
-        message.warning(`耗材 ${rfid} 已消耗，不能上架入库`);
-        break;
-      case 'usedReturn':
-        message.warning(`耗材 ${rfid} 为消耗退回记录，不走首次有单上架`);
-        break;
-      default:
-        message.warning(`标签 ${rfid} 状态异常，暂不处理`);
-        break;
-    }
-  };
-
-  if (consumablePackage) {
-    // 耗材包：逐条检查是否在当前待上架单中 + 库存状态
-    let successCount = 0;
-    for (const item of consumablePackage) {
-      const rfid = item.rfid;
-      const matched = rfidMap.value.get(rfid);
-      if (!matched) {
-        message.warning(`该耗材包中的 ${rfid} 不在待上架入库单中，无法入库！`);
-        continue;
-      }
-      const before = inboundData.value[matched.order.orderNo]?.list.length ?? 0;
-      handleSingleRfid(matched, rfid);
-      const after = inboundData.value[matched.order.orderNo]?.list.length ?? 0;
-      if (after > before) successCount++;
-    }
-    if (successCount > 0) {
-      message.success(`已成功添加 ${successCount} 个耗材`);
-    }
-  } else if (directMatched) {
-    // 单个耗材：直接按状态处理
-    const before = inboundData.value[directMatched.order.orderNo]?.list.length ?? 0;
-    handleSingleRfid(directMatched, currentBarcode);
-    const after = inboundData.value[directMatched.order.orderNo]?.list.length ?? 0;
-    if (after > before) {
-      message.success('已成功添加该耗材');
-    }
-  }
-
-  function searchRfidInOrders(matched: any, rfid: string) {
-    const { order, child, item } = matched;
-    if (item.isShelfed && item.isShelfed === true) {
-      message.warning('该耗材已添加，无需再次入库！');
-      return;
-    }
-    // 原子操作更新各级数量
-    order.shelfedNumber = (order.shelfedNumber || 0) + 1;
-    child.shelfedNumber = (child.shelfedNumber || 0) + 1;
-    item.isShelfed = true;
-
-    // 获取主柜货架ID，若无主柜则回退到设备列表第一个
-    const cabinetID = deviceStore.getMainCabinet?.id || Object.values(deviceStore.getDevicesObj)[0]?.id || 0;
-
-    // 构造入库数据
-    const consumable: ManagementSingle.Consumable = {
-      rfid,
-      cabinetID,
-      name: item.name,
-      batch: item.batch,
-      code: item.code,
-      spec: item.spec,
-      brand: item.brand,
-      manufacturer: item.manufacturer,
-      productionDate: item.productionDate,
-      expiryDate: item.expiryDate,
-      number: 1, // 每个EPC对应1个耗材
-      unit: null,
-      price: null
-    };
-    if (!inboundData.value[order.orderNo]) {
-      inboundData.value[order.orderNo] = {
-        orderNumber: order.number,
-        list: []
-      };
-    }
-    inboundData.value[order.orderNo].list.push(consumable);
+    handleTagData({ EPC, IP: fallbackIP });
+  } else {
+    // 不在入库单中：与盘点逻辑保持一致，计入异常，并即时提示
+    errorTags.value.push({
+      RFID: EPC,
+      CabinetName: deviceStore.getMainCabinet?.name || Object.values(deviceStore.getDevicesObj)[0]?.name || '未知货柜'
+    });
+    message.error(`该标签 ${EPC} 不在待上架入库单中，无法入库！`);
   }
 }
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
+  // 仅在当前处于有单入库盘点模式时接管扫码输入，避免与其他页面互相干扰
+  if (systemStore.inventoryType !== 'inbound') return;
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
@@ -788,8 +769,13 @@ onUnmounted(() => {
   // 并存：统一清理两类监听
   window.removeEventListener('keydown', handleGlobalKeydown);
   mqttStore.unsubscribe(MQTT_TOPICS.RFID_TAGS);
+  mqttStore.unsubscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS);
   systemStore.updateInventoryType('other');
   inboundData.value = {};
+  EPCList.value = [];
+  currentCount.value = 0;
+  errorTags.value = [];
+  showExceptionDialog.value = false;
 });
 
 // keep-alive：切换激活恢复

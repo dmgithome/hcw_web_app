@@ -157,10 +157,10 @@ defineExpose<{
   /* 使用flex-shrink: 0 防止压缩，保持固定宽度 */
   flex-shrink: 0;
   /* 真正的响应式尺寸：基于视口尺寸动态调整 */
-  /* 宽度：基于视口宽度，确保在不同分辨率下合适 */
-  width: clamp(80px, 8vw, 160px);
+  /* 宽度：基于视口宽度，确保在不同分辨率下合适（缩小以适应10个卡片） */
+  width: clamp(70px, 7vw, 140px);
   /* 高度：基于视口高度，保持与页面比例协调 */
-  height: clamp(100px, 12vh, 220px);
+  height: clamp(90px, 11vh, 190px);
   cursor: pointer;
   /* 基础边距：将通过内联样式动态调整 */
   /* margin: 0 -8px; 已改为动态计算 */
@@ -518,21 +518,21 @@ defineExpose<{
 }
 
 /* 大屏幕优化 (1920px以上) */
-/* 设计思路：在大屏幕上保持合理尺寸，避免过大 */
+/* 设计思路：在大屏幕上保持合理尺寸，避免过大，适应10个卡片 */
 @media (min-width: 1920px) {
   .single-row-container {
     margin: 0 0 50px 0; /* 大屏幕下边距增加 */
-    min-height: clamp(150px, 18vh, 260px); /* 大屏幕高度调整 */
+    min-height: clamp(130px, 16vh, 220px); /* 大屏幕高度调整 */
   }
 
   .compact-card {
-    /* 大屏幕响应式尺寸：基于视口的合理比例 */
-    width: clamp(120px, 6vw, 180px); /* 宽度范围调整 */
-    height: clamp(150px, 10vh, 220px); /* 高度基于视口高度 */
+    /* 大屏幕响应式尺寸：基于视口的合理比例（缩小以适应10个卡片） */
+    width: clamp(100px, 5.5vw, 150px); /* 宽度范围调整 */
+    height: clamp(130px, 9vh, 190px); /* 高度基于视口高度 */
   }
 
   .overlay-text {
-    font-size: clamp(12px, 1vw, 18px); /* 大屏幕字体调整 */
+    font-size: clamp(11px, 0.9vw, 16px); /* 大屏幕字体调整 */
   }
 }
 

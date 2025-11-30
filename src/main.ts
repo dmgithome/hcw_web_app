@@ -8,7 +8,6 @@ import { setupRouter } from './router';
 import { setupAssets } from './plugins';
 import { setupStore, useNetworkStore, useSystemStore } from './store';
 import { setupI18n } from './locales';
-import { useInventoryStore } from './store/modules/inventory';
 
 async function setupApp() {
   // import assets: js、css
@@ -83,23 +82,6 @@ async function setupApp() {
 
   // 将MQTT store暴露到window对象，用于异常恢复
   (window as any).mqttStore = mqttStore;
-
-  // 初始化库存处理器并暴露相关组件
-  const { atomicCounter, messageQueues } = await import('./mqtt').then(m => {
-    const handlers = m.initInventoryHandlers();
-    return {
-      atomicCounter: handlers.atomicCounter,
-      messageQueues: handlers.messageQueues
-    };
-  });
-
-  // 暴露MQTT相关组件到window对象
-  (window as any).atomicCounter = atomicCounter;
-  (window as any).messageQueues = messageQueues;
-
-  // 启动异常恢复机制
-  const inventoryStore = useInventoryStore();
-  inventoryStore.startAutoRecovery();
 }
 
 setupApp();

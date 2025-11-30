@@ -1,43 +1,5 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
-    <div class="grid grid-cols-3 gap-4 mb-4">
-      <div class="flex items-center">
-        <span class="mr-6">退库人:</span>
-        <n-input v-model:value="searchParams.returnPerson" placeholder="退库人" style="width: 180px" disabled />
-      </div>
-      <div class="flex items-center">
-        <span class="mr-4">退库单号:</span>
-        <n-input v-model:value="searchParams.returnNumber" placeholder="自动生成" style="width: 180px" disabled />
-      </div>
-      <div class="flex items-center">
-        <span class="mr-4">退库原因:</span>
-        <n-select
-          v-model:value="searchParams.reason"
-          :options="reasonOptions"
-          placeholder="请选择"
-          style="width: 180px"
-        />
-      </div>
-    </div>
-    <!-- 扫码模式下的扫码输入框 -->
-    <div v-if="showScannerInput" class="mb-4">
-      <div>
-        <div class="flex items-center justify-end gap-4 mr-2" style="margin-right: 0px">
-          <span class="mr-2 whitespace-nowrap">输入唯一码:</span>
-          <n-input
-            ref="inputRef"
-            v-model:value.trim="searchBarcode"
-            placeholder="请输入院内码或条形码"
-            clearable
-            style="width: 300px"
-            @keyup.enter="handleSearch"
-            @focus="handleInputFocus"
-            @blur="handleInputBlur"
-          />
-          <n-button class="ml-3" type="primary" @click="handleSearch">添加</n-button>
-        </div>
-      </div>
-    </div>
     <n-data-table
       :columns="createColumns()"
       :row-key="row => String(row.id)"
@@ -52,27 +14,20 @@
       @page-change="handlePageChange"
     />
 
-    <!-- 异常清单弹窗：与无单入库一致样式（分两组：冲突/异常） -->
+    <!-- 扫码异常专用弹窗 -->
     <n-modal
-      :show="showExceptionDialog"
+      :show="showScanExceptionDialog"
       preset="dialog"
       type="warning"
       title="耗材异常提示"
       style="width: auto"
-      @update:show="showExceptionDialog = $event"
+      @update:show="showScanExceptionDialog = $event"
     >
-      <n-card title="" style="min-width: 45vw; max-width: 50vw" content-style="overflow-x: auto; padding: 2px">
-        <div v-if="exceptionSummary.modeConflicts.length > 0" class="mb-2">
-          <div class="font-bold mb-1">取用未归还／不在库（不可退库）</div>
-          <div v-for="(item, i) in exceptionSummary.modeConflicts" :key="i">{{ item }}</div>
-        </div>
-        <div v-if="exceptionSummary.errorData.length > 0">
-          <div class="font-bold mb-1">异常耗材</div>
-          <div v-for="(item, i) in exceptionSummary.errorData" :key="'e-' + i">{{ item }}</div>
-        </div>
+      <n-card title="" style="min-width: 40vw; max-width: 45vw" content-style="overflow-x: auto; padding: 2px">
+        <div v-for="(line, i) in scanExceptionLines" :key="i">{{ line }}</div>
         <template #footer>
           <div class="flex justify-end">
-            <n-button type="primary" @click="showExceptionDialog = false">确认</n-button>
+            <n-button type="primary" @click="showScanExceptionDialog = false">确认</n-button>
           </div>
         </template>
       </n-card>
@@ -98,12 +53,6 @@ const systemStore = useSystemStore();
 const showOpenOrder = ref(false);
 // 定时器类型定义
 const timer = ref<ReturnType<typeof setTimeout> | null>(null);
-// 退库原因选项
-const reasonOptions = ref([
-  { label: '近效期', value: 'nearExpiry' },
-  { label: '已过期', value: 'expired' },
-  { label: '其他', value: 'other' }
-]);
 
 // 扫码模式相关变量
 // 并存：始终显示扫码输入框并启用键盘监听
@@ -113,26 +62,6 @@ const inputRef = ref<HTMLInputElement>();
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const scannedBarcodes = ref<string[]>([]);
-
-// 异常清单缓冲与弹窗（对齐无单入库）
-const showExceptionDialog = ref(false);
-const exceptionSummary = ref<{ modeConflicts: string[]; errorData: string[] }>({ modeConflicts: [], errorData: [] });
-const exceptionBuffer = ref({
-  modeConflicts: new Set<string>(),
-  errorData: new Set<string>()
-});
-function pushException(opts: { mode?: 'conflict' | 'error'; lines: string[]; openNow?: boolean }) {
-  const { mode = 'error', lines, openNow } = opts;
-  const set = mode === 'conflict' ? exceptionBuffer.value.modeConflicts : exceptionBuffer.value.errorData;
-  lines.filter(Boolean).forEach(l => set.add(l));
-  if (openNow) {
-    exceptionSummary.value = {
-      modeConflicts: Array.from(exceptionBuffer.value.modeConflicts),
-      errorData: Array.from(exceptionBuffer.value.errorData)
-    } as any;
-    showExceptionDialog.value = true;
-  }
-}
 
 // 退库数据表格
 const tableData = ref<
@@ -157,17 +86,17 @@ const pagination = ref({
   currentPage: 1
 });
 
-// 定义查询参数
+// 定义查询参数（退库人/单号内部使用，原因由父组件传入）
 const searchParams = ref({
-  // 修改为新的查询参数
   returnPerson: authStore.userInfo.userName,
   returnNumber: '',
-  target_location_id: '',
-  reason: 'nearExpiry'
+  target_location_id: ''
 });
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
+  // 模式隔离：仅在无单退库模式下接管扫码输入，避免与其它页面互相干扰
+  if (systemStore.inventoryType !== 'outbound') return;
   if (!isInputFocused.value) {
     // 仅在非聚焦状态处理扫码枪输入
     if (e.key === 'Enter') {
@@ -210,18 +139,15 @@ const initInputReadonly = () => {
   }
 };
 
+// 扫码异常专用弹窗（与无单入库对齐：扫码走独立弹窗，不参加盘点会话汇总）
+const showScanExceptionDialog = ref(false);
+const scanExceptionLines = ref<string[]>([]);
+
 // 扫码查询处理函数
-/**
- * 处理扫码查询的核心函数
- * 1. 验证输入是否为空
- * 2. 检查是否重复扫描
- * 3. 调用getConsumeOrReturnConsumablesByBarcodeApi API
- * 4. 处理返回数据：takeList(正常数据)、errorData(异常数据)、notInStockData(未入库数据)
- * 5. 更新表格数据并提供用户反馈
- */
 const handleSearch = async () => {
   if (!searchBarcode.value) {
-    message.error('请输入院内码或条形码');
+    scanExceptionLines.value = ['请输入院内码或条形码'];
+    showScanExceptionDialog.value = true;
     return;
   }
 
@@ -274,40 +200,31 @@ const handleSearch = async () => {
           }
           pagination.value.totalItems = tableData.value.length;
           pagination.value.currentPage = 1;
-          message.success(`成功添加 ${newItems.length} 个耗材`);
+          // 正常添加不再弹窗，仅更新表格
         } else {
-          message.warning('该耗材已存在，无需重复添加！');
+          scanExceptionLines.value = ['该耗材已存在，无需重复添加！'];
+          showScanExceptionDialog.value = true;
         }
       }
-      // 处理异常清单（与无单入库一致：弹窗一次性展示明细）
+      // 扫码场景：异常仅通过专用弹窗提示，不参与 RFID 盘点会话的异常弹窗
       if (Array.isArray(takenList) && takenList.length > 0) {
-        // 取用未归还 → 不可退库
         const lines = takenList.map(
           (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 取用未归还，应先归还再退库`
         );
-        pushException({ mode: 'conflict', lines });
+        scanExceptionLines.value = lines;
+        showScanExceptionDialog.value = true;
       }
       if (Array.isArray(notInStockList) && notInStockList.length > 0) {
         const lines = notInStockList.map((rfid: string) => `${rfid} 未入库，不能退库`);
-        pushException({ mode: 'error', lines });
+        scanExceptionLines.value = lines;
+        showScanExceptionDialog.value = true;
       }
       if (Array.isArray(consumedList) && consumedList.length > 0) {
         const lines = consumedList.map(
           (it: any) => `${it?.name ?? ''} (${it?.rfid ?? currentBarcode}) 已消耗，不能退库`
         );
-        pushException({ mode: 'error', lines });
-      }
-      // 如存在任意异常，立即打开弹窗一次性展示
-      if (
-        (Array.isArray(takenList) && takenList.length > 0) ||
-        (Array.isArray(notInStockList) && notInStockList.length > 0) ||
-        (Array.isArray(consumedList) && consumedList.length > 0)
-      ) {
-        exceptionSummary.value = {
-          modeConflicts: Array.from(exceptionBuffer.value.modeConflicts),
-          errorData: Array.from(exceptionBuffer.value.errorData)
-        } as any;
-        showExceptionDialog.value = true;
+        scanExceptionLines.value = lines;
+        showScanExceptionDialog.value = true;
       }
       // 如果没有任何有效数据
       if (
@@ -316,14 +233,17 @@ const handleSearch = async () => {
         (!Array.isArray(notInStockList) || notInStockList.length === 0) &&
         (!Array.isArray(consumedList) || consumedList.length === 0)
       ) {
-        message.error('未找到对应的耗材信息');
+        scanExceptionLines.value = ['未找到对应的耗材信息'];
+        showScanExceptionDialog.value = true;
       }
     }
   } catch (error) {
-    message.error('扫码查询失败，请重试');
+    scanExceptionLines.value = ['扫码查询失败，请重试'];
+    showScanExceptionDialog.value = true;
   }
 };
 
+// 从父组件接收可见性、退库明细数据与退库原因
 const props = defineProps<{
   visible: boolean;
   rowData: {
@@ -339,6 +259,7 @@ const props = defineProps<{
     cabinetName?: string;
     expiryStatus?: string;
   }[];
+  reason?: string;
 }>();
 
 const emit = defineEmits<{
@@ -399,10 +320,6 @@ onMounted(async () => {
   searchBarcode.value = '';
   checkedRowKeys.value = [];
   document.addEventListener('keydown', handleGlobalKeydown);
-  if (props.rowData[0]?.expiryStatus) {
-    searchParams.value.reason = props.rowData[0]?.expiryStatus;
-  }
-
   tableData.value = props.rowData
     .filter((item, index, self) => index === self.findIndex(t => t.id === item.id && t.rfid === item.rfid))
     .map(item => ({
@@ -456,7 +373,7 @@ onUnmounted(() => {
 // 定义提交申领单方法
 const handleSubmit = async () => {
   try {
-    if (!searchParams.value.reason) {
+    if (!props.reason) {
       message.error('请选择退库原因');
       return;
     }
@@ -469,7 +386,7 @@ const handleSubmit = async () => {
       userID: Number(authStore.userInfo?.userId),
       type: 'noOrder',
       timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-      reason: searchParams.value.reason,
+      reason: props.reason,
       target_location_id: searchParams.value.target_location_id,
       list: checkedRowKeys.value.map(id => {
         const item = tableData.value.find(i => i.id === Number(id));
@@ -502,7 +419,7 @@ const handleSubmit = async () => {
       searchParams.value = {
         returnPerson: authStore.userInfo.userName,
         returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-        reason: ''
+        target_location_id: ''
       };
       emit('update:visible', false);
       emit('confirm'); // 添加这行，通知父组件清空数据
@@ -532,7 +449,7 @@ watch(
       searchParams.value = {
         returnPerson: authStore.userInfo.userName,
         returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-        reason: ''
+        target_location_id: ''
       };
 
       pagination.value.totalItems = tableData.value.length;

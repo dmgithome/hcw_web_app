@@ -26,14 +26,13 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { createTableHeader } from '@/composables/table-header';
 import LocationStrip from '@/components/location/LocationStrip.vue';
-import { useAuthStore, useDeviceStore, useSystemStore, useInventoryStore } from '~/src/store';
+import { useAuthStore, useDeviceStore, useSystemStore } from '~/src/store';
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 
 const message = useMessage();
 const authStore = useAuthStore();
 const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
-const inventoryStore = useInventoryStore();
 
 const showOpenOrder = ref(false);
 // 定时器类型定义
@@ -381,11 +380,6 @@ const userID = Number(authStore.userInfo?.userId);
 // 获取当前设备信息
 const mainCabinet = deviceStore.getMainCabinet;
 const cabinetID = Number(mainCabinet?.id || 0);
-
-// 获取开门和关门时间
-const macAddress = mainCabinet?.macAddress || '';
-const openDoorTime = inventoryStore.inventoryInfo[macAddress]?.openDoorTime || dayjs().format('YYYY-MM-DD HH:mm:ss');
-const closeDoorTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
 // 定义提交取用归还记录方法（按柜分组提交）
 const handleSubmit = async (): Promise<boolean> => {

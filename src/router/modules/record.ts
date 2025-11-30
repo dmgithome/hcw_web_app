@@ -47,6 +47,12 @@ const record: AuthRoute.Route = {
       path: '/record/trace',
       component: 'self',
       meta: { title: 'record_trace', icon: 'mdi:menu' }
+    },
+    {
+      name: 'record_exclusion',
+      path: '/record/exclusion',
+      component: 'self',
+      meta: { title: 'record_exclusion', icon: 'mdi:menu' }
     }
   ]
 };

@@ -18,6 +18,7 @@ import LedgerRecord from '@/views/record/ledger/index.vue';
 import overtakeHandleRecord from '@/views/record/overtakeHandle/index.vue';
 // 已移除盘点异常处理记录页面
 import takeOrReturnConfirm from '@/views/record/takeOrReturnConfirm/index.vue';
+import ExclusionRecord from '@/views/record/exclusion/index.vue';
 import SubcodeQuery from '@/views/inventory/subcode/index.vue';
 import BatchQuery from '@/views/inventory/batch/index.vue';
 import UniqueQuery from '@/views/inventory/unique/index.vue';
@@ -156,6 +157,14 @@ export const functions = [
           title: '出入台账',
           component: LedgerRecord,
           permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
+        }
+      },
+      {
+        name: 'record_exclusion',
+        meta: {
+          title: '移除记录',
+          component: ExclusionRecord,
+          permissions: ['super', 'admin', '管理员', '运维人员', '库管员']
         }
       }
     ]
