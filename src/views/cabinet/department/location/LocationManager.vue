@@ -7,10 +7,11 @@
         style="width: 240px"
         @keydown.enter="fetchList"
       />
-      <n-select v-model:value="statusFilter" :options="statusOptions" style="width: 160px" />
+      <n-select v-model:value="statusFilter" :options="statusOptions" style="width: 160px" @update:value="fetchList" />
       <n-button type="primary" @click="fetchList">查询</n-button>
       <n-button @click="resetFilter">重置</n-button>
-      <n-button type="primary" class="ml-auto" @click="openCreate">新增地点</n-button>
+      <n-button type="primary" class="ml-auto" @click="openBatchCreate">批量新增</n-button>
+      <n-button type="primary" @click="openCreate">新增地点</n-button>
     </div>
 
     <n-data-table :columns="columns" :data="rows" :loading="loading" :row-key="row => row.id" />
@@ -20,8 +21,8 @@
         <n-form-item label="名称" required>
           <n-input v-model:value="form.name" placeholder="请输入地点名称" />
         </n-form-item>
-        <n-form-item label="类型">
-          <n-input v-model:value="form.type" placeholder="自定义类型，如 Cabinet/Supplier 等" />
+        <n-form-item label="类型" required>
+          <n-select v-model:value="form.type" :options="typeOptions" placeholder="请选择仓库类型" />
         </n-form-item>
         <n-form-item label="启用">
           <n-switch v-model:value="form.is_active" />
@@ -35,12 +36,47 @@
         <n-button type="primary" :loading="submitting" @click="onSubmit">确定</n-button>
       </template>
     </n-modal>
+
+    <n-modal
+      :show="showBatchModal"
+      preset="card"
+      title="批量新增地点"
+      :mask-closable="false"
+      @update:show="onBatchClose"
+    >
+      <n-form :model="batchForm" label-placement="left" label-width="88">
+        <n-form-item label="名称前缀" required>
+          <n-input v-model:value="batchForm.prefix" placeholder="如：手术间" />
+        </n-form-item>
+        <n-form-item label="序号范围" required>
+          <div class="flex items-center gap-2">
+            <n-input-number v-model:value="batchForm.start" :min="1" placeholder="起始" style="width: 100px" />
+            <span>至</span>
+            <n-input-number v-model:value="batchForm.end" :min="1" placeholder="结束" style="width: 100px" />
+          </div>
+        </n-form-item>
+        <n-form-item label="类型" required>
+          <n-select v-model:value="batchForm.type" :options="typeOptions" placeholder="请选择仓库类型" />
+        </n-form-item>
+        <n-form-item label="启用">
+          <n-switch v-model:value="batchForm.is_active" />
+        </n-form-item>
+      </n-form>
+      <div v-if="batchPreview.length" class="mt-2 text-gray-500 text-sm">
+        预览：{{ batchPreview.slice(0, 5).join('、')
+        }}{{ batchPreview.length > 5 ? `...共${batchPreview.length}个` : '' }}
+      </div>
+      <template #action>
+        <n-button @click="onBatchClose">取消</n-button>
+        <n-button type="primary" :loading="batchSubmitting" @click="onBatchSubmit">确定</n-button>
+      </template>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { h, onMounted, ref, computed } from 'vue';
-import { useMessage, NButton, NSwitch } from 'naive-ui';
+import { useMessage, NButton, NSwitch, NSelect, NInputNumber } from 'naive-ui';
 import {
   listLocations,
   createLocation,
@@ -64,9 +100,22 @@ const statusOptions = [
   { label: '停用', value: 'disabled' }
 ];
 
+const typeOptions = [
+  { label: '一级仓库', value: 'center' },
+  { label: '二级仓库', value: 'room' }
+];
+
 const columns = [
   { title: '名称', key: 'name' },
-  { title: '类型', key: 'type' },
+  {
+    title: '类型',
+    key: 'type',
+    render(row: LocationItem) {
+      if (row.type === 'center') return '一级仓库';
+      if (row.type === 'room') return '二级仓库';
+      return row.type || '-';
+    }
+  },
   {
     title: '启用',
     key: 'is_active',
@@ -142,10 +191,16 @@ function normalizeList(data: any): LocationItem[] {
 async function fetchList() {
   try {
     loading.value = true;
-    const params: any = {};
-    if (statusFilter.value !== 'all') params.is_active = statusFilter.value === 'enabled' ? 1 : 0;
-    const { data } = await listLocations(params);
+    // 请求全部数据，前端过滤
+    const { data } = await listLocations();
     let list = normalizeList(data);
+    // 状态过滤
+    if (statusFilter.value === 'enabled') {
+      list = list.filter(item => item.is_active === true);
+    } else if (statusFilter.value === 'disabled') {
+      list = list.filter(item => item.is_active === false);
+    }
+    // 关键字过滤
     const kw = keyword.value.trim().toLowerCase();
     if (kw) {
       list = list.filter(item => {
@@ -199,6 +254,10 @@ async function onSubmit() {
     message.error('请填写名称');
     return;
   }
+  if (!form.value.type) {
+    message.error('请选择仓库类型');
+    return;
+  }
   const newName = form.value.name.trim();
   const hasDuplicate = rows.value.some(it => it.name.trim() === newName && it.id !== editingId.value);
   if (hasDuplicate) {
@@ -227,6 +286,79 @@ function resetFilter() {
   keyword.value = '';
   statusFilter.value = 'all';
   fetchList();
+}
+
+// 批量新增
+const showBatchModal = ref(false);
+const batchSubmitting = ref(false);
+const batchForm = ref<{ prefix: string; start: number | null; end: number | null; type: string; is_active: boolean }>({
+  prefix: '',
+  start: 1,
+  end: 10,
+  type: '',
+  is_active: true
+});
+
+const batchPreview = computed(() => {
+  const { prefix, start, end } = batchForm.value;
+  if (!prefix || !start || !end || end < start) return [];
+  const names: string[] = [];
+  for (let i = start; i <= end; i++) {
+    names.push(`${prefix}${i}`);
+  }
+  return names;
+});
+
+function openBatchCreate() {
+  batchForm.value = { prefix: '', start: 1, end: 10, type: '', is_active: true };
+  showBatchModal.value = true;
+}
+
+function onBatchClose() {
+  showBatchModal.value = false;
+}
+
+async function onBatchSubmit() {
+  const { prefix, start, end, type, is_active } = batchForm.value;
+  if (!prefix || !prefix.trim()) {
+    message.error('请填写名称前缀');
+    return;
+  }
+  if (!start || !end || end < start) {
+    message.error('请填写正确的序号范围');
+    return;
+  }
+  if (!type) {
+    message.error('请选择仓库类型');
+    return;
+  }
+  const count = end - start + 1;
+  if (count > 100) {
+    message.error('单次最多创建100个地点');
+    return;
+  }
+  // 检查重名
+  const existingNames = new Set(rows.value.map(r => r.name.trim()));
+  const duplicates = batchPreview.value.filter(n => existingNames.has(n));
+  if (duplicates.length > 0) {
+    message.error(`以下名称已存在：${duplicates.slice(0, 3).join('、')}${duplicates.length > 3 ? '...' : ''}`);
+    return;
+  }
+  try {
+    batchSubmitting.value = true;
+    let successCount = 0;
+    for (const name of batchPreview.value) {
+      await createLocation({ name, type, is_active });
+      successCount++;
+    }
+    message.success(`成功创建 ${successCount} 个地点`);
+    showBatchModal.value = false;
+    fetchList();
+  } catch (e: any) {
+    message.error(e?.msg || '批量创建失败');
+  } finally {
+    batchSubmitting.value = false;
+  }
 }
 
 onMounted(fetchList);

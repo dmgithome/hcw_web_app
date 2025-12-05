@@ -188,7 +188,11 @@ const handleBatchAdd = async () => {
   try {
     const successRows: any[] = [];
     for (const row of selectedRows.value) {
-      const { error } = await addLocalConsumableDictionaryList({ ...row });
+      // 仅按接口定义传递必要字段，避免从 All 字典透传多余状态字段
+      const { error } = await addLocalConsumableDictionaryList({
+        id: row.id,
+        code: row.subCode
+      });
       if (!error) {
         successRows.push(row);
       }
@@ -208,7 +212,8 @@ const handleBatchAdd = async () => {
 const handleSelect = async (row: any) => {
   try {
     const { data, error } = await addLocalConsumableDictionaryList({
-      ...row
+      id: row.id,
+      code: row.subCode
     });
     if (error) {
       return;

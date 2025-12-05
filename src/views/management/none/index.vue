@@ -78,7 +78,7 @@
           入库货柜数量：{{ storageCabinetCount }} 个，入库耗材数量：{{ consumableCount }} 个
         </h2>
         <div class="flex items-center gap-2" style="width: 40%">
-          <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
+          <LocationSelect v-model="targetLocationId" auto-fill-default only-center />
         </div>
       </div>
     </div>

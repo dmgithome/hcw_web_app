@@ -57,3 +57,8 @@ export const addLocalConsumableDictionaryList = (data: CabinetManagement.IdList)
 export const deleteLocalConsumableDictionaryList = (data: CabinetManagement.Request) => {
   return request.post<CabinetManagement.Response>('/api/dictionary/deleteLocalConsumablesByIDs', data);
 };
+
+// 更新耗材字典参与库存盘点标记
+export const updateParticipateInventoryFlag = (data: { subCodes: string[]; participateInventory: boolean }) => {
+  return request.post<CabinetManagement.Response>('/api/dictionary/updateParticipateInventory', data);
+};

@@ -47,6 +47,20 @@
           添加在库耗材到本地字典
         </n-button>
         <n-button type="primary" @click="handleAdd">添加</n-button>
+        <n-button
+          type="success"
+          :disabled="selectedRows.length === 0"
+          @click="() => handleBatchUpdateParticipate(true)"
+        >
+          批量参与盘点
+        </n-button>
+        <n-button
+          type="warning"
+          :disabled="selectedRows.length === 0"
+          @click="() => handleBatchUpdateParticipate(false)"
+        >
+          批量不参与盘点
+        </n-button>
         <n-button type="error" @click="handleDelete">删除</n-button>
       </template>
       <template v-else>
@@ -78,7 +92,7 @@
 
 <script setup lang="tsx">
 import { ref, h, onMounted, watch } from 'vue';
-import { NButton, NDataTable, NForm, NFormItem, NGrid, NGi, NSelect, NTag } from 'naive-ui';
+import { NButton, NDataTable, NForm, NFormItem, NGrid, NGi, NSelect, NTag, NSwitch, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { paginateSize } from '@/settings/table-paginate';
 import {
@@ -87,12 +101,15 @@ import {
   clearConsumableDictionaryList,
   fetchLocalConsumableDictionaryList,
   deleteLocalConsumableDictionaryList,
-  syncInventoryToLocalDictionary
+  syncInventoryToLocalDictionary,
+  updateParticipateInventoryFlag
 } from '@/service/api/dictionary';
 import { createTableHeader } from '@/composables/table-header';
 import { isArray } from '~/src/utils';
 import TablePaginate from '~/src/components/common/table-paginate.vue';
 import AddDialog from './component/addDialog.vue';
+
+const message = useMessage();
 
 const activeView = ref<'local' | 'all'>('local');
 
@@ -101,12 +118,31 @@ const isSyncingFromInventory = ref(false);
 const handleSyncFromInventory = async () => {
   try {
     isSyncingFromInventory.value = true;
-    const { data, error } = await syncInventoryToLocalDictionary();
+    const {
+      data,
+      error,
+      message: serverMessage
+    } = (await syncInventoryToLocalDictionary()) as {
+      data: any;
+      error: Service.RequestError | null;
+      message?: string;
+    };
     if (error) return;
-    const text =
-      typeof data === 'string'
-        ? data
-        : data?.message || `新增:${data?.added ?? '-'} 跳过:${data?.skipped ?? '-'} 未命中:${data?.notMatched ?? '-'}`;
+    let text = '';
+    if (data && typeof data === 'object' && 'added' in data && 'skipped' in data && 'notMatched' in data) {
+      const { added, skipped, notMatched } = data as {
+        added: number;
+        skipped: number;
+        notMatched: number;
+      };
+      text = `同步完成：新增 ${added}，跳过 ${skipped}，未命中 ${notMatched}`;
+    } else if (typeof data === 'string' && data) {
+      text = data;
+    } else if (serverMessage) {
+      text = serverMessage;
+    } else {
+      text = '同步完成';
+    }
     window.$message?.success(text);
     await loadData();
   } catch (e) {
@@ -168,11 +204,14 @@ interface DictionaryTableColumn {
   sellPkgUnit: string;
   sellPkgUnitNum: number;
   dictionaryStatus: boolean;
+  // 是否参与库存盘点（本地耗材字典维度）
+  participateInventory?: boolean;
 }
 
 // 表格列定义
 const createColumns = (): DataTableColumns<DictionaryTableColumn> => {
-  const baseColumns = [
+  // 基础通用列（All / Local 视图共享）
+  const baseColumns: DataTableColumns<DictionaryTableColumn> = [
     { title: () => createTableHeader('耗材子编码'), key: 'subCode' },
     { title: () => createTableHeader('耗材名称'), key: 'name' },
     { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
@@ -194,11 +233,86 @@ const createColumns = (): DataTableColumns<DictionaryTableColumn> => {
     }
   ];
 
+  // 本地耗材字典视图：追加“参与库存盘点”开关列，并在此视图内唯一配置参与盘点状态
+  if (activeView.value === 'local') {
+    baseColumns.push({
+      title: () => createTableHeader('参与库存盘点'),
+      key: 'participateInventory',
+      width: 120,
+      render: (row: DictionaryTableColumn) => {
+        const prev = row.participateInventory !== false;
+        return h(NSwitch, {
+          size: 'small',
+          value: prev,
+          'onUpdate:value': async function (val: boolean) {
+            // 无变更直接返回
+            if (val === prev) return;
+
+            // 乐观更新：先改本地行状态，失败时回滚
+            const old = row.participateInventory;
+            row.participateInventory = val;
+
+            const { error } = await updateParticipateInventoryFlag({
+              subCodes: [row.subCode],
+              participateInventory: val
+            });
+
+            if (error) {
+              // 回退 UI 状态
+              row.participateInventory = old;
+              message.error(error.msg || '更新参与盘点标记失败');
+              return;
+            }
+
+            message.success(`已设置为${val ? '参与盘点' : '不参与盘点'}`);
+          }
+        });
+      }
+    });
+  }
+
+  // Local 视图增加勾选列，All 视图只展示基础字段列
   return activeView.value === 'local' ? [{ type: 'selection' }, ...baseColumns] : baseColumns;
 };
 
 // 模拟数据
 const tableData = ref<CabinetManagement.DictionItemsParams[]>([]); // 初始化为空数组
+
+// 批量更新参与盘点标记（基于当前选中本地耗材）
+const handleBatchUpdateParticipate = async (participate: boolean) => {
+  if (selectedRows.value.length === 0) {
+    window.$message?.warning('请先选择要操作的耗材');
+    return;
+  }
+
+  // 从当前表格数据中找出选中行的 subCode
+  const targetSubCodes = tableData.value
+    .filter(item => selectedRows.value.includes(item.id))
+    .map(item => item.subCode)
+    .filter(Boolean);
+
+  if (targetSubCodes.length === 0) {
+    window.$message?.warning('未找到可操作的耗材子编码');
+    return;
+  }
+
+  const { error } = await updateParticipateInventoryFlag({
+    subCodes: targetSubCodes,
+    participateInventory: participate
+  });
+
+  if (error) {
+    window.$message?.error(error.msg || '批量更新参与盘点标记失败');
+    return;
+  }
+
+  // 本地更新表格中的参与盘点状态
+  tableData.value = tableData.value.map(item =>
+    selectedRows.value.includes(item.id) ? { ...item, participateInventory: participate } : item
+  );
+
+  window.$message?.success(participate ? '已批量设置为参与盘点' : '已批量设置为不参与盘点');
+};
 
 // 修改数据加载方法
 const loadData = async () => {

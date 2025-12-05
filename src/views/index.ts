@@ -32,6 +32,8 @@ export const views: Record<
   home_takeConfirm: () => import('./home/takeConfirm/index.vue'),
   inventory_batch: () => import('./inventory/batch/index.vue'),
   inventory_subcode: () => import('./inventory/subcode/index.vue'),
+  inventory_task_detail: () => import('./inventory/task/detail/index.vue'),
+  inventory_task: () => import('./inventory/task/index.vue'),
   inventory_unique: () => import('./inventory/unique/index.vue'),
   management_none: () => import('./management/none/index.vue'),
   management_readerOrder: () => import('./management/readerOrder/index.vue'),
@@ -54,5 +56,6 @@ export const views: Record<
   system_user: () => import('./system/user/index.vue'),
   'system_view-manager': () => import('./system/view-manager/index.vue'),
   takeandreturn_readerreturn: () => import('./takeandreturn/readerreturn/index.vue'),
-  takeandreturn_readertake: () => import('./takeandreturn/readertake/index.vue')
+  takeandreturn_readertake: () => import('./takeandreturn/readertake/index.vue'),
+  takeandreturn_transfer: () => import('./takeandreturn/transfer/index.vue')
 };

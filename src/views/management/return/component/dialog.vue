@@ -89,8 +89,7 @@ const pagination = ref({
 // 定义查询参数（退库人/单号内部使用，原因由父组件传入）
 const searchParams = ref({
   returnPerson: authStore.userInfo.userName,
-  returnNumber: '',
-  target_location_id: ''
+  returnNumber: ''
 });
 
 // 全局扫码监听方法
@@ -387,7 +386,6 @@ const handleSubmit = async () => {
       type: 'noOrder',
       timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
       reason: props.reason,
-      target_location_id: searchParams.value.target_location_id,
       list: checkedRowKeys.value.map(id => {
         const item = tableData.value.find(i => i.id === Number(id));
         // 确保所有必需字段都不为undefined，符合NoOrderReturnParams接口要求
@@ -418,8 +416,7 @@ const handleSubmit = async () => {
 
       searchParams.value = {
         returnPerson: authStore.userInfo.userName,
-        returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-        target_location_id: ''
+        returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`
       };
       emit('update:visible', false);
       emit('confirm'); // 添加这行，通知父组件清空数据
@@ -448,8 +445,7 @@ watch(
       // 初始化表单数据
       searchParams.value = {
         returnPerson: authStore.userInfo.userName,
-        returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`,
-        target_location_id: ''
+        returnNumber: `TK${dayjs().format('YYYYMMDDHHmmss')}`
       };
 
       pagination.value.totalItems = tableData.value.length;

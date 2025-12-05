@@ -16,7 +16,12 @@ export interface LocationListResponse {
   total?: number;
 }
 
-export function listLocations(params?: { keyword?: string; is_active?: 0 | 1; page?: number; pagesize?: number }) {
+export function listLocations(params?: {
+  keyword?: string;
+  is_active?: 0 | 1 | 'all';
+  page?: number;
+  pagesize?: number;
+}) {
   return request.get<{ data?: LocationListResponse | LocationItem[]; items?: LocationItem[] }>('/api/locations/list', {
     params
   });

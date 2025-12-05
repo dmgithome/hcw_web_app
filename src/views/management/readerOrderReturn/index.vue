@@ -45,7 +45,7 @@
                 <n-button
                   attr-type="button"
                   type="primary"
-                  :disabled="!hasAddedItems || isSubmitting || !targetLocationId"
+                  :disabled="!hasAddedItems || isSubmitting"
                   :class="{ 'pointer-events-none': !hasAddedItems || isSubmitting }"
                   @click="handleConfirmReturn"
                 >
@@ -79,10 +79,6 @@
             statisticsData.cabinetCount
           }}个，退库耗材数：{{ statisticsData.materialCount }}个
         </h2>
-        <div class="flex gap-2" style="width: 40%">
-          <!-- 仅选择退库位置；扫码自动添加唯一码，不再展示手动输入框和添加按钮 -->
-          <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
-        </div>
       </div>
     </div>
 
@@ -201,7 +197,6 @@ import { debounce } from 'lodash'; // 导入防抖函数
 import { MQTT_TOPICS } from '@/settings/mqttTopic'; // 导入MQTT主题
 import { inventoryApiByIP } from '@/service/api';
 import InventoryLoading from '@/components/common/inventory-loading.vue'; // 导入加载组件
-import LocationSelect from '@/components/location/LocationSelect.vue';
 import { normalizeEpc } from '@/utils/epc';
 import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import type { ManagementOutbound } from '~/src/typings/stock';
@@ -455,7 +450,6 @@ const initializeData = async () => {
 // const currentDialogData = ref<any>({}); // 已移除，直接使用formData
 
 // 处理确认退库按钮点击事件
-const targetLocationId = ref<string>('');
 const handleConfirmReturn = async () => {
   // 需要判断当前的formatData中的每一项的status是否为true，如果有一项为false，则不能提交
   const hasUnaddedItems = formData.value.items.some(item => !item.status);
@@ -543,11 +537,10 @@ const handleConfirmReturn = async () => {
 
   // 构建提交参数
 
-  const submitParams: ManagementOutbound.HasOrderReturnParams & { target_location_id: string } = {
+  const submitParams: ManagementOutbound.HasOrderReturnParams = {
     userID: Number(authStore.userInfo.userId),
     orderNo: formData.value.orderNo || activeTab.value,
     type: 'hasOrder',
-    target_location_id: targetLocationId.value,
     items: formData.value.items.map(item => ({
       id: item.id || 0,
       rfid: item.rfid,

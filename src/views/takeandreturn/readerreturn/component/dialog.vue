@@ -1,8 +1,5 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
-    <div class="mb-2">
-      <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
-    </div>
     <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData">
       <template #empty>
         <div class="py-10 text-center text-gray-400">暂无可提交项，请先扫码或通过 RFID 读码添加</div>
@@ -25,7 +22,7 @@ import dayjs from 'dayjs';
 import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { createTableHeader } from '@/composables/table-header';
-import LocationSelect from '@/components/location/LocationSelect.vue';
+import { request } from '@/service/request';
 import { useAuthStore, useDeviceStore, useSystemStore } from '~/src/store';
 import { createTakeAndReturnLogApi, getConsumeOrReturnConsumablesByBarcodeApi } from '~/src/service';
 
@@ -68,6 +65,13 @@ const searchParams = ref({
   returnNumber: '',
   reason: 'nearExpiry'
 });
+
+// 位置字典：用于将 current_location_id 映射为名称
+const locMap = ref<Record<string, string>>({});
+const locationName = (id?: string | number) => {
+  const key = id != null ? String(id) : '';
+  return (key && locMap.value[key]) || (key ? `#${key}` : '-');
+};
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
@@ -163,9 +167,10 @@ const handleSearch = async () => {
         usedReturnList = []
       } = data as any;
 
-      // 处理正常的归还数据：仅允许 taken（取用未归还）
-      if (takenList && (takenList as any[]).length > 0) {
-        const newItems = (takenList as any[])
+      // 处理正常的归还数据：允许 taken（取用未归还）和 usedReturn（消耗退回）
+      const returnableList = [...((takenList as any[]) || []), ...((usedReturnList as any[]) || [])];
+      if (returnableList.length > 0) {
+        const newItems = returnableList
           .map((item: any) => ({
             ...item,
             cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜',
@@ -195,17 +200,13 @@ const handleSearch = async () => {
       if (Array.isArray(consumedList) && consumedList.length > 0) {
         message.warning(`发现 ${consumedList.length} 个已消耗耗材，不能归还`);
       }
-      if (Array.isArray(usedReturnList) && usedReturnList.length > 0) {
-        message.warning(`发现 ${usedReturnList.length} 个已作为消耗退回处理的耗材，不再归还`);
-      }
 
       // 如果没有任何有效数据
       if (
-        (!takenList || takenList.length === 0) &&
+        returnableList.length === 0 &&
         (!notInStockList || notInStockList.length === 0) &&
         (!inStockList || inStockList.length === 0) &&
-        (!consumedList || consumedList.length === 0) &&
-        (!usedReturnList || usedReturnList.length === 0)
+        (!consumedList || consumedList.length === 0)
       ) {
         message.error('未找到对应的耗材信息');
       }
@@ -227,6 +228,11 @@ const props = defineProps<{
     brand: string;
     spec: string;
     manufacturer: string;
+    unit?: string;
+    from_location_id?: string;
+    from_location_name?: string;
+    current_location_id?: string | number;
+    current_location_name?: string;
     cabinetName?: string;
     expiryStatus?: string;
   }[];
@@ -256,6 +262,13 @@ type ConsumablesItem = {
   batch: string;
   brand: string;
   manufacturer: string;
+  /** 来源地点ID（最近一次取用时的来源仓库） */
+  from_location_id?: string;
+  /** 来源地点名称 */
+  from_location_name?: string;
+  /** 当前库存所在地点ID（用于并发校验） */
+  current_location_id?: string | number;
+  current_location_name?: string;
 };
 
 const removeRow = (row: ConsumablesItem) => {
@@ -280,6 +293,16 @@ const createColumns = (): DataTableColumns<ConsumablesItem> => {
     { title: () => createTableHeader('品牌'), key: 'brand' },
     { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
     { title: () => createTableHeader('货柜名称'), key: 'cabinetName' },
+    {
+      title: () => createTableHeader('来源仓库'),
+      key: 'from_location_name',
+      render: row => row.from_location_name || '-'
+    },
+    {
+      title: () => createTableHeader('当前所在地点'),
+      key: 'current_location_name',
+      render: row => row.current_location_name || locationName(row.current_location_id)
+    },
     { title: () => createTableHeader('归还数量'), key: 'number' },
     { title: () => createTableHeader('唯一码'), key: 'rfid' },
     {
@@ -306,6 +329,21 @@ onMounted(async () => {
     nextTick(() => {
       initInputReadonly();
     });
+  }
+
+  // 加载位置字典，用于根据 current_location_id 映射地点名称
+  try {
+    const locRes = await request.get<{ items: { id: string | number; name: string }[] }>('/api/locations/list');
+    const items = (locRes?.data?.items || []) as { id: string | number; name: string }[];
+    locMap.value = items.reduce(
+      (acc, it) => {
+        acc[String(it.id)] = it.name;
+        return acc;
+      },
+      {} as Record<string, string>
+    );
+  } catch (e) {
+    console.warn('加载地点字典失败：', e);
   }
 
   // 根据模式初始化数据
@@ -385,9 +423,6 @@ const userID = Number(authStore.userInfo?.userId);
 const mainCabinet = deviceStore.getMainCabinet;
 const cabinetID = Number(mainCabinet?.id || 0);
 
-// 目标位置选择（归还到的位置）
-const targetLocationId = ref<string>('');
-
 // 定义提交归还记录方法（按柜分组提交）
 const handleSubmit = async (): Promise<boolean> => {
   try {
@@ -421,7 +456,12 @@ const handleSubmit = async (): Promise<boolean> => {
         manufacturer: item.manufacturer,
         brand: (item as any).brand,
         unit: (item as any).unit,
-        number: item.number
+        number: item.number,
+        // 并发校验：提交时携带客户端看到的当前库存位置
+        expected_current_location_id:
+          item.current_location_id != null && item.current_location_id !== ''
+            ? String(item.current_location_id)
+            : undefined
       }));
 
       const earliest =
@@ -430,19 +470,13 @@ const handleSubmit = async (): Promise<boolean> => {
           .filter(Boolean)
           .sort()[0] || dayjs().format('YYYY-MM-DD HH:mm:ss');
 
-      if (!targetLocationId.value) {
-        message.error('请选择目标位置');
-        loading.value = false;
-        return false;
-      }
       const { error } = await createTakeAndReturnLogApi({
         cabinetID: cid,
         userID,
         openDoorTime: earliest,
         closeDoorTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
         takeList: [],
-        returnList,
-        to_location_id: String(targetLocationId.value)
+        returnList
       });
       if (error) {
         if (String(error.code) === '409' && (error as any)?.data?.rfids?.length) {

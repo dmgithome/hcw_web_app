@@ -1,7 +1,7 @@
 <template>
   <div style="width: 99%; margin: 0 auto">
     <div class="mb-2">
-      <LocationStrip v-model="targetLocationId" :auto-fill-default="false" :exclude-default="true" />
+      <LocationStrip v-model="targetLocationId" :auto-fill-default="false" :exclude-default="true" only-room />
     </div>
     <n-data-table :columns="createColumns()" :row-key="row => String(row.id)" :data="paginatedData">
       <template #empty>

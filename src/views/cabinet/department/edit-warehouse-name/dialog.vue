@@ -1,137 +1,190 @@
 <template>
-  <n-modal :show="visible" preset="card" closable style="width: 500px; height: 400px" @update:show="handleCancel">
+  <n-modal :show="visible" preset="card" closable style="width: 650px; max-height: 550px" @update:show="handleCancel">
     <template #header>
-      <div class="flex justify-between items-center w-full">
-        <h2 class="text-xl font-bold" style="font-size: 20px">SPD仓库列表</h2>
-      </div>
+      <h2 class="text-xl font-bold">SPD仓库列表</h2>
     </template>
-    <n-card style="height: calc(100% - 40px)">
-      <n-tree-select
-        v-model:value="selectedId"
-        :options="treeData"
-        key-field="id"
-        label-field="name"
-        children-field="children"
-        :multiple="false"
-        :default-expand-all="true"
-        style="height: calc(100% - 60px)"
-        :placeholder="rpName || '请选择仓库'"
-        @update:value="handleConfirm"
-      />
-    </n-card>
+    <n-spin :show="loading">
+      <div style="max-height: 400px; overflow-y: auto">
+        <n-data-table :columns="columns" :data="flattenedData" :row-key="row => row.id" size="small" />
+      </div>
+    </n-spin>
   </n-modal>
 </template>
 
 <script setup lang="ts">
-// 由于 'vue' 模块没有 'useMessage' 导出成员，从 'naive-ui' 导入
-import { ref, h } from 'vue';
-import { watch } from 'vue';
-import { useMessage } from 'naive-ui';
-import { getAllRepositoryTree } from '@/service/api/deptcabinetgroup';
+import { ref, computed, watch, h } from 'vue';
+import { NButton, NTag, useMessage, useDialog } from 'naive-ui';
+import { getAllRepositoryTree, updateCabinetGroup, unbindSpdWarehouse } from '@/service/api/deptcabinetgroup';
 
-// 定义仓库数据类型
 interface RepositoryItem {
   id: number;
   name: string;
-  children?: RepositoryItem[]; // 改为可选属性，使用undefined而不是null
+  code?: string;
+  type?: number | null;
+  children?: RepositoryItem[];
+  level?: number;
 }
-
-// 添加selectedId响应式变量
-const selectedId = ref<number | null>(null);
-const treeData = ref<RepositoryItem[]>([]);
-
-const fetchRepositoryData = async () => {
-  try {
-    const response = await getAllRepositoryTree();
-    console.log('完整响应:', response);
-    if (response?.data && Array.isArray(response.data)) {
-      // 递归处理树形数据
-      const processTreeData = (items: RepositoryItem[]): RepositoryItem[] => {
-        return items.map(item => ({
-          id: item.id,
-          name: item.name,
-          ...(item.children ? { children: processTreeData(item.children) } : {})
-        }));
-      };
-
-      treeData.value = processTreeData(response.data);
-      console.log('处理后数据:', treeData.value);
-    } else {
-      console.warn('响应数据为空或格式不正确', response);
-      message.warning('未获取到有效的仓库数据');
-      treeData.value = [];
-    }
-  } catch (error) {
-    console.error('获取仓库列表失败:', error);
-    message.error('获取仓库列表失败');
-    treeData.value = [];
-  }
-};
 
 const props = defineProps<{
   visible: boolean;
-  rpName: string;
+  currentRpId: number | null;
 }>();
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'cancel'): void;
-  (e: 'bind-success', payload: { rpName: string; rpId: number | null }): void;
+  (e: 'bindSuccess', payload: { rpName: string; rpId: number }): void;
+  (e: 'unbindSuccess'): void;
 }>();
 
 const message = useMessage();
+const dialog = useDialog();
+const loading = ref(false);
+const treeData = ref<RepositoryItem[]>([]);
 
-// 在组件显示时获取数据
+// 扁平化树形数据用于表格展示
+const flattenedData = computed(() => {
+  const result: RepositoryItem[] = [];
+  const flatten = (items: RepositoryItem[], level = 0) => {
+    items.forEach(item => {
+      result.push({ ...item, level });
+      if (item.children?.length) {
+        flatten(item.children, level + 1);
+      }
+    });
+  };
+  flatten(treeData.value);
+  return result;
+});
+
+// 表格列定义
+const columns = [
+  {
+    title: '仓库名称',
+    key: 'name',
+    render: (row: RepositoryItem) => {
+      const indent = (row.level || 0) * 20;
+      return h('span', { style: { paddingLeft: `${indent}px` } }, row.name);
+    }
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (row: RepositoryItem) => {
+      if (row.id === props.currentRpId) {
+        return h(NTag, { type: 'success', size: 'small' }, () => '当前绑定');
+      }
+      return null;
+    }
+  },
+  {
+    title: '操作',
+    key: 'action',
+    width: 100,
+    render: (row: RepositoryItem) => {
+      if (row.id === props.currentRpId) {
+        return h(
+          NButton,
+          {
+            type: 'error',
+            size: 'small',
+            onClick: () => handleUnbind(row)
+          },
+          () => '解绑'
+        );
+      }
+      return h(
+        NButton,
+        {
+          type: 'primary',
+          size: 'small',
+          onClick: () => handleBind(row)
+        },
+        () => '绑定'
+      );
+    }
+  }
+];
+
+// 绑定仓库
+const handleBind = (row: RepositoryItem) => {
+  dialog.warning({
+    title: '确认绑定',
+    content: `确定要绑定仓库「${row.name}」吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        loading.value = true;
+        const { error } = await updateCabinetGroup({
+          rpId: row.id,
+          rpName: row.name
+        });
+        if (error) {
+          message.error('绑定失败');
+          return;
+        }
+        message.success('绑定成功');
+        emit('bindSuccess', { rpId: row.id, rpName: row.name });
+        emit('update:visible', false);
+      } catch (e) {
+        console.error('绑定失败', e);
+        message.error('绑定失败');
+      } finally {
+        loading.value = false;
+      }
+    }
+  });
+};
+
+// 解绑仓库
+const handleUnbind = (row: RepositoryItem) => {
+  dialog.warning({
+    title: '确认解绑',
+    content: `确定要解除与仓库「${row.name}」的绑定吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        loading.value = true;
+        const { error } = await unbindSpdWarehouse(String(row.id));
+        if (error) {
+          message.error('解绑失败');
+          return;
+        }
+        message.success('解绑成功');
+        emit('unbindSuccess');
+        emit('update:visible', false);
+      } catch (e) {
+        console.error('解绑失败', e);
+        message.error('解绑失败');
+      } finally {
+        loading.value = false;
+      }
+    }
+  });
+};
+
+// 获取仓库列表
+const fetchData = async () => {
+  loading.value = true;
+  try {
+    const res = await getAllRepositoryTree();
+    treeData.value = (res?.data as RepositoryItem[]) || [];
+  } catch (e) {
+    console.error('获取仓库列表失败', e);
+    message.error('获取仓库列表失败');
+  } finally {
+    loading.value = false;
+  }
+};
 
 watch(
   () => props.visible,
-  newVal => {
-    if (newVal) {
-      fetchRepositoryData();
-    }
+  val => {
+    if (val) fetchData();
   }
 );
 
-const handleCancel = () => {
-  emit('update:visible', false);
-  emit('cancel');
-};
-
-// 修改确定方法
-const handleConfirm = () => {
-  if (!selectedId.value) {
-    message.warning('请选择仓库');
-    return;
-  }
-
-  const selectedNode = findNodeById(treeData.value, selectedId.value);
-  if (selectedNode) {
-    emit('bind-success', {
-      rpName: selectedNode.name,
-      rpId: selectedId.value
-    });
-    emit('update:visible', false);
-  }
-};
-
-// 添加辅助方法查找节点
-const findNodeById = (nodes: RepositoryItem[], id: number): RepositoryItem | null => {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    if (node.children) {
-      const found = findNodeById(node.children, id);
-      if (found) return found;
-    }
-  }
-  return null;
-};
+const handleCancel = () => emit('update:visible', false);
 </script>
-
-<style>
-.n-modal__close {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  z-index: 1000 !important;
-}
-</style>

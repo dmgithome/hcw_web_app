@@ -10,9 +10,27 @@ export const getCabinetGroupAndDepartment = () => {
   return request.get<DeptCabinetGroup.DeptCabinetGroupData>('/api/cabinet/getCabinetGroupAndDepartment');
 };
 
+// 从 localStorage 读取后端服务器地址并提取IP
+function getBackendIp(): string {
+  try {
+    const settings = localStorage.getItem('systemSettings');
+    if (settings) {
+      const { serverAddress } = JSON.parse(settings);
+      if (serverAddress) {
+        const match = serverAddress.match(/https?:\/\/([^:/]+)/);
+        if (match) return match[1];
+      }
+    }
+  } catch (e) {
+    console.warn('读取后端IP失败', e);
+  }
+  return '127.0.0.1';
+}
+
 // 修改货柜组和科室信息
 export const updateCabinetGroup = (data: DeptCabinetGroup.UpdateCabinetGroupParams) => {
-  return request.post<DeptCabinetGroup.UpdateCabinetGroupResponse>('/api/cabinet/updateCabinetGroup', data);
+  const sdIp = getBackendIp();
+  return request.post<DeptCabinetGroup.UpdateCabinetGroupResponse>('/api/cabinet/updateCabinetGroup', { ...data, sdIp });
 };
 
 // (spd)获取仓库列表√
@@ -35,8 +53,8 @@ export const setAsMainCabinet = (params: DeptCabinetGroup.SetMainCabinetParams) 
   return request.get<DeptCabinetGroup.Response>('/api/cabinet/setAsMainCabinet', { params });
 };
 
-// 解除绑定SPD仓库（走服务端转发，遵循现有SPD分组风格）
-export const unbindSpdWarehouse = (sdCode: string) => {
-  // 与 getAllRepositoryTree 同一分组：/api/spd/*
-  return request.post<{ status: number; message?: string; data?: any }>('/api/spd/unbindRepository', { sdCode });
+// 解除绑定SPD仓库
+// 参数rpId：仓库ID（后端接口用rpId作为sdCode）
+export const unbindSpdWarehouse = (rpId: string) => {
+  return request.post<{ status: number; message?: string; data?: any }>('/api/spd/unbindRepository', { sdCode: rpId });
 };

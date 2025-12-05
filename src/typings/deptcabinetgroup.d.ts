@@ -27,9 +27,8 @@ declare namespace DeptCabinetGroup {
     dept: Dept; // 科室
     id: number; // ID
     name: string; // 货柜组名称
-    rpId: string; // 仓库ID
-    rpName: string; // 绑定spd 仓库名称
-    sdcode: string; // 智能柜唯一ID
+    rpId: string; // 仓库ID（同时作为SPD设备标识）
+    rpName: string; // 绑定spd仓库名称
     sdIp: string; // 智能柜ip
     sdType: 'main' | 'secondary'; // 智能柜类型
     updated_at: string; // 更新时间
@@ -49,9 +48,8 @@ declare namespace DeptCabinetGroup {
   export interface UpdateCabinetGroupParams {
     addressIP?: string; // 主柜IP地址
     name?: string; // 货柜组名称
-    rpId?: number | null; // 仓库ID
+    rpId?: number | null; // 仓库ID（绑定时同时作为sdCode）
     rpName?: string; // 仓库名称
-    sdCode: string; // 智能柜唯一ID
   }
   // 修改货柜组和科室信息返回值
   export interface UpdateCabinetGroupResponse {

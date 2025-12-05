@@ -86,7 +86,7 @@
         </h2>
         <!-- 目标位置选择（扫码自动添加唯一码，不再展示手动输入框） -->
         <div class="flex gap-2" style="width: 40%">
-          <LocationSelect v-model="targetLocationId" auto-fill-default only-default-inbound-return />
+          <LocationSelect v-model="targetLocationId" auto-fill-default only-center />
         </div>
       </div>
     </div>
@@ -133,8 +133,11 @@
             >
               <template #header-extra>
                 <div class="flex flex-col items-end">
-                  <span class="text-gray-300 text-xs">已上架 / 待上架总数量</span>
-                  <span class="text-blue-400">{{ order.shelfedNumber }} / {{ order.number }}</span>
+                  <span class="text-gray-300 text-xs">匹配 / 待上架 / 总数</span>
+                  <span class="text-blue-400">
+                    {{ getOrderMatchedCount(order) }} / {{ getOrderPendingCount(order) }} /
+                    {{ order.number }}
+                  </span>
                 </div>
               </template>
 
@@ -150,8 +153,11 @@
                   </template>
                   <template #header-extra>
                     <div class="flex flex-col items-end">
-                      <span class="text-gray-300 text-xs">已上架 / 待上架总数量</span>
-                      <span class="text-blue-400">{{ child.shelfedNumber }} / {{ child.number }}</span>
+                      <span class="text-gray-300 text-xs">匹配 / 待上架 / 总数</span>
+                      <span class="text-blue-400">
+                        {{ getChildMatchedCount(order, child) }} / {{ getChildPendingCount(child) }} /
+                        {{ child.number }}
+                      </span>
                     </div>
                   </template>
 
@@ -230,7 +236,6 @@ import {
   getConsumeOrReturnConsumablesByBarcodeApi,
   getWarehousingOrderApi,
   hasOrderInboundApi,
-  queryStock,
   inventoryApiByIP
 } from '@/service/api';
 import LocationSelect from '@/components/location/LocationSelect.vue';
@@ -323,6 +328,33 @@ const searchBarcode = ref('');
 const scanBuffer = ref(''); // 扫码缓冲区
 const isInputFocused = ref(false);
 const inputRef = ref<HTMLInputElement>();
+
+// 统一统计函数：A/B/C = 匹配 / 待上架 / 总数
+function getOrderMatchedCount(order: any): number {
+  const data = inboundData.value[order.orderNo];
+  return data ? data.list.length : 0;
+}
+
+function getOrderPendingCount(order: any): number {
+  const total = Number(order?.number ?? 0) || 0;
+  const completed = Number(order?.shelfedNumber ?? 0) || 0;
+  const pending = total - completed;
+  return pending > 0 ? pending : 0;
+}
+
+function getChildMatchedCount(order: any, child: any): number {
+  const data = inboundData.value[order.orderNo];
+  if (!data) return 0;
+  // 根据名称分组匹配（与后端按 name 聚合保持一致）
+  return data.list.filter(item => item.name === child.name).length;
+}
+
+function getChildPendingCount(child: any): number {
+  const total = Number(child?.number ?? 0) || 0;
+  const completed = Number(child?.shelfedNumber ?? 0) || 0;
+  const pending = total - completed;
+  return pending > 0 ? pending : 0;
+}
 
 function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
   selectedOrder.value = order;
@@ -449,41 +481,26 @@ async function confirmShelving() {
     return;
   }
 
-  // 3) 批量查询 SPD（与无单入库一致的接口与用法）
-  const { data: spdRes, error: spdErr } = await queryStock(rfids.join(','));
-  if (spdErr) {
-    message.error(spdErr.msg || 'SPD 接口查询失败，请稍后重试');
-    return;
-  }
-  // 4) 兼容不同返回结构，解析 items 列表
-  const spdItems = (spdRes?.items ?? spdRes?.data?.items ?? spdRes?.items?.data ?? []) as any[];
-  const spdMap = new Map<string, any>(Array.isArray(spdItems) ? spdItems.map((x: any) => [x.rfid, x]) : []);
-
-  // 5) 未命中直接阻断
-  const missing = rfids.filter(r => !spdMap.has(r));
-  if (missing.length > 0) {
-    message.error(`以下 RFID 未从 SPD 获取到信息，已阻止提交：${missing.join(', ')}`);
-    return;
-  }
-
-  // 6) 用 SPD 字段直接封装提交明细（保持每个 RFID 数量为 1，cabinetID 沿用本地映射）
-  const spdItemsForSubmit: ManagementSingle.Consumable[] = rfids.map(rfid => {
-    const s = spdMap.get(rfid) || {};
+  // 3) 构造精简版明细，仅提交识别所需字段，其余字段统一由后端字典/SPD 补齐
+  const itemsForSubmit: ManagementSingle.Consumable[] = rfids.map(rfid => {
     const cabinetID = cabinetByRfid.get(rfid) || 0;
+    // 在待上架结构中查找该 RFID 对应的明细，便于携带批号/日期等基础信息
+    const matched = Object.values(inboundData.value).flatMap(d => d.list).find(it => it.rfid === rfid);
     return {
       rfid,
       cabinetID,
-      name: s.name,
-      batch: s.batch,
-      code: s.code,
-      spec: s.spec,
-      brand: s.brand,
-      manufacturer: s.manufacturer,
-      productionDate: s.productionDate,
-      expiryDate: s.expiryDate,
+      code: matched?.code ?? '',
+      batch: matched?.batch ?? '',
+      productionDate: matched?.productionDate ?? null,
+      expiryDate: matched?.expiryDate ?? null,
       number: 1,
-      unit: s.unit ?? null,
-      price: s.price ?? null
+      // 其余字段（名称/规格/厂家/品牌/单位/价格）统一在后端补齐
+      name: matched?.name ?? '',
+      spec: matched?.spec ?? '',
+      brand: null,
+      manufacturer: null,
+      unit: null,
+      price: null
     } as ManagementSingle.Consumable;
   });
 
@@ -495,7 +512,7 @@ async function confirmShelving() {
     userID: Number(authStore.userInfo.userId),
     type: 'hasOrder',
     timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    items: spdItemsForSubmit,
+    items: itemsForSubmit,
     target_location_id: targetLocationId.value
   });
 
@@ -570,9 +587,7 @@ function handleTagData(tagData: any) {
       return;
     }
 
-    // 原子操作更新各级数量
-    order.shelfedNumber = (order.shelfedNumber || 0) + 1;
-    child.shelfedNumber = (child.shelfedNumber || 0) + 1;
+    // 标记当前会话内已匹配，避免重复累加
     item.isShelfed = true;
 
     // 获取货柜ID（根据IP地址匹配）

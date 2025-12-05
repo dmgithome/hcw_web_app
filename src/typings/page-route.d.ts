@@ -47,6 +47,8 @@ declare namespace PageRoute {
     | 'inventory'
     | 'inventory_batch'
     | 'inventory_subcode'
+    | 'inventory_task'
+    | 'inventory_task_detail'
     | 'inventory_unique'
     | 'management'
     | 'management_none'
@@ -73,7 +75,8 @@ declare namespace PageRoute {
     | 'system_view-manager'
     | 'takeandreturn'
     | 'takeandreturn_readerreturn'
-    | 'takeandreturn_readertake';
+    | 'takeandreturn_readertake'
+    | 'takeandreturn_transfer';
 
   /**
    * last degree route key, which has the page file
@@ -107,6 +110,8 @@ declare namespace PageRoute {
     | 'home_takeConfirm'
     | 'inventory_batch'
     | 'inventory_subcode'
+    | 'inventory_task_detail'
+    | 'inventory_task'
     | 'inventory_unique'
     | 'management_none'
     | 'management_readerOrder'
@@ -130,5 +135,6 @@ declare namespace PageRoute {
     | 'system_view-manager'
     | 'takeandreturn_readerreturn'
     | 'takeandreturn_readertake'
+    | 'takeandreturn_transfer'
   >;
 }

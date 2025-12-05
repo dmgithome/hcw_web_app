@@ -59,7 +59,7 @@ export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataLi
   );
 };
 
-// 创建取用归还日志接口（已移除手术模式相关参数，仅保留普通模式）
+// 创建取用归还日志接口（统一普通模式）
 export const createTakeAndReturnLogApi = async (params: {
   cabinetID: number;
   userID: number;
@@ -68,7 +68,6 @@ export const createTakeAndReturnLogApi = async (params: {
   closeDoorTime: any;
   takeList: any;
   returnList: any;
-  mode?: 'normal';
   from_location_id?: string;
   to_location_id?: string;
 }) => {
@@ -104,7 +103,6 @@ export type NoOrderReturnParams = {
     number: string;
     cabinetID: number;
   }[];
-  target_location_id: string; // 新增：退库目标位置（供应商/逻辑位置）
 };
 
 // 创建退库单 - 无单退库

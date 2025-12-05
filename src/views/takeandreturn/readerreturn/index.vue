@@ -202,6 +202,14 @@ const returnData = ref<
     brand: string;
     spec: string;
     manufacturer: string;
+    unit?: string;
+    // 来源地点：最近一次取用时的来源仓库（用于展示）
+    from_location_id?: string;
+    from_location_name?: string;
+    // 当前库存所在地点（用于并发校验）
+    current_location_id?: string | number;
+    current_location_name?: string;
+    addedAt?: string;
     expiryStatus?: string;
   }[]
 >([]);
@@ -325,7 +333,8 @@ const debouncedProcess = debounce(async () => {
       usedReturnList = []
     } = data as any;
 
-    const list = (takenList as any[]) || [];
+    // 允许 taken 和 usedReturn 状态的耗材归还
+    const list = [...((takenList as any[]) || []), ...((usedReturnList as any[]) || [])];
     if (list.length > 0) {
       const items = list
         .map((item: any) => ({
@@ -340,6 +349,11 @@ const debouncedProcess = debounce(async () => {
           unit: item.unit,
           brand: item.brand,
           cabinetID: item.cabinetID,
+          // 地点相关字段从接口透传，用于展示与并发校验
+          from_location_id: item.from_location_id,
+          from_location_name: item.from_location_name,
+          current_location_id: item.current_location_id,
+          current_location_name: item.current_location_name,
           addedAt: dayjs().format('YYYY-MM-DD HH:mm:ss')
         }))
         .filter(newItem => !returnData.value.some(existingItem => existingItem.rfid === newItem.rfid));
@@ -354,11 +368,6 @@ const debouncedProcess = debounce(async () => {
     const errorArr: string[] = [];
     if (Array.isArray(consumedList)) {
       (consumedList as any[]).forEach(it => errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已消耗，不能归还`));
-    }
-    if (Array.isArray(usedReturnList)) {
-      (usedReturnList as any[]).forEach(it =>
-        errorArr.push(`${it?.name ?? ''} (${it?.rfid ?? ''}) 已作为消耗退回处理，不再归还`)
-      );
     }
     // 批处理阶段仅累加异常，不立即弹窗，等盘点结束统一展示
     if (modeConflicts.length || notInStock.length || errorArr.length) {

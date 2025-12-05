@@ -24,6 +24,10 @@ const props = defineProps<{
   autoFillDefault?: boolean;
   /** 是否排除默认入库/归还地点（取用场景用） */
   excludeDefault?: boolean;
+  /** 仅展示中心库地点(type=center)，用于耗材移库等场景 */
+  onlyCenter?: boolean;
+  /** 仅展示二级库地点(type=room)，用于取用等场景 */
+  onlyRoom?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -64,6 +68,14 @@ async function fetchLocations(defId?: string) {
   let items = normalizeList(data);
   // 只展示启用的地点
   items = items.filter(it => it.is_active !== false);
+  // 仅展示中心库地点
+  if (props.onlyCenter) {
+    items = items.filter(it => it.type === 'center');
+  }
+  // 仅展示二级库地点（术间/科室）
+  if (props.onlyRoom) {
+    items = items.filter(it => it.type === 'room');
+  }
   // 取用界面：排除默认入库/归还地点
   if (props.excludeDefault) {
     items = items.filter(it => !it.is_default_inbound_return);

@@ -140,50 +140,40 @@ export const uninitCabinetAlarm = () => {
 // 监听柜门状态
 // 已删除：initCabinetDoorStatus/uninitCabinetDoorStatus（本设备无开关门能力）
 
-// 订阅设备心跳消息 / 湿度
-// 修改后的initHeartbeatEvent方法
+// 订阅设备心跳消息 device/connection/status/#
+// 只要收到该主题下的消息即认定设备在线
 export function initHeartbeatEvent() {
   const mqttStore = useMqttStore();
   const deviceStore = useDeviceStore();
 
-  // 保持原有心跳扫描频率，避免改变业务时序
+  // 定时检测：30秒未收到心跳则判定离线
   setCheckInterval(
     window.setInterval(() => {
       const now = Date.now();
       deviceStore.devices.forEach(device => {
-        if (now - device.lastHeartbeat > 30000) {
-          // 30秒未收到心跳
+        if (now - device.lastHeartbeat > 120000) {
           if (device.status === 'online') {
-            // 仅在当前在线时更新
             deviceStore.updateDevice({
               mac: device.macAddress,
               status: 'offline'
             });
           }
-        } else if (device.status === 'offline') {
-          // 仅在当前离线时更新
-          deviceStore.updateDevice({
-            mac: device.macAddress,
-            status: 'online'
-          });
         }
       });
     }, 1000)
   );
 
-  return mqttStore.subscribe(MQTT_TOPICS.CABINET_TEMPERATURE, payload => {
-    const { MacAddress, IpAddress } = payload;
+  return mqttStore.subscribe(MQTT_TOPICS.DEVICE_STATUS, (payload: any) => {
+    const { ReaderId } = payload;
+    if (!ReaderId) return;
     if (isDev) console.log('设备心跳 payload', payload);
-    // 更新store中的心跳设备信息
-    deviceStore.updateHeartbeatDevice({ IpAddress, MacAddress });
 
-    const device = deviceStore.getDeviceBymac(MacAddress);
+    const device = deviceStore.getDeviceBymac(ReaderId);
     if (device) {
-      const newStatus = device.status === 'offline' ? 'online' : device.status;
       deviceStore.updateDevice({
-        mac: MacAddress,
+        mac: ReaderId,
         lastHeartbeat: Date.now(),
-        status: newStatus
+        status: 'online'
       });
     }
   });

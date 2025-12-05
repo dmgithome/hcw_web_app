@@ -22,6 +22,7 @@ import ExclusionRecord from '@/views/record/exclusion/index.vue';
 import SubcodeQuery from '@/views/inventory/subcode/index.vue';
 import BatchQuery from '@/views/inventory/batch/index.vue';
 import UniqueQuery from '@/views/inventory/unique/index.vue';
+import InventoryTask from '@/views/inventory/task/index.vue';
 import TakeAlert from '@/views/alert/take/index.vue';
 import InventoryAlert from '@/views/alert/inventory/index.vue';
 import OvertakeAlert from '@/views/alert/overtake/index.vue';
@@ -43,6 +44,7 @@ import DisabledAlert from '@/views/_builtin/blank-page/index.vue';
 // 已移除手术模式相关页面
 import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
 import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
+import TransferPage from '~/src/views/takeandreturn/transfer/index.vue';
 import readerPutManagement from '~/src/views/management/readerOrder/index.vue';
 
 export const functions = [
@@ -79,6 +81,14 @@ export const functions = [
           title: '按唯一码展示',
           component: UniqueQuery,
           permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
+        }
+      },
+      {
+        name: 'inventory_task',
+        meta: {
+          title: '库存盘点',
+          component: InventoryTask,
+          permissions: ['admin', '管理员', '运维人员', '库管员']
         }
       }
     ]
@@ -388,6 +398,15 @@ export const functions = [
       icon: DesktopOutlined,
       component: TakeReturnPageReturn,
       permissions: ['admin', '管理员', '运维人员', '库管员', '医生/护士']
+    }
+  },
+  {
+    name: 'transfer_read',
+    meta: {
+      title: '移库记录',
+      icon: DesktopOutlined,
+      component: TransferPage,
+      permissions: ['admin', '管理员', '运维人员', '库管员']
     }
   }
   // 库存盘点 已移除

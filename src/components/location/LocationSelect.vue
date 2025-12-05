@@ -11,6 +11,8 @@ const props = defineProps<{
   autoFillDefault?: boolean;
   /** 是否仅显示默认入库/归还地点（归还/入库退库场景） */
   onlyDefaultInboundReturn?: boolean;
+  /** 仅展示中心库地点(type=center)，用于移库/归还等场景 */
+  onlyCenter?: boolean;
 }>();
 
 const emit = defineEmits<{ (e: 'update:modelValue', v?: string): void }>();
@@ -53,6 +55,10 @@ onMounted(async () => {
     let items = normalizeList(data);
     // 只展示启用地点
     items = items.filter(it => it.is_active !== false);
+    // 仅中心库
+    if (props.onlyCenter) {
+      items = items.filter(it => it.type === 'center');
+    }
     if (props.onlyDefaultInboundReturn) {
       // 归还/入库退库：只展示默认入库/归还地点
       items = items.filter(it => it.is_default_inbound_return);
