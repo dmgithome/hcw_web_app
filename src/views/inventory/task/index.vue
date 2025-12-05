@@ -620,7 +620,7 @@ async function handleMarkDiff() {
     ]
   });
   if (error) {
-    message.error(error.msg || '标记失败');
+    // 全局拦截器已显示错误消息，此处仅做逻辑处理
     return;
   }
   message.success('标记成功');
@@ -839,7 +839,7 @@ function handleDetailChangeStatus(target: InventoryTaskStatus) {
       else return;
 
       if (res.error) {
-        message.error(res.error.msg || `${textMap[target]}失败`);
+        // 全局拦截器已显示错误消息，此处仅做逻辑处理
         return;
       }
       message.success(`${textMap[target]}成功`);
@@ -880,7 +880,7 @@ function handleChangeStatus(row: InventoryTaskListItem, target: InventoryTaskSta
       }
 
       if (res.error) {
-        message.error(res.error.msg || `${textMap[target]}失败`);
+        // 全局拦截器已显示错误消息，此处仅做逻辑处理
         return;
       }
       message.success(`${textMap[target]}成功`);
@@ -1118,7 +1118,7 @@ async function ensureOperatingRoomOptions() {
   if (operatingRoomOptions.value.length > 0) return;
   const { data, error } = await listLocations({ is_active: 1 });
   if (error) {
-    message.error(error.msg || '获取地点列表失败');
+    // 全局拦截器已显示错误消息，此处仅做逻辑处理
     return;
   }
   const raw = (data as any)?.items || (data as any)?.data?.items || (data as any) || [];
@@ -1157,7 +1157,7 @@ const handleCreateTask = async () => {
     };
     const { error } = await createInventoryTask(payload);
     if (error) {
-      message.error(error.msg || '创建盘点任务失败');
+      // 全局拦截器已显示错误消息，此处仅做逻辑处理
       return;
     }
     message.success('创建盘点任务成功');
@@ -1166,7 +1166,7 @@ const handleCreateTask = async () => {
     pagination.value.currentPage = 1;
     loadData();
   } catch (_e) {
-    message.error('创建盘点任务失败');
+    // catch 块仅处理非API异常，API异常由全局拦截器处理
   } finally {
     creatingTask.value = false;
   }
