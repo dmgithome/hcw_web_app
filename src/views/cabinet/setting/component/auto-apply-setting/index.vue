@@ -96,8 +96,8 @@
       </n-checkbox-group>
     </div>
 
-    <div style="display: flex; justify-items: revert-layer">
-      <n-button type="primary" class="w-full" style="height: 40px; width: 100px" @click="handleConfirm">确定</n-button>
+    <div class="pt-6 flex justify-end">
+      <n-button type="primary" class="w-[120px]" @click="handleConfirm">确定</n-button>
     </div>
   </div>
 </template>

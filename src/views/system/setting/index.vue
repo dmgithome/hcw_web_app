@@ -9,8 +9,9 @@
         <h1 class="text-xl font-semibold" style="font-size: 24px !important">系统设置</h1>
       </div>
     </n-card>
-    <!-- 设置表单 -->
-    <n-card>
+    <!-- 设置表单 - 带加载状态 -->
+    <n-spin :show="loading" description="数据加载中...">
+      <n-card>
       <n-form
         :model="formData"
         label-placement="left"
@@ -462,7 +463,8 @@
           </div>
         </div>
       </n-form>
-    </n-card>
+      </n-card>
+    </n-spin>
   </div>
 </template>
 
@@ -486,6 +488,9 @@ import { sanitizeMqttConfig } from '@/utils/mqtt/configStorage';
 const message = useMessage();
 const systemStore = useSystemStore(); // 初始化系统状态管理
 const mqttStore = useMqttStore();
+
+// 页面加载状态
+const loading = ref(true);
 
 // 测试连接状态
 
@@ -680,49 +685,51 @@ const handleRestoreMqtt = async () => {
   }
 };
 
-// 在页面加载时调用 fetchSystemSettingList 方法
+// 性能优化：使用 Promise.all 并行加载所有数据
 onMounted(async () => {
+  loading.value = true;
   try {
-    const response = await fetchSystemSettingList();
-    console.log('获取系统设置列表成功:', response);
-    if (response.data) {
+    // 并行执行所有数据请求，减少总加载时间
+    const [systemResponse] = await Promise.all([
+      fetchSystemSettingList(),
+      loadMqttConfigIntoForm(),
+      loadViewFetchTime()
+    ]);
+
+    if (systemResponse.data) {
       // 更新表单数据，保持向后兼容
       formData.value = {
         ...formData.value,
-        systemName: response.data!.systemName || '', // 新增字段
-        systemApplicationScene: 'consumableHouse', // 系统首页锁定为耗材屋
-        systemLoginMethods: response.data!.systemLoginMethods || [], // 新增字段
-        noOperationExitLoginWaitTime: response.data!.noOperationExitLoginWaitTime,
-        systemExitLoginDisplayPage: response.data!.systemExitLoginDisplayPage || '登录页', // 新增字段
-        inventoryCountingMethod: response.data!.inventoryCountingMethod || 'RFIDReader', // 仅保留RFIDReader/Scanner
-        fullInventoryMode: response.data!.fullInventoryMode || '', // 新增字段
-        inventoryCountingCycle: response.data!.inventoryCountingCycle,
-        inventoryCountingTime: response.data!.inventoryCountingTime,
-        reportCabinetDataInterval: response.data!.reportCabinetDataInterval,
-        previousDayTakeConfirm: response.data!.previousDayTakeConfirm, // 修改为布尔类型
-        // isEnableInStationMessage: response.data!.isEnableInStationMessage, // 站内信功能暂时不需要，但保留字段以保持接口兼容性
-        isEnableScheduledRestart: Boolean(response.data!.isEnableScheduledRestart),
-        restartTime: response.data!.restartTime?.substring(0, 5) || null, // 截取前5位HH:mm格式
-        dictionaryTime: response.data!.dictionaryTime?.substring(0, 5) || null, // 设定更新字典时间
-        dictionaryInterval: response.data!.dictionaryInterval, // 设定更新字典时间间隔，单位：分钟
-        expiryStatusTime: response.data!.expiryStatusTime?.substring(0, 5) || null, // 设定更新耗材效期状态的时间
-        consumeRecord: response.data!.consumeRecord || 0, // 获取商品消耗记录的时间间隔，分钟
-        pendingTime: response.data!.pendingTime || 0, // 获取待上架单的时间间隔，单位：分钟
-        takeOrReturnConfirmTime: response.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
-        spdinterfaceType: response.data!.spdinterfaceType || 0, // 设定更新取用归还确认时间
-        // 已移除高频盘点确认与开关门相关设置
-        veinDetectionInterval: response.data!.veinDetectionInterval ?? 1000, // 指静脉检测轮询间隔（毫秒）
-        takeReturnPage: response.data!.takeReturnPage || 'ReadertakeReturn', // 取用归还页面
-        cameraDirection: response.data!.cameraDirection || 'up' // 摄像头方向
+        systemName: systemResponse.data!.systemName || '',
+        systemApplicationScene: 'consumableHouse',
+        systemLoginMethods: systemResponse.data!.systemLoginMethods || [],
+        noOperationExitLoginWaitTime: systemResponse.data!.noOperationExitLoginWaitTime,
+        systemExitLoginDisplayPage: systemResponse.data!.systemExitLoginDisplayPage || '登录页',
+        inventoryCountingMethod: systemResponse.data!.inventoryCountingMethod || 'RFIDReader',
+        fullInventoryMode: systemResponse.data!.fullInventoryMode || '',
+        inventoryCountingCycle: systemResponse.data!.inventoryCountingCycle,
+        inventoryCountingTime: systemResponse.data!.inventoryCountingTime,
+        reportCabinetDataInterval: systemResponse.data!.reportCabinetDataInterval,
+        previousDayTakeConfirm: systemResponse.data!.previousDayTakeConfirm,
+        isEnableScheduledRestart: Boolean(systemResponse.data!.isEnableScheduledRestart),
+        restartTime: systemResponse.data!.restartTime?.substring(0, 5) || null,
+        dictionaryTime: systemResponse.data!.dictionaryTime?.substring(0, 5) || null,
+        dictionaryInterval: systemResponse.data!.dictionaryInterval,
+        expiryStatusTime: systemResponse.data!.expiryStatusTime?.substring(0, 5) || null,
+        consumeRecord: systemResponse.data!.consumeRecord || 0,
+        pendingTime: systemResponse.data!.pendingTime || 0,
+        takeOrReturnConfirmTime: systemResponse.data!.takeOrReturnConfirmTime?.substring(0, 5) || null,
+        spdinterfaceType: systemResponse.data!.spdinterfaceType || 0,
+        veinDetectionInterval: systemResponse.data!.veinDetectionInterval ?? 1000,
+        takeReturnPage: systemResponse.data!.takeReturnPage || 'ReadertakeReturn',
+        cameraDirection: systemResponse.data!.cameraDirection || 'up'
       };
     }
   } catch (error) {
     console.log('获取系统设置列表失败:', error);
-    // 即使后端请求失败，也继续保留当前设置
+  } finally {
+    loading.value = false;
   }
-
-  await loadMqttConfigIntoForm();
-  await loadViewFetchTime();
 });
 
 const handleSave = async () => {

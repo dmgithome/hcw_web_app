@@ -22,11 +22,12 @@
           <span>转换失败强约束（开启后，转换失败将提示并拒绝注册/登录）</span>
         </div>
       </n-space>
-
-      <template #action>
-        <n-button type="primary" :loading="saving" @click="save">保存</n-button>
-      </template>
     </n-card>
+
+    <!-- 保存按钮移至底部右侧 -->
+    <div class="pt-6 flex justify-end">
+      <n-button type="primary" class="w-[120px]" :loading="saving" @click="save">保存</n-button>
+    </div>
   </div>
 </template>
 

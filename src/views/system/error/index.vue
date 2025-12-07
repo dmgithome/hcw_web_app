@@ -3,10 +3,9 @@
     <!-- 搜索框区域 -->
     <div class="query-area">
       <n-form :model="searchParams" :label-width="100" label-placement="left" inline>
-        <div class="grid grid-cols-6 gap-6">
-          <!-- 删除取用人、取用货柜、取用单号搜索框 -->
+        <div class="flex items-center justify-between gap-6">
           <div class="flex items-center">
-            <!-- 取用日期标签和日期选择器容器 -->
+            <!-- 异常日期标签和日期选择器容器 -->
             <div class="flex items-center">
               <label class="mr-2" style="width: 5rem">异常日期</label>
               <!-- 修改 type 为 daterange -->
@@ -19,19 +18,20 @@
                 clearable
               />
             </div>
-            <!-- 今日、昨日、查询和重置按钮容器 -->
+            <!-- 今日和昨日按钮容器 -->
             <div class="flex items-center ml-4">
-              <n-button type="primary" style="margin-left: 20px" @click="setTodayRange">今日</n-button>
-              <n-button type="primary" style="margin-left: 15px" @click="setYesterdayRange">昨日</n-button>
-              <n-button type="primary" style="margin-left: 20px" @click="search">查询</n-button>
-              <n-button type="primary" style="margin-left: 10px" @click="resetSearch">重置</n-button>
+              <n-button type="primary" @click="setTodayRange">今日</n-button>
+              <n-button type="primary" class="ml-2" @click="setYesterdayRange">昨日</n-button>
             </div>
+          </div>
+          <!-- 查询、重置、刷新按钮统一右对齐 -->
+          <div class="flex items-center gap-2">
+            <n-button type="primary" @click="refreshTable">刷新</n-button>
+            <n-button type="primary" @click="search">查询</n-button>
+            <n-button @click="resetSearch">重置</n-button>
           </div>
         </div>
       </n-form>
-    </div>
-    <div class="mt-2">
-      <n-button type="primary" @click="refreshTable">刷新</n-button>
     </div>
     <!-- 表格区域 -->
     <div class="mt-4">

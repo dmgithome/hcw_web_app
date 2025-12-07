@@ -3,14 +3,13 @@
     <!-- 添加加载动画 -->
     <n-spin :show="isLoading" description="数据加载中，请稍候...">
       <!-- Header -->
-      <div class="transparent-card p-4 mb-4 rounded-xl flex items-center justify-between gap-4">
+      <div class="transparent-card p-4 mb-4 rounded-xl flex items-center gap-4">
         <div class="flex items-center">
           <n-icon class="mr-2 text-white" size="24">
             <SettingsSharp />
           </n-icon>
           <h1 class="text-xl font-bold text-white" style="font-size: 24px !important">业务设置</h1>
         </div>
-        <n-button type="primary" class="w-48" @click="submitForm">保存</n-button>
       </div>
       <!-- 设置表单 -->
       <div class="transparent-card p-6 rounded-xl">
@@ -122,7 +121,7 @@
               <label class="text-gray-200 mr-20">NFC 设置：</label>
               <n-button type="primary" class="w-48" @click="handleOpenDrawer('nfcSetting')">打开NFC设置</n-button>
               <div class="text-gray-400 mt-2" style="font-size: 12px">
-                支持“nfc格式转换”与“转换失败强约束”。示例：020910AC9B78045203 → 取 AC9B7804 → 2895869956
+                支持"nfc格式转换"与"转换失败强约束"。示例：020910AC9B78045203 → 取 AC9B7804 → 2895869956
               </div>
             </div>
           </div>
@@ -162,6 +161,11 @@
             </n-input-number>
             <span style="color: #aaaaaa; font-size: 13px; margin-left: 5px">0表示不设置长时间取用未消耗提示</span>
           </n-form-item>
+
+          <!-- 保存按钮移至表单底部右侧 -->
+          <div class="pt-6 flex justify-end">
+            <n-button type="primary" class="w-[120px]" @click="submitForm">保存</n-button>
+          </div>
         </n-form>
       </div>
       <SettingDrawer ref="settingDrawerRef" :active-component="currentSetting" />

@@ -66,16 +66,13 @@
             </div>
           </div>
         </div>
-        <!-- 将查询和重置按钮移到新的一行并右对齐 -->
-        <div class="flex justify-end mt-18">
+        <!-- 将查询、重置、刷新按钮统一放在新的一行右对齐 -->
+        <div class="flex justify-end mt-4 gap-2">
+          <n-button type="primary" @click="refreshTable">刷新</n-button>
           <n-button type="primary" @click="search">查询</n-button>
-          <n-button type="primary" style="margin-left: 8px" @click="resetSearch">重置</n-button>
+          <n-button @click="resetSearch">重置</n-button>
         </div>
       </n-form>
-    </div>
-    <!-- 添加刷新按钮 -->
-    <div class="mt-2">
-      <n-button type="primary" @click="refreshTable">刷新</n-button>
     </div>
     <!-- 表格区域 -->
     <div class="mt-4">
