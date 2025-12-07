@@ -53,11 +53,17 @@ export const settings = {
       appendToHead(link);
     };
 
+    /**
+     * 【安全】禁用动态脚本执行 - 存在XSS/代码注入风险
+     * 如果确实需要此功能，请使用白名单机制或CSP策略
+     */
     const loadScripts = (arr: string[]) => {
-      const script = document.createElement('script');
-      script.innerHTML = arr.join('');
-      script.type = 'text/javascript';
-      appendToHead(script);
+      console.warn('[Security] loadScripts 已禁用：直接执行字符串代码存在安全风险，请使用 loadJS 加载外部脚本文件');
+      // 原逻辑已禁用：
+      // const script = document.createElement('script');
+      // script.innerHTML = arr.join('');
+      // script.type = 'text/javascript';
+      // appendToHead(script);
     };
 
     const loadStyles = (arr: string[]) => {

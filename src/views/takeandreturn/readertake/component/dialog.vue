@@ -322,7 +322,6 @@ onMounted(async () => {
       ...item,
       cabinetName: deviceStore.getDeviceById(item.cabinetID)?.name || '未知货柜'
     }));
-  checkedRowKeys.value = tableData.value.map(item => String(item.id)); // 保持全量选中
 
   // 添加分页初始化
   pagination.value.totalItems = tableData.value.length;

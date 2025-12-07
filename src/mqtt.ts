@@ -21,6 +21,10 @@ const isDev = import.meta.env.DEV;
 let checkInterval: number | null = null;
 export const getCheckInterval = () => checkInterval;
 export const setCheckInterval = (v: number | null) => {
+  // 【修复】设置新值前清理旧定时器，防止多次调用导致定时器泄漏
+  if (checkInterval !== null) {
+    window.clearInterval(checkInterval);
+  }
   checkInterval = v;
 };
 // 兼容旧代码：按名导出可变绑定
@@ -85,7 +89,7 @@ export const initNFCListener = () => {
 
       // 防抖检查
       if (lastLoginTimestamps.value[MAC] && now - lastLoginTimestamps.value[MAC] < 500) {
-        console.log(`设备${MAC} 3秒内已触发过登录，本次忽略`);
+        console.log(`设备${MAC} 500ms内已触发过登录，本次忽略`);
         return;
       }
       lastLoginTimestamps.value[MAC] = now;

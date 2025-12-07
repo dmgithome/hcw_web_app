@@ -248,71 +248,92 @@ const refreshTable = () => {
   search();
 };
 
-// 导出当前页的取用未归还预警明细
+// 导出全量取用未归还预警明细（重新调用API获取所有数据）
 const onExport = async () => {
-  if (!tableData.value.length) {
-    // eslint-disable-next-line no-console
-    console.warn('[取用未归还预警导出] 当前无可导出的数据');
-    return;
+  try {
+    // 重新调用API获取全量数据
+    const response = await fetchTimeoutUnreturnedConsumables({
+      cabinetID: searchParams.value.cabinetID,
+      userID: searchParams.value.userID ?? null,
+      name: searchParams.value.name,
+      rfid: searchParams.value.rfid,
+      date: searchParams.value.date
+        ? [
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+          ]
+        : [],
+      page: 1,
+      pagesize: 50000
+    });
+
+    const exportData = response.data?.items ?? [];
+    if (!exportData.length) {
+      window.$message?.warning('当前筛选条件下没有可导出的数据');
+      return;
+    }
+
+    const headers = [
+      '序号',
+      '耗材子编码',
+      '耗材名称',
+      '规格型号',
+      '生产厂家',
+      '唯一码',
+      '批号',
+      '取用人',
+      '取用时间',
+      '取用货柜'
+    ];
+
+    const escapeCell = (val: unknown) => {
+      const s = val == null ? '' : String(val);
+      if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+
+    const rows = exportData.map((item: any, index: number) => [
+      index + 1,
+      item.code ?? '',
+      item.name ?? '',
+      item.spec ?? '',
+      item.manufacturer ?? '',
+      item.rfid ?? '',
+      item.batch ?? '',
+      item.user?.name ?? '',
+      item.time ?? '',
+      item.cabinetName ?? ''
+    ]);
+
+    const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+    const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+    const now = new Date();
+    const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+    const yyyy = now.getFullYear();
+    const mm = pad(now.getMonth() + 1);
+    const dd = pad(now.getDate());
+    const HH = pad(now.getHours());
+    const MM = pad(now.getMinutes());
+    const SS = pad(now.getSeconds());
+    const filename = `取用未归还预警_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+    const url = window.URL || (window as any).webkitURL;
+    const downloadUrl = url.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      url.revokeObjectURL(downloadUrl);
+      document.body.removeChild(a);
+    }, 100);
+  } catch (error) {
+    console.error('导出取用未归还预警失败:', error);
+    window.$message?.error('导出失败，请重试');
   }
-
-  const headers = [
-    '序号',
-    '耗材子编码',
-    '耗材名称',
-    '规格型号',
-    '生产厂家',
-    '唯一码',
-    '批号',
-    '取用人',
-    '取用时间',
-    '取用货柜'
-  ];
-
-  const escapeCell = (val: unknown) => {
-    const s = val == null ? '' : String(val);
-    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-    return s;
-  };
-
-  const rows = tableData.value.map((item: any, index: number) => [
-    index + 1,
-    item.code ?? '',
-    item.name ?? '',
-    item.spec ?? '',
-    item.manufacturer ?? '',
-    item.rfid ?? '',
-    item.batch ?? '',
-    item.user?.name ?? '',
-    item.time ?? '',
-    item.cabinetName ?? ''
-  ]);
-
-  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-
-  const now = new Date();
-  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-  const yyyy = now.getFullYear();
-  const mm = pad(now.getMonth() + 1);
-  const dd = pad(now.getDate());
-  const HH = pad(now.getHours());
-  const MM = pad(now.getMinutes());
-  const SS = pad(now.getSeconds());
-  const filename = `取用未归还预警_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
-
-  const url = window.URL || (window as any).webkitURL;
-  const downloadUrl = url.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = downloadUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    url.revokeObjectURL(downloadUrl);
-    document.body.removeChild(a);
-  }, 100);
 };
 </script>
 

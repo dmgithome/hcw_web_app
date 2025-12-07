@@ -97,6 +97,12 @@ export default class AmisAxiosInstance {
     this.instance.interceptors.response.use(
       (async response => {
         const { status, config } = response;
+
+        // 【修复】Blob类型响应不经过JSON处理，直接返回原始数据
+        if (config.responseType === 'blob') {
+          return response.data;
+        }
+
         if (status === 200 || status < 300 || status === 304) {
           let payload = response.data;
           if (

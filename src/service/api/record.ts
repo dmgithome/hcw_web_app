@@ -48,39 +48,82 @@ export const fetchOutboundRecordList = async (data: OutboundRecordRequest) => {
   return adapter(adapterOfFetchOutboundRecordList, response);
 };
 
-/** 导出取用记录（Excel） */
+/** 导出取用记录（CSV）- 明细级别导出，包含每个取用单的耗材详情 */
 export const exportOutboundRecordListExcel = async (data: OutboundRecordRequest) => {
-  const payload = {
-    ...data,
+  // 移除 cabinetId 参数（该字段在当前系统中无业务语义）
+  const { cabinetId, ...restData } = data as any;
+
+  const payload: OutboundRecordRequest = {
+    ...restData,
     page: 1,
     pagesize: 50000
   };
-  const result = await fetchOutboundRecordList(payload);
-  const tableData = result.data?.items ?? [];
-  if (!tableData.length) {
-    // eslint-disable-next-line no-console
-    console.warn('[取用记录导出] 当前筛选条件下没有可导出的数据');
+
+  // 使用明细级别导出
+  await exportOutboundRecordDetailCsv(payload);
+};
+
+/** 取用记录明细级别导出 - 循环获取每个订单的耗材详情 */
+async function exportOutboundRecordDetailCsv(data: OutboundRecordRequest) {
+  // 1. 获取订单列表
+  const result = await fetchOutboundRecordList({
+    ...data,
+    page: 1,
+    pagesize: 50000
+  });
+  const orderList = result.data?.items ?? [];
+  if (!orderList.length) {
+    window.$message?.warning('当前筛选条件下没有可导出的数据');
     return;
   }
 
-  // 逐单据拉取明细，按“单据 + 明细”扁平导出
+  // 2. 循环获取每个订单的明细
+  const allDetails: any[] = [];
+  for (const order of orderList) {
+    try {
+      const detailResult = await fetchOutboundRecordDetail({
+        ID: Number(order.id),
+        type: Type.Take
+      });
+      const details = detailResult.data?.items ?? [];
+      // 将订单信息附加到每条明细上
+      details.forEach((detail: any) => {
+        allDetails.push({
+          ...detail,
+          orderId: order.id,
+          userName: order.user?.name ?? '',
+          openDoorTime: order.openDoorTime ?? '',
+          closeDoorTime: order.closeDoorTime ?? '',
+          cabinetName: order.cabinet?.name ?? ''
+        });
+      });
+    } catch (e) {
+      console.error(`获取订单 ${order.id} 明细失败:`, e);
+    }
+  }
+
+  if (!allDetails.length) {
+    window.$message?.warning('当前筛选条件下没有可导出的明细数据');
+    return;
+  }
+
+  // 3. 生成CSV - 明细级别字段
   const headers = [
     '序号',
     '取用单号',
     '取用人',
     '开门时间',
     '关门时间',
+    '取用货柜',
     '耗材子编码',
     '耗材名称',
     '规格型号',
-    '批号',
+    '生产厂家',
+    '品牌',
     '单位',
-    '数量',
-    '单价',
-    '总价',
-    '目的术间',
     '唯一码',
-    '存放地点'
+    '批号',
+    '目的术间'
   ];
 
   const escapeCell = (val: unknown) => {
@@ -89,47 +132,25 @@ export const exportOutboundRecordListExcel = async (data: OutboundRecordRequest)
     return s;
   };
 
-  const rows: string[][] = [];
-  let globalIndex = 1;
-
-  for (const order of tableData as any[]) {
-    const detailRes = await fetchOutboundRecordDetail({
-      ID: order.id,
-      type: Type.Take
-    } as any);
-    const detailItems = detailRes.data?.items ?? [];
-    for (const d of detailItems as any[]) {
-      rows.push(
-        [
-          globalIndex++,
-          order.id ?? '',
-          order.user?.name ?? '',
-          order.openDoorTime ?? '',
-          order.closeDoorTime ?? '',
-          d.code ?? '',
-          d.name ?? '',
-          d.spec ?? '',
-          d.batch ?? '',
-          d.unit ?? '',
-          d.number ?? '',
-          d.price ?? '',
-          d.totalPrice ?? '',
-          d.targetOperatingRoomName ?? '',
-          d.rfid ?? '',
-          order.cabinet?.name ?? ''
-        ].map(escapeCell) as string[]
-      );
-    }
-  }
-
-  if (!rows.length) {
-    // eslint-disable-next-line no-console
-    console.warn('[取用记录导出] 当前筛选条件下明细为空');
-    return;
-  }
+  const rows = allDetails.map((item: any, index: number) => [
+    index + 1,
+    item.orderId ?? '',
+    item.userName ?? '',
+    item.openDoorTime ?? '',
+    item.closeDoorTime ?? '',
+    item.cabinetName ?? '',
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.manufacturer ?? '',
+    item.brand ?? '',
+    item.unit ?? '',
+    item.rfid ?? '',
+    item.batch ?? '',
+    item.targetOperatingRoomName ?? ''
+  ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  // Excel 兼容：在 UTF-8 文本前添加 BOM
   const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
@@ -141,7 +162,7 @@ export const exportOutboundRecordListExcel = async (data: OutboundRecordRequest)
   const HH = pad(now.getHours());
   const MM = pad(now.getMinutes());
   const SS = pad(now.getSeconds());
-  const filename = `取用记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+  const filename = `取用记录明细_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
 
   const url = window.URL || (window as any).webkitURL;
   const downloadUrl = url.createObjectURL(blob);
@@ -154,7 +175,7 @@ export const exportOutboundRecordListExcel = async (data: OutboundRecordRequest)
     url.revokeObjectURL(downloadUrl);
     document.body.removeChild(a);
   }, 100);
-};
+}
 
 /**
  * 取用记录详情查询请求参数
@@ -196,39 +217,82 @@ export const fetchInboundRecordList = async (data: InboundRecordRequest) => {
   return adapter(adapterOfFetchInboundRecordList, response);
 };
 
-/** 导出归还记录（Excel） */
+/** 导出归还记录（CSV）- 明细级别导出，包含每个归还单的耗材详情 */
 export const exportInboundRecordListExcel = async (data: InboundRecordRequest) => {
-  const payload = {
-    ...data,
+  // 移除 cabinetId 参数（该字段在当前系统中无业务语义）
+  const { cabinetId, ...restData } = data as any;
+
+  const payload: InboundRecordRequest = {
+    ...restData,
     page: 1,
     pagesize: 50000
   };
-  const result = await fetchInboundRecordList(payload);
-  const tableData = result.data?.items ?? [];
-  if (!tableData.length) {
-    // eslint-disable-next-line no-console
-    console.warn('[归还记录导出] 当前筛选条件下没有可导出的数据');
+
+  // 使用明细级别导出
+  await exportInboundRecordDetailCsv(payload);
+};
+
+/** 归还记录明细级别导出 - 循环获取每个订单的耗材详情 */
+async function exportInboundRecordDetailCsv(data: InboundRecordRequest) {
+  // 1. 获取订单列表
+  const result = await fetchInboundRecordList({
+    ...data,
+    page: 1,
+    pagesize: 50000
+  });
+  const orderList = result.data?.items ?? [];
+  if (!orderList.length) {
+    window.$message?.warning('当前筛选条件下没有可导出的数据');
     return;
   }
 
-  // 逐单据拉取明细，按“单据 + 明细”扁平导出
+  // 2. 循环获取每个订单的明细
+  const allDetails: any[] = [];
+  for (const order of orderList) {
+    try {
+      const detailResult = await fetchInboundRecordDetail({
+        ID: Number(order.id),
+        type: Type.Return
+      });
+      const details = detailResult.data?.items ?? [];
+      // 将订单信息附加到每条明细上
+      details.forEach((detail: any) => {
+        allDetails.push({
+          ...detail,
+          orderId: order.id,
+          userName: order.user?.name ?? '',
+          openDoorTime: order.openDoorTime ?? '',
+          closeDoorTime: order.closeDoorTime ?? '',
+          cabinetName: order.cabinet?.name ?? ''
+        });
+      });
+    } catch (e) {
+      console.error(`获取订单 ${order.id} 明细失败:`, e);
+    }
+  }
+
+  if (!allDetails.length) {
+    window.$message?.warning('当前筛选条件下没有可导出的明细数据');
+    return;
+  }
+
+  // 3. 生成CSV - 明细级别字段
   const headers = [
     '序号',
     '归还单号',
     '归还人',
     '开门时间',
     '关门时间',
+    '归还货柜',
     '耗材子编码',
     '耗材名称',
     '规格型号',
-    '批号',
+    '生产厂家',
+    '品牌',
     '单位',
-    '数量',
-    '单价',
-    '总价',
-    '来源术间',
     '唯一码',
-    '存放地点'
+    '批号',
+    '来源术间'
   ];
 
   const escapeCell = (val: unknown) => {
@@ -237,44 +301,23 @@ export const exportInboundRecordListExcel = async (data: InboundRecordRequest) =
     return s;
   };
 
-  const rows: string[][] = [];
-  let globalIndex = 1;
-
-  for (const order of tableData as any[]) {
-    const detailRes = await fetchInboundRecordDetail({
-      ID: order.id,
-      type: Type.Return
-    } as any);
-    const detailItems = detailRes.data?.items ?? [];
-    for (const d of detailItems as any[]) {
-      rows.push(
-        [
-          globalIndex++,
-          order.id ?? '',
-          order.user?.name ?? '',
-          order.openDoorTime ?? '',
-          order.closeDoorTime ?? '',
-          d.code ?? '',
-          d.name ?? '',
-          d.spec ?? '',
-          d.batch ?? '',
-          d.unit ?? '',
-          d.number ?? '',
-          d.price ?? '',
-          d.totalPrice ?? '',
-          d.sourceOperatingRoomName ?? '',
-          d.rfid ?? '',
-          order.cabinet?.name ?? ''
-        ].map(escapeCell) as string[]
-      );
-    }
-  }
-
-  if (!rows.length) {
-    // eslint-disable-next-line no-console
-    console.warn('[归还记录导出] 当前筛选条件下明细为空');
-    return;
-  }
+  const rows = allDetails.map((item: any, index: number) => [
+    index + 1,
+    item.orderId ?? '',
+    item.userName ?? '',
+    item.openDoorTime ?? '',
+    item.closeDoorTime ?? '',
+    item.cabinetName ?? '',
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.manufacturer ?? '',
+    item.brand ?? '',
+    item.unit ?? '',
+    item.rfid ?? '',
+    item.batch ?? '',
+    item.sourceOperatingRoomName ?? ''
+  ]);
 
   const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
   const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
@@ -288,7 +331,7 @@ export const exportInboundRecordListExcel = async (data: InboundRecordRequest) =
   const HH = pad(now.getHours());
   const MM = pad(now.getMinutes());
   const SS = pad(now.getSeconds());
-  const filename = `归还记录_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+  const filename = `归还记录明细_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
 
   const url = window.URL || (window as any).webkitURL;
   const downloadUrl = url.createObjectURL(blob);
@@ -301,7 +344,7 @@ export const exportInboundRecordListExcel = async (data: InboundRecordRequest) =
     url.revokeObjectURL(downloadUrl);
     document.body.removeChild(a);
   }, 100);
-};
+}
 
 /**
  * 归还记录详情查询请求参数

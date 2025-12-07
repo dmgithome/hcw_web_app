@@ -11,7 +11,7 @@ try {
   Capacitor = cap?.Capacitor;
   CapacitorHttp = cap?.CapacitorHttp;
 } catch (_) {}
-import { NETWORK_ERROR_CODE, NETWORK_ERROR_MSG, REQUEST_TIMEOUT_CODE, REQUEST_TIMEOUT_MSG } from '@/config';
+import { NETWORK_ERROR_CODE, NETWORK_ERROR_MSG, REQUEST_TIMEOUT_CODE, REQUEST_TIMEOUT_MSG, REQUEST_TIMEOUT } from '@/config';
 import { getPinia } from '@/store';
 import { useBoolean, useLoading } from '@/hooks';
 import { transformRequestData } from '@/utils';
@@ -28,8 +28,6 @@ interface RequestParam {
   data?: any;
   axiosConfig?: AxiosRequestConfig;
 }
-
-const REQUEST_TIMEOUT = 10_000;
 
 function getNetworkStoreSafely() {
   try {
@@ -61,7 +59,7 @@ export function createRequest(axiosConfig: AxiosRequestConfig, backendConfig?: S
     const { instance } = customInstance;
     const finalConfig: AxiosRequestConfig = {
       ...(param.axiosConfig || {}),
-      timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT
+      timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT.DEFAULT
     };
     const res = (await getRequestResponse({
       instance,
@@ -136,7 +134,7 @@ export function createAmisRequest(axiosConfig: AxiosRequestConfig, backendConfig
     const { instance } = customInstance;
     const finalConfig: AxiosRequestConfig = {
       ...(param.axiosConfig || {}),
-      timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT
+      timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT.DEFAULT
     };
     const res = (await getRequestResponse({
       instance,
@@ -244,7 +242,7 @@ export function createHookRequest(axiosConfig: AxiosRequestConfig, backendConfig
       data: param.data,
       config: {
         ...(param.axiosConfig || {}),
-        timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT
+        timeout: param.axiosConfig?.timeout ?? REQUEST_TIMEOUT.DEFAULT
       }
     }).then(handleRequestResult);
 
@@ -310,7 +308,7 @@ async function getRequestResponse(params: {
 }) {
   const { instance, method, url, data, config } = params;
   const networkStore = getNetworkStoreSafely();
-  const finalTimeout = config?.timeout ?? REQUEST_TIMEOUT;
+  const finalTimeout = config?.timeout ?? REQUEST_TIMEOUT.DEFAULT;
   // Prefer native HTTP on Android/iOS to avoid CORS problems
   const isNative = Boolean(Capacitor?.isNativePlatform && Capacitor.isNativePlatform());
   if (isNative && CapacitorHttp) {

@@ -1,5 +1,16 @@
-/** 请求超时时间 */
-export const REQUEST_TIMEOUT = 60 * 1000;
+/**
+ * 【性能优化】分级超时配置（权威配置，请求层引用此处）
+ * - FAST: 简单查询、状态检查 (5s)
+ * - DEFAULT: 普通CRUD操作 (10s)
+ * - SLOW: 导出、批量处理 (30s)
+ * - LONG: 大文件上传/下载 (60s)
+ */
+export const REQUEST_TIMEOUT = {
+  FAST: 5_000,
+  DEFAULT: 10_000,
+  SLOW: 30_000,
+  LONG: 60_000
+};
 
 /** 错误信息的显示时间 */
 export const ERROR_MSG_DURATION = 3 * 1000;

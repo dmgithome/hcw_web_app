@@ -135,13 +135,18 @@ export const useAuthStore = defineStore('auth-store', {
       const { resetTabStore } = useTabStore();
       const { resetRouteStore } = useRouteStore();
       const route = unref(router.currentRoute);
-      // 添加登录登出日志
-      addLoginLogoutLogApi({
-        result: 'success',
-        type: 'logout',
-        userID: Number(this.userInfo.userId),
-        way: type ? type : 'autologout'
-      });
+      // 添加登录登出日志（仅在存在有效 userId 时上报，避免发送 0/NaN）
+      const rawUserId = this.userInfo?.userId;
+      if (rawUserId) {
+        addLoginLogoutLogApi({
+          result: 'success',
+          type: 'logout',
+          userID: Number(rawUserId),
+          way: type ? type : 'autologout'
+        });
+      } else {
+        console.warn('[logout-log] skip addlog because userId is empty', this.userInfo);
+      }
 
       clearAuthStorage();
       this.$reset();
@@ -235,7 +240,8 @@ export const useAuthStore = defineStore('auth-store', {
           }
         }
 
-        if (type) {
+        const rawUserId = this.userInfo?.userId;
+        if (type && rawUserId) {
           // 登录成功后添加登录登出日志
           // "password", "face", "nfc", "vein" 转换成"account","fingerprint","face","nfc","manualogout","autologout"
           switch (type) {
@@ -255,7 +261,7 @@ export const useAuthStore = defineStore('auth-store', {
           addLoginLogoutLogApi({
             result: 'success',
             type: 'login',
-            userID: Number(this.userInfo.userId),
+            userID: Number(rawUserId),
             way: type
           });
         }

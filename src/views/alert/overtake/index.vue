@@ -181,78 +181,90 @@ const handleCancel = () => {
   dialogVisible.value = false;
 };
 
-// 导出当前页的越权预警明细
+// 导出全量越权预警明细（重新调用API获取所有数据）
 const onExport = async () => {
-  if (!tableData.value.length) {
-    // eslint-disable-next-line no-console
-    console.warn('[越权预警导出] 当前无可导出的数据');
-    return;
+  try {
+    // 重新调用API获取全量数据
+    const response = await fetchOvertakeList({
+      page: 1,
+      pagesize: 50000,
+      ...searchParams.value
+    });
+
+    const exportData = response.data?.items ?? [];
+    if (!exportData.length) {
+      window.$message?.warning('当前筛选条件下没有可导出的数据');
+      return;
+    }
+
+    const headers = [
+      '序号',
+      '耗材子编码',
+      '耗材名称',
+      '规格型号',
+      '品牌',
+      '单位',
+      '唯一码',
+      '批号',
+      '生产厂家',
+      '操作人',
+      '处理方式'
+    ];
+
+    const handlingMap: Record<string, string> = {
+      negotiateReturn: '协商退回',
+      thisTimeAllowed: '本次允许'
+    };
+
+    const escapeCell = (val: unknown) => {
+      const s = val == null ? '' : String(val);
+      if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+
+    const rows = exportData.map((item: any, index: number) => [
+      index + 1,
+      item.code ?? '',
+      item.name ?? '',
+      item.spec ?? '',
+      item.brand ?? '',
+      item.unit ?? '',
+      item.rfid ?? '',
+      item.batch ?? '',
+      item.manufacturer ?? '',
+      item.user?.name ?? '',
+      handlingMap[String(item.handlingMethod)] ?? item.handlingMethod ?? ''
+    ]);
+
+    const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+    const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+    const now = new Date();
+    const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+    const yyyy = now.getFullYear();
+    const mm = pad(now.getMonth() + 1);
+    const dd = pad(now.getDate());
+    const HH = pad(now.getHours());
+    const MM = pad(now.getMinutes());
+    const SS = pad(now.getSeconds());
+    const filename = `越权预警_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
+
+    const url = window.URL || (window as any).webkitURL;
+    const downloadUrl = url.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      url.revokeObjectURL(downloadUrl);
+      document.body.removeChild(a);
+    }, 100);
+  } catch (error) {
+    console.error('导出越权预警失败:', error);
+    window.$message?.error('导出失败，请重试');
   }
-
-  const headers = [
-    '序号',
-    '耗材子编码',
-    '耗材名称',
-    '规格型号',
-    '品牌',
-    '单位',
-    '唯一码',
-    '批号',
-    '生产厂家',
-    '操作人',
-    '处理方式'
-  ];
-
-  const handlingMap: Record<string, string> = {
-    negotiateReturn: '协商退回',
-    thisTimeAllowed: '本次允许'
-  };
-
-  const escapeCell = (val: unknown) => {
-    const s = val == null ? '' : String(val);
-    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-    return s;
-  };
-
-  const rows = tableData.value.map((item: any, index: number) => [
-    index + 1,
-    item.code ?? '',
-    item.name ?? '',
-    item.spec ?? '',
-    item.brand ?? '',
-    item.unit ?? '',
-    item.rfid ?? '',
-    item.batch ?? '',
-    item.manufacturer ?? '',
-    item.user?.name ?? '',
-    handlingMap[String(item.handlingMethod)] ?? item.handlingMethod ?? ''
-  ]);
-
-  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
-  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-
-  const now = new Date();
-  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-  const yyyy = now.getFullYear();
-  const mm = pad(now.getMonth() + 1);
-  const dd = pad(now.getDate());
-  const HH = pad(now.getHours());
-  const MM = pad(now.getMinutes());
-  const SS = pad(now.getSeconds());
-  const filename = `越权预警_${yyyy}${mm}${dd}_${HH}${MM}${SS}.csv`;
-
-  const url = window.URL || (window as any).webkitURL;
-  const downloadUrl = url.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = downloadUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    url.revokeObjectURL(downloadUrl);
-    document.body.removeChild(a);
-  }, 100);
 };
 </script>
 
