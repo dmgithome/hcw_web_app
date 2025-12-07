@@ -1,9 +1,9 @@
 @import "./scrollbar.scss";
 
 :root {
-  --query-label-width: 7rem;
+	--query-label-width: 7rem;
 }
 
 .query-label {
-  width: var(--query-label-width);
+	width: var(--query-label-width);
 }
