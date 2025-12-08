@@ -566,7 +566,8 @@ function resetDetailFilter() {
 
 const calcDetailProgress = computed(() => {
   if (!detailSummary.value?.plannedCount) return 0;
-  return Math.round(((detailSummary.value.scannedCount || 0) / detailSummary.value.plannedCount) * 100);
+  // 进度条口径：正常 / 计划
+  return Math.round(((detailSummary.value.normalCount || 0) / detailSummary.value.plannedCount) * 100);
 });
 
 // 库存状态映射（后端返回驼峰格式）
@@ -794,11 +795,15 @@ async function loadDetail() {
       return;
     }
     const result = data as any;
-    detailTask.value = result.task || detailTask.value;
+    const taskData = result.task;
+    const detailTotal = result.detail?.total || 0;
+    // eslint-disable-next-line require-atomic-updates
+    if (taskData) detailTask.value = taskData;
     detailSummary.value = result.summary || null;
     const items = result.detail?.items || [];
     detailItems.value = items;
-    detailPagination.value.total = result.detail?.total || 0;
+    // eslint-disable-next-line require-atomic-updates
+    detailPagination.value.total = detailTotal;
   } finally {
     detailLoading.value = false;
   }
@@ -936,11 +941,11 @@ const columns: DataTableColumns<InventoryTaskListItem> = [
     width: 200,
     render: row => {
       const planned = row.plannedCount || 0;
-      const scanned = row.scannedCount || 0;
       const normal = row.normalCount || 0;
       const missing = row.missingCount || 0;
       const surplus = row.surplusCount || 0;
-      const percent = calcProgress(scanned, planned);
+      // 进度条口径：正常 / 计划
+      const percent = calcProgress(normal, planned);
 
       return h('div', { style: 'width: 100%;' }, [
         h(NProgress, {
@@ -956,7 +961,8 @@ const columns: DataTableColumns<InventoryTaskListItem> = [
           'div',
           { style: 'font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; display: flex; gap: 8px;' },
           [
-            h('span', `${scanned}/${planned}`),
+            // 文案同样用 正常/计划，避免和"已盘数量(含盈余)"混淆
+            h('span', `${normal}/${planned}`),
             normal > 0 ? h('span', { style: 'color: #18a058;' }, `正常:${normal}`) : null,
             missing > 0 ? h('span', { style: 'color: #f0a020;' }, `缺失:${missing}`) : null,
             surplus > 0 ? h('span', { style: 'color: #d03050;' }, `盈余:${surplus}`) : null
@@ -1122,10 +1128,12 @@ async function ensureOperatingRoomOptions() {
     return;
   }
   const raw = (data as any)?.items || (data as any)?.data?.items || (data as any) || [];
-  operatingRoomOptions.value = raw.map((item: any) => ({
+  const options = raw.map((item: any) => ({
     label: item.name,
     value: item.id
   }));
+  // eslint-disable-next-line require-atomic-updates
+  operatingRoomOptions.value = options;
 }
 
 const openCreateModal = async () => {
