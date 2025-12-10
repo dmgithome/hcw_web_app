@@ -12,6 +12,10 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({
+  name: 'SpdWarehouseDialog'
+});
+
 import { ref, computed, watch, h } from 'vue';
 import { NButton, NTag, useMessage, useDialog } from 'naive-ui';
 import { getAllRepositoryTree, updateCabinetGroup, unbindSpdWarehouse } from '@/service/api/deptcabinetgroup';
@@ -27,7 +31,8 @@ interface RepositoryItem {
 
 const props = defineProps<{
   visible: boolean;
-  currentRpId: number | null;
+  currentRpId: number | string | null;
+  cabinetGroupId?: number | null;
 }>();
 
 const emit = defineEmits<{
@@ -40,6 +45,68 @@ const message = useMessage();
 const dialog = useDialog();
 const loading = ref(false);
 const treeData = ref<RepositoryItem[]>([]);
+
+// 绑定仓库
+const handleBind = (row: RepositoryItem) => {
+  dialog.warning({
+    title: '确认绑定',
+    content: `确定要绑定仓库「${row.name}」吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        loading.value = true;
+        const params: any = {
+          rpId: row.id,
+          rpName: row.name
+        };
+        // 如果传入了货柜组ID，则指定更新哪个货柜组
+        if (props.cabinetGroupId) {
+          params.id = props.cabinetGroupId;
+        }
+        const { error } = await updateCabinetGroup(params);
+        if (error) {
+          message.error('绑定失败');
+          return;
+        }
+        message.success('绑定成功');
+        emit('bindSuccess', { rpId: row.id, rpName: row.name });
+        emit('update:visible', false);
+      } catch (_e) {
+        message.error('绑定失败');
+      } finally {
+        loading.value = false;
+      }
+    }
+  });
+};
+
+// 解绑仓库
+const handleUnbind = (row: RepositoryItem) => {
+  dialog.warning({
+    title: '确认解绑',
+    content: `确定要解除与仓库「${row.name}」的绑定吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        loading.value = true;
+        const { error } = await unbindSpdWarehouse(String(row.id));
+        if (error) {
+          message.error('解绑失败');
+          return;
+        }
+        message.success('解绑成功');
+        emit('unbindSuccess');
+        emit('update:visible', false);
+      } catch (_e) {
+        message.error('解绑失败');
+      } finally {
+        loading.value = false;
+      }
+    }
+  });
+};
 
 // 扁平化树形数据用于表格展示
 const flattenedData = computed(() => {
@@ -106,73 +173,13 @@ const columns = [
   }
 ];
 
-// 绑定仓库
-const handleBind = (row: RepositoryItem) => {
-  dialog.warning({
-    title: '确认绑定',
-    content: `确定要绑定仓库「${row.name}」吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        loading.value = true;
-        const { error } = await updateCabinetGroup({
-          rpId: row.id,
-          rpName: row.name
-        });
-        if (error) {
-          message.error('绑定失败');
-          return;
-        }
-        message.success('绑定成功');
-        emit('bindSuccess', { rpId: row.id, rpName: row.name });
-        emit('update:visible', false);
-      } catch (e) {
-        console.error('绑定失败', e);
-        message.error('绑定失败');
-      } finally {
-        loading.value = false;
-      }
-    }
-  });
-};
-
-// 解绑仓库
-const handleUnbind = (row: RepositoryItem) => {
-  dialog.warning({
-    title: '确认解绑',
-    content: `确定要解除与仓库「${row.name}」的绑定吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        loading.value = true;
-        const { error } = await unbindSpdWarehouse(String(row.id));
-        if (error) {
-          message.error('解绑失败');
-          return;
-        }
-        message.success('解绑成功');
-        emit('unbindSuccess');
-        emit('update:visible', false);
-      } catch (e) {
-        console.error('解绑失败', e);
-        message.error('解绑失败');
-      } finally {
-        loading.value = false;
-      }
-    }
-  });
-};
-
 // 获取仓库列表
 const fetchData = async () => {
   loading.value = true;
   try {
     const res = await getAllRepositoryTree();
     treeData.value = (res?.data as RepositoryItem[]) || [];
-  } catch (e) {
-    console.error('获取仓库列表失败', e);
+  } catch (_e) {
     message.error('获取仓库列表失败');
   } finally {
     loading.value = false;

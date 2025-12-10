@@ -161,4 +161,41 @@ declare namespace DeptCabinetGroup {
   export interface SetMainCabinetParams {
     newMainCabinetId?: number; // 新主柜id
   }
+
+  // 货柜组列表响应
+  export interface CabinetGroupListResponse {
+    data: CabinetGroupItem[];
+    message: string;
+    status: number;
+  }
+
+  // 货柜组单条记录
+  export interface CabinetGroupItem {
+    id: number;
+    name: string;
+    rpId: string | null;
+    rpName: string | null;
+    sdIp: string;
+    sdType: number;
+    groupType: number;
+    addressIP: string;
+    depID: number;
+    deptCode: string;
+    created_at: string;
+    updated_at: string;
+  }
+
+  // 创建货柜组参数
+  export interface CreateCabinetGroupParams {
+    name: string;
+    groupType?: number;
+    sdType?: number;
+  }
+
+  // 货柜组响应
+  export interface CabinetGroupResponse {
+    data: CabinetGroupItem;
+    message: string;
+    status: number;
+  }
 }

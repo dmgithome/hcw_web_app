@@ -80,6 +80,14 @@
         <div class="flex items-center gap-2" style="width: 40%">
           <LocationSelect v-model="targetLocationId" auto-fill-default only-center />
         </div>
+        <div class="flex items-center gap-2" style="width: 30%">
+          <span class="text-xs text-white whitespace-nowrap">SPD 仓库：</span>
+          <n-select
+            v-model:value="selectedBindingId"
+            :options="spdRepositories.map(it => ({ label: it.rpName || it.rpId, value: it.id }))"
+            placeholder="请选择SPD仓库"
+          />
+        </div>
       </div>
     </div>
 
@@ -146,7 +154,7 @@
 
 <script setup lang="ts">
 import { ref, computed, h, onMounted, onUnmounted, watch, onActivated, onDeactivated } from 'vue';
-import { NDataTable, NButton, useMessage } from 'naive-ui';
+import { NDataTable, NButton, useMessage, useDialog } from 'naive-ui';
 import { debounce } from 'lodash';
 import dayjs from 'dayjs';
 import { useMqttStore, useSystemStore, useDeviceStore, useAuthStore } from '@/store';
@@ -162,7 +170,8 @@ import {
   getConsumeOrReturnConsumablesByBarcodeApi,
   hasOrderInboundApi,
   inventoryApiByIP,
-  queryStock
+  queryStock,
+  getSpdRepositoriesApi
 } from '~/src/service/api';
 // 已移除开门控件
 import { speakText } from '~/src/utils';
@@ -198,6 +207,9 @@ const authStore = useAuthStore();
 const deviceStore = useDeviceStore();
 const systemStore = useSystemStore();
 const targetLocationId = ref<string>('');
+// SPD 仓库列表与当前选择
+const spdRepositories = ref<Array<{ id: number; rpId: string; rpName: string }>>([]);
+const selectedBindingId = ref<number | null>(null);
 const showModal = ref<boolean>(false); // 加载状态
 const currentCount = ref<number>(0);
 // 与读码取用对齐：EPC 待处理集合
@@ -251,6 +263,19 @@ const inputRef = ref<HTMLInputElement>(); // 添加输入框引用
 // 并存：始终允许扫码输入
 const showScannerInput = computed(() => true);
 
+// 初始化SPD仓库列表
+onMounted(async () => {
+  try {
+    const { data } = await getSpdRepositoriesApi();
+    if (Array.isArray(data) && data.length > 0) {
+      spdRepositories.value = data;
+      selectedBindingId.value = data[0].id;
+    }
+  } catch (_e) {
+    // 加载SPD仓库列表失败
+  }
+});
+
 // 顶部按钮禁用理由（与读码取用一致）
 const dialogHasData = computed(() => tableData.value.length > 0);
 const startDisabledReason = computed(() =>
@@ -269,6 +294,8 @@ const submitDisabledReason = computed(() =>
     ? '请先扫码或选择耗材后再确认'
     : !targetLocationId.value
     ? '请选择目标位置'
+    : !selectedBindingId.value
+    ? '请选择SPD仓库'
     : ''
 );
 
@@ -287,7 +314,7 @@ const columns = [
   {
     title: () => createTableHeader('序号'),
     key: 'index',
-    render: (row: any, index: number) => index + 1
+    render: (_row: any, index: number) => index + 1
   },
   {
     title: () => createTableHeader('耗材子编码'),
@@ -399,7 +426,7 @@ watch(
 );
 
 //
-const debouncedConsumeApi = debounce(async (MAC: string) => {
+const _debouncedConsumeApi = debounce(async (MAC: string) => {
   try {
     const cabinetID = deviceStore.getDeviceBymac(MAC)?.id;
     if (!cabinetID) {
@@ -408,7 +435,9 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     }
     const { data, error } = await (async () => {
       // 添加300ms延迟，等待标签采集稳定
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise(resolve => {
+        setTimeout(resolve, 300);
+      });
       return getConsumeOrReturnConsumablesByBarcodeApi({ dataList: inStockCabinet.value[MAC].RFID });
     })();
     if (error || !data) {
@@ -441,7 +470,7 @@ const debouncedConsumeApi = debounce(async (MAC: string) => {
     if (notInStockList.length > 0) {
       const RFIDString = notInStockList.join(',');
 
-      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString);
+      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString, selectedBindingId.value);
       if (spdError) {
         notInStockList.forEach((rfid: string) =>
           exceptionBuffer.value.errorData.add(`${rfid} ${spdError.msg || 'SPD 接口超时，未获取到耗材信息'}`)
@@ -501,7 +530,7 @@ function handletMqttMessage() {
   });
 
   // 盘点状态：开始/结束（仅在本页为当前盘点模式时处理，避免多页重复 toast）
-  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, (payload, topic) => {
+  mqttStore.subscribe(MQTT_TOPICS.RFID_INVENTORY_STATUS, (payload, _topic) => {
     const t = payload?.Type;
     if (systemStore.inventoryType !== 'inbound') return;
     if (t === 'fast_inventory_start') {
@@ -577,7 +606,7 @@ const debouncedProcess = debounce(async () => {
     // notInStock → 查询 SPD 明细后入表
     if (notInStock.length > 0) {
       const RFIDString = notInStock.join(',');
-      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString);
+      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(RFIDString, selectedBindingId.value);
       if (spdError) {
         // 情况二（批量）：SPD 查询失败或超时 → 将每个 RFID 生成一行错误
         notInStock.forEach(rfid =>
@@ -599,8 +628,8 @@ const debouncedProcess = debounce(async () => {
         notInStock.forEach(rfid => exceptionBuffer.value.errorData.add(`${rfid} ${spdMsg || '未获取到 SPD 耗材信息'}`));
       }
     }
-  } catch (e) {
-    console.error('处理失败:', e);
+  } catch (_e) {
+    // 处理失败
   } finally {
     showModal.value = false;
     currentCount.value = 0;
@@ -683,7 +712,7 @@ const handleSearch = async () => {
       }
 
       //  调用 SPD 接口查询耗材详细信息
-      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(currentBarcode);
+      const { data: spdData, error: spdError, msg: spdMsg } = await queryStock(currentBarcode, selectedBindingId.value);
       if (spdError) {
         // 情况二：未入过库，但 SPD 查询失败或超时 → 扫码异常弹窗提示
         const errMsg = spdError.msg || 'SPD 接口超时，未获取到耗材信息';
@@ -727,6 +756,7 @@ const handleConfirm = async () => {
       type: 'noOrder',
       timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
       target_location_id: targetLocationId.value,
+      bindingId: selectedBindingId.value,
       items: tableData.value.map(
         (item: {
           code: any;
@@ -799,7 +829,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
     }
   }
 };
-const handleInputFocus = () => {
+const _handleInputFocus = () => {
   isInputFocused.value = true;
   // 激活软件盘（移除只读属性）
   if (inputRef.value) {
@@ -888,8 +918,8 @@ const handleStartInventory = async () => {
     }
     beginAck();
     message.info('已开始读码盘点，请将耗材置于读区');
-  } catch (e) {
-    console.error('启动读码盘点失败:', e);
+  } catch (_e) {
+    // 启动读码盘点失败
   } finally {
     if (!isAwaitingStartAck.value && !isInventoryBusy.value) {
       isStarting.value = false;

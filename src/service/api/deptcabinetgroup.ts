@@ -58,3 +58,24 @@ export const setAsMainCabinet = (params: DeptCabinetGroup.SetMainCabinetParams) 
 export const unbindSpdWarehouse = (rpId: string) => {
   return request.post<{ status: number; message?: string; data?: any }>('/api/spd/unbindRepository', { sdCode: rpId });
 };
+
+// 获取货柜组列表（支持多条记录）
+export const getCabinetGroupList = () => {
+  return request.get<DeptCabinetGroup.CabinetGroupListResponse>('/api/cabinet/getCabinetGroupInfo');
+};
+
+// 创建货柜组
+export const createCabinetGroup = (data: DeptCabinetGroup.CreateCabinetGroupParams) => {
+  return request.post<DeptCabinetGroup.CabinetGroupResponse>('/api/cabinet/createCabinetGroup', data);
+};
+
+// 删除货柜组
+export const deleteCabinetGroup = (id: number) => {
+  return request.get<DeptCabinetGroup.Response>('/api/cabinet/deleteCabinetGroup', { params: { id } });
+};
+
+// 强制解绑SPD仓库（不依赖本地绑定记录）
+// 用于处理本地数据还原后，SPD系统仍保持绑定状态的情况
+export const forceUnbindSpdWarehouse = (rpId: string) => {
+  return request.post<{ status: number; message?: string; data?: any }>('/api/spd/forceUnbindRepository', { rpId });
+};

@@ -4,37 +4,22 @@
     <n-tab-pane name="location" tab="地点维护" />
   </n-tabs>
   <div v-show="activeTab === 'cabinet'">
-    <!-- 货柜组信息卡片 -->
-    <div class="flex gap-4">
-      <div class="flex-1 h-full">
-        <n-card class="h-full" title="货柜组信息">
-          <div>
-            <span>货柜组名称: </span>
-            <span v-if="!isEditingName">{{ cabinetGroupInfo.name }}</span>
-            <n-input
-              v-else
-              v-model:value="editingName"
-              size="small"
-              style="width: 200px"
-              :loading="isSavingName"
-              @blur="handleSaveName"
-              @keyup.enter="handleSaveName"
-            />
-            <n-icon
-              v-if="!isEditingName"
-              :component="EditOutlined"
-              class="ml-2 cursor-pointer"
-              @click="handleEditName"
-            />
-          </div>
-          <div>
-            <span>绑定SPD仓库: {{ cabinetGroupInfo.rpName || '未绑定' }}</span>
-            <n-icon :component="EditOutlined" class="ml-2 cursor-pointer" @click="showSpdEditDialog = true" />
-            <span v-if="cabinetGroupInfo.rpId" class="ml-4">仓库ID: {{ cabinetGroupInfo.rpId }}</span>
-          </div>
-        </n-card>
-      </div>
-    </div>
+    <!-- 货柜组表格 -->
+    <n-card title="货柜组管理" class="mb-4">
+      <template #header-extra>
+        <n-space>
+          <n-button type="warning" @click="showForceUnbindDialog = true">强制解绑SPD</n-button>
+          <n-button type="primary" @click="handleAddCabinetGroup">新增货柜组</n-button>
+        </n-space>
+      </template>
+      <n-data-table
+        :columns="cabinetGroupColumns"
+        :data="cabinetGroupList"
+        :row-key="row => row.id"
+        :loading="loadingCabinetGroup"
+      />
+    </n-card>
+
     <!-- 新增货柜按钮 -->
     <div class="mt-4">
       <n-button type="primary" @click="showAddCabinetDialog = true">新增货柜</n-button>
@@ -49,10 +34,12 @@
         :max-height="'70vh'"
       />
     </div>
-    <!-- 添加对话框组件 -->
+
+    <!-- SPD仓库绑定对话框 -->
     <HandleDialog
       v-model:visible="showSpdEditDialog"
-      :current-rp-id="cabinetGroupInfo.rpId"
+      :current-rp-id="currentEditingGroup?.rpId"
+      :cabinet-group-id="currentEditingGroup?.id"
       @bind-success="handleBindSuccess"
       @unbind-success="handleUnbindSuccess"
     />
@@ -69,10 +56,41 @@
     <!-- 新增货柜对话框组件 -->
     <AddCabinetDialog
       v-model:visible="showAddCabinetDialog"
-      :cabinet-group-id="cabinetGroupInfo.id || null"
+      :cabinet-group-id="cabinetGroupList[0]?.id || null"
       @refresh="refreshTableData"
     />
-    <!-- 科室选择对话框组件已删除 -->
+
+    <!-- 新增/编辑货柜组对话框 -->
+    <n-modal v-model:show="showCabinetGroupDialog" preset="dialog" :title="isEditingCabinetGroup ? '编辑货柜组' : '新增货柜组'">
+      <n-form ref="cabinetGroupFormRef" :model="cabinetGroupForm" :rules="cabinetGroupRules" label-placement="left" label-width="100">
+        <n-form-item label="货柜组名称" path="name">
+          <n-input v-model:value="cabinetGroupForm.name" placeholder="请输入货柜组名称" />
+        </n-form-item>
+        <n-form-item label="分组方式" path="groupType">
+          <n-select v-model:value="cabinetGroupForm.groupType" :options="groupTypeOptions" placeholder="请选择分组方式" />
+        </n-form-item>
+      </n-form>
+      <template #action>
+        <n-button @click="showCabinetGroupDialog = false">取消</n-button>
+        <n-button type="primary" :loading="savingCabinetGroup" @click="handleSaveCabinetGroup">保存</n-button>
+      </template>
+    </n-modal>
+
+    <!-- 强制解绑SPD仓库对话框 -->
+    <n-modal v-model:show="showForceUnbindDialog" preset="card" title="强制解绑SPD仓库" style="width: 600px">
+      <n-alert type="warning" class="mb-4">
+        此功能用于处理本地数据还原后，SPD系统仍保持绑定状态的情况。选择一个仓库后将直接向SPD发送解绑命令。
+      </n-alert>
+      <n-spin :show="loadingForceUnbind">
+        <n-data-table
+          :columns="forceUnbindColumns"
+          :data="spdRepositoryList"
+          :row-key="row => row.id"
+          size="small"
+          :max-height="300"
+        />
+      </n-spin>
+    </n-modal>
   </div>
   <div v-show="activeTab === 'location'">
     <LocationManager />
@@ -80,27 +98,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, h, onMounted, computed } from 'vue';
-import { NDataTable, NButton, NIcon, NInput, useMessage, useDialog, NTabs, NTabPane } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-import { EditOutlined } from '@vicons/antd'; // 导入编辑图标
+import { ref, h, onMounted, computed, watch } from 'vue';
+import { NDataTable, NButton, NIcon, NInput, NModal, NForm, NFormItem, NSelect, useMessage, useDialog, NTabs, NTabPane, NSpace, NSpin, NAlert, NCard } from 'naive-ui';
+import type { DataTableColumns, FormInst } from 'naive-ui';
+import { EditOutlined, DeleteOutlined, LinkOutlined, DisconnectOutlined } from '@vicons/antd';
 import { useDeviceStore } from '@/store';
 import { fetchDevicesApi } from '@/service/api/cabinet';
 import {
-  getCabinetGroupAndDepartment,
+  getCabinetGroupList,
+  createCabinetGroup,
   updateCabinetGroup,
+  deleteCabinetGroup,
   deleteCabinetByID,
-  setAsMainCabinet
+  setAsMainCabinet,
+  forceUnbindSpdWarehouse,
+  getAllRepositoryTree
 } from '@/service/api/deptcabinetgroup';
 import { createTableHeader } from '@/composables/table-header';
 import LocationManager from './location/LocationManager.vue';
 import AddCabinetDialog from './add-cabinet/dialog.vue';
-import HandleDialog from './edit-warehouse-name/dialog.vue'; // 导入对话框组件
-import EditCabinetDialog from './edit-cabinet/dialog.vue'; // 导入编辑货柜对话框组件
-// 导入设置主柜对话框组件
+import HandleDialog from './edit-warehouse-name/dialog.vue';
+import EditCabinetDialog from './edit-cabinet/dialog.vue';
 import SetAsMainCabinetDialog from './setas-main-cabinet/dialog.vue';
 
-// 新增控制编辑货柜对话框显示状态的响应式变量
 const showEditCabinetDialog = ref(false);
 const activeTab = ref<'cabinet' | 'location'>('cabinet');
 
@@ -108,8 +128,351 @@ const message = useMessage();
 const dialog = useDialog();
 const deviceStore = useDeviceStore();
 
-// 表格列配置
-// 定义table数据类型
+// ============ 货柜组相关 ============
+const cabinetGroupList = ref<DeptCabinetGroup.CabinetGroupItem[]>([]);
+const loadingCabinetGroup = ref(false);
+const showCabinetGroupDialog = ref(false);
+const isEditingCabinetGroup = ref(false);
+const savingCabinetGroup = ref(false);
+const currentEditingGroup = ref<DeptCabinetGroup.CabinetGroupItem | null>(null);
+const cabinetGroupFormRef = ref<FormInst | null>(null);
+
+const cabinetGroupForm = ref({
+  id: null as number | null,
+  name: '',
+  groupType: 2
+});
+
+const cabinetGroupRules = {
+  name: { required: true, message: '请输入货柜组名称', trigger: 'blur' }
+};
+
+const groupTypeOptions = [
+  { label: '按子码分组', value: 1 },
+  { label: '按院内码分组', value: 2 }
+];
+
+// 货柜组表格列配置
+const cabinetGroupColumns = computed<DataTableColumns<DeptCabinetGroup.CabinetGroupItem>>(() => [
+  {
+    title: () => createTableHeader('货柜组名称'),
+    key: 'name'
+  },
+  {
+    title: () => createTableHeader('绑定SPD仓库'),
+    key: 'rpName',
+    render: row => row.rpName || '未绑定'
+  },
+  {
+    title: () => createTableHeader('仓库ID'),
+    key: 'rpId',
+    render: row => row.rpId || '-'
+  },
+  {
+    title: () => createTableHeader('分组方式'),
+    key: 'groupType',
+    render: row => (row.groupType === 1 ? '按子码分组' : '按院内码分组')
+  },
+  {
+    title: () => createTableHeader('操作'),
+    key: 'actions',
+    width: 280,
+    render: (row: DeptCabinetGroup.CabinetGroupItem) => {
+      const buttons = [];
+
+      // 编辑按钮
+      buttons.push(
+        h(
+          NButton,
+          {
+            type: 'primary',
+            size: 'small',
+            class: 'mr-2',
+            onClick: () => handleEditCabinetGroup(row)
+          },
+          { default: () => '编辑', icon: () => h(NIcon, null, { default: () => h(EditOutlined) }) }
+        )
+      );
+
+      // 绑定/解绑SPD仓库按钮
+      if (row.rpId) {
+        buttons.push(
+          h(
+            NButton,
+            {
+              type: 'warning',
+              size: 'small',
+              class: 'mr-2',
+              onClick: () => handleOpenSpdDialog(row)
+            },
+            { default: () => '更换仓库', icon: () => h(NIcon, null, { default: () => h(LinkOutlined) }) }
+          )
+        );
+        // 独立解绑按钮
+        buttons.push(
+          h(
+            NButton,
+            {
+              type: 'error',
+              size: 'small',
+              class: 'mr-2',
+              onClick: () => handleUnbindDirect(row)
+            },
+            { default: () => '解绑', icon: () => h(NIcon, null, { default: () => h(DisconnectOutlined) }) }
+          )
+        );
+      } else {
+        buttons.push(
+          h(
+            NButton,
+            {
+              type: 'success',
+              size: 'small',
+              class: 'mr-2',
+              onClick: () => handleOpenSpdDialog(row)
+            },
+            { default: () => '绑定仓库', icon: () => h(NIcon, null, { default: () => h(LinkOutlined) }) }
+          )
+        );
+      }
+
+      // 删除按钮
+      buttons.push(
+        h(
+          NButton,
+          {
+            type: 'error',
+            size: 'small',
+            onClick: () => handleDeleteCabinetGroup(row)
+          },
+          { default: () => '删除', icon: () => h(NIcon, null, { default: () => h(DeleteOutlined) }) }
+        )
+      );
+
+      return buttons;
+    }
+  }
+]);
+
+// 获取货柜组列表
+const fetchCabinetGroupList = async () => {
+  loadingCabinetGroup.value = true;
+  try {
+    const res = await getCabinetGroupList();
+    cabinetGroupList.value = res.data || [];
+  } catch (_error) {
+    // 获取货柜组列表失败
+  } finally {
+    loadingCabinetGroup.value = false;
+  }
+};
+
+// 新增货柜组
+const handleAddCabinetGroup = () => {
+  isEditingCabinetGroup.value = false;
+  cabinetGroupForm.value = { id: null, name: '', groupType: 2 };
+  showCabinetGroupDialog.value = true;
+};
+
+// 编辑货柜组
+const handleEditCabinetGroup = (row: DeptCabinetGroup.CabinetGroupItem) => {
+  isEditingCabinetGroup.value = true;
+  cabinetGroupForm.value = {
+    id: row.id,
+    name: row.name,
+    groupType: row.groupType || 2
+  };
+  showCabinetGroupDialog.value = true;
+};
+
+// 保存货柜组
+const handleSaveCabinetGroup = async () => {
+  try {
+    await cabinetGroupFormRef.value?.validate();
+  } catch {
+    return;
+  }
+
+  savingCabinetGroup.value = true;
+  try {
+    if (isEditingCabinetGroup.value && cabinetGroupForm.value.id) {
+      // 编辑
+      await updateCabinetGroup({
+        id: cabinetGroupForm.value.id,
+        name: cabinetGroupForm.value.name,
+        groupType: cabinetGroupForm.value.groupType
+      } as any);
+      message.success('更新成功');
+    } else {
+      // 新增
+      await createCabinetGroup({
+        name: cabinetGroupForm.value.name,
+        groupType: cabinetGroupForm.value.groupType
+      });
+      message.success('创建成功');
+    }
+    showCabinetGroupDialog.value = false;
+    fetchCabinetGroupList();
+  } catch (_error) {
+    message.error('保存失败');
+  } finally {
+    savingCabinetGroup.value = false;
+  }
+};
+
+// 删除货柜组
+const handleDeleteCabinetGroup = (row: DeptCabinetGroup.CabinetGroupItem) => {
+  dialog.warning({
+    title: '确认删除',
+    content: `是否确认删除货柜组"${row.name}"？${row.rpId ? '该货柜组已绑定SPD仓库，删除后将自动解绑。' : ''}`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await deleteCabinetGroup(row.id);
+        message.success('删除成功');
+        fetchCabinetGroupList();
+      } catch (_error) {
+        message.error('删除失败');
+      }
+    }
+  });
+};
+
+// 打开SPD仓库绑定对话框
+const showSpdEditDialog = ref(false);
+const handleOpenSpdDialog = (row: DeptCabinetGroup.CabinetGroupItem) => {
+  currentEditingGroup.value = row;
+  showSpdEditDialog.value = true;
+};
+
+// 绑定成功回调
+const handleBindSuccess = (payload: { rpName: string; rpId: number }) => {
+  if (currentEditingGroup.value) {
+    const idx = cabinetGroupList.value.findIndex(g => g.id === currentEditingGroup.value?.id);
+    if (idx !== -1) {
+      cabinetGroupList.value[idx].rpName = payload.rpName;
+      cabinetGroupList.value[idx].rpId = String(payload.rpId);
+    }
+  }
+  fetchCabinetGroupList();
+};
+
+// 解绑成功回调
+const handleUnbindSuccess = () => {
+  if (currentEditingGroup.value) {
+    const idx = cabinetGroupList.value.findIndex(g => g.id === currentEditingGroup.value?.id);
+    if (idx !== -1) {
+      cabinetGroupList.value[idx].rpName = null;
+      cabinetGroupList.value[idx].rpId = null;
+    }
+  }
+  fetchCabinetGroupList();
+};
+
+// 直接解绑SPD仓库
+const handleUnbindDirect = (row: DeptCabinetGroup.CabinetGroupItem) => {
+  dialog.warning({
+    title: '确认解绑',
+    content: `确定要解除货柜组"${row.name}"与仓库"${row.rpName}"的绑定吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        // 调用 updateCabinetGroup 传入空的 rpId 来触发解绑逻辑
+        const { error } = await updateCabinetGroup({
+          id: row.id,
+          rpId: '',
+          rpName: ''
+        } as any);
+        if (error) {
+          message.error('解绑失败');
+          return;
+        }
+        message.success('解绑成功');
+        fetchCabinetGroupList();
+      } catch (_error) {
+        message.error('解绑失败');
+      }
+    }
+  });
+};
+
+// ============ 强制解绑SPD仓库 ============
+const showForceUnbindDialog = ref(false);
+const loadingForceUnbind = ref(false);
+const spdRepositoryList = ref<any[]>([]);
+
+// 强制解绑表格列
+const forceUnbindColumns = [
+  { title: '仓库名称', key: 'name' },
+  { title: '仓库ID', key: 'id' },
+  {
+    title: '操作',
+    key: 'action',
+    width: 120,
+    render: (row: any) => h(
+      NButton,
+      {
+        type: 'error',
+        size: 'small',
+        onClick: () => handleForceUnbind(row)
+      },
+      () => '强制解绑'
+    )
+  }
+];
+
+// 强制解绑
+const handleForceUnbind = (row: any) => {
+  dialog.warning({
+    title: '确认强制解绑',
+    content: `确定要向SPD发送解绑命令，解除仓库"${row.name}"的绑定吗？此操作将直接调用SPD接口，不依赖本地绑定记录。`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        const { error } = await forceUnbindSpdWarehouse(String(row.id));
+        if (error) {
+          message.error('强制解绑失败');
+          return;
+        }
+        message.success('强制解绑成功');
+        showForceUnbindDialog.value = false;
+      } catch (_e) {
+        message.error('强制解绑失败');
+      }
+    }
+  });
+};
+
+// 获取SPD仓库列表
+const fetchSpdRepositories = async () => {
+  loadingForceUnbind.value = true;
+  try {
+    const res = await getAllRepositoryTree();
+    // 扁平化树形数据
+    const flatten = (items: any[], result: any[] = []): any[] => {
+      items.forEach(item => {
+        result.push(item);
+        if (item.children?.length) flatten(item.children, result);
+      });
+      return result;
+    };
+    spdRepositoryList.value = flatten(res?.data || []);
+  } catch (_e) {
+    // 获取SPD仓库列表失败
+  } finally {
+    loadingForceUnbind.value = false;
+  }
+};
+
+// 监听对话框打开
+watch(showForceUnbindDialog, (val) => {
+  if (val) fetchSpdRepositories();
+});
+
+// ============ 货柜相关 ============
 interface CabinetParams {
   id: string | number;
   cabinetGroup: string;
@@ -124,31 +487,9 @@ interface CabinetParams {
   };
 }
 
-// 定义科室与货柜组信息数据类型
-interface cabinetGroupInfo {
-  addressIp: string;
-  created_at: string;
-  depID: number;
-  dept: {
-    id: string;
-    name: string;
-    address: string;
-    code: string;
-  };
-  id: number;
-  name: string;
-  rpId: number | null;
-  rpName: string;
-  sdIp: string;
-  sdType: 'main' | 'secondary';
-  updated_at: string;
-}
-
-// 更新columns定义
 const columns = ref<DataTableColumns<CabinetParams>>([
   {
     type: 'selection'
-    // 移除key属性
   },
   {
     title: () => createTableHeader('货柜组名称'),
@@ -210,7 +551,6 @@ const columns = ref<DataTableColumns<CabinetParams>>([
           {
             type: 'primary',
             onClick: () => {
-              console.log('当前行数据:', row);
               showEditCabinetDialog.value = true;
               editCabinetCabinetParams.value = row;
             },
@@ -242,138 +582,58 @@ const columns = ref<DataTableColumns<CabinetParams>>([
   }
 ]);
 
-// 新增编辑货柜行数据变量
 const editCabinetCabinetParams = ref({});
-
-// 表格数据
 const tableData = ref<any[]>([]);
-
-// 不再维护科室信息
-
-const cabinetGroupInfo = ref<any>({}); // 新增货柜组信息响应式变量
-
-// 在onMounted中获取数据
-onMounted(async () => {
-  try {
-    // 获取货柜列表
-    const devicesResponse = await fetchDevicesApi(1);
-    tableData.value = devicesResponse.data || [];
-
-    // 获取货柜组信息
-    const cabinetGroupResponse = await getCabinetGroupAndDepartment();
-    if (cabinetGroupResponse.data) {
-      cabinetGroupInfo.value = cabinetGroupResponse.data;
-    }
-  } catch (error) {
-    console.error('数据加载失败:', error);
-  }
-});
-
-// 控制设置主柜对话框显示状态的响应式变量
 const showSetAsMainCabinetDialog = ref(false);
-// 选中行的数据
 const selectedCabinetParams = ref({});
 
 const mainCabinet = computed(() => tableData.value.find(item => item.type === 'main'));
-
 const mainCabinetName = computed(() => mainCabinet.value?.name);
 
-// 设置为主柜的处理函数
 const handleSetMainCabinet = async (row: any) => {
-  try {
-    dialog.warning({
-      title: '确认设置',
-      content: mainCabinetName.value
-        ? `当前主柜为${mainCabinetName.value}，是否解绑并设置${row.name}为主柜？`
-        : `是否确定将${row.name}设置为主柜？`,
-      positiveText: '确定',
-      negativeText: '取消',
-      onPositiveClick: async () => {
-        try {
-          const response = await setAsMainCabinet({ newMainCabinetId: row.id });
-          if (response.error) return;
-          message.success('设置成功');
-          deviceStore.fetchDevices();
-          refreshTableData();
-        } catch (error) {
-          console.error('设置主柜失败:', error);
-          message.error('设置主柜失败');
-        }
+  dialog.warning({
+    title: '确认设置',
+    content: mainCabinetName.value
+      ? `当前主柜为${mainCabinetName.value}，是否解绑并设置${row.name}为主柜？`
+      : `是否确定将${row.name}设置为主柜？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        const response = await setAsMainCabinet({ newMainCabinetId: row.id });
+        if (response.error) return;
+        message.success('设置成功');
+        deviceStore.fetchDevices();
+        refreshTableData();
+      } catch (_error) {
+        message.error('设置主柜失败');
       }
-    });
-  } catch (error) {
-    console.error('设置操作异常:', error);
-  }
-};
-
-// 删除的处理函数
-const handleDelete = async (row: any) => {
-  try {
-    dialog.warning({
-      // 直接使用已初始化的dialog
-      title: '确认删除',
-      content: `是否确认删除货柜${row.name}?`,
-      positiveText: '确定',
-      negativeText: '取消',
-      onPositiveClick: async () => {
-        try {
-          const { data, error } = await deleteCabinetByID({ ID: row.id });
-          if (error) {
-            return;
-          }
-          message.success(`${data}`);
-          refreshTableData();
-          deviceStore.fetchDevices();
-        } catch (error) {
-          console.error('删除货柜失败:', error);
-          message.error('删除货柜失败');
-        }
-      }
-    });
-  } catch (error) {
-    console.error('删除操作异常:', error);
-  }
-};
-
-// 货柜组名称编辑
-const isEditingName = ref(false);
-const isSavingName = ref(false);
-const editingName = ref('');
-
-const handleEditName = () => {
-  editingName.value = cabinetGroupInfo.value.name;
-  isEditingName.value = true;
-};
-
-const handleSaveName = async () => {
-  if (!editingName.value.trim()) {
-    message.warning('货柜组名称不能为空');
-    return;
-  }
-  if (editingName.value === cabinetGroupInfo.value.name) {
-    isEditingName.value = false;
-    return;
-  }
-  try {
-    isSavingName.value = true;
-    const { error } = await updateCabinetGroup({ name: editingName.value });
-    if (error) {
-      message.error('保存失败');
-      return;
     }
-    cabinetGroupInfo.value.name = editingName.value;
-    message.success('保存成功');
-  } catch (e) {
-    console.error('保存失败', e);
-    message.error('保存失败');
-  } finally {
-    isSavingName.value = false;
-    isEditingName.value = false;
-  }
+  });
 };
 
-// 控制SPD仓库编辑对话框显示状态
-const showSpdEditDialog = ref(false);
+const handleDelete = async (row: any) => {
+  dialog.warning({
+    title: '确认删除',
+    content: `是否确认删除货柜${row.name}?`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        const { data, error } = await deleteCabinetByID({ ID: row.id });
+        if (error) {
+          return;
+        }
+        message.success(`${data}`);
+        refreshTableData();
+        deviceStore.fetchDevices();
+      } catch (_error) {
+        message.error('删除货柜失败');
+      }
+    }
+  });
+};
+
 const handleSubmitCabinetEdit = (formData: any) => {
   const index = tableData.value.findIndex(item => item.id === formData.id);
   if (index !== -1) {
@@ -389,33 +649,39 @@ const refreshTableData = async () => {
   try {
     const devicesResponse = await fetchDevicesApi(1);
     tableData.value = devicesResponse.data || [];
-  } catch (error) {
-    console.error('刷新数据失败:', error);
+  } catch (_error) {
+    // 刷新数据失败
   }
 };
 
-// 绑定成功回调 - 在对话框中点击绑定后触发
-const handleBindSuccess = (payload: { rpName: string; rpId: number }) => {
-  // 更新本地展示
-  cabinetGroupInfo.value.rpName = payload.rpName;
-  cabinetGroupInfo.value.rpId = payload.rpId;
-};
-
-// 解绑成功回调 - 在对话框中点击解绑后触发
-const handleUnbindSuccess = () => {
-  cabinetGroupInfo.value.rpName = '';
-  cabinetGroupInfo.value.rpId = null;
-};
-
 const showAddCabinetDialog = ref(false);
+
+// 初始化数据
+onMounted(async () => {
+  try {
+    // 获取货柜组列表
+    await fetchCabinetGroupList();
+
+    // 获取货柜列表
+    const devicesResponse = await fetchDevicesApi(1);
+    tableData.value = devicesResponse.data || [];
+  } catch (_error) {
+    // 数据加载失败
+  }
+});
 </script>
 
 <style scoped>
 .mr-2 {
   margin-right: 0.5rem;
-  /* 可以根据需要调整间距大小 */
 }
 span {
   font-size: 16px;
+}
+.mb-4 {
+  margin-bottom: 1rem;
+}
+.mt-4 {
+  margin-top: 1rem;
 }
 </style>

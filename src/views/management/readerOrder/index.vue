@@ -88,6 +88,14 @@
         <div class="flex gap-2" style="width: 40%">
           <LocationSelect v-model="targetLocationId" auto-fill-default only-center />
         </div>
+        <div class="flex items-center gap-2" style="width: 30%">
+          <span class="text-xs text-white whitespace-nowrap">SPD 仓库：</span>
+          <n-select
+            v-model:value="selectedBindingId"
+            :options="spdRepositories.map(it => ({ label: it.rpName || it.rpId, value: it.id }))"
+            placeholder="请选择SPD仓库"
+          />
+        </div>
       </div>
     </div>
 
@@ -236,7 +244,8 @@ import {
   getConsumeOrReturnConsumablesByBarcodeApi,
   getWarehousingOrderApi,
   hasOrderInboundApi,
-  inventoryApiByIP
+  inventoryApiByIP,
+  getSpdRepositoriesApi
 } from '@/service/api';
 import LocationSelect from '@/components/location/LocationSelect.vue';
 import type { ApiWarehousingOrder, ManagementTakeOrReturn, ManagementSingle } from '@/typings/stock';
@@ -260,6 +269,8 @@ const authStore = useAuthStore();
 const mqttStore = useMqttStore();
 const message = useMessage();
 const systemStore = useSystemStore();
+const spdRepositories = ref<Array<{ id: number; rpId: string; rpName: string }>>([]);
+const selectedBindingId = ref<number | null>(null);
 
 // 模拟待上架订单数据
 const orders = ref<Array<any>>([]);
@@ -308,6 +319,8 @@ const submitDisabledReason = computed(() =>
     ? '请先扫码或选择耗材后再确认'
     : !targetLocationId.value
     ? '请选择目标位置'
+    : !selectedBindingId.value
+    ? '请选择SPD仓库'
     : ''
 );
 const showExceptionDialog = ref(false);
@@ -317,6 +330,19 @@ const showExclusionDialog = ref(false);
 const canShowExclusion = computed(() => {
   const role = authStore.userInfo.userRole;
   return role !== '医生/护士';
+});
+
+// 初始化SPD仓库列表
+onMounted(async () => {
+  try {
+    const { data } = await getSpdRepositoriesApi();
+    if (Array.isArray(data) && data.length > 0) {
+      spdRepositories.value = data;
+      selectedBindingId.value = data[0].id;
+    }
+  } catch (_e) {
+    // 加载SPD仓库列表失败
+  }
 });
 // 修改类型定义
 const activeOrder = ref<string[]>([]); // 严格使用字符串类型匹配订单号
@@ -375,7 +401,6 @@ async function confirmShelving() {
     }
     return isValid;
   });
-  console.log('validEntries', validEntries, inboundData.value, pendingOrders);
 
   // 存在未完成的订单时，阻止提交，避免“半单入库”
   if (pendingOrders.length > 0) {
@@ -393,7 +418,7 @@ async function confirmShelving() {
     return;
   }
 
-  const allItems = validEntries.flatMap(([_, data]) => data.list);
+  const allItems = validEntries.flatMap(([_orderNo, data]) => data.list);
 
   // 提交前：像无单入库一样，直接基于 SPD 返回数据封装明细
   // 1) 收集本次提交的 RFID 与对应的 cabinetID
@@ -513,7 +538,8 @@ async function confirmShelving() {
     type: 'hasOrder',
     timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
     items: itemsForSubmit,
-    target_location_id: targetLocationId.value
+    target_location_id: targetLocationId.value,
+    bindingId: selectedBindingId.value
   });
 
   if (error) return;
@@ -575,7 +601,6 @@ async function fetchOrders() {
 }
 // 处理标签数据
 function handleTagData(tagData: any) {
-  console.log('收到标签数据:', tagData.EPC);
   const matched = rfidMap.value.get(tagData.EPC);
 
   if (matched) {
@@ -738,7 +763,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
   }
 };
 
-const handleInputFocus = () => {
+const _handleInputFocus = () => {
   isInputFocused.value = true;
   // 激活软件盘（移除只读属性）
   if (inputRef.value) {
@@ -826,8 +851,7 @@ const handleStartInventory = async () => {
     }
     beginAck();
     message.info('已开始读码盘点，请将耗材置于读区');
-  } catch (e) {
-    console.error('启动读码盘点失败:', e);
+  } catch (_e) {
     message.error('启动读码盘点失败，请检查网络或设备状态');
   } finally {
     if (!isAwaitingStartAck.value && !isInventoryBusy.value) {

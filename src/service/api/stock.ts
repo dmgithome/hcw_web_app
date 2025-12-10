@@ -1,4 +1,4 @@
-import { adapter } from '@/utils';
+// adapter 已移除，暂不使用
 import type {
   ApiWarehousingOrder,
   ManagementSingle,
@@ -14,13 +14,14 @@ export const getWarehousingOrderApi = async (type: 'Get' | 'Update') => {
   return data;
 };
 
-// 有单上架入库api接口
+// 有单/无单上架入库api接口（通过 type 区分）
 export const hasOrderInboundApi = async (params: {
   userID: number;
   type: string;
   timestamp: string;
   items: ManagementSingle.Consumable[];
-  target_location_id: string; // 新增：入库目标位置
+  target_location_id: string; // 入库目标位置
+  bindingId?: number | null; // 选中的SPD仓库（SmartCabinetBinding.id）
 }) => {
   const data = await request.post<string>('/api/stock/hasOrderInbound', params);
   return data;
@@ -53,7 +54,7 @@ export const inventoryApiByIP = async (params: { cabinetIPList: string[] }): Pro
 
 // 获取取用归还耗材信息接口（扫码/读码）- 统一库存状态
 export const getConsumeOrReturnConsumablesByBarcodeApi = async (params: { dataList: Array<string> }) => {
-  return await request.post<ManagementTakeOrReturn.ScanByBarcodeResponse>(
+  return request.post<ManagementTakeOrReturn.ScanByBarcodeResponse>(
     '/api/stock/getConsumeOrReturnConsumablesByBarcode',
     params
   );
@@ -76,9 +77,14 @@ export const createTakeAndReturnLogApi = async (params: {
 };
 
 // 根据院内码获取耗材信息（spd 接口）
-export const queryStock = async (rfids: string) => {
-  const data = await request.post('/api/spd/queryStock', { rfids });
+export const queryStock = async (rfids: string, bindingId: number | null | undefined) => {
+  const data = await request.post('/api/spd/queryStock', { rfids, bindingId });
   return data;
+};
+
+// 获取耗材屋可用的 SPD 仓库列表
+export const getSpdRepositoriesApi = async () => {
+  return request.get<Array<{ id: number; rpId: string; rpName: string }>>('/api/spd/repositories');
 };
 
 // 无单上架入库api接口
