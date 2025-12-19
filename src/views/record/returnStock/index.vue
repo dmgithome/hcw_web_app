@@ -3,7 +3,13 @@
     <record-query-header-v2
       :model="searchParams"
       :fields="headerFieldsV2"
-      :date-config="{ type: 'daterange', shortcuts: true }"
+      :date-config="{
+        type: 'datetimerange',
+        shortcuts: true,
+        shortcutsList: rangeShortcuts,
+        actions: ['confirm'],
+        disabledDate: disableFutureDateTime
+      }"
       class="transparent-card"
       @search="search"
       @reset="resetSearch"
@@ -110,10 +116,41 @@ const headerFieldsV2 = ref([
     lg: 3
   },
   { label: '退库单号', prop: 'orderNo', type: 'input', lg: 3 },
-  { label: '退库日期', prop: 'date', type: 'daterange', lg: 3 }
+  { label: '退库日期', prop: 'date', type: 'datetimerange', lg: 6 }
 ]);
 
 const { todayRange, yesterdayRange } = useQueryHeader();
+
+// 禁用未来时间
+const disableFutureDateTime = (ts: number) => ts > Date.now();
+
+// 快捷时间选项
+const rangeShortcuts = [
+  {
+    label: '近24小时',
+    value: () => [dayjs().subtract(24, 'hour').valueOf(), dayjs().valueOf()]
+  },
+  {
+    label: '今天',
+    value: () => [dayjs().startOf('day').valueOf(), dayjs().endOf('day').valueOf()]
+  },
+  {
+    label: '昨天',
+    value: () => [
+      dayjs().subtract(1, 'day').startOf('day').valueOf(),
+      dayjs().subtract(1, 'day').endOf('day').valueOf()
+    ]
+  },
+  {
+    label: '近7天',
+    value: () => [dayjs().subtract(6, 'day').startOf('day').valueOf(), dayjs().endOf('day').valueOf()]
+  },
+  {
+    label: '本月',
+    value: () => [dayjs().startOf('month').valueOf(), dayjs().endOf('month').valueOf()]
+  }
+];
+
 // 退库人选项
 const userOptions = ref<SystemManagement.UserSelectData[]>([]);
 const fetchUserOptions = async () => {
@@ -274,8 +311,8 @@ const search = async () => {
       returnReason: searchParams.value.returnReason,
       date: searchParams.value.date
         ? [
-            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
-            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD HH:mm:ss'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD HH:mm:ss')
           ]
         : undefined,
       page: pagination.value.currentPage,

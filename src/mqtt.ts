@@ -95,10 +95,9 @@ export const initNFCListener = () => {
       lastLoginTimestamps.value[MAC] = now;
 
       const device = deviceStore.getDeviceBymac(MAC);
-      if (!device.ipAddress) {
-        if (typeof window.$message !== 'undefined') {
-          window.$message.error('未找到改地址对应的设备信息，请先将设备添加到系统中');
-        }
+      if (deviceStore.devices.length > 0 && !device.ipAddress) {
+        const m = getMessage();
+        m.error('未找到该地址对应的设备信息，请先将设备添加到系统中');
       }
       if (enableTransform && !transformed && strictMode) {
         const m = getMessage();

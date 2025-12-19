@@ -216,11 +216,18 @@ const onExport = async () => {
       thisTimeAllowed: '本次允许'
     };
 
-    const escapeCell = (val: unknown) => {
+    const escapeCell = (val: unknown, forceText = false) => {
       const s = val == null ? '' : String(val);
+      // forceText: 强制作为文本处理（用于长数字如RFID），避免Excel精度丢失
+      if (forceText && s) {
+        return `"\t${s.replace(/"/g, '""')}"`;
+      }
       if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
       return s;
     };
+
+    // rfid字段索引（从0开始，对应"唯一码"列）
+    const rfidColIndex = 6;
 
     const rows = exportData.map((item: any, index: number) => [
       index + 1,
@@ -236,7 +243,9 @@ const onExport = async () => {
       handlingMap[String(item.handlingMethod)] ?? item.handlingMethod ?? ''
     ]);
 
-    const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+    const csvLines = [headers, ...rows].map(cols =>
+      cols.map((cell: unknown, idx: number) => escapeCell(cell, idx === rfidColIndex)).join(',')
+    );
     const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 

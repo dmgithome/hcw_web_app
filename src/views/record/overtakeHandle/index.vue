@@ -4,6 +4,13 @@
     <record-query-header-v2
       :model="searchParams"
       :fields="headerFields"
+      :date-config="{
+        type: 'datetimerange',
+        shortcuts: true,
+        shortcutsList: rangeShortcuts,
+        actions: ['confirm'],
+        disabledDate: disableFutureDateTime
+      }"
       class="transparent-card"
       use-grid-actions
       :grid-action-span="3"
@@ -69,8 +76,38 @@ const headerFields = reactive([
   { label: '取用货柜', prop: 'cabinetID', type: 'select', options: [], lg: 3, placeholder: '请选择货柜' },
   { label: '取用耗材', prop: 'consumableName', type: 'input', lg: 3, placeholder: '请输入耗材名称' },
   { label: '处理方式', prop: 'handlingMethod', type: 'select', options: typeOptions, lg: 3, placeholder: '请选择' },
-  { label: '处理日期', prop: 'date', type: 'daterange', lg: 6 }
+  { label: '处理日期', prop: 'date', type: 'datetimerange', lg: 6 }
 ]);
+
+// 禁用未来时间
+const disableFutureDateTime = (ts: number) => ts > Date.now();
+
+// 快捷时间选项
+const rangeShortcuts = [
+  {
+    label: '近24小时',
+    value: () => [dayjs().subtract(24, 'hour').valueOf(), dayjs().valueOf()]
+  },
+  {
+    label: '今天',
+    value: () => [dayjs().startOf('day').valueOf(), dayjs().endOf('day').valueOf()]
+  },
+  {
+    label: '昨天',
+    value: () => [
+      dayjs().subtract(1, 'day').startOf('day').valueOf(),
+      dayjs().subtract(1, 'day').endOf('day').valueOf()
+    ]
+  },
+  {
+    label: '近7天',
+    value: () => [dayjs().subtract(6, 'day').startOf('day').valueOf(), dayjs().endOf('day').valueOf()]
+  },
+  {
+    label: '本月',
+    value: () => [dayjs().startOf('month').valueOf(), dayjs().endOf('month').valueOf()]
+  }
+];
 
 // 取用货柜选项
 const fetchCabinetOptions = async () => {
@@ -154,8 +191,8 @@ const search = async () => {
       consumable: searchParams.value.consumableName,
       date: searchParams.value.date
         ? [
-            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD'),
-            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD')
+            dayjs(searchParams.value.date[0]).format('YYYY-MM-DD HH:mm:ss'),
+            dayjs(searchParams.value.date[1]).format('YYYY-MM-DD HH:mm:ss')
           ]
         : undefined,
       page: pagination.value.currentPage,

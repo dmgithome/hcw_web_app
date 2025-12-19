@@ -78,8 +78,12 @@ export const exportInventoryListExcel = async (data: InventoryManagement.Invento
     '主键ID'
   ];
 
-  const escapeCell = (val: unknown) => {
+  const escapeCell = (val: unknown, forceText = false) => {
     const s = val == null ? '' : String(val);
+    // forceText: 强制作为文本处理（用于长数字如RFID），避免Excel精度丢失
+    if (forceText && s) {
+      return `"\t${s.replace(/"/g, '""')}"`;
+    }
     // 若单元格中包含逗号、引号或换行，则用双引号包裹并转义内部双引号
     if (/[",\r\n]/.test(s)) {
       return `"${s.replace(/"/g, '""')}"`;
@@ -93,6 +97,9 @@ export const exportInventoryListExcel = async (data: InventoryManagement.Invento
     consumed: '已消耗',
     usedReturn: '消耗退回'
   };
+
+  // rfid字段索引（从0开始，对应"唯一码"列）
+  const rfidColIndex = 17;
 
   const rows = tableData.map(item => [
     item.index ?? '',
@@ -120,7 +127,9 @@ export const exportInventoryListExcel = async (data: InventoryManagement.Invento
     item.id ?? ''
   ]);
 
-  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvLines = [headers, ...rows].map(cols =>
+    cols.map((cell: unknown, idx: number) => escapeCell(cell, idx === rfidColIndex)).join(',')
+  );
   // Excel 兼容：在 UTF-8 文本前添加 BOM
   const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
 

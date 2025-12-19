@@ -37,8 +37,9 @@ export async function createPermissionGuard(
 
   const actions: Common.StrategyAction[] = [
     // 已登录状态跳转登录页，跳转至首页
+    // 使用真实的 token 状态判断，避免被 dynamic.ts 中 homepage 模式的 isLogin 覆盖影响
     [
-      isLogin && to.name === routeName('login'),
+      Boolean(getToken()) && to.name === routeName('login'),
       () => {
         next({ name: routeName('root') });
       }

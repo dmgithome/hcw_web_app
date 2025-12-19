@@ -126,11 +126,18 @@ async function exportOutboundRecordDetailCsv(data: OutboundRecordRequest) {
     '目的术间'
   ];
 
-  const escapeCell = (val: unknown) => {
+  const escapeCell = (val: unknown, forceText = false) => {
     const s = val == null ? '' : String(val);
+    // forceText: 强制作为文本处理（用于长数字如RFID），避免Excel精度丢失
+    if (forceText && s) {
+      return `"\t${s.replace(/"/g, '""')}"`;
+    }
     if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
     return s;
   };
+
+  // rfid字段索引（从0开始，对应"唯一码"列）
+  const rfidColIndex = 12;
 
   const rows = allDetails.map((item: any, index: number) => [
     index + 1,
@@ -150,7 +157,9 @@ async function exportOutboundRecordDetailCsv(data: OutboundRecordRequest) {
     item.targetOperatingRoomName ?? ''
   ]);
 
-  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvLines = [headers, ...rows].map(cols =>
+    cols.map((cell: unknown, idx: number) => escapeCell(cell, idx === rfidColIndex)).join(',')
+  );
   const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
@@ -295,11 +304,18 @@ async function exportInboundRecordDetailCsv(data: InboundRecordRequest) {
     '来源术间'
   ];
 
-  const escapeCell = (val: unknown) => {
+  const escapeCell = (val: unknown, forceText = false) => {
     const s = val == null ? '' : String(val);
+    // forceText: 强制作为文本处理（用于长数字如RFID），避免Excel精度丢失
+    if (forceText && s) {
+      return `"\t${s.replace(/"/g, '""')}"`;
+    }
     if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
     return s;
   };
+
+  // rfid字段索引（从0开始，对应"唯一码"列）
+  const rfidColIndex = 12;
 
   const rows = allDetails.map((item: any, index: number) => [
     index + 1,
@@ -319,7 +335,9 @@ async function exportInboundRecordDetailCsv(data: InboundRecordRequest) {
     item.sourceOperatingRoomName ?? ''
   ]);
 
-  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvLines = [headers, ...rows].map(cols =>
+    cols.map((cell: unknown, idx: number) => escapeCell(cell, idx === rfidColIndex)).join(',')
+  );
   const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
@@ -657,10 +675,16 @@ export const exportOvertakeHandleRecordListExcel = async (data: OvertakeHandleRe
  */
 export interface StockMovementLedgerRequest {
   rfid?: string;
+  code?: string; // 耗材子编码
+  name?: string; // 耗材名称
   startTime?: string; // 可选：未传时服务端默认最近7天
   endTime?: string; // 可选：未传时服务端默认最近7天
   statusList?: string[]; // 可选：按 status_to in (...) 过滤
-  operationTypes?: string[]; // 可选
+  statusFromList?: string[]; // 可选：按 status_from in (...) 过滤
+  operationTypes?: string[]; // 可选：操作类型
+  locationFromIds?: number[]; // 可选：来源位置ID列表
+  locationToIds?: number[]; // 可选：目标位置ID列表
+  operatorIds?: number[]; // 可选：操作人ID列表
   page?: number;
   pagesize?: number;
 }
@@ -705,11 +729,18 @@ export const exportStockMovementListExcel = async (data: StockMovementLedgerRequ
     '存放地点'
   ];
 
-  const escapeCell = (val: unknown) => {
+  const escapeCell = (val: unknown, forceText = false) => {
     const s = val == null ? '' : String(val);
+    // forceText: 强制作为文本处理（用于长数字如RFID），避免Excel精度丢失
+    if (forceText && s) {
+      return `"\t${s.replace(/"/g, '""')}"`;
+    }
     if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
     return s;
   };
+
+  // rfid字段索引（从0开始，对应"RFID"列）
+  const rfidColIndex = 1;
 
   const rows = tableData.map((item: any, index: number) => [
     item.index ?? index + 1,
@@ -727,7 +758,9 @@ export const exportStockMovementListExcel = async (data: StockMovementLedgerRequ
     item.locationName ?? ''
   ]);
 
-  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvLines = [headers, ...rows].map(cols =>
+    cols.map((cell: unknown, idx: number) => escapeCell(cell, idx === rfidColIndex)).join(',')
+  );
   const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
@@ -803,11 +836,18 @@ export const exportTakeOrReturnConfirmRecordListExcel = async (
     '存放地点'
   ];
 
-  const escapeCell = (val: unknown) => {
+  const escapeCell = (val: unknown, forceText = false) => {
     const s = val == null ? '' : String(val);
+    // forceText: 强制作为文本处理（用于长数字如RFID），避免Excel精度丢失
+    if (forceText && s) {
+      return `"\t${s.replace(/"/g, '""')}"`;
+    }
     if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
     return s;
   };
+
+  // rfid字段索引（从0开始，对应"RFID"列）
+  const rfidColIndex = 1;
 
   const rows = tableData.map((item: any) => [
     item.index ?? '',
@@ -826,7 +866,9 @@ export const exportTakeOrReturnConfirmRecordListExcel = async (
     item.locationName ?? ''
   ]);
 
-  const csvLines = [headers, ...rows].map(cols => cols.map(escapeCell).join(','));
+  const csvLines = [headers, ...rows].map(cols =>
+    cols.map((cell: unknown, idx: number) => escapeCell(cell, idx === rfidColIndex)).join(',')
+  );
   const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 

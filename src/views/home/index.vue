@@ -157,6 +157,7 @@ import { userRoleLabels } from '@/constants';
 // 已移除开门API
 // 关门盘点全局处理器已移除，各业务页自行订阅 RFID 消息
 import RecordQuery from '@/components/common/record-query.vue';
+import { useRouterPush } from '@/composables';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '~/src/store';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import TakeConfirm from './takeConfirm/index.vue';
@@ -170,6 +171,7 @@ const mqttStore = useMqttStore();
 const systemStore = useSystemStore();
 const authStore = useAuthStore();
 const message = useMessage();
+const { toLogin } = useRouterPush();
 // 首页菜单功能顺序（优先展示：耗材取用、耗材归还）
 const menuFunctions = computed(() => {
   const first = ['take_read', 'return_read'];
@@ -384,6 +386,7 @@ watch(currentUserId, newVal => {
 const handleFunctionClick = (item: any, child?: any) => {
   if (!headerRef.value?.isLoggedIn) {
     window.$message?.warning('请先登录！');
+    toLogin(); // 自动跳转到登录页
     return;
   }
   // 已移除 'open' 相关功能

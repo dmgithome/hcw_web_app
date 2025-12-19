@@ -1841,22 +1841,6 @@ declare namespace WarningManagement {
   // 获取取用未归还预警列表查询参数
   export interface TimeoutUnreturnedConsumablesSearchParams {
     /**
-     * 货柜ID
-     */
-    cabinetID: number | null;
-    /**
-     * 取用时间
-     */
-    date: string[];
-    /**
-     * 耗材名称，名称
-     */
-    name: string | null;
-    /**
-     * 唯一码
-     */
-    rfid: string | null;
-    /**
      * 当前页码
      */
     page: number;
@@ -1865,9 +1849,41 @@ declare namespace WarningManagement {
      */
     pagesize: number;
     /**
-     * 用户ID
+     * 关键字：RFID/名称/编码模糊
      */
-    userID: number | null;
+    keyword?: string | null;
+    /**
+     * 取用人筛选（多选）
+     */
+    userIds?: (number | string)[];
+    /**
+     * 取用人（单选兼容）
+     */
+    userID?: number | null;
+    /**
+     * 地点筛选（多选，current_location_id）
+     */
+    locationIds?: (number | string)[];
+    /**
+     * 取用日期范围（YYYY-MM-DD）
+     */
+    date?: string[];
+    /**
+     * 未归还时长分档：ge6h | ge12h | ge24h
+     */
+    durationType?: 'ge6h' | 'ge12h' | 'ge24h' | null;
+    /**
+     * 耗材名称模糊
+     */
+    name?: string | null;
+    /**
+     * 耗材编码模糊
+     */
+    code?: string | null;
+    /**
+     * 唯一码精确/模糊（后端兼容）
+     */
+    rfid?: string | null;
   }
 
   // 获取取用未归还预警列表查询的响应
@@ -1882,7 +1898,13 @@ declare namespace WarningManagement {
       pagesize: number;
       /** 总条数 */
       total: number;
-      /** 预警项列表 */
+      /** 最大未归还时长（分） */
+      maxDurationMinutes: number;
+      /** 地点聚合 */
+      locationAgg: { id: string | number | null; name: string; count: number }[];
+      /** 取用人聚合 */
+      userAgg: { id: string | number | null; name: string; count: number }[];
+      /** 预警项列表（明细级） */
       items: {
         /** 主键ID */
         id: number;
@@ -1900,13 +1922,18 @@ declare namespace WarningManagement {
         batch: string;
         /** 取用时间 */
         time: string;
-        /** 所在货柜名称 */
-        cabinetName: string;
+        /** 未归还时长（分钟） */
+        durationMinutes: number | null;
         /** 数量 */
         number: number;
-        /** 用户信息 */
+        /** 取用人 */
         user: {
-          /** 用户姓名 */
+          id: number | string | null;
+          name: string;
+        };
+        /** 当前地点 */
+        location: {
+          id: number | string | null;
           name: string;
         };
       }[];

@@ -3,6 +3,13 @@
     <record-query-header-v2
       :model="searchParams"
       :fields="headerFields"
+      :date-config="{
+        type: 'datetimerange',
+        shortcuts: true,
+        shortcutsList: rangeShortcuts,
+        actions: ['confirm'],
+        disabledDate: disableFutureDateTime
+      }"
       class="transparent-card"
       @search="handleSearch"
       @reset="handleReset"
@@ -446,7 +453,37 @@ const headerFields = [
   }
 ];
 
-const tableData = ref<InventoryTaskListItem[]>([]);
+// 禁用未来时间
+const disableFutureDateTime = (ts: number) => ts > Date.now();
+
+// 快捷时间选项
+const rangeShortcuts = [
+  {
+    label: '近24小时',
+    value: () => [dayjs().subtract(24, 'hour').valueOf(), dayjs().valueOf()]
+  },
+  {
+    label: '今天',
+    value: () => [dayjs().startOf('day').valueOf(), dayjs().endOf('day').valueOf()]
+  },
+  {
+    label: '昨天',
+    value: () => [
+      dayjs().subtract(1, 'day').startOf('day').valueOf(),
+      dayjs().subtract(1, 'day').endOf('day').valueOf()
+    ]
+  },
+  {
+    label: '近7天',
+    value: () => [dayjs().subtract(6, 'day').startOf('day').valueOf(), dayjs().endOf('day').valueOf()]
+  },
+  {
+    label: '本月',
+    value: () => [dayjs().startOf('month').valueOf(), dayjs().endOf('month').valueOf()]
+  }
+];
+
+const tableData = ref<InventoryTaskListItem[]>();
 
 // 创建任务弹窗相关状态
 const showCreateModal = ref(false);

@@ -36,7 +36,13 @@
                 :is="resolveComp(field)"
                 v-bind="resolveProps(field)"
                 v-model:value="localModel[field.prop]"
-                :style="{ width: controlWidth ? controlWidth + 'px' : undefined }"
+                :style="{
+                  width: field.controlWidth
+                    ? field.controlWidth + 'px'
+                    : controlWidth
+                    ? controlWidth + 'px'
+                    : undefined
+                }"
                 @update:value="val => field.onUpdateValue?.(val)"
               />
             </template>
@@ -123,24 +129,26 @@ interface FieldOption {
   value: any;
 }
 type FieldType = 'input' | 'select' | 'daterange' | 'datetimerange' | 'checkbox-group' | 'cascader';
-interface FieldConfig {
-  label: string;
-  prop: string;
-  type: FieldType;
-  options?: FieldOption[];
-  placeholder?: string;
-  span?: number;
-  xs?: number;
-  sm?: number;
-  md?: number;
-  lg?: number;
-  multiple?: boolean;
-  checkStrategy?: 'all' | 'parent' | 'child';
-  filterable?: boolean;
-  virtual?: boolean;
-  maxTagCount?: number;
-  onUpdateValue?: (v: any) => void;
-}
+  interface FieldConfig {
+    label: string;
+    prop: string;
+    type: FieldType;
+    options?: FieldOption[];
+    placeholder?: string;
+    span?: number;
+    xs?: number;
+    sm?: number;
+    md?: number;
+    lg?: number;
+    multiple?: boolean;
+    checkStrategy?: 'all' | 'parent' | 'child';
+    filterable?: boolean;
+    virtual?: boolean;
+    maxTagCount?: number;
+    onUpdateValue?: (v: any) => void;
+    /** 单字段宽度覆盖（px） */
+    controlWidth?: number;
+  }
 
 const props = defineProps<{
   model: Record<string, any>;
