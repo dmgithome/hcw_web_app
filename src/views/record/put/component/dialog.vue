@@ -131,7 +131,7 @@ const columns = [
     key: 'batch'
   },
   {
-    title: () => createTableHeader('入库上架货柜'),
+    title: () => createTableHeader('spd仓库'),
     key: 'cabinet.name'
   }
 ];

@@ -89,7 +89,7 @@ const headerFieldsV2 = ref([
     lg: 3
   },
   {
-    label: '入库上架货柜',
+    label: 'spd仓库',
     prop: 'cabinetID',
     type: 'select',
     options: [] as any[],
@@ -236,7 +236,7 @@ const columns = ref([
     key: 'number'
   },
   {
-    title: () => createTableHeader('入库上架货柜'),
+    title: () => createTableHeader('spd仓库'),
     key: 'cabinet.name'
   },
   {

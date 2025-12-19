@@ -105,25 +105,28 @@
 
     <!-- 设置固定高度的容器，让左右两边都有相同的高度约束 -->
     <div class="flex flex-1 overflow-hidden gap-4">
-      <!-- 左边：待上架订单名称列表 -->
+      <!-- 左边：待上架订单名称列表（增加勾选功能） -->
       <div class="w-1/5 transparent-card p-4 overflow-y-auto h-full rounded-xl">
         <ul>
           <li
             v-for="(order, index) in orders"
             :key="index"
-            class="p-2 hover:bg-white/10 cursor-pointer border-b border-white/20 text-white"
-            style="
-              font-size: 16px;
-              text-align: center;
-              width: 100%;
-              padding-bottom: 4px;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            "
-            @click="handleSelectedOrder(order)"
+            class="p-2 hover:bg-white/10 cursor-pointer border-b border-white/20 text-white flex items-center gap-2"
+            style="font-size: 16px; padding-bottom: 4px"
           >
-            {{ order.orderNo }}
+            <n-checkbox
+              :checked="selectedOrders.has(order.orderNo)"
+              @update:checked="(checked: boolean) => toggleOrderSelection(order.orderNo, checked)"
+              @click.stop
+            />
+            <span
+              class="flex-1 text-center"
+              style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
+              @click="handleSelectedOrder(order)"
+            >
+              {{ order.orderNo }}
+              <span v-if="order.rpNameTo" class="text-blue-300">[{{ order.rpNameTo }}]</span>
+            </span>
           </li>
         </ul>
       </div>
@@ -283,6 +286,8 @@ const cabinet = ref<{ number: number; cabinetlist: Array<string> }>({
 const inboundData = ref<Record<string, OrderInboundData>>({});
 const cabinetList = ref(deviceStore.getDevicesObj); // 新增货柜列表
 const rfidMap = ref(new Map<string, any>());
+// 新增：勾选的订单号集合
+const selectedOrders = ref<Set<string>>(new Set());
 // 异常标签
 const errorTags = ref<{ RFID: string; CabinetName: string }[]>([]);
 const showModal = ref(false);
@@ -390,11 +395,31 @@ function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
   activeItem.value = 0;
 }
 
+// 订单勾选/取消勾选
+function toggleOrderSelection(orderNo: string, checked: boolean) {
+  if (checked) {
+    selectedOrders.value.add(orderNo);
+  } else {
+    selectedOrders.value.delete(orderNo);
+  }
+}
+
 async function confirmShelving() {
+  // 检查是否有勾选的订单
+  if (selectedOrders.value.size === 0) {
+    message.error('请至少勾选一个订单进行上架');
+    return;
+  }
+
   const pendingOrders: string[] = [];
 
-  // 先过滤掉未完成的订单（仅允许整单入库）
+  // 过滤：只处理勾选的订单，且必须是整单完成（仅允许整单入库）
   const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
+    // 如果订单未被勾选，直接跳过
+    if (!selectedOrders.value.has(orderNo)) {
+      return false;
+    }
+    // 检查订单是否完成（整单）
     const isValid = data.list.length >= data.orderNumber;
     if (!isValid) {
       pendingOrders.push(orderNo);
@@ -549,6 +574,7 @@ async function confirmShelving() {
     // 仅清空已提交的数据
     validEntries.forEach(([orderNo]) => {
       delete inboundData.value[orderNo];
+      selectedOrders.value.delete(orderNo);  // 清空已提交订单的勾选状态
     });
 
     // 其他清理逻辑保持不变
