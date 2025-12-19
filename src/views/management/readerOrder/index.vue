@@ -111,22 +111,11 @@
           <li
             v-for="(order, index) in orders"
             :key="index"
-            class="p-2 hover:bg-white/10 cursor-pointer border-b border-white/20 text-white flex items-center gap-2"
-            style="font-size: 16px; padding-bottom: 4px"
+            class="p-2 hover:bg-white/10 cursor-pointer border-b border-white/20 text-white text-center"
+            style="font-size: 16px; padding-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
+            @click="handleSelectedOrder(order)"
           >
-            <n-checkbox
-              :checked="selectedOrders.has(order.orderNo)"
-              @update:checked="(checked: boolean) => toggleOrderSelection(order.orderNo, checked)"
-              @click.stop
-            />
-            <span
-              class="flex-1 text-center"
-              style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
-              @click="handleSelectedOrder(order)"
-            >
-              {{ order.orderNo }}
-              <span v-if="order.rpNameTo" class="text-blue-300">[{{ order.rpNameTo }}]</span>
-            </span>
+            {{ order.orderNo }}
           </li>
         </ul>
       </div>
@@ -138,17 +127,29 @@
             <n-collapse-item
               v-for="(order, orderIndex) in orders"
               :key="orderIndex"
-              :title="order.orderNo"
               :name="order.orderNo"
               :title-style="{ fontSize: '18px' }"
             >
+              <template #header>
+                <span>
+                  {{ order.orderNo }}
+                  <span v-if="order.rpNameTo" class="text-blue-300 ml-2">[{{ order.rpNameTo }}]</span>
+                </span>
+              </template>
               <template #header-extra>
-                <div class="flex flex-col items-end">
-                  <span class="text-gray-300 text-xs">匹配 / 待上架 / 总数</span>
-                  <span class="text-blue-400">
-                    {{ getOrderMatchedCount(order) }} / {{ getOrderPendingCount(order) }} /
-                    {{ order.number }}
-                  </span>
+                <div class="flex items-center gap-4">
+                  <n-checkbox
+                    :checked="selectedOrders.has(order.orderNo)"
+                    @update:checked="(checked: boolean) => toggleOrderSelection(order.orderNo, checked)"
+                    @click.stop
+                  />
+                  <div class="flex flex-col items-end">
+                    <span class="text-gray-300 text-xs">匹配 / 待上架 / 总数</span>
+                    <span class="text-blue-400">
+                      {{ getOrderMatchedCount(order) }} / {{ getOrderPendingCount(order) }} /
+                      {{ order.number }}
+                    </span>
+                  </div>
                 </div>
               </template>
 
