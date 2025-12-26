@@ -333,18 +333,17 @@ const search = async () => {
 };
 
 const resetSearch = () => {
-  searchParams.value = {
-    rfid: '',
-    code: '',
-    name: '',
-    date: null,
-    statusList: [],
-    statusFromList: [],
-    operationTypes: [],
-    locationFromIds: [],
-    locationToIds: [],
-    operatorIds: []
-  };
+  // 逐个重置属性，保持对象引用不变，避免子组件 localModel 引用断裂
+  searchParams.value.rfid = '';
+  searchParams.value.code = '';
+  searchParams.value.name = '';
+  searchParams.value.date = null;
+  searchParams.value.statusList = [];
+  searchParams.value.statusFromList = [];
+  searchParams.value.operationTypes = [];
+  searchParams.value.locationFromIds = [];
+  searchParams.value.locationToIds = [];
+  searchParams.value.operatorIds = [];
   pagination.value.currentPage = 1;
   tableData.value = [];
   pagination.value.totalItems = 0;
