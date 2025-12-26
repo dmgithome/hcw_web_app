@@ -265,12 +265,10 @@ const search = async () => {
 
 // 重置方法
 const resetSearch = () => {
-  searchParams.value = {
-    type: null,
-    result: null,
-    orderNo: null,
-    date: null
-  };
+  searchParams.value.type = null;
+  searchParams.value.result = null;
+  searchParams.value.orderNo = null;
+  searchParams.value.date = null;
   search();
 };
 

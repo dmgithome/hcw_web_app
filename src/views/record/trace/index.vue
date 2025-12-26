@@ -196,9 +196,7 @@ const search = async () => {
 
 // 重置方法，只重置唯一码并清空耗材信息
 const resetSearch = () => {
-  searchParams.value = {
-    rfid: ''
-  };
+  searchParams.value.rfid = '';
   // 清空耗材信息
   Object.keys(consumableInfo.value).forEach(key => {
     consumableInfo.value[key] = '';

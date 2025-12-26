@@ -280,13 +280,11 @@ const columns = ref([
 
 // 重置方法
 function resetSearch() {
-  searchParams.value = {
-    orderNo: null,
-    code: null,
-    rfid: null,
-    exclusionType: null,
-    isRestored: null
-  };
+  searchParams.value.orderNo = null;
+  searchParams.value.code = null;
+  searchParams.value.rfid = null;
+  searchParams.value.exclusionType = null;
+  searchParams.value.isRestored = null;
   pagination.value.currentPage = 1;
   selectedRowKeys.value = [];
   search();

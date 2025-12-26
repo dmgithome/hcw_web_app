@@ -297,11 +297,9 @@ const search = async () => {
 
 // 重置方法
 const resetSearch = () => {
-  searchParams.value = {
-    confirmType: null,
-    userID: null,
-    date: null
-  };
+  searchParams.value.confirmType = null;
+  searchParams.value.userID = null;
+  searchParams.value.date = null;
   search();
 };
 

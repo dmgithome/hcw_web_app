@@ -342,15 +342,13 @@ const search = async () => {
 
 // 重置方法
 const resetSearch = () => {
-  searchParams.value = {
-    userID: null,
-    cabinetID: null,
-    orderNo: null,
-    returnReason: null,
-    operationType: 'return',
-    date: null,
-    type: null
-  };
+  searchParams.value.userID = null;
+  searchParams.value.cabinetID = null;
+  searchParams.value.orderNo = null;
+  searchParams.value.returnReason = null;
+  searchParams.value.operationType = 'return';
+  searchParams.value.date = null;
+  searchParams.value.type = null;
   search();
 };
 

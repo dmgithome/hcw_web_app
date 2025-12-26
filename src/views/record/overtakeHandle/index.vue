@@ -220,13 +220,11 @@ const search = async () => {
 
 // 重置方法
 const resetSearch = () => {
-  searchParams.value = {
-    userID: null,
-    handlingMethod: null,
-    cabinetID: null,
-    consumableName: null,
-    date: null
-  };
+  searchParams.value.userID = null;
+  searchParams.value.handlingMethod = null;
+  searchParams.value.cabinetID = null;
+  searchParams.value.consumableName = null;
+  searchParams.value.date = null;
   pagination.value.currentPage = 1;
   search();
 };
