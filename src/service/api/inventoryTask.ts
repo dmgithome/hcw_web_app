@@ -53,6 +53,27 @@ export interface InventoryTaskSummary {
   surplusCount: number;
 }
 
+export interface InventoryTaskDetailItem {
+  id: number;
+  rfid: string;
+  code?: string;
+  name?: string;
+  spec?: string;
+  brand?: string;
+  manufacturer?: string;
+  batch?: string;
+  expiryDate?: string;
+  operatingRoomName?: string;
+  snapshotStatus?: string;
+  latestStatus?: string;
+  scanStatus?: string;
+  checkStatus?: string;
+  diffMark?: string;
+  diffRemark?: string;
+  lastTakeOperatorName?: string;
+  lastTakeTime?: string;
+}
+
 export interface InventoryTaskDetailResponse {
   task: InventoryTaskListItem;
   summary: InventoryTaskSummary;
@@ -60,7 +81,7 @@ export interface InventoryTaskDetailResponse {
     page: number;
     pagesize: number;
     total: number;
-    items: any[];
+    items: InventoryTaskDetailItem[];
   };
 }
 
@@ -108,3 +129,121 @@ export interface MarkDiffItem {
 
 export const markInventoryTaskDiff = (data: { taskId: string; items: MarkDiffItem[] }) =>
   request.post<Service.RequestResult<null>>('/api/inventoryTask/markDiff', data);
+
+/** 导出盘点明细（CSV），最多5万条 */
+export const exportInventoryTaskDetailExcel = async (params: InventoryTaskDetailParams) => {
+  const pageSize = 1000;
+  const baseParams: InventoryTaskDetailParams = { ...params, page: 1, pagesize: pageSize };
+
+  const firstResult = await fetchInventoryTaskDetail(baseParams);
+  const firstItems = (firstResult.data as any)?.detail?.items ?? [];
+  const total = (firstResult.data as any)?.detail?.total ?? 0;
+  const taskId = params.taskId;
+
+  if (!firstItems.length || !total) {
+    // eslint-disable-next-line no-console
+    console.warn('[盘点明细导出] 当前筛选条件下没有可导出的数据');
+    return;
+  }
+
+  const maxRows = 50000;
+  const effectiveTotal = Math.min(total, maxRows);
+  const totalPages = Math.ceil(effectiveTotal / pageSize);
+
+  const allItems: any[] = [...firstItems];
+
+  for (let page = 2; page <= totalPages; page += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const pageResult = await fetchInventoryTaskDetail({ ...baseParams, page });
+    const pageItems = (pageResult.data as any)?.detail?.items ?? [];
+    if (!pageItems.length) break;
+    allItems.push(...pageItems);
+    if (allItems.length >= effectiveTotal) break;
+  }
+
+  const tableData = allItems.slice(0, effectiveTotal);
+
+  const headers = [
+    '序号',
+    '唯一码',
+    '子码',
+    '名称',
+    '规格',
+    '品牌',
+    '厂家',
+    '批号',
+    '失效日期',
+    '地点',
+    '快照状态',
+    '取用人',
+    '取用时间',
+    '最新状态',
+    '盘点结果',
+    '差异标记',
+    '差异说明'
+  ];
+
+  const escapeCell = (val: unknown, forceText = false) => {
+    const s = val === null || val === undefined ? '' : String(val);
+    if (forceText && s) return `"\t${s.replace(/"/g, '""')}"`;
+    if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+
+  const statusMap: Record<string, string> = {
+    inStock: '在库',
+    taken: '取用',
+    consumed: '已消耗',
+    usedReturn: '消耗退回'
+  };
+  const checkStatusMap: Record<string, string> = {
+    normal: '正常',
+    missingData: '缺失',
+    overData: '盈余'
+  };
+
+  const rows = tableData.map((item, idx) => [
+    idx + 1,
+    item.rfid ?? '',
+    item.code ?? '',
+    item.name ?? '',
+    item.spec ?? '',
+    item.brand ?? '',
+    item.manufacturer ?? '',
+    item.batch ?? '',
+    item.expiryDate ?? '',
+    item.operatingRoomName ?? '',
+    statusMap[item.snapshotStatus] ?? item.snapshotStatus ?? '',
+    item.lastTakeOperatorName ?? '',
+    item.lastTakeTime ?? '',
+    statusMap[item.latestStatus] ?? item.latestStatus ?? '',
+    checkStatusMap[item.checkStatus] ?? item.checkStatus ?? '',
+    item.diffMark ?? '',
+    item.diffRemark ?? ''
+  ]);
+
+  const rfidColIndex = 1;
+  const csvLines = [headers, ...rows].map(cols =>
+    cols.map((cell: unknown, idx: number) => escapeCell(cell, idx === rfidColIndex)).join(',')
+  );
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const now = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const filename = `盘点明细_${taskId}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(
+    now.getHours()
+  )}${pad(now.getMinutes())}${pad(now.getSeconds())}.csv`;
+
+  const url = window.URL || (window as any).webkitURL;
+  const downloadUrl = url.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    url.revokeObjectURL(downloadUrl);
+    document.body.removeChild(a);
+  }, 100);
+};

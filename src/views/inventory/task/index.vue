@@ -237,6 +237,7 @@
                 <n-button size="small" @click="handleDetailFilterChange">搜索</n-button>
                 <n-button size="small" @click="resetDetailFilter">重置</n-button>
                 <n-button size="small" type="primary" @click="loadDetail">刷新</n-button>
+                <n-button size="small" :loading="exportLoading" @click="handleExport">导出</n-button>
               </div>
             </template>
             <n-data-table
@@ -354,6 +355,7 @@ import {
   fetchInventoryTaskList,
   fetchInventoryTaskDetail,
   markInventoryTaskDiff,
+  exportInventoryTaskDetailExcel,
   type InventoryTaskListItem,
   type InventoryTaskStatus,
   type InventoryTaskSummary,
@@ -588,6 +590,8 @@ const detailLocationOptions = computed(() => [
   ...operatingRoomOptions.value
 ]);
 
+const exportLoading = ref(false);
+
 // 重置详情筛选条件
 function resetDetailFilter() {
   detailKeyword.value = '';
@@ -703,6 +707,21 @@ const detailColumns = computed<DataTableColumns<any>>(() => {
         const item = inventoryStatusMap[row.snapshotStatus];
         return item ? h(NTag, { type: item.type, size: 'small' }, { default: () => item.label }) : '-';
       }
+    },
+    {
+      title: () => createTableHeader('取用人'),
+      key: 'lastTakeOperatorName',
+      width: 80,
+      resizable: true,
+      ellipsis: { tooltip: true },
+      render: row => row.lastTakeOperatorName || '-'
+    },
+    {
+      title: () => createTableHeader('取用时间'),
+      key: 'lastTakeTime',
+      width: 140,
+      resizable: true,
+      render: row => row.lastTakeTime || '-'
     },
     {
       title: () => createTableHeader('最新状态'),
@@ -854,6 +873,24 @@ function handleDetailFilterChange() {
 function handleDetailPageChange(newPage: number) {
   detailPagination.value.page = newPage;
   loadDetail();
+}
+
+async function handleExport() {
+  if (!detailTask.value) return;
+  exportLoading.value = true;
+  try {
+    const params: any = { taskId: detailTask.value.taskId };
+    if (detailKeyword.value.trim()) params.keyword = detailKeyword.value.trim();
+    if (detailCheckStatus.value !== 'ALL') params.checkStatus = detailCheckStatus.value;
+    if (detailScanStatus.value !== 'ALL') params.scanStatus = detailScanStatus.value;
+    if (detailSnapshotStatus.value !== 'ALL') params.snapshotStatus = detailSnapshotStatus.value;
+    if (detailLatestStatus.value !== 'ALL') params.latestStatus = detailLatestStatus.value;
+    if (detailLocationId.value !== 'ALL') params.operatingRoomID = detailLocationId.value;
+    if (detailStatusMismatch.value) params.statusCompareMode = 'mismatch';
+    await exportInventoryTaskDetailExcel(params);
+  } finally {
+    exportLoading.value = false;
+  }
 }
 
 function handleDetailChangeStatus(target: InventoryTaskStatus) {
