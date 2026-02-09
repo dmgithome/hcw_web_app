@@ -196,9 +196,16 @@ export const useAuthStore = defineStore('auth-store', {
       const loginSuccess = await this.loginByToken(backendToken, type, loginMac);
 
       if (loginSuccess) {
-        // 登录成功后强制刷新系统/业务配置，确保基址与菜单数据最新
-        await systemStore.initSystemSettings({ force: true });
-        await systemStore.initBusinessSettings();
+        // 登录成功后刷新系统/业务配置，但最多阻塞 800ms，避免低性能设备“登录后加载”卡死
+        const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+        const sysP = systemStore
+          .initSystemSettings({ force: true, timeoutMs: 800 })
+          .catch(err => (console.warn('[post-login] initSystemSettings failed:', err), null));
+        const bizP = systemStore
+          .initBusinessSettings({ force: true, timeoutMs: 800 })
+          .catch(err => (console.warn('[post-login] initBusinessSettings failed:', err), null));
+
+        await Promise.race([Promise.allSettled([sysP, bizP]), sleep(800)]);
         // 新增：确保用户信息已同步到库存模块
         await nextTick();
         await route.initAuthRoute();

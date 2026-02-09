@@ -10,466 +10,473 @@
       </div>
     </n-card>
     <!-- 设置表单 - 带加载状态 -->
-    <n-spin :show="loading" description="数据加载中...">
+    <n-spin :show="loadingSystem" description="数据加载中...">
       <n-card>
-      <n-form
-        :model="formData"
-        label-placement="left"
-        label-width="230"
-        :label-style="{ marginRight: '30px' }"
-        label-align="left"
-        class="px-16"
-      >
-        <div class="space-y-1">
-          <div class="flex gap-8 items-end flex-wrap"></div>
+        <n-form
+          :model="formData"
+          label-placement="left"
+          label-width="230"
+          :label-style="{ marginRight: '30px' }"
+          label-align="left"
+        >
+          <n-collapse v-model:expanded-names="expandedNames" class="mt-4">
+            <n-collapse-item title="基础设置" name="basic">
+              <div v-if="expandedNames.includes('basic')" class="px-16 py-4 space-y-1">
+                <!-- 第一行：系统名称 和 系统首页 -->
+                <div class="flex gap-8">
+                  <n-form-item label="系统名称" class="flex-1">
+                    <n-input
+                      ref="firstInputRef"
+                      v-model:value="formData.systemName"
+                      placeholder="请输入系统名称"
+                      class="w-full"
+                      style="width: 180px"
+                      @focus="handleFirstInputFocus"
+                      @blur="handleFirstInputBlur"
+                    />
+                  </n-form-item>
 
-          <!-- 按顺序排列的两列布局 -->
-          <!-- 第一行：系统名称 和 系统首页 -->
-          <div class="flex gap-8">
-            <n-form-item label="系统名称" class="flex-1">
-              <n-input
-                ref="firstInputRef"
-                v-model:value="formData.systemName"
-                placeholder="请输入系统名称"
-                class="w-full"
-                style="width: 180px"
-                @focus="handleFirstInputFocus"
-                @blur="handleFirstInputBlur"
-              />
-            </n-form-item>
+                  <n-form-item label="系统首页" class="flex-1">
+                    <n-radio-group v-model:value="formData.systemApplicationScene" :disabled="true">
+                      <n-radio value="consumableHouse">耗材屋</n-radio>
+                    </n-radio-group>
+                  </n-form-item>
+                </div>
 
-            <n-form-item label="系统首页" class="flex-1">
-              <n-radio-group v-model:value="formData.systemApplicationScene" :disabled="true">
-                <n-radio value="consumableHouse">耗材屋</n-radio>
-              </n-radio-group>
-            </n-form-item>
-          </div>
+                <!-- 第二行：系统其他登录方式 + 取用归还页面 -->
+                <div class="flex gap-8">
+                  <n-form-item label="系统其他登录方式" class="flex-1">
+                    <n-checkbox-group v-model:value="formData.systemLoginMethods">
+                      <n-checkbox value="face">人脸识别</n-checkbox>
+                      <n-checkbox value="vein">指静脉登录</n-checkbox>
+                      <n-checkbox value="nfc">NFC登录</n-checkbox>
+                      <n-checkbox value="finger">指纹登录</n-checkbox>
+                    </n-checkbox-group>
+                  </n-form-item>
 
-          <!-- 第二行：系统其他登录方式（跨两列） -->
-          <div class="flex gap-8">
-            <n-form-item label="系统其他登录方式" class="flex-1">
-              <n-checkbox-group v-model:value="formData.systemLoginMethods">
-                <n-checkbox value="face">人脸识别</n-checkbox>
-                <n-checkbox value="vein">指静脉登录</n-checkbox>
-                <n-checkbox value="nfc">NFC登录</n-checkbox>
-                <n-checkbox value="finger">指纹登录</n-checkbox>
-              </n-checkbox-group>
-            </n-form-item>
+                  <n-form-item label="取用归还页面" class="flex-1">
+                    <n-select
+                      v-model:value="formData.takeReturnPage"
+                      :options="takeReturnPageOptions"
+                      clearable
+                      style="width: 180px"
+                    />
+                  </n-form-item>
+                </div>
 
-            <n-form-item label="取用归还页面" class="flex-1">
-              <n-select
-                v-model:value="formData.takeReturnPage"
-                :options="takeReturnPageOptions"
-                clearable
-                style="width: 180px"
-              />
-            </n-form-item>
-          </div>
+                <!-- 指静脉检测间隔配置 -->
+                <div class="flex gap-8">
+                  <n-form-item label="指静脉检测间隔（毫秒）" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.veinDetectionInterval"
+                        :min="500"
+                        :max="10000"
+                        :step="100"
+                        class="w-full max-w-[180px]"
+                        :disabled="!formData.systemLoginMethods.includes('vein')"
+                        @update:value="
+                          val => {
+                            if (val === null || val < 500) {
+                              formData.veinDetectionInterval = 500;
+                            } else if (val > 10000) {
+                              formData.veinDetectionInterval = 10000;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">建议1000毫秒（仅在启用指静脉登录时生效）</span>
+                    </div>
+                  </n-form-item>
+                </div>
 
-          <!-- 指静脉检测间隔配置 -->
-          <div class="flex gap-8">
-            <n-form-item label="指静脉检测间隔（毫秒）" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.veinDetectionInterval"
-                  :min="500"
-                  :max="10000"
-                  :step="100"
-                  class="w-full max-w-[180px]"
-                  :disabled="!formData.systemLoginMethods.includes('vein')"
-                  @update:value="
-                    val => {
-                      if (val === null || val < 500) {
-                        formData.veinDetectionInterval = 500;
-                      } else if (val > 10000) {
-                        formData.veinDetectionInterval = 10000;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">建议1000毫秒（仅在启用指静脉登录时生效）</span>
+                <!-- 无操作时退出登录等待时长 + 退出登录后显示页 -->
+                <div class="flex gap-8">
+                  <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.noOperationExitLoginWaitTime"
+                        :min="0"
+                        :max="10800"
+                        :step="1"
+                        class="w-full max-w-[180px]"
+                        @update:value="
+                          val => {
+                            if (val === null || val < 0) {
+                              formData.noOperationExitLoginWaitTime = 0;
+                            } else if (val > 10800) {
+                              formData.noOperationExitLoginWaitTime = 10800;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">0表示不退出</span>
+                    </div>
+                  </n-form-item>
+
+                  <n-form-item label="系统退出登录后显示页" class="flex-1">
+                    <n-radio-group v-model:value="formData.systemExitLoginDisplayPage">
+                      <n-radio value="loginpage">登录页</n-radio>
+                      <n-radio value="homepage">首页</n-radio>
+                    </n-radio-group>
+                  </n-form-item>
+                </div>
+
+                <div v-if="false" class="flex gap-8">
+                  <n-form-item label="摄像头方向" class="flex-1">
+                    <n-radio-group v-model:value="formData.cameraDirection">
+                      <n-radio value="up">上</n-radio>
+                      <n-radio value="down">下</n-radio>
+                      <n-radio value="left">左</n-radio>
+                      <n-radio value="right">右</n-radio>
+                    </n-radio-group>
+                  </n-form-item>
+                </div>
               </div>
-            </n-form-item>
-          </div>
+            </n-collapse-item>
 
-          <!-- 视图获取统一开始时间设置 -->
-          <div class="flex gap-8">
-            <n-form-item label="启用视图获取统一开始时间" class="flex-1">
-              <n-switch v-model:value="viewFetchEnabled" />
-            </n-form-item>
-            <n-form-item label="视图获取开始时刻" class="flex-1">
-              <n-date-picker
-                v-model:formatted-value="viewFetchBeginTime"
-                type="datetime"
-                value-format="yyyy-MM-dd HH:mm:ss"
-                format="yyyy-MM-dd HH:mm:ss"
-                :disabled="!viewFetchEnabled"
-                style="width: 240px"
-              />
-              <n-button type="primary" class="ml-3" @click="handleSaveViewFetchTime">保存</n-button>
-              <span class="hint-text ml-3">用于统一控制待消耗/待上架/退库的首次读取时间</span>
-            </n-form-item>
-          </div>
+            <n-collapse-item title="盘点与上报" name="inventory">
+              <div v-if="expandedNames.includes('inventory')" class="px-16 py-4 space-y-1">
+                <div class="flex gap-8">
+                  <n-form-item label="盘点方式" class="flex-1">
+                    <n-select
+                      v-model:value="formData.inventoryCountingMethod"
+                      :options="inventoryCountingMethodOptions"
+                      clearable
+                      style="width: 180px"
+                    />
+                  </n-form-item>
 
-          <!-- 第三行：无操作时退出登录等待时长 和 系统退出登录后显示页 -->
-          <div class="flex gap-8">
-            <n-form-item label="无操作时退出登录等待时长（秒）" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.noOperationExitLoginWaitTime"
-                  :min="0"
-                  :max="10800"
-                  :step="1"
-                  class="w-full max-w-[180px]"
-                  @update:value="
-                    val => {
-                      if (val === null || val < 0) {
-                        formData.noOperationExitLoginWaitTime = 0;
-                      } else if (val > 10800) {
-                        formData.noOperationExitLoginWaitTime = 10800;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">0表示不退出</span>
-              </div>
-            </n-form-item>
+                  <n-form-item label="整库盘点模式" class="flex-1">
+                    <n-radio-group v-model:value="formData.fullInventoryMode">
+                      <n-radio value="RFID">RFID盘点</n-radio>
+                      <n-radio value="scanner">扫码盘点</n-radio>
+                      <n-radio value="Reader">RFID读码器盘点</n-radio>
+                    </n-radio-group>
+                  </n-form-item>
+                </div>
 
-            <n-form-item label="系统退出登录后显示页" class="flex-1">
-              <n-radio-group v-model:value="formData.systemExitLoginDisplayPage">
-                <n-radio value="loginpage">登录页</n-radio>
-                <n-radio value="homepage">首页</n-radio>
-              </n-radio-group>
-            </n-form-item>
-          </div>
+                <div class="flex gap-8">
+                  <n-form-item label="库存盘点轮次" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.inventoryCountingCycle"
+                        :min="0"
+                        :max="10"
+                        :step="1"
+                        class="w-full max-w-[180px]"
+                        @update:value="
+                          val => {
+                            if (val !== null && val > 10) {
+                              formData.inventoryCountingCycle = 10;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">0表示不控制轮次</span>
+                    </div>
+                  </n-form-item>
 
-          <div class="flex gap-8">
-            <!-- 已移除开关门相关设置 -->
-          </div>
+                  <n-form-item label="库存盘点时长(秒)" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.inventoryCountingTime"
+                        :min="0"
+                        :max="100"
+                        :step="1"
+                        class="w-full max-w-[180px]"
+                        @update:value="
+                          val => {
+                            if (val !== null && val > 100) {
+                              formData.inventoryCountingTime = 100;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">0表示不控制时长</span>
+                    </div>
+                  </n-form-item>
+                </div>
 
-          <!-- 已移除开关门模拟按钮设置 -->
-          <!-- 第四行：盘点方式 和 库存盘点轮次 -->
-          <div class="flex gap-8">
-            <n-form-item label="盘点方式" class="flex-1">
-              <!-- 仅保留：scanner-扫码器、RFIDReader-RFID读码器 -->
-              <n-select
-                v-model:value="formData.inventoryCountingMethod"
-                :options="inventoryCountingMethodOptions"
-                clearable
-                style="width: 180px"
-              />
-            </n-form-item>
+                <div class="flex gap-8">
+                  <n-form-item label="上报数据间隔（分钟）" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.reportCabinetDataInterval"
+                        :min="0"
+                        :max="10080"
+                        :step="1"
+                        class="w-full max-w-[180px]"
+                        @update:value="
+                          val => {
+                            if (val !== null && val > 10080) {
+                              formData.reportCabinetDataInterval = 10080;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">0表示不上报</span>
+                    </div>
+                  </n-form-item>
 
-            <n-form-item label="整库盘点模式" class="flex-1">
-              <n-radio-group v-model:value="formData.fullInventoryMode">
-                <!-- ultraHighFrequencyRFID-超高频RFID,highFrequencyRFID-高频RFID,scanner-扫码器 -->
-                <n-radio value="RFID">RFID盘点</n-radio>
-                <n-radio value="scanner">扫码盘点</n-radio>
-                <n-radio value="Reader">RFID读码器盘点</n-radio>
-              </n-radio-group>
-            </n-form-item>
-          </div>
+                  <n-form-item label="更新待上架单间隔（分钟）" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.pendingTime"
+                        :min="0"
+                        :max="10080"
+                        :step="1"
+                        class="w-full max-w-[180px]"
+                        @update:value="
+                          val => {
+                            if (val === null || val < 0) {
+                              formData.pendingTime = 0;
+                            } else if (val > 10080) {
+                              formData.pendingTime = 10080;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">0表示不更新</span>
+                    </div>
+                  </n-form-item>
+                </div>
 
-          <!-- 第五行：库存盘点时长 和 上报数据间隔 -->
-          <div class="flex gap-8">
-            <n-form-item label="库存盘点轮次" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.inventoryCountingCycle"
-                  :min="0"
-                  :max="10"
-                  :step="1"
-                  class="w-full max-w-[180px]"
-                  @update:value="
-                    val => {
-                      if (val !== null && val > 10) {
-                        formData.inventoryCountingCycle = 10;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">0表示不控制轮次</span>
-              </div>
-            </n-form-item>
+                <div class="flex gap-8">
+                  <n-form-item label="更新商品消耗记录间隔（分钟）" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.consumeRecord"
+                        :min="0"
+                        :max="10080"
+                        :step="1"
+                        class="w-full max-w-[180px]"
+                        @update:value="
+                          val => {
+                            if (val === null || val < 0) {
+                              formData.consumeRecord = 0;
+                            } else if (val > 10080) {
+                              formData.consumeRecord = 10080;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">0表示不更新</span>
+                    </div>
+                  </n-form-item>
 
-            <n-form-item label="库存盘点时长(秒)" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.inventoryCountingTime"
-                  :min="0"
-                  :max="100"
-                  :step="1"
-                  class="w-full max-w-[180px]"
-                  @update:value="
-                    val => {
-                      if (val !== null && val > 100) {
-                        formData.inventoryCountingTime = 100;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">0表示不控制时长</span>
-              </div>
-            </n-form-item>
-          </div>
-
-          <!-- 第六行：更新待上架单间隔 和 更新商品消耗记录间隔 -->
-          <div class="flex gap-8">
-            <n-form-item label="上报数据间隔（分钟）" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.reportCabinetDataInterval"
-                  :min="0"
-                  :max="10080"
-                  :step="1"
-                  class="w-full max-w-[180px]"
-                  @update:value="
-                    val => {
-                      if (val !== null && val > 10080) {
-                        formData.reportCabinetDataInterval = 10080;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">0表示不上报</span>
-              </div>
-            </n-form-item>
-
-            <n-form-item label="更新待上架单间隔（分钟）" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.pendingTime"
-                  :min="0"
-                  :max="10080"
-                  :step="1"
-                  class="w-full max-w-[180px]"
-                  @update:value="
-                    val => {
-                      if (val === null || val < 0) {
-                        formData.pendingTime = 0;
-                      } else if (val > 10080) {
-                        formData.pendingTime = 10080;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">0表示不更新</span>
-              </div>
-            </n-form-item>
-          </div>
-
-          <!-- 第七行：全量更新字典时间 和 更新字典间隔 -->
-          <div class="flex gap-8">
-            <n-form-item label="更新商品消耗记录间隔（分钟）" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.consumeRecord"
-                  :min="0"
-                  :max="10080"
-                  :step="1"
-                  class="w-full max-w-[180px]"
-                  @update:value="
-                    val => {
-                      if (val === null || val < 0) {
-                        formData.consumeRecord = 0;
-                      } else if (val > 10080) {
-                        formData.consumeRecord = 10080;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">0表示不更新</span>
-              </div>
-            </n-form-item>
-
-            <n-form-item label="全量更新字典时间" class="flex-1">
-              <n-time-picker
-                v-model:formatted-value="formData.dictionaryTime"
-                format="HH:mm"
-                value-format="HH:mm"
-                class="w-[160px]"
-              />
-            </n-form-item>
-          </div>
-
-          <!-- 第八行：更新耗材效期状态时间设置 和 spd接口使用类型 -->
-          <div class="flex gap-8">
-            <n-form-item label="更新字典间隔（分钟）" class="flex-1">
-              <div class="flex items-center">
-                <n-input-number
-                  v-model:value="formData.dictionaryInterval"
-                  :min="0"
-                  :max="10080"
-                  :step="1"
-                  class="w-full max-w-[180px]"
-                  @update:value="
-                    val => {
-                      if (val === null || val < 0) {
-                        formData.dictionaryInterval = 0;
-                      } else if (val > 10080) {
-                        formData.dictionaryInterval = 10080;
-                      }
-                    }
-                  "
-                />
-                <span class="hint-text ml-3">0表示不更新</span>
-              </div>
-            </n-form-item>
-
-            <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
-              <n-time-picker
-                v-model:formatted-value="formData.expiryStatusTime"
-                format="HH:mm"
-                value-format="HH:mm"
-                class="w-[160px]"
-              />
-            </n-form-item>
-          </div>
-
-          <!-- 最后一行：前一日取用签字确认 和 是否开启定时重启（固定在最底部） -->
-          <div class="flex gap-8">
-            <div class="flex-1">
-              <n-form-item label="spd接口使用类型" class="flex-1">
-                <n-radio-group v-model:value="formData.spdinterfaceType">
-                  <n-radio :value="0">诺浦系统</n-radio>
-                  <n-radio :value="1">第三方系统</n-radio>
-                </n-radio-group>
-              </n-form-item>
-            </div>
-
-            <div class="flex-1">
-              <n-form-item label="前一日取用签字确认">
-                <n-radio-group v-model:value="formData.previousDayTakeConfirm">
-                  <n-radio :value="true">启用</n-radio>
-                  <n-radio :value="false">停用</n-radio>
-                </n-radio-group>
-              </n-form-item>
-              <!-- 更新取用归还确认时间设置 - 条件显示 -->
-              <n-form-item v-if="formData.previousDayTakeConfirm" label="">
-                <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
-                  <div class="text-sm mb-3">取用归还确认时间设置 - 每日按设定时间更新确认状态</div>
-                  <div class="flex items-center">
-                    <span class="mr-3">更新时间：</span>
+                  <n-form-item label="全量更新字典时间" class="flex-1">
                     <n-time-picker
-                      v-model:formatted-value="formData.takeOrReturnConfirmTime"
+                      v-model:formatted-value="formData.dictionaryTime"
                       format="HH:mm"
                       value-format="HH:mm"
                       class="w-[160px]"
                     />
-                  </div>
+                  </n-form-item>
                 </div>
-              </n-form-item>
-            </div>
-          </div>
 
-          <div class="flex gap-8">
-            <div class="flex-1">
-              <!-- 已移除高频盘点提示框设置 -->
-            </div>
+                <div class="flex gap-8">
+                  <n-form-item label="更新字典间隔（分钟）" class="flex-1">
+                    <div class="flex items-center">
+                      <n-input-number
+                        v-model:value="formData.dictionaryInterval"
+                        :min="0"
+                        :max="10080"
+                        :step="1"
+                        class="w-full max-w-[180px]"
+                        @update:value="
+                          val => {
+                            if (val === null || val < 0) {
+                              formData.dictionaryInterval = 0;
+                            } else if (val > 10080) {
+                              formData.dictionaryInterval = 10080;
+                            }
+                          }
+                        "
+                      />
+                      <span class="hint-text ml-3">0表示不更新</span>
+                    </div>
+                  </n-form-item>
 
-            <div class="flex-1">
-              <n-form-item label="是否开启定时重启">
-                <n-radio-group v-model:value="formData.isEnableScheduledRestart">
-                  <n-radio :value="true">是</n-radio>
-                  <n-radio :value="false">否</n-radio>
-                </n-radio-group>
-              </n-form-item>
-              <!-- 重启软件系统设置 - 条件显示 -->
-              <n-form-item v-if="formData.isEnableScheduledRestart" label="">
-                <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
-                  <div class="text-sm mb-3">重启软件系统设置 - 每日按设定时间重启软件</div>
-                  <div class="flex items-center">
-                    <span class="mr-3">重启时间：</span>
+                  <n-form-item label="更新耗材效期状态时间设置" class="flex-1">
                     <n-time-picker
-                      v-model:formatted-value="formData.restartTime"
+                      v-model:formatted-value="formData.expiryStatusTime"
                       format="HH:mm"
                       value-format="HH:mm"
                       class="w-[160px]"
                     />
+                  </n-form-item>
+                </div>
+              </div>
+            </n-collapse-item>
+
+            <n-collapse-item title="视图获取统一开始时间" name="view-fetch">
+              <div v-if="expandedNames.includes('view-fetch')" class="px-16 py-4">
+                <n-spin :show="loadingViewFetch" description="加载中...">
+                  <div class="flex gap-8">
+                    <n-form-item label="启用视图获取统一开始时间" class="flex-1">
+                      <n-switch v-model:value="viewFetchEnabled" />
+                    </n-form-item>
+                    <n-form-item label="视图获取开始时刻" class="flex-1">
+                      <n-date-picker
+                        v-model:formatted-value="viewFetchBeginTime"
+                        type="datetime"
+                        value-format="yyyy-MM-dd HH:mm:ss"
+                        format="yyyy-MM-dd HH:mm:ss"
+                        :disabled="!viewFetchEnabled"
+                        style="width: 240px"
+                      />
+                      <n-button type="primary" class="ml-3" @click="handleSaveViewFetchTime">保存</n-button>
+                      <span class="hint-text ml-3">用于统一控制待消耗/待上架/退库的首次读取时间</span>
+                    </n-form-item>
+                  </div>
+                </n-spin>
+              </div>
+            </n-collapse-item>
+
+            <n-collapse-item title="定时重启与取用确认" name="schedule">
+              <div v-if="expandedNames.includes('schedule')" class="px-16 py-4 space-y-1">
+                <div class="flex gap-8">
+                  <div class="flex-1">
+                    <n-form-item label="spd接口使用类型" class="flex-1">
+                      <n-radio-group v-model:value="formData.spdinterfaceType">
+                        <n-radio :value="0">诺浦系统</n-radio>
+                        <n-radio :value="1">第三方系统</n-radio>
+                      </n-radio-group>
+                    </n-form-item>
+                  </div>
+
+                  <div class="flex-1">
+                    <n-form-item label="前一日取用签字确认">
+                      <n-radio-group v-model:value="formData.previousDayTakeConfirm">
+                        <n-radio :value="true">启用</n-radio>
+                        <n-radio :value="false">停用</n-radio>
+                      </n-radio-group>
+                    </n-form-item>
+
+                    <n-form-item v-if="formData.previousDayTakeConfirm" label="">
+                      <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
+                        <div class="text-sm mb-3">取用归还确认时间设置 - 每日按设定时间更新确认状态</div>
+                        <div class="flex items-center">
+                          <span class="mr-3">更新时间：</span>
+                          <n-time-picker
+                            v-model:formatted-value="formData.takeOrReturnConfirmTime"
+                            format="HH:mm"
+                            value-format="HH:mm"
+                            class="w-[160px]"
+                          />
+                        </div>
+                      </div>
+                    </n-form-item>
                   </div>
                 </div>
-              </n-form-item>
-            </div>
-          </div>
 
-          <div v-if="false" class="flex gap-8">
-            <n-form-item label="摄像头方向" class="flex-1">
-              <n-radio-group v-model:value="formData.cameraDirection">
-                <n-radio value="up">上</n-radio>
-                <n-radio value="down">下</n-radio>
-                <n-radio value="left">左</n-radio>
-                <n-radio value="right">右</n-radio>
-              </n-radio-group>
-            </n-form-item>
-          </div>
+                <div class="flex gap-8">
+                  <div class="flex-1"></div>
 
-          <div class="pt-6 mt-6 border-t border-gray-200 dark:border-gray-600">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-lg font-semibold">MQTT 配置</h2>
-              <n-button size="small" secondary :loading="restoringMqtt" @click="handleRestoreMqtt">恢复默认</n-button>
-            </div>
-
-            <div class="flex gap-8">
-              <n-form-item label="主机地址" class="flex-1">
-                <n-input v-model:value="mqttForm.host" placeholder="例如 192.168.0.10" />
-              </n-form-item>
-
-              <n-form-item label="端口" class="flex-1">
-                <div class="flex items-center">
-                  <n-input-number
-                    v-model:value="mqttForm.port"
-                    :min="1"
-                    :max="65535"
-                    :step="1"
-                    class="w-full max-w-[180px]"
-                  />
-                  <span class="hint-text ml-3">默认 8083</span>
+                  <div class="flex-1">
+                    <n-form-item label="是否开启定时重启">
+                      <n-radio-group v-model:value="formData.isEnableScheduledRestart">
+                        <n-radio :value="true">是</n-radio>
+                        <n-radio :value="false">否</n-radio>
+                      </n-radio-group>
+                    </n-form-item>
+                    <n-form-item v-if="formData.isEnableScheduledRestart" label="">
+                      <div class="p-4 rounded border border-gray-300 dark:border-gray-600">
+                        <div class="text-sm mb-3">重启软件系统设置 - 每日按设定时间重启软件</div>
+                        <div class="flex items-center">
+                          <span class="mr-3">重启时间：</span>
+                          <n-time-picker
+                            v-model:formatted-value="formData.restartTime"
+                            format="HH:mm"
+                            value-format="HH:mm"
+                            class="w-[160px]"
+                          />
+                        </div>
+                      </div>
+                    </n-form-item>
+                  </div>
                 </div>
-              </n-form-item>
-            </div>
+              </div>
+            </n-collapse-item>
 
-            <div class="flex gap-8">
-              <n-form-item label="连接路径" class="flex-1">
-                <div class="flex items-center">
-                  <n-input v-model:value="mqttForm.path" placeholder="/mqtt" />
-                  <span class="hint-text ml-3">自动补齐前导斜杠</span>
-                </div>
-              </n-form-item>
+            <n-collapse-item title="MQTT 配置" name="mqtt">
+              <template #header-extra>
+                <n-button
+                  size="small"
+                  secondary
+                  :loading="restoringMqtt"
+                  @click.stop="handleRestoreMqtt"
+                >
+                  恢复默认
+                </n-button>
+              </template>
 
-              <n-form-item label="客户端 ID" class="flex-1">
-                <n-input v-model:value="mqttForm.clientId" placeholder="可留空自动生成" />
-              </n-form-item>
-            </div>
+              <div v-if="expandedNames.includes('mqtt')" class="px-16 py-4">
+                <n-spin :show="loadingMqtt" description="MQTT 配置加载中...">
+                  <div class="flex gap-8">
+                    <n-form-item label="主机地址" class="flex-1">
+                      <n-input v-model:value="mqttForm.host" placeholder="例如 192.168.0.10" />
+                    </n-form-item>
 
-            <div class="flex gap-8">
-              <n-form-item label="用户名" class="flex-1">
-                <n-input v-model:value="mqttForm.username" placeholder="可选" />
-              </n-form-item>
+                    <n-form-item label="端口" class="flex-1">
+                      <div class="flex items-center">
+                        <n-input-number
+                          v-model:value="mqttForm.port"
+                          :min="1"
+                          :max="65535"
+                          :step="1"
+                          class="w-full max-w-[180px]"
+                        />
+                        <span class="hint-text ml-3">默认 8083</span>
+                      </div>
+                    </n-form-item>
+                  </div>
 
-              <n-form-item label="密码" class="flex-1">
-                <n-input
-                  v-model:value="mqttForm.password"
-                  type="password"
-                  show-password-on="click"
-                  placeholder="可选"
-                />
-              </n-form-item>
-            </div>
-          </div>
+                  <div class="flex gap-8">
+                    <n-form-item label="连接路径" class="flex-1">
+                      <div class="flex items-center">
+                        <n-input v-model:value="mqttForm.path" placeholder="/mqtt" />
+                        <span class="hint-text ml-3">自动补齐前导斜杠</span>
+                      </div>
+                    </n-form-item>
+
+                    <n-form-item label="客户端 ID" class="flex-1">
+                      <n-input v-model:value="mqttForm.clientId" placeholder="可留空自动生成" />
+                    </n-form-item>
+                  </div>
+
+                  <div class="flex gap-8">
+                    <n-form-item label="用户名" class="flex-1">
+                      <n-input v-model:value="mqttForm.username" placeholder="可选" />
+                    </n-form-item>
+
+                    <n-form-item label="密码" class="flex-1">
+                      <n-input
+                        v-model:value="mqttForm.password"
+                        type="password"
+                        show-password-on="click"
+                        placeholder="可选"
+                      />
+                    </n-form-item>
+                  </div>
+                </n-spin>
+              </div>
+            </n-collapse-item>
+          </n-collapse>
 
           <!-- 操作按钮 -->
           <div class="pt-6 flex justify-end">
             <n-button type="primary" class="w-[120px]" @click="handleSave">保存</n-button>
           </div>
-        </div>
-      </n-form>
+        </n-form>
       </n-card>
     </n-spin>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue';
+import { ref, onMounted, nextTick, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { Settings } from '@vicons/ionicons5';
 // 引入 API 方法
@@ -490,7 +497,12 @@ const systemStore = useSystemStore(); // 初始化系统状态管理
 const mqttStore = useMqttStore();
 
 // 页面加载状态
-const loading = ref(true);
+const loadingSystem = ref(true);
+const loadingMqtt = ref(false);
+const loadingViewFetch = ref(false);
+
+// 折叠面板：默认只展开基础设置，重页面按需挂载
+const expandedNames = ref<string[]>(['basic']);
 
 // 测试连接状态
 
@@ -532,16 +544,30 @@ const restoringMqtt = ref(false);
 // 视图获取统一开始时间
 const viewFetchEnabled = ref<boolean>(false);
 const viewFetchBeginTime = ref<string | null>(null);
+const viewFetchLoaded = ref(false);
 
+let viewFetchPromise: Promise<void> | null = null;
 async function loadViewFetchTime() {
-  try {
-    const { data, error } = await getViewFetchBeginTime();
-    if (!error) {
-      const val = (data as any)?.value || '';
-      viewFetchEnabled.value = Boolean(val);
-      viewFetchBeginTime.value = val || null;
+  if (viewFetchLoaded.value) return;
+  if (viewFetchPromise) return viewFetchPromise;
+  loadingViewFetch.value = true;
+  viewFetchPromise = (async () => {
+    try {
+      const { data, error } = await getViewFetchBeginTime();
+      if (!error) {
+        const val = (data as any)?.value || '';
+        viewFetchEnabled.value = Boolean(val);
+        viewFetchBeginTime.value = val || null;
+        viewFetchLoaded.value = true;
+      }
+    } catch (_) {
+      // keep loaded=false to allow retry on re-open
+    } finally {
+      loadingViewFetch.value = false;
+      viewFetchPromise = null;
     }
-  } catch (_) {}
+  })();
+  return viewFetchPromise;
 }
 
 async function handleSaveViewFetchTime() {
@@ -582,9 +608,23 @@ function populateMqttForm(config: MqttConfig | null) {
 
 //
 
+const mqttLoaded = ref(false);
+let mqttLoadPromise: Promise<void> | null = null;
 async function loadMqttConfigIntoForm() {
-  const config = await systemStore.initMqttConfig({ baseUrl });
-  populateMqttForm(config ?? null);
+  if (mqttLoaded.value) return;
+  if (mqttLoadPromise) return mqttLoadPromise;
+  loadingMqtt.value = true;
+  mqttLoadPromise = (async () => {
+    try {
+      const config = await systemStore.initMqttConfig({ baseUrl });
+      populateMqttForm(config ?? null);
+      mqttLoaded.value = true;
+    } finally {
+      loadingMqtt.value = false;
+      mqttLoadPromise = null;
+    }
+  })();
+  return mqttLoadPromise;
 }
 
 function buildMqttConfigFromForm(): MqttConfig {
@@ -597,7 +637,7 @@ function buildMqttConfigFromForm(): MqttConfig {
     clientId: mqttForm.value.clientId
   });
   if (!sanitized.port || Number.isNaN(sanitized.port) || sanitized.port <= 0) {
-    sanitized.port = defaultMqttForm.port;
+    sanitized.port = defaultMqttForm.port ?? 8083;
   }
   if (!sanitized.path || sanitized.path.length === 0) {
     sanitized.path = defaultMqttForm.path;
@@ -616,7 +656,7 @@ const formData = ref({
   //
   systemName: '', // 系统名称
   systemApplicationScene: 'consumableHouse', // 系统首页锁定为耗材屋
-  systemLoginMethods: [], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
+  systemLoginMethods: [] as string[], // 系统其他登录方式：人脸识别、指静脉登录、NFC登录、指纹登录
   noOperationExitLoginWaitTime: 0, // 无操作时退出登录等待时长
   systemExitLoginDisplayPage: '登录页', // 系统退出登录后显示页：登录页、首页
   inventoryCountingMethod: 'RFIDReader', // 仅保留：RFID读码器、扫码枪
@@ -675,6 +715,7 @@ const handleRestoreMqtt = async () => {
       return;
     }
     populateMqttForm(defaults);
+    mqttLoaded.value = true;
     await mqttStore.applyConfig(defaults);
     message.success('已恢复默认 MQTT 配置并重新连接');
   } catch (error) {
@@ -685,16 +726,11 @@ const handleRestoreMqtt = async () => {
   }
 };
 
-// 性能优化：使用 Promise.all 并行加载所有数据
+// 懒加载：仅阻塞系统设置加载，其余配置后台拉取或按需加载
 onMounted(async () => {
-  loading.value = true;
+  loadingSystem.value = true;
   try {
-    // 并行执行所有数据请求，减少总加载时间
-    const [systemResponse] = await Promise.all([
-      fetchSystemSettingList(),
-      loadMqttConfigIntoForm(),
-      loadViewFetchTime()
-    ]);
+    const systemResponse = await fetchSystemSettingList();
 
     if (systemResponse.data) {
       // 更新表单数据，保持向后兼容
@@ -728,12 +764,30 @@ onMounted(async () => {
   } catch (error) {
     console.log('获取系统设置列表失败:', error);
   } finally {
-    loading.value = false;
+    loadingSystem.value = false;
   }
+
+  // 非阻塞后台预热，避免“点保存”时才触发加载造成误判
+  setTimeout(() => {
+    void loadMqttConfigIntoForm();
+    void loadViewFetchTime();
+  }, 0);
 });
+
+watch(
+  expandedNames,
+  names => {
+    if (names.includes('mqtt')) void loadMqttConfigIntoForm();
+    if (names.includes('view-fetch')) void loadViewFetchTime();
+  },
+  { deep: true }
+);
 
 const handleSave = async () => {
   try {
+    // 保存前确保 MQTT 配置已就绪（未展开面板时也不应误报“未填写”）
+    await loadMqttConfigIntoForm();
+
     const mqttConfig = buildMqttConfigFromForm();
     if (!mqttConfig.host) {
       message.error('请填写 MQTT 主机地址');

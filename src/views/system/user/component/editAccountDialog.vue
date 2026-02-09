@@ -126,15 +126,13 @@
   </n-modal>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue';
-import { useMessage } from 'naive-ui';
-import { number } from 'echarts/core';
-import { FlashlightOutline } from '@vicons/ionicons5';
-import {
-  addOrEditUserInfoList,
-  fetchUserRoleList,
-  fetchUserDepartmentList,
+	<script setup lang="ts">
+	import { ref, onMounted, watch, computed } from 'vue';
+	import { useMessage } from 'naive-ui';
+	import {
+	  addOrEditUserInfoList,
+	  fetchUserRoleList,
+	  fetchUserDepartmentList,
   fetchCabinetSelectData
 } from '@/service/api'; // 新增API引入
 import { createDepartment } from '@/service/api/system';

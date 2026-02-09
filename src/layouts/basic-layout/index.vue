@@ -28,10 +28,6 @@
     <template #sider>
       <global-sider />
     </template> -->
-
-    <template #content>
-      <global-content />
-    </template>
     <global-content />
   </admin-layout>
   <n-back-top :key="theme.scrollMode" :listen-to="`#${app.scrollElId}`" class="z-100" />

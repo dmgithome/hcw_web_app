@@ -52,7 +52,9 @@
                 </n-gradient-text>
               </h3>
               <div :key="`container-${componentKey}`" class="pt-24px">
-                <transition name="fade-slide" mode="out-in" appear>
+                <!-- Android 低性能设备禁用登录模块切换动画，避免 WebView 掉帧 -->
+                <component v-if="isAndroidBuild" :is="activeModule.component" />
+                <transition v-else name="fade-slide" mode="out-in" appear>
                   <component :is="activeModule.component" />
                 </transition>
               </div>
@@ -202,6 +204,7 @@ const overlayVisible = computed(() => authStore.loginLoading || retrying.value |
 const overlayText = computed(() =>
   authStore.loginLoading ? '正在登录，请稍候…' : retrying.value || bootLoading.value ? NETWORK_PROMPT.retrying : ''
 );
+const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
 
 type OfflineReason = 'browser' | 'request-timeout' | 'manual' | 'server' | 'unknown';
 type BannerStatus = 'online' | 'network-offline' | 'server-unreachable' | 'timeout' | 'unknown';

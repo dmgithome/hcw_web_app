@@ -16,6 +16,12 @@
 
 ---
 
+## 性能建议（工控机/一体机）
+
+- 尽量安装 **Release** 包：Debug 包通常会明显更慢（未开启充分优化、日志更多）。
+- Android 构建模式（`--mode android` / `VITE_SERVICE_ENV=android`）默认关闭页面切换动画，并对“系统设置”页做折叠懒加载以减少卡顿。
+- 若仍卡顿：优先升级设备上的 **Android System WebView/Chrome** 版本（Capacitor 运行性能高度依赖系统 WebView）。
+
 ## 首次设置（仅需执行一次）
 
 在开始之前，请确保您已完成以下一次性设置。
