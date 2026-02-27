@@ -12,6 +12,10 @@ import { setupI18n } from './locales';
 async function setupApp() {
   // import assets: js、css
   setupAssets();
+  const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+  if (isAndroidBuild) {
+    document.documentElement.classList.add('android-build');
+  }
 
   // app loading
   const appLoading = createApp(AppLoading);

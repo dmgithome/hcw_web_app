@@ -3,6 +3,20 @@ import { routeName } from '@/router';
 import { useRouteStore, useSystemStore } from '@/store';
 import { getToken } from '@/store/modules/auth/helpers';
 
+let systemSettingsInitPromise: Promise<unknown> | null = null;
+
+async function ensureSystemSettings(systemStore: ReturnType<typeof useSystemStore>) {
+  if (systemStore.systemSettings?.systemExitLoginDisplayPage) return;
+
+  if (!systemSettingsInitPromise) {
+    systemSettingsInitPromise = systemStore.initSystemSettings().finally(() => {
+      systemSettingsInitPromise = null;
+    });
+  }
+
+  await systemSettingsInitPromise;
+}
+
 /**
  * 动态路由
  */
@@ -14,20 +28,53 @@ export async function createDynamicRouteGuard(
   const route = useRouteStore();
   let isLogin = Boolean(getToken());
   const systemStore = useSystemStore();
-  let sysExitLoginDisplayPage = 'loginpage';
+  const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+  const isPerfDebug = isAndroidBuild && (import.meta.env.DEV || localStorage.getItem('__android_perf_debug') === '1');
+
+  const mark = (name: string) => {
+    if (!isPerfDebug || typeof performance === 'undefined') return;
+    performance.mark(name);
+  };
+
+  const measure = (name: string, start: string, end: string) => {
+    if (!isPerfDebug || typeof performance === 'undefined') return;
+    try {
+      performance.measure(name, start, end);
+      const entries = performance.getEntriesByName(name);
+      const latest = entries[entries.length - 1];
+      if (latest) {
+        console.log(`[perf-home] ${name}: ${latest.duration.toFixed(1)}ms`);
+      }
+    } catch {
+      // ignore missing mark
+    } finally {
+      performance.clearMeasures(name);
+    }
+  };
 
   // 获取系统设置systemSettings
   // 方案B：未登录且目标是登录页时，跳过系统设置拉取，避免首启后台请求导致 10s 超时 Toast
   const targetIsLogin = to.name === routeName('login');
-  if (!targetIsLogin || isLogin) {
-    if (!systemStore.systemSettings || !systemStore.systemSettings.systemExitLoginDisplayPage) {
-      await systemStore.initSystemSettings();
+  const shouldPrepareSettings = !targetIsLogin || isLogin;
+
+  // 快路径：路由已初始化时不再阻塞等待系统设置刷新，避免每次跳转二次卡顿
+  if (shouldPrepareSettings && !systemStore.systemSettings?.systemExitLoginDisplayPage) {
+    if (!route.isInitAuthRoute) {
+      mark('dynamic_guard_system_settings_start');
+      await ensureSystemSettings(systemStore);
+      mark('dynamic_guard_system_settings_end');
+      measure(
+        'dynamic_guard_system_settings_cost',
+        'dynamic_guard_system_settings_start',
+        'dynamic_guard_system_settings_end'
+      );
+    } else {
+      void ensureSystemSettings(systemStore);
     }
   }
 
   // 修复系统设置检查逻辑，避免覆盖isLogin状态
   if (systemStore.systemSettings && systemStore.systemSettings.systemExitLoginDisplayPage === 'homepage') {
-    sysExitLoginDisplayPage = systemStore.systemSettings.systemExitLoginDisplayPage;
     // 只有在系统设置为homepage时才强制设为已登录
     isLogin = true;
   }
@@ -55,7 +102,10 @@ export async function createDynamicRouteGuard(
       }
       return false;
     }
+    mark('dynamic_guard_init_auth_route_start');
     await route.initAuthRoute();
+    mark('dynamic_guard_init_auth_route_end');
+    measure('dynamic_guard_init_auth_route_cost', 'dynamic_guard_init_auth_route_start', 'dynamic_guard_init_auth_route_end');
 
     if (to.name === routeName('not-found')) {
       // 动态路由没有加载导致被not-found路由捕获，等待权限路由加载好了，回到之前的路由

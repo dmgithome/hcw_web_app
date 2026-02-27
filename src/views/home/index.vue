@@ -16,7 +16,10 @@
 
        这样确保了在屏幕旋转时，界面能够自动重新布局并保持最佳的用户体验。 -->
   <!-- 背景色从主题中获取theme -->
-  <n-layout class="h-screen" style="opacity: 1; background: var(--hcw-bg-main); display: flex; flex-direction: column">
+  <n-layout
+    :class="['h-screen', { 'android-optimized-home': isAndroidBuild }]"
+    style="opacity: 1; background: var(--hcw-bg-main); display: flex; flex-direction: column"
+  >
     <!-- Header -->
     <Header ref="headerRef" class="header" />
     <!-- <Header @toggleLayout="(val) => showLowValueLayout = val" :showToggleButton="false"/> -->
@@ -38,8 +41,21 @@
             v-for="func in menuFunctions"
             v-show="func.name !== 'open'"
             :key="func.name"
-            class="glass-card consumable-card cursor-pointer transition-all duration-300 hover:scale-105"
-            @click="handleFunctionClick(func)"
+            :class="[
+              'glass-card',
+              'consumable-card',
+              'cursor-pointer',
+              { 'card-pressed': pressedKey === func.name }
+            ]"
+            role="button"
+            tabindex="0"
+            @pointerdown.prevent.stop="handleCardPointerDown(func)"
+            @pointerup="handleCardPointerUp(func)"
+            @pointercancel="clearCardPressed(func.name)"
+            @pointerleave="clearCardPressed(func.name)"
+            @keyup.enter.prevent="handleCardKeyActivate(func)"
+            @keyup.space.prevent="handleCardKeyActivate(func)"
+            @click.prevent="handleCardClickFallback(func)"
           >
             <div class="consumable-card-icon">
               <n-icon :component="func.meta.icon" size="48" color="#ffffff" />
@@ -56,8 +72,14 @@
         v-model:show="showDrawer"
         style="width: 100%"
         placement="right"
+        :display-directive="isAndroidBuild ? 'show' : 'if'"
+        :trap-focus="!isAndroidBuild"
+        :block-scroll="!isAndroidBuild"
+        :mask-closable="false"
         class="rounded-l-lg"
         :auto-focus="false"
+        @mask-click="handleDrawerMaskClick"
+        @after-enter="handleDrawerAfterEnter"
         :style="{
           backgroundImage: 'white', //'url(/highvalue/login-background.png)'
           backgroundSize: 'cover',
@@ -96,15 +118,22 @@
             </div>
           </div>
 
-          <!-- 显示对应组件的内容 -->
-          <div v-if="hasSubComponents">
+          <!-- 显示对应组件的内容（两阶段挂载：先出抽屉壳层，再挂重组件） -->
+          <div v-if="!drawerReady" class="drawer-skeleton">
+            <div class="drawer-skeleton__line"></div>
+            <div class="drawer-skeleton__line drawer-skeleton__line--short"></div>
+            <div class="drawer-skeleton__block"></div>
+            <div class="drawer-skeleton__block drawer-skeleton__block--small"></div>
+          </div>
+          <div v-else-if="hasSubComponents">
             <template v-if="activeFunction?.name !== 'record'">
-              <keep-alive>
+              <keep-alive :max="3">
                 <component
                   :is="activeComponent"
                   :selected-material="selectedMaterial"
                   @apply-stock="handleMaterialSelect"
                   @clear-stock="clearSelectedMaterial"
+                  @vue:mounted="handleFeatureComponentMounted"
                 />
               </keep-alive>
             </template>
@@ -118,24 +147,26 @@
                 :titles="subMenus.map(m => m?.meta.title || '')"
                 @item-click="handleRecordClick"
               />
-              <keep-alive>
+              <keep-alive :max="3">
                 <component
                   :is="activeComponent"
                   :selected-material="selectedMaterial"
                   @clear-stock="clearSelectedMaterial"
                   @apply-stock="handleMaterialSelect"
+                  @vue:mounted="handleFeatureComponentMounted"
                 />
               </keep-alive>
             </div>
           </div>
 
           <div v-else>
-            <keep-alive>
+            <keep-alive :max="3">
               <component
                 :is="activeTab"
                 :selected-material="selectedMaterial"
                 @apply-stock="handleMaterialSelect"
                 @clear-stock="clearSelectedMaterial"
+                @vue:mounted="handleFeatureComponentMounted"
               />
             </keep-alive>
           </div>
@@ -148,7 +179,7 @@
 </template>
 
 <script setup lang="tsx">
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon, NTab, NTabs, useMessage } from 'naive-ui';
 import { userRoleLabels } from '@/constants';
@@ -162,7 +193,7 @@ import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '~/sr
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import TakeConfirm from './takeConfirm/index.vue';
 import Header from './component/Header.vue';
-import { functions } from './homeConfig';
+import { functions, warmHomeFunctionComponents } from './homeConfig';
 // 首页内直接嵌入 读码取用/读码归还 两个页面作为 Tab
 // 已移除高频RFID提示对话框组件
 
@@ -172,6 +203,34 @@ const systemStore = useSystemStore();
 const authStore = useAuthStore();
 const message = useMessage();
 const { toLogin } = useRouterPush();
+const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+const isPerfDebug = isAndroidBuild && (import.meta.env.DEV || localStorage.getItem('__android_perf_debug') === '1');
+const supportsPointerEvent = typeof window !== 'undefined' && 'PointerEvent' in window;
+
+function nowMs() {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
+function perfMark(name: string) {
+  if (!isPerfDebug || typeof performance === 'undefined') return;
+  performance.mark(name);
+}
+
+function perfMeasure(name: string, start: string, end: string) {
+  if (!isPerfDebug || typeof performance === 'undefined') return;
+  try {
+    performance.measure(name, start, end);
+    const entries = performance.getEntriesByName(name);
+    const latest = entries[entries.length - 1];
+    if (latest) {
+      console.log(`[perf-home] ${name}: ${latest.duration.toFixed(1)}ms`);
+    }
+  } catch {
+    // 忽略缺失 mark 的情况，避免影响主流程
+  } finally {
+    performance.clearMeasures(name);
+  }
+}
 // 首页菜单功能顺序（优先展示：耗材取用、耗材归还）
 const menuFunctions = computed(() => {
   const first = ['take_read', 'return_read'];
@@ -236,6 +295,19 @@ onMounted(async () => {
   // 添加localStorage变化监听器
   window.addEventListener('storage', handleStorageChange);
 
+  const idleCallback = (cb: () => void) => {
+    if ('requestIdleCallback' in window) {
+      (window as Window & { requestIdleCallback: (fn: () => void) => number }).requestIdleCallback(cb);
+      return;
+    }
+    window.setTimeout(cb, 0);
+  };
+
+  // 预热高频模块，降低首次点击冷启动开销
+  idleCallback(() => {
+    warmHomeFunctionComponents(['take_read', 'return_read', 'system_setting']);
+  });
+
   console.log('✅ 首页组件挂载完成');
 });
 const headerRef = ref<InstanceType<typeof Header>>();
@@ -246,6 +318,15 @@ const testTimer: NodeJS.Timeout | null = null;
 const router = useRouter();
 // 抽屉控制
 const showDrawer = ref<boolean>(false);
+const drawerReady = ref(false);
+const pressedKey = ref('');
+const tapLock = ref(false);
+let pendingOpenFrame: number | null = null;
+let pendingReadyFrame: number | null = null;
+let maskUnlockTimer: number | null = null;
+const pendingMountAfterEnter = ref(false);
+const suppressClickUntil = ref(0);
+const maskCloseLocked = ref(false);
 const currentComponent = ref<{ name: string; meta: {} } | null>(null); // 当前激活的组件
 const selectedMaterial = ref<any>(null);
 const activeFunction = ref<any>(null);
@@ -354,6 +435,23 @@ const currentUserId = computed(() => authStore.userInfo?.userId ?? '');
 
 watch(showDrawer, (newVal: any) => {
   if (!newVal) {
+    drawerReady.value = false;
+    tapLock.value = false;
+    pressedKey.value = '';
+    pendingMountAfterEnter.value = false;
+    maskCloseLocked.value = false;
+    if (pendingOpenFrame !== null) {
+      cancelAnimationFrame(pendingOpenFrame);
+      pendingOpenFrame = null;
+    }
+    if (pendingReadyFrame !== null) {
+      cancelAnimationFrame(pendingReadyFrame);
+      pendingReadyFrame = null;
+    }
+    if (maskUnlockTimer !== null) {
+      window.clearTimeout(maskUnlockTimer);
+      maskUnlockTimer = null;
+    }
     // 添加延迟确保组件完全卸载后重新订阅 MQTT
     setTimeout(() => {
       handleMqttMessage();
@@ -367,6 +465,7 @@ watch(
     if (newVal === false) {
       showDrawer.value = false;
       activeFunction.value = null;
+      drawerReady.value = false;
     }
   }
 );
@@ -383,22 +482,130 @@ watch(currentUserId, newVal => {
 
 // 原有的定时器函数已移除，使用统一定时器管理
 
+function resolveDefaultTab(item: any, child?: any) {
+  if (child) return child.name;
+  return item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : item.meta.component);
+}
+
+function warmFunctionEntry(item: any) {
+  const warmTargets = [item.name];
+  const defaultChildName = item.redirect || item?.children?.[0]?.name;
+  if (typeof defaultChildName === 'string') {
+    warmTargets.push(defaultChildName);
+  }
+  warmHomeFunctionComponents(warmTargets);
+}
+
+function scheduleDrawerReady() {
+  if (pendingReadyFrame !== null) {
+    cancelAnimationFrame(pendingReadyFrame);
+  }
+  pendingReadyFrame = requestAnimationFrame(() => {
+    drawerReady.value = true;
+    tapLock.value = false;
+    pendingMountAfterEnter.value = false;
+    pendingReadyFrame = null;
+  });
+}
+
+function lockMaskCloseBriefly() {
+  if (!isAndroidBuild) return;
+  maskCloseLocked.value = true;
+  if (maskUnlockTimer !== null) {
+    window.clearTimeout(maskUnlockTimer);
+  }
+  maskUnlockTimer = window.setTimeout(() => {
+    maskCloseLocked.value = false;
+    maskUnlockTimer = null;
+  }, 260);
+}
+
+function handleDrawerMaskClick() {
+  if (maskCloseLocked.value) return;
+  showDrawer.value = false;
+}
+
+function handleDrawerAfterEnter() {
+  if (!pendingMountAfterEnter.value) return;
+  scheduleDrawerReady();
+}
+
+function openDrawerWithDeferredMount(item: any, child?: any) {
+  if (tapLock.value) return;
+  const openingFromClosed = !showDrawer.value;
+
+  tapLock.value = true;
+  drawerReady.value = false;
+  showDrawer.value = true;
+  lockMaskCloseBriefly();
+  pendingMountAfterEnter.value = openingFromClosed;
+  perfMark('home_drawer_visible');
+  perfMeasure('home_pointer_to_drawer_visible', 'home_card_pointerdown', 'home_drawer_visible');
+
+  if (pendingOpenFrame !== null) {
+    cancelAnimationFrame(pendingOpenFrame);
+  }
+  if (pendingReadyFrame !== null) {
+    cancelAnimationFrame(pendingReadyFrame);
+    pendingReadyFrame = null;
+  }
+
+  pendingOpenFrame = requestAnimationFrame(() => {
+    activeFunction.value = item;
+    currentComponent.value = child ? { name: child.name, meta: child.meta || {} } : null;
+    activeTab.value = resolveDefaultTab(item, child);
+    if (!openingFromClosed) {
+      scheduleDrawerReady();
+    }
+    pendingOpenFrame = null;
+  });
+}
+
 const handleFunctionClick = (item: any, child?: any) => {
   if (!headerRef.value?.isLoggedIn) {
     window.$message?.warning('请先登录！');
     toLogin(); // 自动跳转到登录页
     return;
   }
-  // 已移除 'open' 相关功能
-  activeFunction.value = item;
-  if (child) {
-    activeTab.value = child.name;
-  } else {
-    activeTab.value =
-      item.redirect || (item.children && item.children.length > 0 ? item.children[0].name : item.meta.component);
-  }
-  showDrawer.value = true;
+  openDrawerWithDeferredMount(item, child);
 };
+
+function handleCardPointerDown(func: any) {
+  pressedKey.value = func.name;
+  suppressClickUntil.value = nowMs() + 700;
+  perfMark('home_card_pointerdown');
+  warmFunctionEntry(func);
+}
+
+function clearCardPressed(key?: string) {
+  if (!key || pressedKey.value === key) {
+    pressedKey.value = '';
+  }
+}
+
+function handleCardPointerUp(func: any) {
+  if (pressedKey.value && pressedKey.value !== func.name) return;
+  clearCardPressed(func.name);
+  handleFunctionClick(func);
+}
+
+function handleCardClickFallback(func: any) {
+  // pointer 事件可用时忽略 click 回退，避免安卓上 pointer/click 双触发
+  if (supportsPointerEvent || nowMs() < suppressClickUntil.value || tapLock.value) return;
+  handleFunctionClick(func);
+}
+
+function handleCardKeyActivate(func: any) {
+  warmFunctionEntry(func);
+  perfMark('home_card_pointerdown');
+  handleFunctionClick(func);
+}
+
+function handleFeatureComponentMounted() {
+  perfMark('home_feature_component_mounted');
+  perfMeasure('home_pointer_to_feature_mounted', 'home_card_pointerdown', 'home_feature_component_mounted');
+  perfMeasure('home_drawer_to_feature_mounted', 'home_drawer_visible', 'home_feature_component_mounted');
+}
 
 // 已移除模拟开关门功能
 
@@ -421,15 +628,15 @@ const handleMaterialSelect = (params: { type: string; material?: any; isRecordVa
 
   const result = findFunctionByType(functions);
   if (result) {
-    activeFunction.value = result.item;
-    currentComponent.value = result.item;
     if (result.isChild) {
+      currentComponent.value = result.item;
       // 子级需要传递父级信息
       handleFunctionClick(
         result.parent,
         result.item // 只保留当前子项
       );
     } else {
+      currentComponent.value = null;
       // 一级直接调用
       handleFunctionClick(result.item);
     }
@@ -453,6 +660,7 @@ const clearSelectedMaterial = () => {
 // 返回首页
 function backHome() {
   showDrawer.value = false;
+  drawerReady.value = false;
   // 跳转到首页功能模块
   currentComponent.value = null;
   activeFunction.value = null;
@@ -475,6 +683,18 @@ onBeforeUnmount(() => {
   if (testTimer) {
     clearInterval(testTimer);
   }
+  if (pendingOpenFrame !== null) {
+    cancelAnimationFrame(pendingOpenFrame);
+    pendingOpenFrame = null;
+  }
+  if (pendingReadyFrame !== null) {
+    cancelAnimationFrame(pendingReadyFrame);
+    pendingReadyFrame = null;
+  }
+  if (maskUnlockTimer !== null) {
+    window.clearTimeout(maskUnlockTimer);
+    maskUnlockTimer = null;
+  }
   const exitPage = systemStore.systemSettings?.systemExitLoginDisplayPage || 'loginpage';
   if (exitPage === 'homepage') {
     // 保持在首页
@@ -496,13 +716,43 @@ const handleRecordClick = (index: number) => {
 </script>
 
 <style scoped>
+.drawer-skeleton {
+  padding: 12px 8px;
+}
+
+.drawer-skeleton__line {
+  height: 20px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.16), rgba(148, 163, 184, 0.3), rgba(148, 163, 184, 0.16));
+}
+
+.drawer-skeleton__line--short {
+  width: 45%;
+}
+
+.drawer-skeleton__block {
+  height: 180px;
+  margin-top: 14px;
+  border-radius: 14px;
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.drawer-skeleton__block--small {
+  height: 110px;
+}
+
 .glass-card {
   background: rgba(30, 41, 59, 0.6) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
-  transition: all 0.3s ease;
+  transition:
+    transform 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
   border-radius: 16px !important;
   overflow: hidden;
 }
@@ -558,6 +808,35 @@ const handleRecordClick = (index: number) => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.card-pressed {
+  transform: scale(0.98) !important;
+  transition: transform 80ms ease-out;
+}
+
+.android-optimized-home .glass-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.28) !important;
+  will-change: transform, opacity;
+  transition:
+    transform 0.16s ease-out,
+    background-color 0.16s ease-out,
+    border-color 0.16s ease-out,
+    box-shadow 0.16s ease-out;
+}
+
+@media (hover: none) {
+  .android-optimized-home .glass-card:hover {
+    transform: none;
+    background: rgba(30, 41, 59, 0.6) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.28) !important;
+  }
 }
 
 .consumable-card-icon {

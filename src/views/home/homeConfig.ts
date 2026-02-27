@@ -8,44 +8,79 @@ import {
   SafetyCertificateFilled,
   DesktopOutlined
 } from '@vicons/antd';
-import TakeRecord from '@/views/record/take/index.vue';
-import ReturnRecord from '@/views/record/return/index.vue';
-import PutRecord from '@/views/record/put/index.vue';
-import ReturnStockRecord from '@/views/record/returnStock/index.vue';
-import ApplyRecord from '@/views/record/apply/index.vue';
-import TraceRecord from '@/views/record/trace/index.vue';
-import LedgerRecord from '@/views/record/ledger/index.vue';
-import overtakeHandleRecord from '@/views/record/overtakeHandle/index.vue';
+import { defineAsyncComponent, h } from 'vue';
+
+const AsyncLoading = {
+  name: 'HomeAsyncLoading',
+  render() {
+    return h('div', { class: 'home-async-loading' }, '页面加载中...');
+  }
+};
+
+const AsyncError = {
+  name: 'HomeAsyncError',
+  render() {
+    return h('div', { class: 'home-async-error' }, '页面加载失败，请重试');
+  }
+};
+
+function lazyView(loader: () => Promise<unknown>) {
+  return defineAsyncComponent({
+    loader: loader as () => Promise<{ default: unknown }>,
+    loadingComponent: AsyncLoading,
+    errorComponent: AsyncError,
+    delay: 0,
+    timeout: 12000,
+    suspensible: false,
+    onError(error, retry, fail, attempts) {
+      if (attempts <= 1) {
+        retry();
+      } else {
+        console.error('[home-async] component load failed:', error);
+        fail();
+      }
+    }
+  });
+}
+
+const TakeRecord = lazyView(() => import('@/views/record/take/index.vue'));
+const ReturnRecord = lazyView(() => import('@/views/record/return/index.vue'));
+const PutRecord = lazyView(() => import('@/views/record/put/index.vue'));
+const ReturnStockRecord = lazyView(() => import('@/views/record/returnStock/index.vue'));
+const ApplyRecord = lazyView(() => import('@/views/record/apply/index.vue'));
+const TraceRecord = lazyView(() => import('@/views/record/trace/index.vue'));
+const LedgerRecord = lazyView(() => import('@/views/record/ledger/index.vue'));
+const overtakeHandleRecord = lazyView(() => import('@/views/record/overtakeHandle/index.vue'));
 // 已移除盘点异常处理记录页面
-import takeOrReturnConfirm from '@/views/record/takeOrReturnConfirm/index.vue';
-import ExclusionRecord from '@/views/record/exclusion/index.vue';
-import SubcodeQuery from '@/views/inventory/subcode/index.vue';
-import BatchQuery from '@/views/inventory/batch/index.vue';
-import UniqueQuery from '@/views/inventory/unique/index.vue';
-import InventoryTask from '@/views/inventory/task/index.vue';
-import TakeAlert from '@/views/alert/take/index.vue';
-import InventoryAlert from '@/views/alert/inventory/index.vue';
-import OvertakeAlert from '@/views/alert/overtake/index.vue';
-import ExpiryAlert from '@/views/alert/expiry/index.vue';
-import ApplyIndex from '@/views/apply/index.vue';
-import DepartmentCabinet from '@/views/cabinet/department/index.vue';
-import BusinessSetting from '@/views/cabinet/setting/index.vue';
-import ConsumableDictionary from '@/views/cabinet/dictionary/index.vue';
-import NonePutManagement from '@/views/management/none/index.vue';
-import ReturnManagement from '@/views/management/return/index.vue';
-import SystemSetting from '@/views/system/setting/index.vue';
-import UserManagement from '@/views/system/user/index.vue';
-import ViewManager from '@/views/system/view-manager/index.vue';
-import InterfaceManagement from '@/views/system/interface/index.vue';
-import ErrorRecord from '@/views/system/error/index.vue';
-import SystemLog from '@/views/system/log/index.vue';
-import readerReturnManagement from '@/views/management/readerOrderReturn/index.vue';
-import DisabledAlert from '@/views/_builtin/blank-page/index.vue';
+const takeOrReturnConfirm = lazyView(() => import('@/views/record/takeOrReturnConfirm/index.vue'));
+const ExclusionRecord = lazyView(() => import('@/views/record/exclusion/index.vue'));
+const SubcodeQuery = lazyView(() => import('@/views/inventory/subcode/index.vue'));
+const BatchQuery = lazyView(() => import('@/views/inventory/batch/index.vue'));
+const UniqueQuery = lazyView(() => import('@/views/inventory/unique/index.vue'));
+const InventoryTask = lazyView(() => import('@/views/inventory/task/index.vue'));
+const TakeAlert = lazyView(() => import('@/views/alert/take/index.vue'));
+const InventoryAlert = lazyView(() => import('@/views/alert/inventory/index.vue'));
+const OvertakeAlert = lazyView(() => import('@/views/alert/overtake/index.vue'));
+const ExpiryAlert = lazyView(() => import('@/views/alert/expiry/index.vue'));
+const ApplyIndex = lazyView(() => import('@/views/apply/index.vue'));
+const DepartmentCabinet = lazyView(() => import('@/views/cabinet/department/index.vue'));
+const BusinessSetting = lazyView(() => import('@/views/cabinet/setting/index.vue'));
+const ConsumableDictionary = lazyView(() => import('@/views/cabinet/dictionary/index.vue'));
+const NonePutManagement = lazyView(() => import('@/views/management/none/index.vue'));
+const ReturnManagement = lazyView(() => import('@/views/management/return/index.vue'));
+const SystemSetting = lazyView(() => import('@/views/system/setting/index.vue'));
+const UserManagement = lazyView(() => import('@/views/system/user/index.vue'));
+const ViewManager = lazyView(() => import('@/views/system/view-manager/index.vue'));
+const InterfaceManagement = lazyView(() => import('@/views/system/interface/index.vue'));
+const ErrorRecord = lazyView(() => import('@/views/system/error/index.vue'));
+const SystemLog = lazyView(() => import('@/views/system/log/index.vue'));
+const readerReturnManagement = lazyView(() => import('@/views/management/readerOrderReturn/index.vue'));
+const DisabledAlert = lazyView(() => import('@/views/_builtin/blank-page/index.vue'));
 // 已移除手术模式相关页面
-import TakeReturnPageTake from '~/src/views/takeandreturn/readertake/index.vue';
-import TakeReturnPageReturn from '~/src/views/takeandreturn/readerreturn/index.vue';
-import TransferPage from '~/src/views/takeandreturn/transfer/index.vue';
-import readerPutManagement from '~/src/views/management/readerOrder/index.vue';
+const TakeReturnPageTake = lazyView(() => import('@/views/takeandreturn/readertake/index.vue'));
+const TakeReturnPageReturn = lazyView(() => import('@/views/takeandreturn/readerreturn/index.vue'));
+const TransferPage = lazyView(() => import('@/views/takeandreturn/transfer/index.vue'));
+const readerPutManagement = lazyView(() => import('@/views/management/readerOrder/index.vue'));
 
 export const functions = [
   // 第一行
@@ -411,3 +446,28 @@ export const functions = [
   }
   // 库存盘点 已移除
 ];
+
+function warmComponent(component: unknown) {
+  const loader = (component as { __asyncLoader?: () => Promise<unknown> })?.__asyncLoader;
+  if (typeof loader === 'function') {
+    void loader().catch(() => void 0);
+  }
+}
+
+export function warmHomeFunctionComponents(targetNames: string[] = []) {
+  const targets = new Set(targetNames);
+  const shouldWarm = (name: string) => targets.size === 0 || targets.has(name);
+
+  for (const item of functions as any[]) {
+    if (shouldWarm(item.name)) {
+      warmComponent(item?.meta?.component);
+    }
+
+    const children = item?.children || [];
+    for (const child of children) {
+      if (shouldWarm(child.name)) {
+        warmComponent(child?.meta?.component);
+      }
+    }
+  }
+}

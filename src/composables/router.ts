@@ -9,6 +9,15 @@ import { router as globalRouter, routeName } from '@/router';
 export function useRouterPush(inSetup = true) {
   const router = inSetup ? useRouter() : globalRouter;
   const route = globalRouter.currentRoute;
+  const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
+  const isPerfDebug = isAndroidBuild && (import.meta.env.DEV || localStorage.getItem('__android_perf_debug') === '1');
+
+  function markRouterPush(to: RouteLocationRaw) {
+    if (!isPerfDebug || typeof performance === 'undefined') return;
+    performance.mark('router_push_start');
+    const target = typeof to === 'string' ? to : JSON.stringify(to);
+    console.log(`[perf-home] router_push_start -> ${target}`);
+  }
 
   /**
    * 路由跳转
@@ -21,6 +30,7 @@ export function useRouterPush(inSetup = true) {
       window.open(routerData.href, '_blank');
       return Promise.resolve();
     }
+    markRouterPush(to);
     return router.push(to);
   }
 

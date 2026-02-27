@@ -8,6 +8,28 @@
 	opacity: 0;
 }
 
+/* android-fade-fast: Android 设备仅保留轻量透明度过渡，减少掉帧 */
+.android-fade-fast-enter-active,
+.android-fade-fast-leave-active {
+	transition: opacity 0.12s ease-out;
+}
+.android-fade-fast-enter-from,
+.android-fade-fast-leave-to {
+	opacity: 0;
+}
+
+/* Android: 缩短 Naive Drawer 的默认滑入与遮罩淡入时长，改善点击后体感延迟 */
+html.android-build .slide-in-from-right-transition-enter-active {
+	transition: transform 0.16s ease-out !important;
+}
+html.android-build .slide-in-from-right-transition-leave-active {
+	transition: transform 0.1s ease-in !important;
+}
+html.android-build .fade-in-transition-enter-active,
+html.android-build .fade-in-transition-leave-active {
+	transition-duration: 0.12s !important;
+}
+
 /* fade-slide */
 .fade-slide-leave-active,
 .fade-slide-enter-active {

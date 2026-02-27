@@ -52,9 +52,7 @@
                 </n-gradient-text>
               </h3>
               <div :key="`container-${componentKey}`" class="pt-24px">
-                <!-- Android 低性能设备禁用登录模块切换动画，避免 WebView 掉帧 -->
-                <component v-if="isAndroidBuild" :is="activeModule.component" />
-                <transition v-else name="fade-slide" mode="out-in" appear>
+                <transition :name="isAndroidBuild ? 'android-fade-fast' : 'fade-slide'" mode="out-in" appear>
                   <component :is="activeModule.component" />
                 </transition>
               </div>
