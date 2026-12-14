@@ -40,17 +40,7 @@ export default defineConfig(configEnv => {
       proxy: createViteProxy(isOpenProxy, envConfig)
     },
     optimizeDeps: {
-      include: [
-        '@antv/data-set',
-        '@antv/g2',
-        '@better-scroll/core',
-        'echarts',
-        'swiper',
-        'swiper/vue',
-        'vditor',
-        'wangeditor',
-        'xgplayer'
-      ]
+      include: ['@better-scroll/core', 'echarts']
     },
     build: {
       reportCompressedSize: false,
@@ -60,16 +50,14 @@ export default defineConfig(configEnv => {
       },
       rollupOptions: {
         output: {
-          entryFileNames: `assets/[name].js`,
-          chunkFileNames: `assets/[name].js`,
-          assetFileNames: `assets/[name].[ext]`,
+          entryFileNames: `assets/[name]-[hash].js`,
+          chunkFileNames: `assets/[name]-[hash].js`,
+          assetFileNames: `assets/[name]-[hash].[ext]`,
           // 基于依赖库进行手动拆包，优化首屏与页面切换（不影响业务逻辑）
           manualChunks(id) {
             if (id.includes('node_modules')) {
               if (id.includes('/naive-ui/')) return 'vendor-naive';
               if (id.includes('/echarts/')) return 'vendor-echarts';
-              if (id.includes('/xgplayer')) return 'vendor-xgplayer';
-              if (id.includes('/vditor')) return 'vendor-vditor';
               if (id.includes('/mqtt/')) return 'vendor-mqtt';
               if (id.includes('/vue-router/')) return 'vendor-router';
               if (id.includes('/pinia/')) return 'vendor-pinia';

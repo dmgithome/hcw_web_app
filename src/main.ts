@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import { useMqttStore } from '@/store/mqtt';
 import { updateRequestBaseURL } from '@/service/request';
+import { initOtaOnStartup } from '@/utils/ota';
 import App from './App.vue';
 import AppLoading from './components/common/app-loading.vue';
 import { setupDirectives } from './directives';
@@ -66,6 +67,9 @@ async function setupApp() {
 
   // mount app
   app.mount('#app');
+
+  // 通知原生壳首屏已就绪，并延迟静默检查内网 OTA 热更新（非阻塞）
+  initOtaOnStartup();
 
   // 挂载后不再进行任何后台连通性自检或用户信息预取
 

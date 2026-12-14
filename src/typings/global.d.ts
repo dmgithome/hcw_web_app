@@ -27,3 +27,6 @@ declare namespace Common {
 
 /** 构建时间 */
 declare const PROJECT_BUILD_TIME: string;
+
+/** 应用前端版本号 */
+declare const PROJECT_APP_VERSION: string;

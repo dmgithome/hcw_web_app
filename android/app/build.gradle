@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 // 读取签名配置（优先 android/signing.properties，其次环境变量）
 def keystoreProps = new Properties()
-def keystorePropsFile = rootProject.file('android/signing.properties')
+def keystorePropsFile = rootProject.file('signing.properties')
 if (keystorePropsFile.exists()) {
     keystoreProps.load(new FileInputStream(keystorePropsFile))
 }
@@ -15,8 +15,8 @@ android {
         applicationId "com.hv.cabinet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
+        versionName (System.getenv('APP_VERSION_NAME') ?: '1.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

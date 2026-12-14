@@ -689,6 +689,16 @@ const handleLogout = () => {
   pointer-events: all;
 }
 
+:global(html.android-build) .login-overlay {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:global(html.android-build) .login-method--primary {
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
 .login-overlay__text {
   margin-top: 16px;
   color: #ffffff;

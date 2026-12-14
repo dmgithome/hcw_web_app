@@ -13,9 +13,7 @@
 <script setup lang="ts">
 import { onMounted, ref, reactive, onUnmounted } from 'vue';
 // import {  request } from '@/service/request';//'../request';
-// 引入tracking库
-import '@/assets/tracking/tracking-min.js';
-import '@/assets/tracking/data/face-min.js';
+// tracking 库改为按需动态加载，避免阻塞首屏
 import { useAuthStore } from '@/store';
 const { loginByface } = useAuthStore();
 
@@ -70,7 +68,11 @@ function switchCamera() {
   getCameraStream();
 }
 
-function initializeTracking() {
+async function initializeTracking() {
+  if (typeof (window as any).tracking === 'undefined') {
+    await import('@/assets/tracking/tracking-min.js');
+    await import('@/assets/tracking/data/face-min.js');
+  }
   const tracker = new tracking.ObjectTracker(['face']);
   tracker.setInitialScale(4);
   tracker.setStepSize(2);

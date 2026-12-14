@@ -24,7 +24,9 @@
 
       <div class="flex-1 flex items-center justify-end gap-4">
         <TopStatusBar />
-        <n-text :class="textClass" style="font-size: 18px">{{ currentTime }}</n-text>
+        <n-text :class="textClass" style="font-size: 18px; font-variant-numeric: tabular-nums; min-width: 188px; text-align: right">
+          {{ currentTime }}
+        </n-text>
       </div>
     </n-layout-header>
   </dark-mode-container>
@@ -53,7 +55,7 @@ const theme = useThemeStore();
 const auth = useAuthStore();
 const { iconRender } = useIconRender();
 
-const currentTime = ref('');
+const currentTime = ref(dayjs().format('YYYY-MM-DD HH:mm:ss'));
 const userRole = ref('管理员');
 // 修改这一行，从 auth store 中获取用户信息
 const userName = computed(() => {
@@ -61,10 +63,14 @@ const userName = computed(() => {
 });
 
 let timer: number | undefined;
-onMounted(() => {
-  timer = window.setInterval(() => {
+const updateClock = () => {
+  if (!document.hidden) {
     currentTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss');
-  }, 1000);
+  }
+};
+onMounted(() => {
+  updateClock();
+  timer = window.setInterval(updateClock, 1000);
 });
 
 onBeforeUnmount(() => {

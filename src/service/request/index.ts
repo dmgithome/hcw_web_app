@@ -65,6 +65,13 @@ export const requestAmis = {
 export const mockRequest = createRequest({ baseURL: '/mock' });
 
 /**
+ * 获取当前生效的后端基址（供内网 OTA 等模块复用）
+ */
+export function getCurrentBaseURL(): string {
+  return currentBaseURL;
+}
+
+/**
  * 更新请求实例的baseURL（保留用于特殊情况）
  */
 export function updateRequestBaseURL(newBaseURL?: string) {

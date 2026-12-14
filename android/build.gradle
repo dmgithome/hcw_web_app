@@ -3,13 +3,18 @@
 buildscript {
     
     repositories {
-        // Fast mirrors first
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/google' }
-        google()
-        mavenCentral()
-        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        if (System.getenv('CI') == 'true') {
+            google()
+            mavenCentral()
+        } else {
+            // Fast mirrors first for local China network
+            maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+            maven { url 'https://maven.aliyun.com/repository/public' }
+            maven { url 'https://maven.aliyun.com/repository/google' }
+            google()
+            mavenCentral()
+            maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        }
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:8.7.2'
@@ -25,12 +30,17 @@ apply from: "variables.gradle"
 
 allprojects {
     repositories {
-        // Fast mirrors first
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/google' }
-        google()
-        mavenCentral()
-        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        if (System.getenv('CI') == 'true') {
+            google()
+            mavenCentral()
+        } else {
+            // Fast mirrors first for local China network
+            maven { url 'https://maven.aliyun.com/repository/public' }
+            maven { url 'https://maven.aliyun.com/repository/google' }
+            google()
+            mavenCentral()
+            maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        }
     }
     // Enforce Java 17 for all Java compile tasks (fix invalid source release: 21)
     tasks.withType(JavaCompile).configureEach {
@@ -43,9 +53,9 @@ task clean(type: Delete) {
     delete rootProject.buildDir
 }
 
-// Force Java 17 in capacitor-android module
+// Force Java 17 in all Capacitor plugin / library subprojects (Capacitor 7 defaults to Java 21)
 subprojects { proj ->
-    if (proj.name == 'capacitor-android' || proj.name == 'capacitor-cordova-android-plugins') {
+    if (proj.name != 'app') {
         proj.afterEvaluate {
             if (proj.hasProperty('android')) {
                 proj.android.buildToolsVersion = "35.0.0"

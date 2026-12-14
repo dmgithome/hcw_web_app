@@ -80,10 +80,17 @@ if (getToken()) {
 // // 注册自定义组件
 // registerCustomComponent();
 
-const lastActivityTime = ref(Date.now());
-let inactivityTimer: NodeJS.Timeout | null = null;
-let backgroundTimer: NodeJS.Timeout | null = null;
+let lastActivityResetTs = 0;
+let inactivityTimer: ReturnType<typeof setTimeout> | null = null;
+let backgroundTimer: ReturnType<typeof setInterval> | null = null;
 let hiddenStartTime = 0;
+
+const clearBackgroundTimer = () => {
+  if (backgroundTimer) {
+    clearInterval(backgroundTimer);
+    backgroundTimer = null;
+  }
+};
 
 // 增强的补偿计时方法
 const checkBackgroundTime = () => {
@@ -92,6 +99,7 @@ const checkBackgroundTime = () => {
     const remaining = (systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800) - elapsed;
 
     if (remaining <= 0) {
+      clearBackgroundTimer();
       auth.resetAuthStore();
     } else {
       console.log(`应用在后台已停留 ${elapsed} 秒，剩余 ${remaining} 秒将自动登出`);
@@ -99,16 +107,14 @@ const checkBackgroundTime = () => {
   }
 };
 
-// 重置活动时间的函数
-const resetActivityTimer = () => {
-  lastActivityTime.value = Date.now();
-  if (inactivityTimer) clearTimeout(inactivityTimer);
-
-  // 更新隐藏状态时间戳
-  if (document.hidden) {
-    hiddenStartTime = Date.now();
-    backgroundTimer = setInterval(checkBackgroundTime, 1000);
+// 重置活动时间的函数（1 秒节流，避免高频 mousemove/touch 反复重建定时器）
+const resetActivityTimer = (force = false) => {
+  const now = Date.now();
+  if (!force && now - lastActivityResetTs < 1000) {
+    return;
   }
+  lastActivityResetTs = now;
+  if (inactivityTimer) clearTimeout(inactivityTimer);
 
   const timeoutSeconds = systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800;
   inactivityTimer = setTimeout(() => {
@@ -116,19 +122,24 @@ const resetActivityTimer = () => {
   }, timeoutSeconds * 1000);
 };
 
+const handleUserActivity = () => {
+  resetActivityTimer(false);
+};
+
 // 可见性变化处理
 const handleVisibilityChange = () => {
   if (document.hidden) {
     hiddenStartTime = Date.now();
+    clearBackgroundTimer();
     backgroundTimer = setInterval(checkBackgroundTime, 1000);
   } else {
-    if (backgroundTimer) clearInterval(backgroundTimer);
+    clearBackgroundTimer();
     // 检查隐藏期间的时间差
     const hiddenDuration = Math.floor((Date.now() - hiddenStartTime) / 1000);
     if (hiddenDuration >= (systemStore.systemSettings?.noOperationExitLoginWaitTime || 1800)) {
       auth.resetAuthStore();
     } else {
-      resetActivityTimer();
+      resetActivityTimer(true);
     }
   }
 };
@@ -138,29 +149,27 @@ onMounted(async () => {
   console.log('开始检测设备状态');
   veinStore.initDevices();
   veinStore.startDetection();
-  // 监听用户活动
-  window.addEventListener('mousemove', resetActivityTimer);
-  window.addEventListener('keydown', resetActivityTimer);
-  window.addEventListener('click', resetActivityTimer);
+  // 监听用户活动（passive + 节流，降低低配设备主线程开销）
+  window.addEventListener('mousemove', handleUserActivity, { passive: true });
+  window.addEventListener('keydown', handleUserActivity, { passive: true });
+  window.addEventListener('click', handleUserActivity, { passive: true });
 
   // 添加移动端触摸事件监听
-  window.addEventListener('touchstart', resetActivityTimer, { passive: true });
-  window.addEventListener('touchend', resetActivityTimer, { passive: true });
+  window.addEventListener('touchstart', handleUserActivity, { passive: true });
+  window.addEventListener('touchend', handleUserActivity, { passive: true });
 
-  // 添加页面可见性检测
-  document.addEventListener('visibilitychange', resetActivityTimer);
-
-  // 修改可见性检测事件监听
+  // 页面可见性检测（仅注册一次，避免定时器重复创建）
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
   // 初始化时检测当前可见状态
   if (document.hidden) {
     hiddenStartTime = Date.now();
+    clearBackgroundTimer();
     backgroundTimer = setInterval(checkBackgroundTime, 1000);
   }
 
   // 初始化计时器
-  resetActivityTimer();
+  resetActivityTimer(true);
 });
 
 // onBeforeUnmount(() => {
@@ -169,9 +178,11 @@ onMounted(async () => {
 // })
 
 onUnmounted(() => {
-  window.removeEventListener('mousemove', resetActivityTimer);
-  window.removeEventListener('keydown', resetActivityTimer);
-  window.removeEventListener('click', resetActivityTimer);
+  window.removeEventListener('mousemove', handleUserActivity);
+  window.removeEventListener('keydown', handleUserActivity);
+  window.removeEventListener('click', handleUserActivity);
+  window.removeEventListener('touchstart', handleUserActivity);
+  window.removeEventListener('touchend', handleUserActivity);
 
   if (inactivityTimer) clearTimeout(inactivityTimer);
   // 清除设备心跳定时器
@@ -179,10 +190,7 @@ onUnmounted(() => {
     clearInterval(checkInterval);
   }
   // 清理后台计时器
-  if (backgroundTimer) {
-    clearInterval(backgroundTimer);
-    backgroundTimer = null;
-  }
+  clearBackgroundTimer();
   document.removeEventListener('visibilitychange', handleVisibilityChange);
 });
 </script>

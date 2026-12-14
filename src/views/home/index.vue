@@ -821,13 +821,11 @@ const handleRecordClick = (index: number) => {
 .android-optimized-home .glass-card {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.28) !important;
-  will-change: transform, opacity;
+  box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.24) !important;
   transition:
-    transform 0.16s ease-out,
-    background-color 0.16s ease-out,
-    border-color 0.16s ease-out,
-    box-shadow 0.16s ease-out;
+    transform 0.14s ease-out,
+    background-color 0.14s ease-out,
+    border-color 0.14s ease-out;
 }
 
 @media (hover: none) {

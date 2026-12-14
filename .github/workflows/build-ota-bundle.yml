@@ -1,0 +1,96 @@
+name: Build Intranet OTA Bundle
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'build/**'
+      - 'package.json'
+      - 'vite.config.ts'
+      - '.env.android'
+      - '.env-config.ts'
+      - 'index.html'
+      - 'scripts/build-ota-bundle.mjs'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '热更新版本号（留空自动生成 <pkgVersion>+YYYYMMDD.<runNumber>）'
+        required: false
+        default: ''
+      min_native_version:
+        description: '要求原生壳最低 versionName'
+        required: false
+        default: '1.0'
+      force:
+        description: '是否强制立即刷新生效'
+        type: boolean
+        required: false
+        default: false
+      notes:
+        description: '更新说明'
+        required: false
+        default: ''
+
+jobs:
+  build-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Resolve OTA version
+        id: ver
+        shell: bash
+        run: |
+          BASE_VER=$(node -p "require('./package.json').version")
+          INPUT_VER="${{ github.event.inputs.version }}"
+          if [ -n "$INPUT_VER" ]; then
+            OTA_VERSION="$INPUT_VER"
+          else
+            DATE_STR=$(date -u +%Y%m%d)
+            OTA_VERSION="${BASE_VER}+${DATE_STR}.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "ota_version=${OTA_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Android web assets and package OTA bundle
+        env:
+          OTA_VERSION: ${{ steps.ver.outputs.ota_version }}
+          OTA_MIN_NATIVE: ${{ github.event.inputs.min_native_version || '1.0' }}
+          OTA_FORCE: ${{ github.event.inputs.force || 'false' }}
+          OTA_NOTES: ${{ github.event.inputs.notes || github.event.head_commit.message }}
+        run: pnpm run build:ota
+
+      - name: Upload OTA bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hcw-web-app-ota-${{ steps.ver.outputs.ota_version }}
+          path: ota-dist/
+          retention-days: 90
+
+      - name: Write summary
+        shell: bash
+        run: |
+          {
+            echo "### 内网热更新包构建完成"
+            echo ""
+            echo "- **版本号**: \`${{ steps.ver.outputs.ota_version }}\`"
+            echo "- **内网部署路径**: \`hcw_yao/public/updates/hcw_web_app/\`（先拷入 \`.zip\`，再覆盖 \`latest.json\`）"
+            echo ""
+            echo '```json'
+            cat ota-dist/latest.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

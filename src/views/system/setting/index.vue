@@ -463,6 +463,58 @@
                 </n-spin>
               </div>
             </n-collapse-item>
+
+            <n-collapse-item title="应用版本与内网热更新" name="ota">
+              <div v-if="expandedNames.includes('ota')" class="px-16 py-4 space-y-3">
+                <div class="flex gap-8">
+                  <n-form-item label="当前前端版本" class="flex-1">
+                    <span class="hint-text">{{ otaStatus.currentVersion }}（构建：{{ buildTime }}）</span>
+                  </n-form-item>
+                  <n-form-item label="原生壳版本" class="flex-1">
+                    <span class="hint-text">
+                      {{ otaStatus.nativeVersion }}（Bundle：{{ otaStatus.currentBundleId }}）
+                    </span>
+                  </n-form-item>
+                </div>
+
+                <div class="flex gap-8">
+                  <n-form-item label="内网更新清单地址" class="flex-1">
+                    <span class="hint-text break-all">{{ otaStatus.manifestUrl || '未配置后端服务器地址' }}</span>
+                  </n-form-item>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <n-button
+                    type="primary"
+                    secondary
+                    :loading="checkingOta"
+                    :disabled="!otaStatus.isNative"
+                    @click="handleCheckOtaUpdate"
+                  >
+                    检查并下载更新
+                  </n-button>
+                  <n-button
+                    v-if="pendingOtaBundleId"
+                    type="success"
+                    @click="handleApplyPendingOta"
+                  >
+                    立即重启生效
+                  </n-button>
+                  <n-button
+                    secondary
+                    :loading="resettingOta"
+                    :disabled="!otaStatus.isNative || otaStatus.currentBundleId === 'builtin'"
+                    @click="handleResetOta"
+                  >
+                    回退内置版本
+                  </n-button>
+                  <span v-if="otaResultText" class="hint-text ml-2">{{ otaResultText }}</span>
+                  <span v-else-if="!otaStatus.isNative" class="hint-text ml-2">
+                    仅在 Android App 中支持热更新
+                  </span>
+                </div>
+              </div>
+            </n-collapse-item>
           </n-collapse>
 
           <!-- 操作按钮 -->
@@ -492,6 +544,13 @@ import { useVeinStore } from '@/store/modules/vein';
 import { useMqttStore } from '@/store/mqtt';
 import type { MqttConfig } from '@/utils/mqtt/configStorage';
 import { sanitizeMqttConfig } from '@/utils/mqtt/configStorage';
+import {
+  applyDownloadedBundle,
+  checkAndApplyOtaUpdate,
+  getOtaStatus,
+  resetToBuiltinBundle,
+  type OtaStatus
+} from '@/utils/ota';
 const message = useMessage();
 const systemStore = useSystemStore(); // 初始化系统状态管理
 const mqttStore = useMqttStore();
@@ -500,6 +559,77 @@ const mqttStore = useMqttStore();
 const loadingSystem = ref(true);
 const loadingMqtt = ref(false);
 const loadingViewFetch = ref(false);
+const checkingOta = ref(false);
+const resettingOta = ref(false);
+const otaResultText = ref('');
+const pendingOtaBundleId = ref('');
+const buildTime = typeof PROJECT_BUILD_TIME === 'string' ? PROJECT_BUILD_TIME : '';
+const otaStatus = ref<OtaStatus>({
+  isNative: false,
+  builtinVersion: typeof PROJECT_APP_VERSION === 'string' ? PROJECT_APP_VERSION : '0.0.0',
+  currentVersion: typeof PROJECT_APP_VERSION === 'string' ? PROJECT_APP_VERSION : '0.0.0',
+  currentBundleId: 'builtin',
+  nativeVersion: 'web',
+  manifestUrl: ''
+});
+
+async function loadOtaStatus() {
+  otaStatus.value = await getOtaStatus();
+}
+
+async function handleCheckOtaUpdate() {
+  checkingOta.value = true;
+  otaResultText.value = '正在检查内网更新...';
+  try {
+    const result = await checkAndApplyOtaUpdate({ applyImmediately: false });
+    otaResultText.value = result.message;
+    await loadOtaStatus();
+    if (result.status === 'downloaded' && result.bundleId) {
+      pendingOtaBundleId.value = result.bundleId;
+      window.$dialog?.info({
+        title: '发现新版本并已下载',
+        content: `${result.manifest?.version || ''} ${result.manifest?.notes ? `\n${result.manifest.notes}` : ''}\n是否立即重新加载生效？`,
+        positiveText: '立即生效',
+        negativeText: '下次重启生效',
+        onPositiveClick: async () => {
+          await applyDownloadedBundle(result.bundleId!);
+        }
+      });
+    } else if (result.status === 'up-to-date') {
+      message.success(result.message);
+    } else if (result.status === 'native-update-required') {
+      message.warning(result.message);
+    } else if (result.status === 'error') {
+      message.error(result.message);
+    }
+  } finally {
+    checkingOta.value = false;
+  }
+}
+
+async function handleApplyPendingOta() {
+  if (!pendingOtaBundleId.value) return;
+  await applyDownloadedBundle(pendingOtaBundleId.value);
+}
+
+async function handleResetOta() {
+  window.$dialog?.warning({
+    title: '回退到内置版本',
+    content: '确认回退到 APK 内置的初始前端版本并重新加载？',
+    positiveText: '确认回退',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      resettingOta.value = true;
+      try {
+        await resetToBuiltinBundle();
+      } catch {
+        message.error('回退内置版本失败');
+      } finally {
+        resettingOta.value = false;
+      }
+    }
+  });
+}
 
 // 折叠面板：默认只展开基础设置，重页面按需挂载
 const expandedNames = ref<string[]>(['basic']);
@@ -779,6 +909,7 @@ watch(
   names => {
     if (names.includes('mqtt')) void loadMqttConfigIntoForm();
     if (names.includes('view-fetch')) void loadViewFetchTime();
+    if (names.includes('ota')) void loadOtaStatus();
   },
   { deep: true }
 );

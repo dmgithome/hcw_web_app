@@ -570,6 +570,11 @@ defineExpose<{
     font-weight: 900; /* 最粗字体确保可见性 */
   }
 
+  :global(html.android-build) .overlay-text {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   /* 超小屏幕边缘效果进一步减弱 */
   .compact-card::before {
     opacity: 0.4; /* 超小屏幕更弱的边缘效果 */

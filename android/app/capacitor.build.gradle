@@ -2,15 +2,18 @@
 
 android {
   compileOptions {
-      sourceCompatibility JavaVersion.VERSION_21
-      targetCompatibility JavaVersion.VERSION_21
+      sourceCompatibility JavaVersion.VERSION_17
+      targetCompatibility JavaVersion.VERSION_17
   }
 }
 
-// Cordova插件变量文件在本项目中不存在，跳过引用以避免构建失败
-// apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
-dependencies {
+if (file("../capacitor-cordova-android-plugins/cordova.variables.gradle").exists()) {
 
+  apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
+
+}
+dependencies {
+    implementation project(':capgo-capacitor-updater')
 
 }
 

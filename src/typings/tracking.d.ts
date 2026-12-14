@@ -19,3 +19,6 @@ declare module 'tracking' {
 
   export function track(element: string | HTMLElement, tracker: ObjectTracker): void;
 }
+
+declare module '@/assets/tracking/tracking-min.js';
+declare module '@/assets/tracking/data/face-min.js';
