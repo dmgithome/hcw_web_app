@@ -24,5 +24,6 @@ const PROJECT_APP_VERSION = JSON.stringify(resolveAppVersion());
 
 export const viteDefine = {
   PROJECT_BUILD_TIME,
-  PROJECT_APP_VERSION
+  PROJECT_APP_VERSION,
+  UPDATE_PUBLIC_KEY: JSON.stringify(process.env.UPDATE_PUBLIC_KEY?.trim() || '')
 };

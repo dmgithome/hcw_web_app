@@ -3,7 +3,7 @@
  * 零外部依赖构建内网 OTA 热更新包：
  * - 将 dist/ 打包为标准 ZIP（根目录直接包含 index.html）
  * - 计算 SHA-256 校验值与字节数
- * - 输出 ota-dist/hcw_web_app-<version>.zip 与 ota-dist/latest.json
+ * - 输出 ota-dist/hcw_web_app-<version>.zip 与 供签名步骤使用的 ota-dist/manifest.json
  *
  * 可选环境变量：
  *   OTA_VERSION          覆盖版本号（默认 package.json 的 version）
@@ -31,6 +31,9 @@ const minNativeVersion = (process.env.OTA_MIN_NATIVE || '1.0').trim();
 const force = String(process.env.OTA_FORCE || '').toLowerCase() === 'true';
 const notes = (process.env.OTA_NOTES || '').trim();
 
+if (!/^v?\d+(?:\.\d+)*(?:\+\d+(?:\.\d+)*)?$/.test(version) || !/^v?\d+(?:\.\d+)*$/.test(minNativeVersion)) {
+  throw new Error('OTA 版本或最低壳版本无效');
+}
 const safeVersionForFile = version.replace(/[^a-zA-Z0-9._+-]/g, '_');
 const zipFileName = `hcw_web_app-${safeVersionForFile}.zip`;
 
@@ -164,7 +167,7 @@ const manifest = {
   publishedAt: new Date().toISOString()
 };
 
-const manifestPath = path.join(outDir, 'latest.json');
+const manifestPath = path.join(outDir, 'manifest.json');
 fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
 console.log(`[build-ota-bundle] Packaged ${files.length} files -> ${zipPath} (${(zipBuffer.length / 1024 / 1024).toFixed(2)} MB)`);

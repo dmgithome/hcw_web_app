@@ -2,17 +2,11 @@ import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { getCurrentBaseURL } from '@/service/request';
 
-export interface OtaManifest {
-  app: string;
-  version: string;
-  file: string;
-  sha256?: string;
-  size?: number;
-  minNativeVersion?: string;
-  force?: boolean;
-  notes?: string;
-  publishedAt?: string;
-}
+import { compareVersions, resolveBundleVersion, verifyManifest } from './ota-policy';
+import type { OtaManifest } from './ota-policy';
+
+export { compareVersions };
+export type { OtaManifest };
 
 export interface OtaStatus {
   isNative: boolean;
@@ -66,39 +60,7 @@ export function getOtaManifestUrl(): string {
 }
 
 function buildBundleUrl(origin: string, file: string): string {
-  if (/^https?:\/\//i.test(file)) {
-    return file;
-  }
-  const cleanFile = file.replace(/^\/+/, '');
-  return `${origin}${OTA_BASE_RELATIVE_PATH}/${cleanFile}`;
-}
-
-/**
- * 轻量语义版本比较：支持 "1.0.2"、"1.0.2+20261211"、"v1.0.2"
- * 返回 >0 表示 a > b，<0 表示 a < b，0 表示相等
- */
-export function compareVersions(a: string, b: string): number {
-  const norm = (v: string) => v.trim().replace(/^v/i, '');
-  const na = norm(a);
-  const nb = norm(b);
-  if (na === nb) return 0;
-
-  const [mainA, buildA = ''] = na.split('+');
-  const [mainB, buildB = ''] = nb.split('+');
-
-  const partsA = mainA.split('.').map(n => Number.parseInt(n, 10) || 0);
-  const partsB = mainB.split('.').map(n => Number.parseInt(n, 10) || 0);
-  const len = Math.max(partsA.length, partsB.length);
-
-  for (let i = 0; i < len; i += 1) {
-    const diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);
-    if (diff !== 0) return diff;
-  }
-
-  if (buildA !== buildB) {
-    return buildA > buildB ? 1 : -1;
-  }
-  return 0;
+  return `${origin}${OTA_BASE_RELATIVE_PATH}/${file}`;
 }
 
 async function fetchManifest(manifestUrl: string): Promise<OtaManifest> {
@@ -115,38 +77,14 @@ async function fetchManifest(manifestUrl: string): Promise<OtaManifest> {
       throw new Error(`HTTP ${response.status}`);
     }
     const parsed = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-    return validateManifest(parsed);
+    return verifyManifest(parsed, UPDATE_PUBLIC_KEY);
   }
 
   const res = await fetch(cacheBustedUrl, { cache: 'no-store' });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
-  return validateManifest(await res.json());
-}
-
-function validateManifest(raw: any): OtaManifest {
-  if (!raw || typeof raw !== 'object') {
-    throw new Error('更新清单格式无效');
-  }
-  if (typeof raw.version !== 'string' || !raw.version.trim()) {
-    throw new Error('更新清单缺少 version 字段');
-  }
-  if (typeof raw.file !== 'string' || !raw.file.trim()) {
-    throw new Error('更新清单缺少 file 字段');
-  }
-  return {
-    app: typeof raw.app === 'string' ? raw.app : 'hcw_web_app',
-    version: raw.version.trim(),
-    file: raw.file.trim(),
-    sha256: typeof raw.sha256 === 'string' && raw.sha256.trim() ? raw.sha256.trim().toLowerCase() : undefined,
-    size: typeof raw.size === 'number' ? raw.size : undefined,
-    minNativeVersion:
-      typeof raw.minNativeVersion === 'string' && raw.minNativeVersion.trim() ? raw.minNativeVersion.trim() : undefined,
-    force: Boolean(raw.force),
-    notes: typeof raw.notes === 'string' ? raw.notes : '',
-    publishedAt: typeof raw.publishedAt === 'string' ? raw.publishedAt : ''
-  };
+  return verifyManifest(await res.json(), UPDATE_PUBLIC_KEY);
 }
 
 /**
@@ -169,23 +107,21 @@ export async function getOtaStatus(): Promise<OtaStatus> {
 
   try {
     const info = await CapacitorUpdater.current();
-    const bundleVersion = info?.bundle?.version;
-    const isBuiltin = !bundleVersion || bundleVersion === 'builtin';
     return {
       isNative: true,
       builtinVersion,
-      currentVersion: isBuiltin ? builtinVersion : bundleVersion,
-      currentBundleId: info?.bundle?.id || 'builtin',
-      nativeVersion: info?.native || '1.0',
+      currentVersion: resolveBundleVersion(info.bundle, builtinVersion),
+      currentBundleId: info.bundle.id,
+      nativeVersion: info.native,
       manifestUrl
     };
   } catch {
     return {
       isNative: true,
       builtinVersion,
-      currentVersion: builtinVersion,
-      currentBundleId: 'builtin',
-      nativeVersion: '1.0',
+      currentVersion: '未知',
+      currentBundleId: '',
+      nativeVersion: '',
       manifestUrl
     };
   }
@@ -211,6 +147,7 @@ export async function checkAndApplyOtaUpdate(options?: { applyImmediately?: bool
 
     try {
       const status = await getOtaStatus();
+      if (!status.currentBundleId || !status.nativeVersion) throw new Error('无法确认已安装版本，已暂停更新');
       const manifest = await fetchManifest(`${origin}${OTA_MANIFEST_RELATIVE_PATH}`);
 
       if (manifest.minNativeVersion && compareVersions(status.nativeVersion, manifest.minNativeVersion) < 0) {
@@ -233,9 +170,12 @@ export async function checkAndApplyOtaUpdate(options?: { applyImmediately?: bool
       const bundle = await CapacitorUpdater.download({
         url: bundleUrl,
         version: manifest.version,
-        ...(manifest.sha256 ? { checksum: manifest.sha256 } : {})
+        checksum: manifest.sha256
       });
 
+      if (bundle.version !== manifest.version || bundle.checksum !== manifest.sha256) {
+        throw new Error('已下载的热更新包与清单不一致');
+      }
       const shouldApplyNow = Boolean(options?.applyImmediately || manifest.force);
       if (shouldApplyNow) {
         await CapacitorUpdater.set({ id: bundle.id });

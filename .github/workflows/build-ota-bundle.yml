@@ -14,10 +14,11 @@ on:
       - '.env-config.ts'
       - 'index.html'
       - 'scripts/build-ota-bundle.mjs'
+      - 'scripts/sign-manifest.mjs'
   workflow_dispatch:
     inputs:
       version:
-        description: '热更新版本号（留空自动生成 <pkgVersion>+YYYYMMDD.<runNumber>）'
+        description: '热更新版本号（留空自动生成 <pkgVersion>+YYYYMMDD.<runId>）'
         required: false
         default: ''
       min_native_version:
@@ -33,6 +34,9 @@ on:
         description: '更新说明'
         required: false
         default: ''
+
+env:
+  UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
 
 jobs:
   build-ota:
@@ -54,16 +58,18 @@ jobs:
 
       - name: Resolve OTA version
         id: ver
+        env:
+          INPUT_VER: ${{ github.event.inputs.version }}
         shell: bash
         run: |
           BASE_VER=$(node -p "require('./package.json').version")
-          INPUT_VER="${{ github.event.inputs.version }}"
           if [ -n "$INPUT_VER" ]; then
             OTA_VERSION="$INPUT_VER"
           else
             DATE_STR=$(date -u +%Y%m%d)
-            OTA_VERSION="${BASE_VER}+${DATE_STR}.${GITHUB_RUN_NUMBER}"
+            OTA_VERSION="${BASE_VER}+${DATE_STR}.${GITHUB_RUN_ID}"
           fi
+          [[ "$OTA_VERSION" =~ ^v?[0-9]+([.][0-9]+)*([+][0-9]+([.][0-9]+)*)?$ ]] || exit 1
           echo "ota_version=${OTA_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build Android web assets and package OTA bundle
@@ -72,7 +78,14 @@ jobs:
           OTA_MIN_NATIVE: ${{ github.event.inputs.min_native_version || '1.0' }}
           OTA_FORCE: ${{ github.event.inputs.force || 'false' }}
           OTA_NOTES: ${{ github.event.inputs.notes || github.event.head_commit.message }}
-        run: pnpm run build:ota
+        run: |
+          pnpm run build:android
+          node scripts/build-ota-bundle.mjs
+
+      - name: Sign OTA manifest
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/sign-manifest.mjs ota-dist/manifest.json ota-dist/latest.json
 
       - name: Upload OTA bundle artifact
         uses: actions/upload-artifact@v4

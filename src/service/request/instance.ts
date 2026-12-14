@@ -127,7 +127,9 @@ export default class CustomAxiosInstance {
           const backend = response.data;
           const { codeKey, successCode } = this.backendConfig;
 
-          if (backend[codeKey] === successCode) {
+          // 仅逐标签入库接口定义了 207 部分成功，交给业务层校验完整回执。
+          const partialInbound = config.url?.endsWith('/stock/hasOrderInbound/v2') && backend[codeKey] === 207;
+          if (backend[codeKey] === successCode || partialInbound) {
             if (backend?.msg && backend?.doNotDisplayToast === 0) {
               console.log('使用到amis库');
 

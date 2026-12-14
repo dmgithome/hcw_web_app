@@ -157,6 +157,7 @@ import { ref, computed, h, onMounted, onUnmounted, watch, onActivated, onDeactiv
 import { NDataTable, NButton, useMessage, useDialog } from 'naive-ui';
 import { debounce } from 'lodash';
 import dayjs from 'dayjs';
+import { inboundSummary } from '@/service/api/inbound-receipt';
 import { useMqttStore, useSystemStore, useDeviceStore, useAuthStore } from '@/store';
 import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import TablePaginate from '@/components/common/table-paginate.vue';
@@ -794,18 +795,21 @@ const handleConfirm = async () => {
       message.warning('请选择要上架的耗材');
       return;
     }
-    const { data, error } = await hasOrderInboundApi(params);
-    if (error) {
-      return;
+    const receipt = await hasOrderInboundApi(params);
+    const accepted = new Set(receipt.accepted);
+    tableData.value = tableData.value.filter(item => !accepted.has(item.rfid));
+    EPCList.value = EPCList.value.filter(tag => !accepted.has(tag));
+    for (const cabinet of Object.values(inStockCabinet.value)) {
+      cabinet.RFID = cabinet.RFID.filter(tag => !accepted.has(tag));
     }
-    message.success(`${data}`);
-    // 清空数据
-    tableData.value = [];
-    inStockCabinet.value = {};
-    EPCList.value = [];
-    currentCount.value = 0;
-    showModal.value = false;
-    pagination.value.totalItems = 0;
+    if (receipt.rejected.length) message.warning(inboundSummary(receipt), { duration: 10000 });
+    else message.success(inboundSummary(receipt));
+    if (!tableData.value.length && !pendingEPCs.value.size) {
+      inStockCabinet.value = {};
+      currentCount.value = 0;
+      showModal.value = false;
+    }
+    pagination.value.totalItems = tableData.value.length;
     pagination.value.currentPage = 1;
   } catch (e: any) {
     message.error(`上架失败：${e.message}`);
@@ -886,6 +890,7 @@ onUnmounted(() => {
 
 // 顶部“确认上架”按钮回调（复用现有提交函数）
 const handleParentConfirm = () => {
+  if (isSubmitting.value) return;
   isSubmitting.value = true;
   Promise.resolve(handleConfirm())
     .catch(() => {})

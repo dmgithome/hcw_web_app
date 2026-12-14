@@ -1,3 +1,4 @@
+import { parseInboundReceipt } from './inbound-receipt';
 // adapter 已移除，暂不使用
 import type {
   ApiWarehousingOrder,
@@ -23,8 +24,10 @@ export const hasOrderInboundApi = async (params: {
   target_location_id: string; // 入库目标位置
   bindingId?: number | null; // 选中的SPD仓库（SmartCabinetBinding.id）
 }) => {
-  const data = await request.post<string>('/api/stock/hasOrderInbound', params);
-  return data;
+  const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+  const result = await request.post('/api/stock/hasOrderInbound/v2', { ...params, request_id: requestId });
+  if (result.error) throw new Error(result.error.msg || '入库未确认，请核对库存');
+  return parseInboundReceipt(result, requestId, params.items.map(item => item.rfid));
 };
 
 // 根据货柜IP调用盘点接口（逐IP触发定时盘点）

@@ -242,6 +242,7 @@
 import { ref, onMounted, onUnmounted, computed, onActivated, onDeactivated } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
 import dayjs from 'dayjs';
+import { inboundSummary } from '@/service/api/inbound-receipt';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
 import {
@@ -406,6 +407,18 @@ function toggleOrderSelection(orderNo: string, checked: boolean) {
 }
 
 async function confirmShelving() {
+  if (isSubmitting.value) return;
+  isSubmitting.value = true;
+  try {
+    await submitSelectedOrders();
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '入库未确认，请核对库存');
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function submitSelectedOrders() {
   // 检查是否有勾选的订单
   if (selectedOrders.value.size === 0) {
     message.error('请至少勾选一个订单进行上架');
@@ -555,11 +568,7 @@ async function confirmShelving() {
     } as ManagementSingle.Consumable;
   });
 
-  const {
-    data,
-    error,
-    message: msg
-  } = await hasOrderInboundApi({
+  const receipt = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
     type: 'hasOrder',
     timestamp: dayjs().format('YYYY-MM-DD HH:mm:ss'),
@@ -568,23 +577,23 @@ async function confirmShelving() {
     bindingId: selectedBindingId.value
   });
 
-  if (error) return;
-
-  if (data) {
-    message.success(`${msg}`);
-    // 仅清空已提交的数据
-    validEntries.forEach(([orderNo]) => {
+  const accepted = new Set(receipt.accepted);
+  for (const [orderNo, data] of validEntries) {
+    const remaining = data.list.filter(item => !accepted.has(item.rfid));
+    data.orderNumber -= data.list.length - remaining.length;
+    data.list = remaining;
+    if (!remaining.length) {
       delete inboundData.value[orderNo];
-      selectedOrders.value.delete(orderNo);  // 清空已提交订单的勾选状态
-    });
-
-    // 其他清理逻辑保持不变
+      selectedOrders.value.delete(orderNo);
+    }
+  }
+  EPCList.value = EPCList.value.filter(tag => !accepted.has(tag));
+  if (!dialogHasData.value) {
     cabinet.value.number = 0;
     cabinet.value.cabinetlist = [];
-    orders.value = [];
-    EPCList.value = [];
   }
-
+  if (receipt.rejected.length) message.warning(inboundSummary(receipt), { duration: 10000 });
+  else message.success(inboundSummary(receipt));
   await fetchOrders();
 }
 
@@ -608,15 +617,23 @@ function handleGoToRecords() {
 
 // 获取待上架订单数据
 async function fetchOrders() {
-  const { data, error } = await getWarehousingOrderApi();
+  const { data, error } = await getWarehousingOrderApi('Get');
   // 确保数据结构正确
   if (error) {
     console.log(error);
-    orders.value = [];
     return;
   }
 
   orders.value = data || [];
+  for (const order of orders.value) {
+    const scanned = inboundData.value[order.orderNo];
+    if (!scanned) continue;
+    scanned.orderNumber = getOrderPendingCount(order);
+    const tags = new Set(scanned.list.map(item => item.rfid));
+    for (const child of order.children) {
+      for (const item of child.children) if (tags.has(item.rfid)) item.isShelfed = true;
+    }
+  }
   // 创建RFID到耗材的映射加速查找
   rfidMap.value = new Map(
     orders.value!.flatMap((order: ApiWarehousingOrder.Datum) =>
@@ -664,7 +681,7 @@ function handleTagData(tagData: any) {
 
     if (!inboundData.value[order.orderNo]) {
       inboundData.value[order.orderNo] = {
-        orderNumber: order.number,
+        orderNumber: getOrderPendingCount(order),
         list: []
       };
     }
