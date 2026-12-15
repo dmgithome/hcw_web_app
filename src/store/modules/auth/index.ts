@@ -87,7 +87,10 @@ export const useAuthStore = defineStore('auth-store', {
         networkStore.markOffline('request-timeout');
         return;
       }
-      if (error.type === 'http' && [500, 502, 503, 504].includes(codeNumber)) {
+      if (
+        error.code === 'SERVER_UNREACHABLE' ||
+        (['http', 'axios'].includes(error.type) && [500, 502, 503, 504].includes(codeNumber))
+      ) {
         networkStore.markOffline('server');
         return;
       }
@@ -118,16 +121,11 @@ export const useAuthStore = defineStore('auth-store', {
       );
     },
     guardOffline(): boolean {
-      const networkStore = useNetworkStore();
-      if (networkStore.isOffline) {
-        const reason = networkStore.reason;
-        const message =
-          NETWORK_PROMPT.guardMessage[reason as keyof typeof NETWORK_PROMPT.guardMessage] ||
-          NETWORK_PROMPT.guardMessage.unknown;
-        window.$message?.error?.(message);
-        return true;
-      }
-      return false;
+      // 服务器重启不会触发浏览器 online 事件。设备有网时允许本次新操作直接交给后端验证。
+      if (window.navigator.onLine) return false;
+      useNetworkStore().markOffline('browser');
+      window.$message?.error?.(NETWORK_PROMPT.guardMessage.browser);
+      return true;
     },
     /** 重置auth状态 */
     resetAuthStore(options: ResetAuthStoreOptions = { redirectToLogin: true }, type?: string) {
@@ -422,7 +420,7 @@ export const useAuthStore = defineStore('auth-store', {
         const { data, error } = await faceLogin({ image: faceImg });
         if (error) {
           this.handleConnectivityOnFailure(error);
-          speakText('用户不存在');
+          if (!useNetworkStore().isOffline) speakText('用户不存在');
           return false;
         }
         if (data) {
@@ -487,7 +485,7 @@ export const useAuthStore = defineStore('auth-store', {
         const { data, error } = await nfcLogin({ IP, cardNumber });
         if (error) {
           this.handleConnectivityOnFailure(error);
-          speakText('nfc:用户不存在');
+          if (!useNetworkStore().isOffline) speakText('nfc:用户不存在');
           return false;
         }
         if (data) {

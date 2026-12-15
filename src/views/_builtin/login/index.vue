@@ -59,7 +59,6 @@
             </main>
           </div>
 
-          <!-- 贴合登录卡底部的内联提示文本（不占高度、无按钮） -->
           <div v-if="showConnectivityBanner" class="connectivity-inline">
             <div class="inline-lines">
               <div class="inline-title banner-title">
@@ -68,6 +67,9 @@
               </div>
               <div class="inline-desc banner-desc">{{ bannerCopy.description }}</div>
             </div>
+            <n-button size="small" secondary type="warning" :loading="networkStore.retrying" @click="handleRetry">
+              {{ NETWORK_PROMPT.toastActions.retry }}
+            </n-button>
           </div>
         </div>
       </div>
@@ -164,7 +166,7 @@
         </div>
       </div>
       <!-- 服务地址配置弹窗（仅手动打开，不自动） -->
-      <ServerSettings v-model:visible="showServerSettings" />
+      <ServerSettings v-model:visible="showServerSettings" @saved="handleRetry" />
     </div>
   </div>
 </template>
@@ -173,6 +175,7 @@
 import { computed, ref, onMounted, watch, onBeforeUnmount } from 'vue';
 import type { Component } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useDocumentVisibility } from '@vueuse/core';
 import { loginModuleLabels } from '@/constants';
 import { useAuthStore, useThemeStore } from '@/store';
 import { getColorPalette, mixColor } from '@/utils';
@@ -184,6 +187,7 @@ import { $t } from '@/locales';
 import TopStatusBar from '@/components/common/top-status-bar.vue';
 import { PwdLogin, ResetPwd, FaceLogin, FingerprintLogin, FingermarkLogin, NFCLogin } from './components';
 import ServerSettings from './components/ServerSettings.vue';
+import { useLoginRecovery } from './use-login-recovery';
 const router = useRouter();
 
 interface Props {
@@ -196,12 +200,10 @@ const props = defineProps<Props>();
 const theme = useThemeStore();
 const authStore = useAuthStore();
 const networkStore = useNetworkStore();
-const retrying = computed(() => networkStore.retrying);
+const handleRetry = useLoginRecovery(networkStore, useDocumentVisibility());
 const bootLoading = ref(false);
-const overlayVisible = computed(() => authStore.loginLoading || retrying.value || bootLoading.value);
-const overlayText = computed(() =>
-  authStore.loginLoading ? '正在登录，请稍候…' : retrying.value || bootLoading.value ? NETWORK_PROMPT.retrying : ''
-);
+const overlayVisible = computed(() => authStore.loginLoading || bootLoading.value);
+const overlayText = computed(() => (authStore.loginLoading ? '正在登录，请稍候…' : NETWORK_PROMPT.retrying));
 const isAndroidBuild = import.meta.env.MODE === 'android' || import.meta.env.VITE_SERVICE_ENV === 'android';
 
 type OfflineReason = 'browser' | 'request-timeout' | 'manual' | 'server' | 'unknown';
@@ -229,7 +231,7 @@ const bannerCopy = computed(
     NETWORK_PROMPT.failure[statusKey.value as 'network-offline' | 'server-unreachable' | 'timeout'] ||
     NETWORK_PROMPT.failure.unknown
 );
-const lastCheckedAt = ref<number | null>(null);
+const lastCheckedAt = computed(() => networkStore.lastChangeAt);
 function formatTime(ts: number | null) {
   if (!ts) return '';
   const d = new Date(ts);
@@ -305,14 +307,6 @@ const speakText = () => {
   synth.speak(utterance);
 };
 
-const handleRetry = async () => {
-  try {
-    await networkStore.retryConnectivity();
-  } finally {
-    lastCheckedAt.value = Date.now();
-  }
-};
-
 // 处理登录模块点击事件
 const systemStore = useSystemStore();
 const veinStore = useVeinStore();
@@ -350,33 +344,17 @@ function syncLoginMethods() {
   enabledLoginMethods.value = Array.from(defaults);
 }
 
-// 取消自动探测与自动弹窗：提示区仅在登录页内呈现，由手动“重试”触发
-
 onMounted(async () => {
-  // 方案B：首次进入登录页做一次性连通性检测（5s 限时），遮罩展示，不弹 Toast
-  // 避免与路由守卫重叠：守卫已跳过登录页场景的系统设置拉取
+  syncLoginMethods();
+  window.addEventListener('face-login-cleanup-complete', handleFaceLoginCleanupComplete);
+  window.addEventListener('face-login-final-cleanup', handleFaceLoginFinalCleanup);
   bootLoading.value = true;
   try {
     await networkStore.retryConnectivity(undefined, 5000);
   } finally {
-    lastCheckedAt.value = Date.now();
     bootLoading.value = false;
   }
-  // 同步登录方式配置，若无配置则展示全部方式
-  syncLoginMethods();
-  // 监听人脸登录组件的清理完成事件
-  window.addEventListener('face-login-cleanup-complete', handleFaceLoginCleanupComplete);
-  window.addEventListener('face-login-final-cleanup', handleFaceLoginFinalCleanup);
 });
-
-// 联动：当全局网络状态变为“离线/超时/不可达”或原因变化时，更新时间戳，便于提示栏展示“最后检测时间”
-watch(
-  () => [networkStore.isOffline, networkStore.reason, networkStore.lastChangeAt],
-  () => {
-    lastCheckedAt.value = networkStore.lastChangeAt ?? Date.now();
-  },
-  { immediate: false }
-);
 
 // 监听活动模块变化，控制指静脉检测和人脸登录资源清理
 watch(
@@ -556,12 +534,15 @@ const handleLogout = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  pointer-events: none; /* 不阻塞点击 */
+  gap: 12px;
+  pointer-events: none;
+}
+
+.connectivity-inline .n-button {
+  pointer-events: auto;
 }
 
 .inline-lines {
-  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 2px;

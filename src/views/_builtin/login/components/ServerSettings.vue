@@ -100,7 +100,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-import { useNetworkStore } from '@/store/modules/network';
+import { probeServer } from '@/store/modules/network/probe';
 import { validateServerAddress } from '@/utils/serverAddress';
 import { getServiceEnvConfig } from '~/.env-config';
 
@@ -117,7 +117,6 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const message = useMessage();
-const networkStore = useNetworkStore();
 
 // 表单数据
 const formData = ref({ serverAddress: '' });
@@ -232,69 +231,13 @@ const testServerConnection = async () => {
 
   testingConnection.value = true;
   try {
-    // 尝试访问多个可能的健康检查接口
-    const baseUrl = formData.value.serverAddress.endsWith('/')
-      ? formData.value.serverAddress.slice(0, -1)
-      : formData.value.serverAddress;
-
-    const testUrls = [
-      `${baseUrl}/api/v1/system/util/version`,
-      `${baseUrl}/api/system/getSystemSettingList`,
-      `${baseUrl}/`
-    ];
-
-    let success = false;
-    let lastError = null;
-
-    for (const testUrl of testUrls) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5秒超时
-
-        const response = await fetch(testUrl, {
-          method: 'GET',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        });
-
-        clearTimeout(timeoutId);
-
-        if (response.ok || response.status === 401 || response.status === 403) {
-          // 200 OK, 401 Unauthorized, 403 Forbidden 都表示服务器可访问
-          success = true;
-          break;
-        }
-      } catch (error) {
-        lastError = error;
-        continue;
-      }
-    }
-
-    if (success) {
-      // 测试成功：更新全局网络状态为 Online，
-      // 以便登录页去除“服务器不可达”提示并允许点击“确认”
-      try {
-        networkStore.markOnline();
-      } catch (_) {
-        // 忽略状态切换异常
-      }
+    // 试填地址尚未保存，不能改变当前登录服务器的在线状态。
+    const status = await probeServer(formData.value.serverAddress.trim(), 5000);
+    if (status === 'online') {
       message.success('服务器连接测试成功！服务器可正常访问');
     } else {
-      console.error('服务器连接测试失败:', lastError);
-      // 测试失败：同步为“服务器不可达/超时”离线状态，便于 UI 呈现
-      try {
-        networkStore.markOffline('server');
-      } catch (_) {}
       message.error('服务器连接测试失败，请检查地址是否正确或服务器是否可访问');
     }
-  } catch (error) {
-    console.error('服务器连接测试失败:', error);
-    try {
-      networkStore.markOffline('server');
-    } catch (_) {}
-    message.error('服务器连接测试失败，请检查地址是否正确或服务器是否可访问');
   } finally {
     testingConnection.value = false;
   }

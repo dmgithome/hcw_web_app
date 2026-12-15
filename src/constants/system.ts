@@ -52,11 +52,11 @@ export const NETWORK_PROMPT = {
     },
     'server-unreachable': {
       title: '服务器不可达',
-      description: '无法连接服务器，请确认地址配置或联系运维人员。'
+      description: '正在自动重试。连接恢复后，请重新刷卡或登录。'
     },
     timeout: {
       title: '连接超时',
-      description: '连接服务器超时，请稍后重试或调整服务器地址。'
+      description: '正在自动重试。连接恢复后，请重新刷卡或登录。'
     },
     unknown: {
       title: '连接异常',

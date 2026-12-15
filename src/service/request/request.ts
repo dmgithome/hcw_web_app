@@ -391,23 +391,7 @@ async function getRequestResponse(params: {
       };
       // 智能离线判定：先快速探测再决定是否标记离线
       try {
-        const probe = await networkStore?.retryConnectivity?.(undefined, 2500);
-        if (probe?.success) {
-          networkStore?.markOnline();
-        } else if (probe) {
-          switch (probe.status) {
-            case 'timeout':
-              networkStore?.markOffline('request-timeout');
-              break;
-            case 'network-offline':
-              networkStore?.markOffline('browser');
-              break;
-            default:
-              networkStore?.markOffline('server');
-          }
-        } else {
-          networkStore?.markOffline(isTimeout ? 'request-timeout' : 'browser');
-        }
+        await networkStore?.retryConnectivity(undefined, 2500);
       } catch (_) {
         networkStore?.markOffline(isTimeout ? 'request-timeout' : 'browser');
       }
@@ -431,28 +415,13 @@ async function getRequestResponse(params: {
     } else {
       res = await instance[method](url, data, finalConfig);
     }
-    networkStore?.markOnline();
+    // Axios 拦截器会把网络错误也作为正常返回值传出，不能据此清除离线状态。
+    if (!res?.error) networkStore?.markOnline();
     return res;
   } catch (error) {
     // 智能离线判定：仅在探测失败时才标记离线
     try {
-      const probe = await networkStore?.retryConnectivity?.(undefined, 2500);
-      if (probe?.success) {
-        networkStore?.markOnline();
-      } else if (probe) {
-        switch (probe.status) {
-          case 'timeout':
-            networkStore?.markOffline('request-timeout');
-            break;
-          case 'network-offline':
-            networkStore?.markOffline('browser');
-            break;
-          default:
-            networkStore?.markOffline('server');
-        }
-      } else {
-        networkStore?.markOffline(window.navigator.onLine ? 'request-timeout' : 'browser');
-      }
+      await networkStore?.retryConnectivity(undefined, 2500);
     } catch (_) {
       networkStore?.markOffline(window.navigator.onLine ? 'request-timeout' : 'browser');
     }
