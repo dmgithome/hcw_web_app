@@ -3,17 +3,11 @@ import path from 'node:path';
 import dayjs from 'dayjs';
 
 function resolveAppVersion(): string {
-  const fromEnv = process.env.OTA_VERSION || process.env.VITE_APP_VERSION;
-  if (fromEnv && fromEnv.trim()) {
-    return fromEnv.trim();
-  }
-  try {
-    const pkgPath = path.resolve(process.cwd(), 'package.json');
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: string };
-    return pkg.version || '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
+  const pkgPath = path.resolve(process.cwd(), 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: string };
+  const version = process.env.OTA_VERSION?.trim() || process.env.VITE_APP_VERSION?.trim() || pkg.version;
+  if (!version || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Web 版本号应为三段数字，例如 0.10.6');
+  return version;
 }
 
 /** 项目构建时间 */
@@ -25,5 +19,6 @@ const PROJECT_APP_VERSION = JSON.stringify(resolveAppVersion());
 export const viteDefine = {
   PROJECT_BUILD_TIME,
   PROJECT_APP_VERSION,
+  PROJECT_RELEASE_NOTES: JSON.stringify(process.env.OTA_NOTES?.trim() || ''),
   UPDATE_PUBLIC_KEY: JSON.stringify(process.env.UPDATE_PUBLIC_KEY?.trim() || '')
 };

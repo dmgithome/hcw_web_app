@@ -5,11 +5,27 @@
 export namespace ApiWarehousingOrder {
   export type Datum = {
     children: DatumChild[];
+    rpNameTo?: string | null;
+    rpCodeTo?: string | null;
     // 待上架总数量
     number: number;
     // 订单名称
     orderNo: string;
     shelfedNumber?: number;
+    pendingNumber?: number;
+    consumedWithoutInboundNumber?: number;
+    consumedWithoutInbound?: ConsumedLine[];
+  };
+
+  export type ConsumedLine = {
+    id: number;
+    code: string;
+    name: string;
+    rfid: string;
+    number: number;
+    consumeLogId: number;
+    consumedAt: string;
+    statusText: string;
   };
 
   export type DatumChild = {
@@ -22,6 +38,9 @@ export namespace ApiWarehousingOrder {
   };
 
   export type ChildChild = {
+    requiresReview?: boolean;
+    reviewReason?: string;
+    unit?: string;
     // 批号
     batch: string;
     // 品牌
@@ -53,6 +72,7 @@ export namespace ManagementSingle {
   // 有单入库耗材信息
   // 有单入库耗材信息
   export type Consumable = {
+    orderNo?: string;
     // 批号，*
     batch: string;
     // 品牌

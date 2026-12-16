@@ -1,5 +1,11 @@
 <template>
   <div class="h-full flex flex-col">
+    <n-alert v-if="pending" type="warning" class="mb-2">
+      {{ pending.timestamp }} 有 {{ pending.items.length }} 个标签待确认，仓库绑定 {{ pending.bindingId }}，
+      目标库位 {{ pending.target_location_id }}，原单 {{ pending.request_id }}。
+      若上次未提交成功，重试会按原内容入库。
+      <n-button :disabled="isSubmitting" @click="recoverInbound">核对并重试原单</n-button>
+    </n-alert>
     <!-- 顶部操作区 -->
     <div class="transparent-card p-4 mb-4 rounded-xl">
       <div class="flex justify-between items-center mb-4">
@@ -71,6 +77,9 @@
             确认上架
           </n-tooltip>
 
+          <n-button v-if="consumedLines.length" type="info" secondary @click="showConsumed = true">
+            未入库已消耗 {{ countUnits(consumedLines) }} 件
+          </n-button>
           <!-- 移除单据按钮（非医生/护士角色可见） -->
           <n-button v-if="canShowExclusion && orders.length > 0" type="warning" @click="showExclusionDialog = true">
             移除单据
@@ -81,7 +90,7 @@
       <div class="flex justify-between items-center">
         <h2 class="text-sm text-white flex-1" style="font-size: 16px">
           上架涉及订单数：{{ orders?.length }}个，上架货柜数：{{ cabinet.number }}个，上架耗材数：{{
-            Object.values(inboundData).reduce((total, item) => total + item.list.length, 0) || 0
+            Object.values(inboundData).reduce((total, item) => total + countUnits(item.list), 0) || 0
           }}个
         </h2>
         <!-- 目标位置选择（扫码自动添加唯一码，不再展示手动输入框） -->
@@ -133,6 +142,9 @@
               <template #header>
                 <span>
                   {{ order.orderNo }}
+                  <span v-if="order.consumedWithoutInboundNumber" class="text-amber-300 ml-2">
+                    未入库已消耗 {{ order.consumedWithoutInboundNumber }} 件
+                  </span>
                   <span v-if="order.rpNameTo" class="text-blue-300 ml-2">[{{ order.rpNameTo }}]</span>
                 </span>
               </template>
@@ -176,7 +188,7 @@
                   <n-collapse accordion>
                     <n-collapse-item v-for="(item, itemIndex) in child.children" :key="itemIndex" :title="item.rfid">
                       <template #header-extra>
-                        <span class="text-blue-400">{{ item.isShelfed === true ? item.number : '' }}</span>
+                        <span class="text-blue-400">{{ item.requiresReview ? '待核对' : item.isShelfed ? item.number : '' }}</span>
                       </template>
                       <div class="grid grid-cols-4 gap-4 p-2 text-gray-200">
                         <div>
@@ -228,6 +240,23 @@
     </n-modal>
     <InventoryLoading v-model:model-value="showModal" :current-count="currentCount" />
 
+    <n-modal v-model:show="showConsumed" preset="card" title="未入库已消耗" style="width: 80vw">
+      <p class="mb-3">以下耗材已从待上架数量中扣除，不计入实上架数量和库存。</p>
+      <div style="max-height: 60vh; overflow: auto">
+        <n-table size="small">
+          <thead>
+            <tr><th>单号</th><th>耗材名称</th><th>子码</th><th>RFID</th><th>数量</th><th>SPD 消耗时间</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="line in consumedLines" :key="line.id">
+              <td>{{ line.orderNo }}</td><td>{{ line.name }}</td><td>{{ line.code }}</td>
+              <td>{{ line.rfid }}</td><td>{{ line.number }}</td><td>{{ line.consumedAt }}</td>
+            </tr>
+          </tbody>
+        </n-table>
+      </div>
+    </n-modal>
+
     <!-- 移除待上架单据弹窗 -->
     <ExclusionDialog
       v-model:visible="showExclusionDialog"
@@ -242,6 +271,9 @@
 import { ref, onMounted, onUnmounted, computed, onActivated, onDeactivated } from 'vue';
 import { NButton, useMessage } from 'naive-ui';
 import dayjs from 'dayjs';
+import type { SavedBatch } from '@/service/api/inbound-pending';
+import type { InboundReceipt } from '@/service/api/inbound-receipt';
+import { readPendingInbound, retryInbound } from '@/service/api/stock';
 import { inboundSummary } from '@/service/api/inbound-receipt';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '@/store';
 import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
@@ -256,6 +288,8 @@ import LocationSelect from '@/components/location/LocationSelect.vue';
 import type { ApiWarehousingOrder, ManagementTakeOrReturn, ManagementSingle } from '@/typings/stock';
 import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import InventoryLoading from '@/components/common/inventory-loading.vue';
+import { completeOrder, countUnits, partitionInbound } from '@/service/api/inbound-units';
+import { registerUpdateBlocker } from '@/utils/update-guard';
 import { normalizeEpc } from '@/utils/epc';
 import ExclusionDialog from './components/ExclusionDialog.vue';
 
@@ -278,7 +312,10 @@ const spdRepositories = ref<Array<{ id: number; rpId: string; rpName: string }>>
 const selectedBindingId = ref<number | null>(null);
 
 // 模拟待上架订单数据
-const orders = ref<Array<any>>([]);
+const orders = ref<ApiWarehousingOrder.Datum[]>([]);
+const showConsumed = ref(false);
+const consumedLines = ref<(ApiWarehousingOrder.ConsumedLine & { orderNo: string })[]>([]);
+const consumedTags = computed(() => new Set(consumedLines.value.map(item => item.rfid)));
 const EPCList = ref<string[]>([]); // 新增EPC列表
 const cabinet = ref<{ number: number; cabinetlist: Array<string> }>({
   number: 0, // 货柜数
@@ -309,7 +346,35 @@ const {
   }
 });
 const isSubmitting = ref(false);
+const pending = ref<SavedBatch>();
+async function refreshPending() {
+  const actor = Number(authStore.userInfo.userId);
+  pending.value = undefined;
+  if (!actor) return;
+  try {
+    const saved = await readPendingInbound(actor, 'hasOrder');
+    if (actor === Number(authStore.userInfo.userId)) pending.value = saved;
+  } catch {
+    message.error('无法读取入库原单，请核对存储权限');
+  }
+}
+onMounted(refreshPending);
+onActivated(refreshPending);
+async function recoverInbound() {
+  if (!pending.value || isSubmitting.value) return;
+  isSubmitting.value = true;
+  try {
+    const receipt = await retryInbound(Number(authStore.userInfo.userId), 'hasOrder', pending.value.request_id);
+    await applyInboundReceipt(receipt);
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '原单未确认');
+  } finally {
+    isSubmitting.value = false;
+    await refreshPending();
+  }
+}
 const dialogHasData = computed(() => Object.keys(inboundData.value).length > 0);
+onUnmounted(registerUpdateBlocker(() => isInventoryBusy.value || isSubmitting.value || dialogHasData.value));
 const startDisabledReason = computed(() =>
   isInventoryBusy.value
     ? '盘点进行中，请稍后'
@@ -365,28 +430,22 @@ const inputRef = ref<HTMLInputElement>();
 // 统一统计函数：A/B/C = 匹配 / 待上架 / 总数
 function getOrderMatchedCount(order: any): number {
   const data = inboundData.value[order.orderNo];
-  return data ? data.list.length : 0;
+  return data ? countUnits(data.list) : 0;
 }
 
 function getOrderPendingCount(order: any): number {
-  const total = Number(order?.number ?? 0) || 0;
-  const completed = Number(order?.shelfedNumber ?? 0) || 0;
-  const pending = total - completed;
-  return pending > 0 ? pending : 0;
+  return countUnits(order.children.flatMap((group: ApiWarehousingOrder.DatumChild) => group.children));
 }
 
 function getChildMatchedCount(order: any, child: any): number {
   const data = inboundData.value[order.orderNo];
   if (!data) return 0;
   // 根据名称分组匹配（与后端按 name 聚合保持一致）
-  return data.list.filter(item => item.name === child.name).length;
+  return countUnits(data.list.filter(item => item.name === child.name));
 }
 
 function getChildPendingCount(child: any): number {
-  const total = Number(child?.number ?? 0) || 0;
-  const completed = Number(child?.shelfedNumber ?? 0) || 0;
-  const pending = total - completed;
-  return pending > 0 ? pending : 0;
+  return countUnits(child.children);
 }
 
 function handleSelectedOrder(order: ApiWarehousingOrder.Datum) {
@@ -410,11 +469,13 @@ async function confirmShelving() {
   if (isSubmitting.value) return;
   isSubmitting.value = true;
   try {
+    if (pending.value) return message.warning("请先核对并重试原单");
     await submitSelectedOrders();
   } catch (error) {
     message.error(error instanceof Error ? error.message : '入库未确认，请核对库存');
   } finally {
     isSubmitting.value = false;
+    await refreshPending();
   }
 }
 
@@ -425,7 +486,7 @@ async function submitSelectedOrders() {
     return;
   }
 
-  const pendingOrders: string[] = [];
+  const pendingOrders = [...selectedOrders.value].filter(no => !inboundData.value[no]);
 
   // 过滤：只处理勾选的订单，且必须是整单完成（仅允许整单入库）
   const validEntries = Object.entries(inboundData.value).filter(([orderNo, data]) => {
@@ -434,7 +495,8 @@ async function submitSelectedOrders() {
       return false;
     }
     // 检查订单是否完成（整单）
-    const isValid = data.list.length >= data.orderNumber;
+    const order = orders.value.find(row => row.orderNo === orderNo);
+    const isValid = order && completeOrder(order.children.flatMap(group => group.children), data.list);
     if (!isValid) {
       pendingOrders.push(orderNo);
     }
@@ -457,7 +519,7 @@ async function submitSelectedOrders() {
     return;
   }
 
-  const allItems = validEntries.flatMap(([_orderNo, data]) => data.list);
+  const allItems = validEntries.flatMap(([orderNo, data]) => data.list.map(item => ({ ...item, orderNo })));
 
   // 提交前：像无单入库一样，直接基于 SPD 返回数据封装明细
   // 1) 收集本次提交的 RFID 与对应的 cabinetID
@@ -466,7 +528,7 @@ async function submitSelectedOrders() {
     message.error('没有可提交的耗材');
     return;
   }
-  const cabinetByRfid = new Map<string, number>(allItems.map(i => [i.rfid, i.cabinetID]));
+  if (rfids.length !== allItems.length) throw new Error('订单存在重复或空标签，请核对来源单');
 
   // 2) 批量校验库存状态：仅允许 notInStock 入库
   const { data: stockData } = await getConsumeOrReturnConsumablesByBarcodeApi({
@@ -546,27 +608,7 @@ async function submitSelectedOrders() {
   }
 
   // 3) 构造精简版明细，仅提交识别所需字段，其余字段统一由后端字典/SPD 补齐
-  const itemsForSubmit: ManagementSingle.Consumable[] = rfids.map(rfid => {
-    const cabinetID = cabinetByRfid.get(rfid) || 0;
-    // 在待上架结构中查找该 RFID 对应的明细，便于携带批号/日期等基础信息
-    const matched = Object.values(inboundData.value).flatMap(d => d.list).find(it => it.rfid === rfid);
-    return {
-      rfid,
-      cabinetID,
-      code: matched?.code ?? '',
-      batch: matched?.batch ?? '',
-      productionDate: matched?.productionDate ?? null,
-      expiryDate: matched?.expiryDate ?? null,
-      number: 1,
-      // 其余字段（名称/规格/厂家/品牌/单位/价格）统一在后端补齐
-      name: matched?.name ?? '',
-      spec: matched?.spec ?? '',
-      brand: null,
-      manufacturer: null,
-      unit: null,
-      price: null
-    } as ManagementSingle.Consumable;
-  });
+  const itemsForSubmit = allItems.map(item => ({ ...item, cabinetID: item.cabinetID || 0 }));
 
   const receipt = await hasOrderInboundApi({
     userID: Number(authStore.userInfo.userId),
@@ -577,10 +619,15 @@ async function submitSelectedOrders() {
     bindingId: selectedBindingId.value
   });
 
+  await applyInboundReceipt(receipt);
+}
+
+async function applyInboundReceipt(receipt: InboundReceipt) {
   const accepted = new Set(receipt.accepted);
-  for (const [orderNo, data] of validEntries) {
+  for (const [orderNo, data] of Object.entries(inboundData.value)) {
+    if (!data.list.some(item => accepted.has(item.rfid))) continue;
     const remaining = data.list.filter(item => !accepted.has(item.rfid));
-    data.orderNumber -= data.list.length - remaining.length;
+    data.orderNumber -= countUnits(data.list.filter(item => accepted.has(item.rfid)));
     data.list = remaining;
     if (!remaining.length) {
       delete inboundData.value[orderNo];
@@ -624,7 +671,16 @@ async function fetchOrders() {
     return;
   }
 
-  orders.value = data || [];
+  const { active, consumed } = partitionInbound(data || []);
+  orders.value = active;
+  consumedLines.value = consumed;
+  // 这里只剔除本次扫描中已核销的标签，绝不改写已经发送的原单。
+  for (const [orderNo, scanned] of Object.entries(inboundData.value)) {
+    const remaining = scanned.list.filter(item => !consumedTags.value.has(item.rfid));
+    if (remaining.length === scanned.list.length) continue;
+    if (remaining.length) scanned.list = remaining;
+    else delete inboundData.value[orderNo];
+  }
   for (const order of orders.value) {
     const scanned = inboundData.value[order.orderNo];
     if (!scanned) continue;
@@ -645,10 +701,18 @@ async function fetchOrders() {
 }
 // 处理标签数据
 function handleTagData(tagData: any) {
+  if (consumedTags.value.has(tagData.EPC)) {
+    message.warning('该标签未入库已消耗，已核销，无需上架');
+    return;
+  }
   const matched = rfidMap.value.get(tagData.EPC);
 
   if (matched) {
-    const { order, child, item } = matched;
+    const { order, item } = matched;
+    if (item.requiresReview || !Number.isSafeInteger(Number(item.number)) || Number(item.number) <= 0) {
+      message.warning(item.reviewReason || '待办件数无效，请先核对');
+      return;
+    }
 
     // 已经标记入库的耗材再次被读到时，不再重复计数，避免跨轮盘点重复累加
     if (item.isShelfed) {
@@ -674,8 +738,9 @@ function handleTagData(tagData: any) {
       manufacturer: item.manufacturer,
       productionDate: item.productionDate,
       expiryDate: item.expiryDate,
-      number: 1, // 每个EPC对应1个耗材
-      unit: null,
+      number: Number(item.number),
+      orderNo: order.orderNo,
+      unit: item.unit || null,
       price: null
     };
 

@@ -18,18 +18,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '热更新版本号（留空自动生成 <pkgVersion>+YYYYMMDD.<runId>）'
+        description: 'Web 版本号（例如 0.10.6，留空使用 package.json 的 version）'
         required: false
         default: ''
       min_native_version:
         description: '要求原生壳最低 versionName'
         required: false
         default: '1.0'
-      force:
-        description: '是否强制立即刷新生效'
-        type: boolean
-        required: false
-        default: false
       notes:
         description: '更新说明'
         required: false
@@ -62,21 +57,17 @@ jobs:
           INPUT_VER: ${{ github.event.inputs.version }}
         shell: bash
         run: |
-          BASE_VER=$(node -p "require('./package.json').version")
-          if [ -n "$INPUT_VER" ]; then
-            OTA_VERSION="$INPUT_VER"
-          else
-            DATE_STR=$(date -u +%Y%m%d)
-            OTA_VERSION="${BASE_VER}+${DATE_STR}.${GITHUB_RUN_ID}"
+          OTA_VERSION="$INPUT_VER"
+          if [ -z "$OTA_VERSION" ]; then
+            OTA_VERSION=$(node -p "require('./package.json').version")
           fi
-          [[ "$OTA_VERSION" =~ ^v?[0-9]+([.][0-9]+)*([+][0-9]+([.][0-9]+)*)?$ ]] || exit 1
+          [[ "$OTA_VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "Web 版本号应为三段数字"; exit 1; }
           echo "ota_version=${OTA_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build Android web assets and package OTA bundle
         env:
           OTA_VERSION: ${{ steps.ver.outputs.ota_version }}
           OTA_MIN_NATIVE: ${{ github.event.inputs.min_native_version || '1.0' }}
-          OTA_FORCE: ${{ github.event.inputs.force || 'false' }}
           OTA_NOTES: ${{ github.event.inputs.notes || github.event.head_commit.message }}
         run: |
           pnpm run build:android

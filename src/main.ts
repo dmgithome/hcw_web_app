@@ -68,9 +68,6 @@ async function setupApp() {
   // mount app
   app.mount('#app');
 
-  // 通知原生壳首屏已就绪，并延迟静默检查内网 OTA 热更新（非阻塞）
-  initOtaOnStartup();
-
   // 挂载后不再进行任何后台连通性自检或用户信息预取
 
   // 初始化MQTT
@@ -90,6 +87,8 @@ async function setupApp() {
 
   // 将MQTT store暴露到window对象，用于异常恢复
   (window as any).mqttStore = mqttStore;
+  // 新装壳允许尚未配置 MQTT。有配置时须先完成本地订阅初始化，断网不影响就绪确认。
+  initOtaOnStartup();
 }
 
 setupApp();

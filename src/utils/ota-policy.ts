@@ -64,6 +64,8 @@ export async function verifyManifest(envelope: { payload: string; signature: str
   const raw = JSON.parse(envelope.payload);
   if (
     raw?.app !== 'hcw_web_app' || typeof raw.version !== 'string' ||
+    (raw.notes != null && typeof raw.notes !== 'string') ||
+    (raw.publishedAt != null && typeof raw.publishedAt !== 'string') ||
     !/^v?\d+(?:\.\d+)*(?:\+\d+(?:\.\d+)*)?$/.test(raw.version) ||
     typeof raw.file !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._+-]*\.zip$/.test(raw.file) ||
     typeof raw.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(raw.sha256) ||
@@ -77,4 +79,18 @@ export function resolveBundleVersion(bundle: { id: string; version: string }, bu
   if (bundle.id === 'builtin') return builtinVersion;
   if (!bundle.id || !bundle.version) throw new Error('无法确认当前热更新版本');
   return bundle.version;
+}
+
+/** 操作以用户看过的已签名版本为准，包括更新说明。 */
+export function sameRelease(a: OtaManifest, b: OtaManifest): boolean {
+  const fields: (keyof OtaManifest)[] = [
+    'app', 'version', 'file', 'sha256', 'size', 'minNativeVersion', 'force', 'notes', 'publishedAt'
+  ];
+  return fields.every(key => a[key] === b[key]);
+}
+
+export function classifyUpdate(current: string, native: string, target: OtaManifest) {
+  if (compareVersions(target.version, current) <= 0) return 'current';
+  if (compareVersions(native, target.minNativeVersion || '0') < 0) return 'requires-apk';
+  return 'available';
 }

@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { HEARTBEAT_TIMEOUT_MS, useDriverHeartbeatStore } from '@/store/modules/driver-heartbeat';
 import { debounce } from 'lodash-es';
 import { MQTT_TOPICS } from '~/src/settings/mqttTopic';
 import { useMqttStore, useAuthStore, useDeviceStore, useSystemStore } from '~/src/store';
@@ -16,22 +17,11 @@ const getMessage = () => {
 };
 
 const isDev = import.meta.env.DEV;
-// checkInterval 改为内部变量，提供访问器避免导出可变绑定
-// eslint-disable-next-line import/no-mutable-exports
-let checkInterval: number | null = null;
-export const getCheckInterval = () => checkInterval;
-export const setCheckInterval = (v: number | null) => {
-  // 【修复】设置新值前清理旧定时器，防止多次调用导致定时器泄漏
-  if (checkInterval !== null) {
-    window.clearInterval(checkInterval);
-  }
-  checkInterval = v;
-};
-// 兼容旧代码：按名导出可变绑定
-// eslint-disable-next-line import/no-mutable-exports
-export { checkInterval };
-
-// 新增全局连接监听（挪至文件末定义，避免 use-before-define）
+let stopHeartbeat: (() => void) | undefined;
+export function stopHeartbeatEvent() {
+  stopHeartbeat?.();
+  stopHeartbeat = undefined;
+}
 
 // Move store initializations inside functions NFC
 // 将转换逻辑独立封装，便于单元测试与灰度启停
@@ -143,43 +133,58 @@ export const uninitCabinetAlarm = () => {
 // 监听柜门状态
 // 已删除：initCabinetDoorStatus/uninitCabinetDoorStatus（本设备无开关门能力）
 
-// 订阅设备心跳消息 device/connection/status/#
-// 只要收到该主题下的消息即认定设备在线
+// 一个订阅同时维护登录页的驱动状态和登录后的柜子状态。
 export function initHeartbeatEvent() {
-  const mqttStore = useMqttStore();
-  const deviceStore = useDeviceStore();
+  stopHeartbeatEvent();
+  const mqtt = useMqttStore();
+  const devices = useDeviceStore();
+  const health = useDriverHeartbeatStore();
+  const updating = new Set<string>();
+  const retries = new Map<string, { status: string; after: number }>();
+  let nextLookup = 0;
 
-  // 定时检测：30秒未收到心跳则判定离线
-  setCheckInterval(
-    window.setInterval(() => {
-      const now = Date.now();
-      deviceStore.devices.forEach(device => {
-        if (now - device.lastHeartbeat > 120000) {
-          if (device.status === 'online') {
-            deviceStore.updateDevice({
-              mac: device.macAddress,
-              status: 'offline'
-            });
-          }
-        }
-      });
-    }, 1000)
-  );
-
-  return mqttStore.subscribe(MQTT_TOPICS.DEVICE_STATUS, (payload: any) => {
-    const { ReaderId } = payload;
-    if (!ReaderId) return;
-    if (isDev) console.log('设备心跳 payload', payload);
-
-    const device = deviceStore.getDeviceBymac(ReaderId);
-    if (device) {
-      deviceStore.updateDevice({
-        mac: ReaderId,
-        lastHeartbeat: Date.now(),
-        status: 'online'
-      });
+  function syncCabinets() {
+    health.subscriptionsReady = mqtt.client?.liveSubscriptionsReady() === true;
+    health.tick();
+    // 本机与代理断线时，不能据此把所有柜子写成离线。
+    if (!health.connected || !health.subscriptionsReady) return;
+    if (!devices.devices.length && health.now >= nextLookup) {
+      nextLookup = Infinity;
+      void devices.fetchDevices(true).finally(() => { nextLookup = performance.now() + 60_000; });
     }
+    for (const device of devices.devices) {
+      const mac = device.macAddress;
+      if (!mac || updating.has(mac)) continue;
+      const status = health.view(mac);
+      const received = status.last?.session === health.session ? status.last.wall : undefined;
+      const trackingAge = Math.max(health.wall - device.lastHeartbeat, health.now - (device.trackingSince ?? health.started));
+      if (received === undefined && (!status.expired || trackingAge < HEARTBEAT_TIMEOUT_MS)) continue;
+      const next = status.mqtt ? 'online' : 'offline';
+      const retry = retries.get(mac);
+      if (!retry && device.status === next && (received === undefined || device.lastHeartbeat === received)) continue;
+      if (retry?.status === next && retry.after > health.now) continue;
+      updating.add(mac);
+      // 断网时服务端可能已经提交。恢复后即使本地状态相同，也要用最新状态重新确认。
+      void devices.updateDevice({ mac, status: next, lastHeartbeat: received }, Boolean(retry))
+        .then(saved => {
+          if (saved) retries.delete(mac);
+          else retries.set(mac, { status: next, after: performance.now() + 30_000 });
+        })
+        .finally(() => updating.delete(mac));
+    }
+  }
+  mqtt.subscribe(MQTT_TOPICS.DEVICE_STATUS, (payload, topic) => {
+    if (mqtt.client?.liveSubscriptionsReady() !== true) return;
+    health.subscriptionsReady = true;
+    if (health.receive(payload, topic)) syncCabinets();
   });
+  const check = window.setInterval(syncCabinets, 1000);
+  document.addEventListener('visibilitychange', syncCabinets);
+  stopHeartbeat = () => {
+    window.clearInterval(check);
+    document.removeEventListener('visibilitychange', syncCabinets);
+    mqtt.unsubscribe(MQTT_TOPICS.DEVICE_STATUS);
+  };
 }
 
 // 订阅指静脉识别消息
@@ -263,35 +268,6 @@ export const initMqttConnection = () => {
   initHeartbeatEvent(); // 心跳事件
   initVeinLoginEvent(); // 指静脉登录事件
   initFaceLoginEvent(); // 人脸识别登录事件
-  initDeviceDriverStatusEvent(); // 设备驱动状态
   // 保留连接治理与登录/设备类消息；RFID 标签解析下沉到业务页面
   // 注意：不在此处订阅 MQTT_TOPICS.RFID_TAGS，避免与页面内订阅互相覆盖
 };
-
-// 订阅设备驱动连接状态 device/connection/status/#
-export function initDeviceDriverStatusEvent() {
-  const mqttStore = useMqttStore();
-  const deviceStore = useDeviceStore();
-  // 统一解析 MAC（允许从 topic 或 payload 解析）
-  const parseMacFromTopic = (topic: string) => {
-    // 兼容两种路径：device/connection/<mac> 或 device/connection/status/<mac>
-    const parts = topic.split('/').filter(Boolean);
-    if (parts.length >= 3 && parts[0] === 'device' && parts[1] === 'connection') {
-      // 优先最后一段
-      return parts[parts.length - 1] || '';
-    }
-    return '';
-  };
-  return mqttStore.subscribe(MQTT_TOPICS.DEVICE_STATUS, (payload: any, topic: string) => {
-    if (isDev) console.log('[MQTT][DEVICE_STATUS] recv', topic, payload);
-    const mac = payload?.ReaderId || parseMacFromTopic(topic);
-    if (!mac) return;
-    const ts = typeof payload?.Timestamp === 'number' ? payload.Timestamp : Date.now();
-    deviceStore.updateDeviceDriverStatus(mac, {
-      timestamp: ts,
-      mqtt: payload?.mqtt,
-      mcnfc: payload?.mcnfc,
-      xinlian: payload?.xinlian
-    });
-  });
-}

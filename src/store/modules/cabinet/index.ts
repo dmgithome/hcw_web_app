@@ -1,14 +1,13 @@
 import { defineStore } from 'pinia';
-import dayjs from 'dayjs';
-import { addErrorLogApi, fetchDevicesApi } from '@/service/api'; // 假设已存在设备接口
-import { updateCabinetInfoByID } from '~/src/service/api/deptcabinetgroup';
+import { fetchDevicesApi, reportDeviceStatus } from '@/service/api/cabinet';
 import { useVeinStore } from '../vein';
 
 // 由于不能将命名空间“CabinetManagement”用作值，这里假设 CabinettParams 是一个全局可用的类型，直接引用该类型名
 
 interface ApiDevice extends CabinetManagement.CabinetParams {
   offlineCount: number;
-  lastHeartbeat: number; // 新增最后心跳时间戳
+  lastHeartbeat: number;
+  trackingSince?: number;
   status: 'online' | 'offline'; // 新增状态字段
 }
 
@@ -29,96 +28,59 @@ export const useDeviceStore = defineStore('device', {
     // 货柜登录信息列表
     cabinetLoginInfo: {} as Record<string, CabinetLoginInfo>, // key是MAC 地址
     // 记录那些柜子出发生物/账号登录验证
-    heartbeatDevices: {} as Record<string, ApiDevice>, // 心跳设备存储
-    // 设备驱动状态：按 MAC 聚合 mqtt/mcnfc/芯联的连接与激活状态
-    deviceDriverStatus: {} as Record<
-      string,
-      {
-        lastSeen: number;
-        mqtt?: { connected?: boolean };
-        mcnfc?: { activated?: boolean; connected?: boolean };
-        xinlian?: { activated?: boolean; connected?: boolean };
-      }
-    >
+    heartbeatDevices: {} as Record<string, ApiDevice> // 心跳设备存储
   }),
 
   actions: {
-    // 添加重置设备状态方法
-    // resetDeviceState() {
-    //   this.devices = [];
-    //   this.devicesObj = {};
-    //   this.cabinetLoginInfo = {};
-    //   this.heartbeatDevices = {};
-    // },
-    // 修改fetchDevices时的初始化逻辑
-    async fetchDevices() {
+    // 冷启动停留在登录页时，也需要知道本机读卡器对应的设备 ID。
+    async fetchDevices(heartbeatOnly = false) {
       try {
-        const { data } = await fetchDevicesApi(1);
-        if (data?.length === 0) {
-          window.$message?.info('暂无设备信息');
+        const { data } = await fetchDevicesApi(1, true);
+        if (heartbeatOnly && this.devices.length) return;
+        if (!data?.length) {
+          if (!heartbeatOnly && data) window.$message?.info('暂无设备信息');
           return;
         }
-        console.log('获取设备信息列表成功:', data);
-
-        this.devices = data!.map((d: CabinetManagement.CabinetParams) => ({
+        this.devices = data.map((d: CabinetManagement.CabinetParams) => ({
           ...d,
           offlineCount: 0,
-          lastHeartbeat: Date.now() // 初始化为当前时间
+          lastHeartbeat: Date.now(),
+          trackingSince: performance.now()
         }));
 
-        this.convertArrayToObject(); // 转换数组为对象
+        this.convertArrayToObject();
+        if (heartbeatOnly) return;
 
         // 初始化指静脉设备列表，但不自动启动检测
         const veinStore = useVeinStore();
         veinStore.stopDetection();
         veinStore.initDevices();
       } catch (error) {
-        window.$message?.error(`获取设备信息失败:${error}`);
+        if (!heartbeatOnly) window.$message?.error(`获取设备信息失败:${error}`);
       }
     },
 
-    async updateDevice(updated: Partial<ApiDevice> & { mac: string }) {
-      const index = this.devices.findIndex(d => d.macAddress === updated.mac);
-      if (index === -1) return;
-
-      const originalStatus = this.devices[index].status;
-      const newStatus = updated.status || originalStatus;
-
-      // 状态变更时调用接口
-      if (originalStatus !== newStatus) {
+    async updateDevice(updated: Pick<ApiDevice, 'status'> & { mac: string; lastHeartbeat?: number }, retry = false) {
+      const device = this.devices.find(d => d.macAddress === updated.mac);
+      if (!device) return false;
+      const { id, macAddress } = device;
+      if (retry || device.status !== updated.status) {
         try {
-          await updateCabinetInfoByID({
-            id: this.devices[index].id,
-            status: newStatus
-          });
-
-          // 新增离线状态异常记录
-          if (newStatus === 'offline') {
-            await addErrorLogApi({
-              cabinetID: this.devices[index].id,
-              reason: '设备离线',
-              status: '400',
-              type: 'hardwareCommunicationException',
-              position: this.devices[index].name,
-              datetime: dayjs().format('YYYY-MM-DD HH:mm:ss')
-            });
-          }
+          const { error, data } = await reportDeviceStatus({ id, macAddress, status: updated.status });
+          if (error || data !== true) return false;
         } catch (error) {
           console.error('状态更新接口调用失败:', error);
-          return;
+          return false;
         }
       }
 
-      // 统一维护offlineCount状态
-      const offlineCount = newStatus === 'online' ? 0 : 10;
-
-      this.devices[index] = {
-        ...this.devices[index],
-        ...updated,
-        offlineCount
-      };
-
-      this.convertArrayToObject();
+      // 网络请求期间可能重新拉取过列表，不能按旧下标覆盖其他设备。
+      const current = this.devices.find(d => d.id === id && d.macAddress === macAddress);
+      if (!current) return false;
+      current.status = updated.status;
+      current.offlineCount = updated.status === 'online' ? 0 : 10;
+      if (updated.lastHeartbeat !== undefined) current.lastHeartbeat = updated.lastHeartbeat;
+      return true;
     },
     // 将数组转换为对象，macAddress作为键
     convertArrayToObject() {
@@ -142,29 +104,6 @@ export const useDeviceStore = defineStore('device', {
         macAddress: payload.MacAddress,
         status: actualDevice?.status || 'offline', // 同步实际状态
         lastHeartbeat: Date.now()
-      };
-    },
-    /**
-     * 更新设备驱动状态（由 MQTT device/connection/status/# 上报）
-     * 幂等：按 Timestamp 丢弃旧消息
-     */
-    updateDeviceDriverStatus(
-      mac: string,
-      patch: {
-        timestamp?: number;
-        mqtt?: { connected?: boolean };
-        mcnfc?: { activated?: boolean; connected?: boolean };
-        xinlian?: { activated?: boolean; connected?: boolean };
-      }
-    ) {
-      const current = this.deviceDriverStatus[mac];
-      const ts = patch.timestamp ?? Date.now();
-      if (current && current.lastSeen && ts < current.lastSeen) return; // 丢弃旧消息
-      this.deviceDriverStatus[mac] = {
-        lastSeen: ts,
-        mqtt: { ...(current?.mqtt || {}), ...(patch.mqtt || {}) },
-        mcnfc: { ...(current?.mcnfc || {}), ...(patch.mcnfc || {}) },
-        xinlian: { ...(current?.xinlian || {}), ...(patch.xinlian || {}) }
       };
     }
   },
@@ -208,13 +147,6 @@ export const useDeviceStore = defineStore('device', {
     //
     getCabinetLoginInfo: state => (mac: string) => {
       return state.cabinetLoginInfo[mac];
-    },
-    // 列出设备驱动状态，按最近上报时间倒序
-    listDeviceDriverStatus: state => () =>
-      Object.entries(state.deviceDriverStatus)
-        .map(([mac, status]) => ({ mac, ...status }))
-        .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)),
-    // 按 MAC 获取驱动状态
-    getDeviceDriverStatus: state => (mac: string) => state.deviceDriverStatus[mac]
+    }
   }
 });

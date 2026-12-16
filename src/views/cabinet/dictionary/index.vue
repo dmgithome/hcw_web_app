@@ -216,10 +216,10 @@ const createColumns = (): DataTableColumns<DictionaryTableColumn> => {
     { title: () => createTableHeader('耗材名称'), key: 'name' },
     { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
     { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
-    { title: () => createTableHeader('品牌'), key: 'brand' },
+    { title: () => createTableHeader('品牌'), key: 'brand', render: row => row.brand || '待补' },
     { title: () => createTableHeader('单位'), key: 'unit' },
     { title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' },
-    { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' },
+    { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit', render: row => row.sellPkgUnit || '待补' },
     { title: () => createTableHeader('销售包装含量'), key: 'sellPkgUnitNum' },
     {
       title: () => createTableHeader('字典状态'),

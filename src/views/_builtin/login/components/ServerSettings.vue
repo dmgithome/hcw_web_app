@@ -117,7 +117,6 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const message = useMessage();
-
 // 表单数据
 const formData = ref({ serverAddress: '' });
 
@@ -287,6 +286,8 @@ const handleSave = async () => {
       updateRequestBaseURL(formData.value.serverAddress.trim());
     }
 
+    const { checkForUpdates } = await import('@/utils/ota');
+    void checkForUpdates();
     message.success('服务器设置保存成功！');
     emit('saved');
     emit('update:visible', false);

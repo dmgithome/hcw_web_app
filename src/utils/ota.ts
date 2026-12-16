@@ -1,9 +1,13 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { computed, reactive } from 'vue';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { getCurrentBaseURL } from '@/service/request';
 
-import { compareVersions, resolveBundleVersion, verifyManifest } from './ota-policy';
+import { assertUpdateIdle } from './update-guard';
+import { compareVersions, resolveBundleVersion, verifyManifest, sameRelease, classifyUpdate } from './ota-policy';
 import type { OtaManifest } from './ota-policy';
+
+declare const PROJECT_RELEASE_NOTES: string;
 
 export { compareVersions };
 export type { OtaManifest };
@@ -17,19 +21,12 @@ export interface OtaStatus {
   manifestUrl: string;
 }
 
-export interface OtaCheckResult {
-  status: 'not-native' | 'no-server' | 'up-to-date' | 'native-update-required' | 'downloaded' | 'applied' | 'error';
-  message: string;
-  manifest?: OtaManifest;
-  bundleId?: string;
-}
-
 const OTA_MANIFEST_RELATIVE_PATH = '/updates/hcw_web_app/latest.json';
 const OTA_BASE_RELATIVE_PATH = '/updates/hcw_web_app';
 const STARTUP_CHECK_DELAY_MS = 8000;
 
 let startupInitialized = false;
-let checkInFlight: Promise<OtaCheckResult> | null = null;
+
 
 function isNativePlatform(): boolean {
   try {
@@ -127,120 +124,173 @@ export async function getOtaStatus(): Promise<OtaStatus> {
   }
 }
 
-/**
- * 从内网 hcw_yao 检查并下载热更新包
- * - applyImmediately = false（默认）：调用 next()，下次重启或切后台自动生效，不打断操作
- * - applyImmediately = true：调用 set() 立即重载应用生效
- */
-export async function checkAndApplyOtaUpdate(options?: { applyImmediately?: boolean }): Promise<OtaCheckResult> {
-  if (checkInFlight) return checkInFlight;
+type UpdateState = 'idle' | 'current' | 'available' | 'requires-apk' | 'ready';
+const seenKey = 'hcw.ota.lastViewedVersion';
+const buildVersion = typeof PROJECT_APP_VERSION === 'string' ? PROJECT_APP_VERSION : '0.0.0';
+const installedNotes = typeof PROJECT_RELEASE_NOTES === 'string' ? PROJECT_RELEASE_NOTES : '';
+export const ota = reactive({
+  status: { currentVersion: buildVersion, currentBundleId: '', nativeVersion: '', manifestUrl: '', isNative: isNativePlatform(), builtinVersion: buildVersion } as OtaStatus,
+  phase: 'idle' as UpdateState,
+  operation: '' as '' | 'checking' | 'downloading' | 'applying',
+  progress: 0,
+  error: '',
+  manifest: null as OtaManifest | null,
+  bundleId: '',
+  installedNotes,
+  unread: false
+});
+export const hasUpgrade = computed(() => ['available', 'requires-apk', 'ready'].includes(ota.phase));
 
-  checkInFlight = (async (): Promise<OtaCheckResult> => {
-    if (!isNativePlatform()) {
-      return { status: 'not-native', message: '当前为浏览器环境，热更新仅在 Android App 中生效' };
-    }
-
-    const origin = resolveOtaServerOrigin();
-    if (!origin) {
-      return { status: 'no-server', message: '未配置有效的内网服务器地址，跳过热更新检查' };
-    }
-
-    try {
-      const status = await getOtaStatus();
-      if (!status.currentBundleId || !status.nativeVersion) throw new Error('无法确认已安装版本，已暂停更新');
-      const manifest = await fetchManifest(`${origin}${OTA_MANIFEST_RELATIVE_PATH}`);
-
-      if (manifest.minNativeVersion && compareVersions(status.nativeVersion, manifest.minNativeVersion) < 0) {
-        return {
-          status: 'native-update-required',
-          message: `新版本 ${manifest.version} 需要原生壳版本 >= ${manifest.minNativeVersion}（当前 ${status.nativeVersion}），请安装新版 APK`,
-          manifest
-        };
-      }
-
-      if (compareVersions(manifest.version, status.currentVersion) <= 0) {
-        return {
-          status: 'up-to-date',
-          message: `当前已是最新版本（${status.currentVersion}）`,
-          manifest
-        };
-      }
-
-      const bundleUrl = buildBundleUrl(origin, manifest.file);
-      const bundle = await CapacitorUpdater.download({
-        url: bundleUrl,
-        version: manifest.version,
-        checksum: manifest.sha256
-      });
-
-      if (bundle.version !== manifest.version || bundle.checksum !== manifest.sha256) {
-        throw new Error('已下载的热更新包与清单不一致');
-      }
-      const shouldApplyNow = Boolean(options?.applyImmediately || manifest.force);
-      if (shouldApplyNow) {
-        await CapacitorUpdater.set({ id: bundle.id });
-        return {
-          status: 'applied',
-          message: `已更新到 ${manifest.version}，正在重新加载`,
-          manifest,
-          bundleId: bundle.id
-        };
-      }
-
-      await CapacitorUpdater.next({ id: bundle.id });
-      return {
-        status: 'downloaded',
-        message: `新版本 ${manifest.version} 已在后台下载完成，将在下次重启应用时生效`,
-        manifest,
-        bundleId: bundle.id
-      };
-    } catch (err: any) {
-      const reason = err?.message || String(err);
-      return {
-        status: 'error',
-        message: `检查或下载更新失败：${reason}`
-      };
-    }
-  })().finally(() => {
-    checkInFlight = null;
-  });
-
-  return checkInFlight;
+export function markVersionViewed() {
+  ota.unread = false;
+  try { localStorage.setItem(seenKey, ota.status.currentVersion); } catch { /* 私有存储不可用时仍允许手动检查 */ }
 }
 
-/**
- * 立即应用一个已下载好的热更新包
- */
-export async function applyDownloadedBundle(bundleId: string): Promise<void> {
-  if (!isNativePlatform()) return;
-  await CapacitorUpdater.set({ id: bundleId });
+function clearCandidate() {
+  ota.phase = 'idle';
+  ota.bundleId = '';
+  ota.manifest = null;
 }
 
-/**
- * 回退到 APK 内置的初始版本（兜底修复用）
- */
-export async function resetToBuiltinBundle(): Promise<boolean> {
-  if (!isNativePlatform()) return false;
-  await CapacitorUpdater.reset();
-  return true;
+function ensureSource(url: string) {
+  if (!url || getOtaManifestUrl() !== url) throw new Error('服务器设置已变化，请重新检查更新');
 }
 
-/**
- * 应用启动后调用：
- * 1. 立即通知原生壳本次启动成功（防止误回滚）
- * 2. 延迟在后台静默检查一次内网更新（不阻塞首屏启动和登录）
- */
+async function refreshStatus() {
+  const status = await getOtaStatus();
+  if (!status.isNative || !status.currentBundleId || !status.nativeVersion) throw new Error('无法读取设备版本，请稍后重试');
+  if (ota.status.manifestUrl !== status.manifestUrl || ota.status.currentVersion !== status.currentVersion) clearCandidate();
+  ota.status = status;
+  try {
+    ota.unread = status.currentBundleId !== 'builtin' && localStorage.getItem(seenKey) !== status.currentVersion;
+  } catch { ota.unread = false; }
+  return status;
+}
+
+async function matchingBundle(manifest: OtaManifest) {
+  const { bundles } = await CapacitorUpdater.list();
+  return bundles.find(item =>
+    item.status === 'pending' && item.version === manifest.version && item.checksum === manifest.sha256 &&
+    item.id && item.id !== ota.status.currentBundleId
+  );
+}
+
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : '更新服务暂时不可用，请稍后重试';
+}
+
+let lastCheck = 0;
+/** 启动、定时和手动检查仅请求清单，绝不启动下载。 */
+export async function checkForUpdates() {
+  if (!ota.status.isNative || ota.operation) return;
+  ota.operation = 'checking';
+  ota.error = '';
+  lastCheck = Date.now();
+  try {
+    const status = await refreshStatus();
+    if (!status.manifestUrl) throw new Error('请先设置内网服务器地址');
+    const manifest = await fetchManifest(status.manifestUrl);
+    ensureSource(status.manifestUrl);
+    const phase = classifyUpdate(status.currentVersion, status.nativeVersion, manifest);
+    const stored = phase === 'available' ? await matchingBundle(manifest).catch(() => undefined) : undefined;
+    ensureSource(status.manifestUrl);
+    ota.manifest = manifest;
+    ota.phase = stored ? 'ready' : phase;
+    ota.bundleId = stored?.id || '';
+    if (manifest.version === status.currentVersion && manifest.notes) ota.installedNotes = manifest.notes;
+  } catch (error) {
+    clearCandidate();
+    ota.error = messageOf(error);
+  } finally {
+    ota.operation = '';
+  }
+}
+
+async function verifyChoice(selected: OtaManifest, url: string) {
+  ensureSource(url);
+  const fresh = await fetchManifest(url);
+  const current = await getOtaStatus();
+  ensureSource(url);
+  if (!sameRelease(selected, fresh) || current.currentBundleId !== ota.status.currentBundleId ||
+      !current.currentBundleId || !current.nativeVersion ||
+      classifyUpdate(current.currentVersion, current.nativeVersion, fresh) !== 'available') {
+    throw new Error('版本或更新说明已变化，请重新检查后确认');
+  }
+}
+
+export async function downloadUpdate() {
+  const selected = ota.manifest;
+  if (ota.operation || ota.phase !== 'available' || !selected) return;
+  const url = ota.status.manifestUrl;
+  ota.operation = 'downloading';
+  ota.error = '';
+  ota.progress = 0;
+  try {
+    await verifyChoice(selected, url);
+    const bundle = await CapacitorUpdater.download({
+      url: buildBundleUrl(resolveOtaServerOrigin(), selected.file),
+      version: selected.version,
+      checksum: selected.sha256
+    });
+    ensureSource(url);
+    if (!bundle.id || bundle.version !== selected.version || bundle.checksum !== selected.sha256) {
+      throw new Error('下载文件与签名清单不一致，请重新检查');
+    }
+    ota.bundleId = bundle.id;
+    ota.phase = 'ready';
+  } catch (error) {
+    clearCandidate();
+    ota.error = messageOf(error);
+  } finally {
+    ota.operation = '';
+  }
+}
+
+/** 只允许用户明确确认后重载。检查期间切页、退到后台或业务状态变化都取消本次操作。 */
+export async function applyDownloadedBundle(stillOpen: () => boolean) {
+  const selected = ota.manifest;
+  const id = ota.bundleId;
+  if (ota.operation || ota.phase !== 'ready' || !selected || !id) return;
+  ota.operation = 'applying';
+  ota.error = '';
+  try {
+    const url = ota.status.manifestUrl;
+    await verifyChoice(selected, url);
+    const stored = await matchingBundle(selected);
+    if (stored?.id !== id) throw new Error('下载内容已变化，请重新检查');
+    ensureSource(url);
+    if (!stillOpen() || document.visibilityState !== 'visible') throw new Error('页面已切换，更新已暂停');
+    assertUpdateIdle();
+    await CapacitorUpdater.set({ id });
+  } catch (error) {
+    clearCandidate();
+    ota.error = messageOf(error);
+  } finally {
+    ota.operation = '';
+  }
+}
+
+export async function resetToBuiltinBundle() {
+  if (!isNativePlatform() || ota.operation || document.visibilityState !== 'visible') return;
+  assertUpdateIdle();
+  ota.operation = 'applying';
+  try { await CapacitorUpdater.reset(); } finally { ota.operation = ''; }
+}
+
 export function initOtaOnStartup(): void {
   if (startupInitialized || !isNativePlatform()) return;
   startupInitialized = true;
-
-  CapacitorUpdater.notifyAppReady().catch(() => {
-    // 忽略非支持环境的异常
-  });
-
-  window.setTimeout(() => {
-    checkAndApplyOtaUpdate({ applyImmediately: false }).catch(() => {
-      // 忽略静默检查异常
-    });
-  }, STARTUP_CHECK_DELAY_MS);
+  void CapacitorUpdater.notifyAppReady().catch(() => undefined);
+  void refreshStatus().catch(() => undefined);
+  void CapacitorUpdater.addListener('updaterEvent', event => {
+    if (event.type === 'download' && ota.operation === 'downloading' && event.data.bundle.version === ota.manifest?.version) {
+      ota.progress = Math.max(0, Math.min(100, Math.round(event.data.percent)));
+    }
+  }).catch(() => undefined);
+  const checkIfDue = () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastCheck >= 2 * 60 * 60 * 1000) void checkForUpdates();
+  };
+  window.setTimeout(checkIfDue, STARTUP_CHECK_DELAY_MS);
+  window.setInterval(checkIfDue, 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', checkIfDue);
 }

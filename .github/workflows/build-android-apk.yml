@@ -71,7 +71,7 @@ jobs:
           INPUT_CODE: ${{ github.event.inputs.version_code }}
         shell: bash
         run: |
-          BASE_PKG_VER=$(node -p "require('./package.json').version")
+          OTA_VER=$(node -p "require('./package.json').version")
           if [ -n "$INPUT_NAME" ]; then
             VER_NAME="$INPUT_NAME"
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
@@ -86,9 +86,7 @@ jobs:
             VER_CODE="${GITHUB_RUN_NUMBER}"
           fi
 
-          DATE_STR=$(date -u +%Y%m%d)
-          OTA_VER="${BASE_PKG_VER}+${DATE_STR}.${GITHUB_RUN_ID}"
-
+          [[ "$OTA_VER" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "Web 版本号应为三段数字"; exit 1; }
           [[ "$VER_NAME" =~ ^[0-9]+([.][0-9]+)*$ ]] || { echo "版本名应为数字和点"; exit 1; }
           [[ "$VER_CODE" =~ ^[1-9][0-9]{0,9}$ ]] && (( VER_CODE <= 2100000000 )) || exit 1
           echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"

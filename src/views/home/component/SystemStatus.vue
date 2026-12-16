@@ -17,6 +17,7 @@
       </div>
     </div>
 
+    <div v-if="health.message" role="status" class="text-red-600 text-xs">{{ health.message }}</div>
     <n-scrollbar style="max-height: 260px">
       <n-empty v-if="!single" description="暂无设备状态" size="small" />
       <n-list v-else size="small" :bordered="false">
@@ -24,20 +25,20 @@
           <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between">
               <span class="font-mono text-xs">{{ single.mac }}</span>
-              <span class="text-xs text-gray-400">{{ formatAgo(single.lastSeen) }}</span>
+              <span class="text-xs text-gray-400">{{ formatAgo(single.wall) }}</span>
             </div>
             <div class="flex gap-3 text-xs">
               <span>
-                <n-badge :type="single.mqtt?.connected ? 'success' : 'error'" dot />
+                <n-badge :type="health.mqtt ? 'success' : 'error'" dot />
                 MQTT
               </span>
               <span>
-                <n-badge :type="single.mcnfc?.connected ? 'success' : 'error'" dot />
+                <n-badge :type="health.mcnfc ? 'success' : 'error'" dot />
                 MCNFC
                 <span v-if="single.mcnfc && single.mcnfc.activated === false" class="text-yellow-500">(未激活)</span>
               </span>
               <span>
-                <n-badge :type="single.xinlian?.connected ? 'success' : 'error'" dot />
+                <n-badge :type="health.xinlian ? 'success' : 'error'" dot />
                 芯联
                 <span v-if="single.xinlian && single.xinlian.activated === false" class="text-yellow-500">
                   (未激活)
@@ -52,8 +53,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { NBadge, NCard, NEmpty, NIcon, NList, NListItem, NSpace, NScrollbar, NTooltip } from 'naive-ui';
+import { computed } from 'vue';
+import { useDriverHeartbeatStore } from '@/store/modules/driver-heartbeat';
+import { NBadge, NCard, NEmpty, NIcon, NList, NListItem, NScrollbar, NTooltip } from 'naive-ui';
 import { InformationCircleOutline } from '@vicons/ionicons5';
 import { useMqttStore, useSystemStore } from '@/store';
 import { useDeviceStore } from '@/store/modules/cabinet';
@@ -70,12 +72,13 @@ const endpoint = computed(() => {
   return `${scheme}://${cfg.host}:${cfg.port ?? 1883}${cfg.path ?? '/mqtt'}`;
 });
 
-const deviceList = computed(() => deviceStore.listDeviceDriverStatus());
-const single = computed(() => (deviceList.value?.[0] as any) || null);
+const heartbeats = useDriverHeartbeatStore();
+const health = computed(() => heartbeats.view(deviceStore.getMainCabinet.macAddress));
+const single = computed(() => health.value.last);
 
 function formatAgo(ts?: number) {
   if (!ts) return '-';
-  const d = Date.now() - ts;
+  const d = heartbeats.wall - ts;
   if (d < 1000) return '刚刚';
   const sec = Math.floor(d / 1000);
   if (sec < 60) return `${sec}s`;

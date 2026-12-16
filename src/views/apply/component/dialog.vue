@@ -214,10 +214,10 @@ const columns = ref<DataTableColumns<ConsumablesItem>>([
   { title: () => createTableHeader('耗材名称'), key: 'name' },
   { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
   { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
-  { title: () => createTableHeader('品牌'), key: 'brand' },
+  { title: () => createTableHeader('品牌'), key: 'brand', render: row => row.brand || '待补' },
   { title: () => createTableHeader('单位'), key: 'unit' },
   { title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' },
-  { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' },
+  { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit', render: row => row.sellPkgUnit || '待补' },
   { title: () => createTableHeader('销售包装数量'), key: 'sellPkgUnitNum' }
 ]);
 
@@ -314,6 +314,11 @@ const handleConfirm = () => {
   let selected: any[] = [];
 
   if (selectedRows.value.length > 0) {
+    if (selectedRows.value.some(r => !r.sellPkgUnit?.trim() || !r.sellPkgSpec?.trim() ||
+      !Number.isSafeInteger(Number(r.sellPkgUnitNum)) || Number(r.sellPkgUnitNum) < 1)) {
+      window.$message?.warning('销售包装单位、规格或含量待补，无法换算申领数量');
+      return;
+    }
     // 直接使用 selectedRows 中的数据，确保包含所有页面的选中数据
     selected = selectedRows.value.map(item => {
       // 确保数据字段与 index.vue 表格所需字段一致
@@ -326,8 +331,8 @@ const handleConfirm = () => {
         brand: item.brand,
         unit: item.unit,
         stock: item.stock || 0, // 默认库存为0
-        sellPkgUnitNum: item.sellPkgUnitNum || 1, // 默认销售包装数量为1
-        applyQuantity: Number(item.sellPkgUnitNum) || 1 // 默认申领数量为1
+        sellPkgUnitNum: Number(item.sellPkgUnitNum),
+        applyQuantity: Number(item.sellPkgUnitNum)
       };
 
       return formattedItem;

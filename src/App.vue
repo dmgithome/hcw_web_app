@@ -31,7 +31,7 @@ import { settings } from '@/utils';
 // import { registerCustomComponent } from '@/views/amis/CustomComponent';
 import { setLocale } from '@/locales';
 import { getToken } from '@/store/modules/auth/helpers';
-import { checkInterval } from './mqtt';
+import { stopHeartbeatEvent } from './mqtt';
 
 const dateLocale = ref(dateZhCN);
 const theme = useThemeStore();
@@ -186,9 +186,7 @@ onUnmounted(() => {
 
   if (inactivityTimer) clearTimeout(inactivityTimer);
   // 清除设备心跳定时器
-  if (typeof checkInterval === 'number') {
-    clearInterval(checkInterval);
-  }
+  stopHeartbeatEvent();
   // 清理后台计时器
   clearBackgroundTimer();
   document.removeEventListener('visibilitychange', handleVisibilityChange);

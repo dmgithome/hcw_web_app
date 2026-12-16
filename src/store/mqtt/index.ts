@@ -1,4 +1,6 @@
 import { defineStore } from 'pinia';
+import { markRaw } from 'vue';
+import { useDriverHeartbeatStore } from '@/store/modules/driver-heartbeat';
 import MQTTClient from '@/utils/mqtt/mqttClient';
 // import { MQTT_TOPICS } from '@/settings/mqttTopic';
 import { inventoryApiByIP } from '@/service/api';
@@ -62,21 +64,27 @@ export const useMqttStore = defineStore('mqtt', {
 
       this.config = sanitized;
       this.isConnected = false;
-      this.client = new MQTTClient({
+      const heartbeats = useDriverHeartbeatStore();
+      heartbeats.connection(false);
+      this.client = markRaw(new MQTTClient({
         ...sanitized,
         port: sanitized.port ?? 1883,
         path: sanitized.path ?? '/mqtt'
-      });
+      }));
       const currentClient = this.client;
 
       // 连接成功后按当前 subscriptions 全量重订阅（含连接前新增的订阅）
       currentClient.onConnect(() => {
+        if (currentClient !== this.client) return;
         this.isConnected = true;
+        heartbeats.connection(true);
         console.log('MQTT连接已建立');
         this.resubscribeAll();
       });
       currentClient.onClose(() => {
+        if (currentClient !== this.client) return;
         this.isConnected = false;
+        heartbeats.connection(false);
       });
       currentClient.connect();
     },
@@ -97,7 +105,10 @@ export const useMqttStore = defineStore('mqtt', {
       if (this.client) this.client.subscribe(topic, callback);
     },
     unsubscribe(topic: string) {
-      if (!this.client) return;
+      if (!this.client) {
+        this.subscriptions.delete(topic);
+        return;
+      }
       const set = this.subscriptions.get(topic);
       if (!set || set.size === 0) {
         // 兼容原语义：仍然尝试退订底层

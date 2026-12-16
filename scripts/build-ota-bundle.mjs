@@ -6,9 +6,8 @@
  * - 输出 ota-dist/hcw_web_app-<version>.zip 与 供签名步骤使用的 ota-dist/manifest.json
  *
  * 可选环境变量：
- *   OTA_VERSION          覆盖版本号（默认 package.json 的 version）
+ *   OTA_VERSION          三段数字版本号（默认 package.json 的 version）
  *   OTA_MIN_NATIVE       最低原生壳 versionName（默认 "1.0"）
- *   OTA_FORCE            "true" 时设为强制立即更新（默认 false）
  *   OTA_NOTES            更新说明
  */
 import crypto from 'node:crypto';
@@ -26,16 +25,15 @@ if (!fs.existsSync(path.join(distDir, 'index.html'))) {
 }
 
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-const version = (process.env.OTA_VERSION || pkg.version || '0.0.0').trim();
+const version = process.env.OTA_VERSION?.trim() || process.env.VITE_APP_VERSION?.trim() || pkg.version;
 const minNativeVersion = (process.env.OTA_MIN_NATIVE || '1.0').trim();
-const force = String(process.env.OTA_FORCE || '').toLowerCase() === 'true';
 const notes = (process.env.OTA_NOTES || '').trim();
 
-if (!/^v?\d+(?:\.\d+)*(?:\+\d+(?:\.\d+)*)?$/.test(version) || !/^v?\d+(?:\.\d+)*$/.test(minNativeVersion)) {
-  throw new Error('OTA 版本或最低壳版本无效');
+if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
+  throw new Error('Web 版本号应为三段数字，例如 0.10.6');
 }
-const safeVersionForFile = version.replace(/[^a-zA-Z0-9._+-]/g, '_');
-const zipFileName = `hcw_web_app-${safeVersionForFile}.zip`;
+if (!/^v?\d+(?:\.\d+)*$/.test(minNativeVersion)) throw new Error('最低壳版本无效');
+const zipFileName = `hcw_web_app-${version}.zip`;
 
 // 预计算 IEEE 802.3 CRC32 查找表
 const crcTable = new Uint32Array(256);
@@ -162,7 +160,7 @@ const manifest = {
   sha256,
   size: zipBuffer.length,
   minNativeVersion,
-  force,
+  force: false,
   notes,
   publishedAt: new Date().toISOString()
 };

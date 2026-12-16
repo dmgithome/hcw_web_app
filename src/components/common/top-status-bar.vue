@@ -6,6 +6,7 @@
       <span class="label">App MQTT</span>
     </div>
 
+    <span v-if="devOk.message" role="status" class="driver-warning">{{ devOk.message }}</span>
     <!-- 设备三子项（驱动MQTT/MCNFC/芯联） -->
     <div class="flex items-center gap-2">
       <div class="flex items-center gap-1">
@@ -28,6 +29,7 @@
 import { computed } from 'vue';
 import { NBadge } from 'naive-ui';
 import { useMqttStore } from '@/store';
+import { useDriverHeartbeatStore } from '@/store/modules/driver-heartbeat';
 import { useDeviceStore } from '@/store/modules/cabinet';
 
 const mqtt = useMqttStore();
@@ -35,23 +37,19 @@ const deviceStore = useDeviceStore();
 
 const appOk = computed(() => mqtt.isConnected);
 
-// 当前仅一个设备：取最近上报的状态项
-const latestDevice = computed(() => {
-  const list = deviceStore.listDeviceDriverStatus?.() ?? [];
-  return list.length ? list[0] : undefined;
-});
-
-const devOk = computed(() => {
-  const d = latestDevice.value as any;
-  return {
-    mqtt: Boolean(d?.mqtt?.connected),
-    mcnfc: Boolean(d?.mcnfc?.connected) && (d?.mcnfc?.activated ?? true),
-    xinlian: Boolean(d?.xinlian?.connected) && (d?.xinlian?.activated ?? true)
-  };
-});
+const heartbeats = useDriverHeartbeatStore();
+const devOk = computed(() => heartbeats.view(deviceStore.getMainCabinet.macAddress));
 </script>
 
 <style scoped>
+.driver-warning {
+  color: #fff;
+  background: #90351b;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .hv-top-status .label {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.9);

@@ -8,6 +8,7 @@
       </div>
     </transition>
     <dark-mode-switch :dark="theme.darkMode" class="login-dark-switch" @update:dark="theme.setDarkMode" />
+    <div class="login-version"><AppVersion /></div>
     <div class="login-toolbar">
       <TopStatusBar />
       <n-button quaternary size="small" text-color="#ffffff" @click="showServerSettings = true">服务器设置</n-button>
@@ -184,9 +185,15 @@ import { useSystemStore } from '@/store/modules/system';
 import { useVeinStore } from '@/store/modules/vein';
 import { useNetworkStore } from '@/store/modules/network';
 import { $t } from '@/locales';
+import AppVersion from '@/components/common/app-version.vue';
 import TopStatusBar from '@/components/common/top-status-bar.vue';
 import { PwdLogin, ResetPwd, FaceLogin, FingerprintLogin, FingermarkLogin, NFCLogin } from './components';
 import ServerSettings from './components/ServerSettings.vue';
+import { useDriverHeartbeatStore } from '@/store/modules/driver-heartbeat';
+import { useDeviceStore } from '@/store/modules/cabinet';
+import { useMqttStore } from '@/store/mqtt';
+import { recoverDriver } from '@/utils/mqtt/driver-recovery';
+import { assertUpdateIdle } from '@/utils/update-guard';
 import { useLoginRecovery } from './use-login-recovery';
 const router = useRouter();
 
@@ -314,6 +321,26 @@ const route = useRoute();
 const systemName = computed(() => systemStore.systemSettings?.systemName || '智能柜管理系统');
 const enabledLoginMethods = ref<string[]>(['pwd-login']); // 默认包含密码登录
 const showServerSettings = ref(false);
+const heartbeats = useDriverHeartbeatStore();
+const cabinet = useDeviceStore();
+const broker = useMqttStore();
+watch(() => heartbeats.now, now => {
+  // 仅 117 的本地壳支持此功能。保持旧壳、浏览器和登录后业务页面原有行为。
+  if (broker.config?.host !== '172.25.5.250' || route.name !== 'login') return;
+  const status = heartbeats.view(cabinet.getMainCabinet.macAddress);
+  const idle = status.timedOut && !document.hidden && !overlayVisible.value && !networkStore.isOffline &&
+    !showServerSettings.value && !document.querySelector('input:focus, textarea:focus, [role="dialog"]') &&
+    !Array.from(document.querySelectorAll<HTMLInputElement>('input:not([type="hidden"]), textarea'))
+      .some(field => field.value && field.offsetWidth);
+  if (idle) {
+    try {
+      assertUpdateIdle();
+    } catch {
+      return;
+    }
+  }
+  void recoverDriver(status, idle, broker.isConnected, now);
+});
 // 取消全局 Toast 提示节流逻辑
 
 function syncLoginMethods() {
@@ -475,6 +502,15 @@ const handleLogout = () => {
   z-index: 10;
 }
 
+.login-version {
+  position: absolute;
+  top: 22px;
+  left: 90px;
+  z-index: 10;
+}
+@media (max-width: 800px) {
+  .login-version { left: 16px; top: 68px; }
+}
 .login-toolbar {
   position: absolute;
   right: 48px;

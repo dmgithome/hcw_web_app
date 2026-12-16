@@ -96,11 +96,11 @@ function createColumns(): DataTableColumns<ConsumableItem> {
     { title: () => createTableHeader('耗材名称'), key: 'name' },
     { title: () => createTableHeader('规格型号'), key: 'specifiacation' },
     { title: () => createTableHeader('生产厂家'), key: 'manufacturer' },
-    { title: () => createTableHeader('品牌'), key: 'brand' },
+    { title: () => createTableHeader('品牌'), key: 'brand', render: row => row.brand || '待补' },
     { title: () => createTableHeader('单位'), key: 'unit' },
     { title: () => createTableHeader('销售包装规格'), key: 'sellPkgSpec' },
     { title: () => createTableHeader('销售包装含量'), key: 'sellPkgUnitNum' },
-    { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit' }
+    { title: () => createTableHeader('销售包装单位'), key: 'sellPkgUnit', render: row => row.sellPkgUnit || '待补' }
   ];
 }
 
@@ -146,6 +146,11 @@ const handleConfirm = async () => {
       return;
     }
 
+    if (selected.some(r => !r.brand?.trim() || !r.sellPkgUnit?.trim() || !r.sellPkgSpec?.trim() ||
+      !Number.isSafeInteger(Number(r.sellPkgUnitNum)) || Number(r.sellPkgUnitNum) < 1)) {
+      message.error('品牌或销售包装信息待补，无法设置库存预警');
+      return;
+    }
     // 调用API添加库存预警耗材
     const { error } = await addStockWarningConsumable({
       list: selected.map(item => ({

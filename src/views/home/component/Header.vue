@@ -16,6 +16,7 @@
         <n-button v-else text size="small" class="user-action-btn" @click="handleLogin">
           <span :class="textClass">登录</span>
         </n-button>
+        <AppVersion />
       </div>
 
       <h1 :class="titleClass" class="font-bold flex-1 text-center" style="font-size: 28px">
@@ -41,6 +42,7 @@ import { useThemeStore, useAuthStore, useSystemStore } from '@/store';
 import { useIconRender } from '@/composables';
 // 添加路由引入
 import DarkModeContainer from '@/components/common/dark-mode-container.vue';
+import AppVersion from '@/components/common/app-version.vue';
 import TopStatusBar from '@/components/common/top-status-bar.vue';
 
 const router = useRouter();

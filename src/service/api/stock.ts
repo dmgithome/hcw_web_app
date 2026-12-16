@@ -6,12 +6,14 @@ import type {
   ManagementTakeOrReturn,
   ManagementOutbound
 } from '~/src/typings/stock';
-import { request } from '../request';
+import { request, getCurrentBaseURL } from '../request';
+import { pendingBatch, scopeOf, terminalRejection } from './inbound-pending';
+import type { SavedBatch } from './inbound-pending';
 import { adapterOfHasOrderReturn } from './stock.adapter';
 
 // 获取所有待入库上架列表
 export const getWarehousingOrderApi = async (type: 'Get' | 'Update') => {
-  const data = await request.get<Array<ApiWarehousingOrder.Datum>>(`/api/stock/getWarehousingOrder?type=${type}`);
+  const data = await request.get<Array<ApiWarehousingOrder.Datum>>(`/api/stock/getWarehousingOrder?includeResolved=1&type=${type}`);
   return data;
 };
 
@@ -24,11 +26,36 @@ export const hasOrderInboundApi = async (params: {
   target_location_id: string; // 入库目标位置
   bindingId?: number | null; // 选中的SPD仓库（SmartCabinetBinding.id）
 }) => {
-  const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-  const result = await request.post('/api/stock/hasOrderInbound/v2', { ...params, request_id: requestId });
-  if (result.error) throw new Error(result.error.msg || '入库未确认，请核对库存');
-  return parseInboundReceipt(result, requestId, params.items.map(item => item.rfid));
+  const key = scopeOf(getCurrentBaseURL(), params.userID, params.type);
+  const batch = await pendingBatch(key, { save: params });
+  if (!batch) throw new Error('无法保存入库原单');
+  return sendInbound(key, batch);
 };
+
+export function readPendingInbound(actor: number, mode: string) {
+  return pendingBatch(scopeOf(getCurrentBaseURL(), actor, mode));
+}
+
+export async function retryInbound(actor: number, mode: string, id: string) {
+  const key = scopeOf(getCurrentBaseURL(), actor, mode);
+  const saved = await pendingBatch(key);
+  if (!saved || saved.request_id !== id) throw new Error('原单已变化，请刷新后核对');
+  return sendInbound(key, saved);
+}
+
+async function sendInbound(key: string, body: SavedBatch) {
+  if (scopeOf(getCurrentBaseURL(), body.userID, body.type) !== key) throw new Error('服务器或用户已切换');
+  const id = body.request_id;
+  const result = await request.post('/api/stock/hasOrderInbound/v2', body);
+  if (terminalRejection(result, id)) {
+    await pendingBatch(key, { remove: id });
+    throw new Error((result as unknown as { message: string }).message);
+  }
+  if (result.error) throw new Error(result.error.msg || '入库未确认，请核对原单');
+  const receipt = parseInboundReceipt(result, id, body.items.map(item => item.rfid));
+  await pendingBatch(key, { remove: id });
+  return receipt;
+}
 
 // 根据货柜IP调用盘点接口（逐IP触发定时盘点）
 export const inventoryApiByIP = async (params: { cabinetIPList: string[] }): Promise<Service.RequestResult<any>> => {

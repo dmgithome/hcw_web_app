@@ -1,5 +1,11 @@
 <template>
   <div class="h-full flex flex-col">
+    <n-alert v-if="pending" type="warning" class="mb-2">
+      {{ pending.timestamp }} 有 {{ pending.items.length }} 个标签待确认，仓库绑定 {{ pending.bindingId }}，
+      目标库位 {{ pending.target_location_id }}，原单 {{ pending.request_id }}。
+      若上次未提交成功，重试会按原内容入库。
+      <n-button :disabled="isSubmitting" @click="recoverInbound">核对并重试原单</n-button>
+    </n-alert>
     <!-- 顶部操作区：布局与有单入库保持一致 -->
     <div class="transparent-card p-4 mb-4 rounded-xl">
       <div class="flex justify-between items-center mb-4">
@@ -157,6 +163,9 @@ import { ref, computed, h, onMounted, onUnmounted, watch, onActivated, onDeactiv
 import { NDataTable, NButton, useMessage, useDialog } from 'naive-ui';
 import { debounce } from 'lodash';
 import dayjs from 'dayjs';
+import type { SavedBatch } from '@/service/api/inbound-pending';
+import type { InboundReceipt } from '@/service/api/inbound-receipt';
+import { readPendingInbound, retryInbound } from '@/service/api/stock';
 import { inboundSummary } from '@/service/api/inbound-receipt';
 import { useMqttStore, useSystemStore, useDeviceStore, useAuthStore } from '@/store';
 import { useInventoryStartAck } from '@/hooks/useInventoryStartAck';
@@ -230,6 +239,33 @@ const {
   }
 });
 const isSubmitting = ref(false);
+const pending = ref<SavedBatch>();
+async function refreshPending() {
+  const actor = Number(authStore.userInfo.userId);
+  pending.value = undefined;
+  if (!actor) return;
+  try {
+    const saved = await readPendingInbound(actor, 'noOrder');
+    if (actor === Number(authStore.userInfo.userId)) pending.value = saved;
+  } catch {
+    message.error('无法读取入库原单，请核对存储权限');
+  }
+}
+onMounted(refreshPending);
+onActivated(refreshPending);
+async function recoverInbound() {
+  if (!pending.value || isSubmitting.value) return;
+  isSubmitting.value = true;
+  try {
+    const receipt = await retryInbound(Number(authStore.userInfo.userId), 'noOrder', pending.value.request_id);
+    await applyInboundReceipt(receipt);
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '原单未确认');
+  } finally {
+    isSubmitting.value = false;
+    await refreshPending();
+  }
+}
 // RFID 盘点会话异常弹窗与缓冲
 const showExceptionDialog = ref(false);
 const exceptionSummary = ref<{ modeConflicts: string[]; errorData: string[] }>({ modeConflicts: [], errorData: [] });
@@ -751,6 +787,7 @@ const handleSearch = async () => {
 // 确认上架
 const handleConfirm = async () => {
   try {
+    if (pending.value) return message.warning("请先核对并重试原单");
     // 转换数据格式并调用hasOrderInboundApi
     const params = {
       userID: Number(authStore.userInfo.userId),
@@ -796,6 +833,15 @@ const handleConfirm = async () => {
       return;
     }
     const receipt = await hasOrderInboundApi(params);
+    await applyInboundReceipt(receipt);
+  } catch (e: any) {
+    message.error(e.message || "上架未确认");
+  } finally {
+    await refreshPending();
+  }
+};
+
+async function applyInboundReceipt(receipt: InboundReceipt) {
     const accepted = new Set(receipt.accepted);
     tableData.value = tableData.value.filter(item => !accepted.has(item.rfid));
     EPCList.value = EPCList.value.filter(tag => !accepted.has(tag));
@@ -811,10 +857,7 @@ const handleConfirm = async () => {
     }
     pagination.value.totalItems = tableData.value.length;
     pagination.value.currentPage = 1;
-  } catch (e: any) {
-    message.error(`上架失败：${e.message}`);
-  }
-};
+}
 
 // 全局扫码监听方法
 const handleGlobalKeydown = (e: KeyboardEvent) => {
