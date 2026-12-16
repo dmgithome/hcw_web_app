@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - '.github/workflows/build-ota-bundle.yml'
       - 'src/**'
       - 'public/**'
       - 'build/**'
@@ -24,7 +25,7 @@ on:
       min_native_version:
         description: '要求原生壳最低 versionName'
         required: false
-        default: '1.0'
+        default: '1.0.1'
       notes:
         description: '更新说明'
         required: false
@@ -67,7 +68,7 @@ jobs:
       - name: Build Android web assets and package OTA bundle
         env:
           OTA_VERSION: ${{ steps.ver.outputs.ota_version }}
-          OTA_MIN_NATIVE: ${{ github.event.inputs.min_native_version || '1.0' }}
+          OTA_MIN_NATIVE: ${{ github.event.inputs.min_native_version || '1.0.1' }}
           OTA_NOTES: ${{ github.event.inputs.notes || github.event.head_commit.message }}
         run: |
           pnpm run build:android
