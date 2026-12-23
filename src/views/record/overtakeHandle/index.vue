@@ -1,35 +1,43 @@
 <template>
   <div>
-    <!-- 搜索框区域 -->
-    <record-query-header-v2
-      :model="searchParams"
-      :fields="headerFields"
-      :date-config="{
-        type: 'datetimerange',
-        shortcuts: true,
-        shortcutsList: rangeShortcuts,
-        actions: ['confirm'],
-        disabledDate: disableFutureDateTime
-      }"
-      class="transparent-card"
-      use-grid-actions
-      :grid-action-span="3"
-      :grid-action-lg="3"
-      :grid-action-md="4"
-      :grid-action-sm="6"
-      @search="search"
-      @reset="resetSearch"
-    />
-    <!-- 表格区域 -->
-    <div class="mt-4 transparent-table">
-      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
-    </div>
-    <TablePaginate
-      :total="pagination.totalItems"
-      :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage"
-      @page-change="handlePageChange"
-    />
+    <n-tabs v-model:value="activeTab" type="line" animated>
+      <n-tab-pane name="cabinet" tab="货柜越权处理记录">
+        <!-- 搜索框区域 -->
+        <record-query-header-v2
+          :model="searchParams"
+          :fields="headerFields"
+          :date-config="{
+            type: 'datetimerange',
+            shortcuts: true,
+            shortcutsList: rangeShortcuts,
+            actions: ['confirm'],
+            disabledDate: disableFutureDateTime
+          }"
+          class="transparent-card"
+          use-grid-actions
+          :grid-action-span="3"
+          :grid-action-lg="3"
+          :grid-action-md="4"
+          :grid-action-sm="6"
+          @search="search"
+          @reset="resetSearch"
+        />
+        <!-- 表格区域 -->
+        <div class="mt-4 transparent-table">
+          <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
+        </div>
+        <TablePaginate
+          :total="pagination.totalItems"
+          :page-size="pagination.pageSize"
+          :current-page="pagination.currentPage"
+          @page-change="handlePageChange"
+        />
+      </n-tab-pane>
+
+      <n-tab-pane name="gate" tab="通道门未取用记录">
+        <GateUnclaimedPanel mode="record" />
+      </n-tab-pane>
+    </n-tabs>
   </div>
 </template>
 
@@ -45,6 +53,9 @@ import { fetchCabinetSelectData } from '@/service/api/cabinet';
 import { createTableHeader } from '@/composables/table-header';
 import RecordQueryHeaderV2 from '@/components/common/record-query-header-v2.vue';
 import type { SystemManagement, CabinetManagement } from '~/src/typings/api';
+import GateUnclaimedPanel from './component/gate-unclaimed-panel.vue';
+
+const activeTab = ref<'cabinet' | 'gate'>('cabinet');
 
 // 搜索参数类型定义
 interface SearchParams {

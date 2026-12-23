@@ -1,34 +1,42 @@
 <template>
   <div class="h-full flex flex-col">
-    <!-- 顶部统计与操作区，收敛到统一卡片布局 -->
-    <div class="transparent-card p-4 mb-4 rounded-xl flex items-center justify-between">
-      <div class="text-base text-[var(--hcw-text-secondary)] leading-relaxed">
-        越权取用数量：
-        <span class="text-lg font-semibold text-red-400 mx-1">{{ tableData.length }}</span>
-        条
-      </div>
-      <n-button type="primary" secondary size="medium" @click="onExport">导出</n-button>
-    </div>
+    <n-tabs v-model:value="activeTab" type="line" animated>
+      <n-tab-pane name="cabinet" tab="货柜越权预警">
+        <!-- 顶部统计与操作区，收敛到统一卡片布局 -->
+        <div class="transparent-card p-4 mb-4 rounded-xl flex items-center justify-between">
+          <div class="text-base text-[var(--hcw-text-secondary)] leading-relaxed">
+            越权取用数量：
+            <span class="text-lg font-semibold text-red-400 mx-1">{{ pagination.totalItems }}</span>
+            条
+          </div>
+          <n-button type="primary" secondary size="medium" @click="onExport">导出</n-button>
+        </div>
 
-    <!-- 表格区域，使用统一透明表格样式 -->
-    <div class="flex-1 transparent-table">
-      <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
-    </div>
+        <!-- 表格区域，使用统一透明表格样式 -->
+        <div class="flex-1 transparent-table">
+          <n-data-table :columns="columns" :data="tableData" :virtual-scroll="true" :max-height="'70vh'" />
+        </div>
 
-    <!-- 分页组件 -->
-    <TablePaginate
-      :total="pagination.totalItems"
-      :page-size="pagination.pageSize"
-      :current-page="pagination.currentPage"
-      @page-change="handlePageChange"
-    />
+        <!-- 分页组件 -->
+        <TablePaginate
+          :total="pagination.totalItems"
+          :page-size="pagination.pageSize"
+          :current-page="pagination.currentPage"
+          @page-change="handlePageChange"
+        />
 
-    <HandleDialog
-      v-model:visible="dialogVisible"
-      :row-data="currentRow"
-      @submit="handleDialogSubmit"
-      @cancel="handleCancel"
-    />
+        <HandleDialog
+          v-model:visible="dialogVisible"
+          :row-data="currentRow"
+          @submit="handleDialogSubmit"
+          @cancel="handleCancel"
+        />
+      </n-tab-pane>
+
+      <n-tab-pane name="gate" display-directive="show" :tab="`通道门未取用${gatePendingTotal > 0 ? ` (${gatePendingTotal})` : ''}`">
+        <GateUnclaimedPanel mode="alert" @total-change="n => (gatePendingTotal = n)" />
+      </n-tab-pane>
+    </n-tabs>
   </div>
 </template>
 
@@ -39,7 +47,11 @@ import TablePaginate from '@/components/common/table-paginate.vue';
 import { paginateSize } from '@/settings/table-paginate';
 import { fetchOvertakeList, fetchOvertakeListHandle } from '@/service/api/warning';
 import { createTableHeader } from '@/composables/table-header';
+import GateUnclaimedPanel from '@/views/record/overtakeHandle/component/gate-unclaimed-panel.vue';
 import HandleDialog from './component/dialog.vue';
+
+const activeTab = ref<'cabinet' | 'gate'>('cabinet');
+const gatePendingTotal = ref(0);
 
 // 分页配置
 const pagination = ref({
