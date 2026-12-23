@@ -83,17 +83,16 @@ interface ApiEnvelope<T> {
 }
 
 function unwrapEnvelope<T>(response: any): T {
-  if (response?.error) {
-    throw new Error(response.error.message || '请求失败');
-  }
-  const envelope = response?.data as ApiEnvelope<T> | undefined;
-  if (!envelope || typeof envelope !== 'object' || typeof envelope.status !== 'number') {
+  if (!response || typeof response !== 'object') {
     throw new Error('接口响应格式异常');
   }
-  if (envelope.status !== 200) {
-    throw new Error(envelope.message || `请求失败 (${envelope.status})`);
+  if (response.error) {
+    throw new Error(response.error.msg || response.error.message || '请求失败');
   }
-  return envelope.data;
+  if (response.status !== 200) {
+    throw new Error(response.message || response.msg || `请求失败 (${response.status ?? '未知状态'})`);
+  }
+  return response.data as T;
 }
 
 export async function fetchGateUnclaimedRecords(params: GateUnclaimedQueryParams): Promise<GateUnclaimedPage> {
